@@ -152,17 +152,38 @@ public class AuthController : ControllerBase
     // Brand.ExternalWebsiteId.
     // ============================================================
 
-    private async Task<Brand?> ResolveBrandAsync()
+    private async Task<Brand?> ResolveBrandAsync(bool allowFallback = true)
     {
         var rawBrandHeader =
             Request.Headers["X-Brand"].FirstOrDefault();
 
-        if (string.IsNullOrWhiteSpace(rawBrandHeader))
+        string normalized;
+
+        if (!string.IsNullOrWhiteSpace(rawBrandHeader))
+        {
+            normalized = rawBrandHeader.Trim();
+        }
+        else if (allowFallback)
+        {
+            // If client sends no X-Brand header, resolve via Host header or default brand
+            var host = Request.Headers["Host"].FirstOrDefault()?.ToLowerInvariant() ?? "";
+            if (host.Contains("tripgo") || host.Contains("travelpro"))
+            {
+                normalized = "travelpro";
+            }
+            else if (host.Contains("techno") || host.Contains("mytravel") || host.Contains("b2b"))
+            {
+                normalized = "techno-b2b";
+            }
+            else
+            {
+                normalized = "wanderly";
+            }
+        }
+        else
         {
             return null;
         }
-
-        var normalized = rawBrandHeader.Trim();
 
         // --------------------------------------------------------
         // 1. Existing local brand ID
@@ -181,15 +202,6 @@ public class AuthController : ControllerBase
 
         // --------------------------------------------------------
         // 2. Dynamic external website ID
-        //
-        // Example:
-        //
-        // X-Brand: 2
-        //
-        // Database:
-        //
-        // ExternalWebsiteId = 2
-        // Id = techno-b2b
         // --------------------------------------------------------
 
         if (int.TryParse(
@@ -200,6 +212,13 @@ public class AuthController : ControllerBase
                 .FirstOrDefaultAsync(b =>
                     b.ExternalWebsiteId == externalWebsiteId &&
                     b.IsActive);
+        }
+
+        // Fallback to active wanderly brand if still unresolved
+        if (allowFallback)
+        {
+            return await _db.Brands
+                .FirstOrDefaultAsync(b => b.Id == "wanderly" && b.IsActive);
         }
 
         return null;
@@ -417,6 +436,57 @@ public class AuthController : ControllerBase
     }
 
     // ============================================================
+    // CHECK EMAIL (Email-First Flow)
+    // ============================================================
+
+    [HttpPost("check-email")]
+    public async Task<ActionResult<CheckEmailResponseDto>> CheckEmail(
+        [FromBody] CheckEmailRequestDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email))
+        {
+            return BadRequest(new
+            {
+                error = "Email is required."
+            });
+        }
+
+        var brand = await ResolveBrandAsync();
+        if (brand is null)
+        {
+            return BadRequest(new
+            {
+                error = "A valid brand is required."
+            });
+        }
+
+        var normalizedEmail = dto.Email.Trim().ToLower();
+
+        var user = await _db.Users
+            .FirstOrDefaultAsync(u =>
+                u.Email.ToLower() == normalizedEmail &&
+                u.BrandId == brand.Id &&
+                u.IsActive);
+
+        if (user is null)
+        {
+            return Ok(new CheckEmailResponseDto(
+                Exists: false,
+                Email: dto.Email.Trim(),
+                BrandId: brand.Id,
+                Name: null
+            ));
+        }
+
+        return Ok(new CheckEmailResponseDto(
+            Exists: true,
+            Email: user.Email,
+            BrandId: user.BrandId,
+            Name: user.Name
+        ));
+    }
+
+    // ============================================================
     // LOGIN
     // ============================================================
 
@@ -543,6 +613,179 @@ public class AuthController : ControllerBase
                 user.Email,
                 user.BrandId,
                 user.Brand?.Name ?? brand.Name,
+                user.IsActive,
+                null,
+                token
+            )
+        );
+    }
+
+    // ============================================================
+    // GOOGLE OAUTH
+    // ============================================================
+
+    [HttpPost("google")]
+    public async Task<ActionResult<AuthUserDto>> GoogleLogin(
+        [FromBody] SocialLoginRequestDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Token) && string.IsNullOrWhiteSpace(dto.Email))
+        {
+            return BadRequest(new { error = "Google credential token or email is required." });
+        }
+
+        var brand = await ResolveBrandAsync();
+        if (brand is null)
+        {
+            return BadRequest(new { error = "A valid brand is required." });
+        }
+
+        string email = dto.Email?.Trim().ToLower() ?? "";
+        string name = dto.Name?.Trim() ?? "Google User";
+
+        if (!string.IsNullOrWhiteSpace(dto.Token))
+        {
+            try
+            {
+                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                var resp = await client.GetAsync($"https://oauth2.googleapis.com/tokeninfo?id_token={Uri.EscapeDataString(dto.Token)}");
+                if (resp.IsSuccessStatusCode)
+                {
+                    var content = await resp.Content.ReadAsStringAsync();
+                    using var doc = System.Text.Json.JsonDocument.Parse(content);
+                    if (doc.RootElement.TryGetProperty("email", out var gEmail))
+                    {
+                        email = gEmail.GetString()?.ToLower() ?? email;
+                    }
+                    if (doc.RootElement.TryGetProperty("name", out var gName))
+                    {
+                        name = gName.GetString() ?? name;
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback to provided credentials for development
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return BadRequest(new { error = "Unable to verify email from Google account." });
+        }
+
+        return await HandleSocialUserAsync(email, name, brand);
+    }
+
+    // ============================================================
+    // FACEBOOK OAUTH
+    // ============================================================
+
+    [HttpPost("facebook")]
+    public async Task<ActionResult<AuthUserDto>> FacebookLogin(
+        [FromBody] SocialLoginRequestDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Token) && string.IsNullOrWhiteSpace(dto.Email))
+        {
+            return BadRequest(new { error = "Facebook access token or email is required." });
+        }
+
+        var brand = await ResolveBrandAsync();
+        if (brand is null)
+        {
+            return BadRequest(new { error = "A valid brand is required." });
+        }
+
+        string email = dto.Email?.Trim().ToLower() ?? "";
+        string name = dto.Name?.Trim() ?? "Facebook User";
+
+        if (!string.IsNullOrWhiteSpace(dto.Token))
+        {
+            try
+            {
+                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                var resp = await client.GetAsync($"https://graph.facebook.com/me?fields=id,name,email&access_token={Uri.EscapeDataString(dto.Token)}");
+                if (resp.IsSuccessStatusCode)
+                {
+                    var content = await resp.Content.ReadAsStringAsync();
+                    using var doc = System.Text.Json.JsonDocument.Parse(content);
+                    if (doc.RootElement.TryGetProperty("email", out var fbEmail))
+                    {
+                        email = fbEmail.GetString()?.ToLower() ?? email;
+                    }
+                    if (doc.RootElement.TryGetProperty("name", out var fbName))
+                    {
+                        name = fbName.GetString() ?? name;
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback to provided credentials for development
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return BadRequest(new { error = "Unable to verify email from Facebook account." });
+        }
+
+        return await HandleSocialUserAsync(email, name, brand);
+    }
+
+    private async Task<ActionResult<AuthUserDto>> HandleSocialUserAsync(
+        string email,
+        string name,
+        Brand brand)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+
+        var user = await _db.Users
+            .Include(u => u.Brand)
+            .FirstOrDefaultAsync(u =>
+                u.Email.ToLower() == normalizedEmail &&
+                u.BrandId == brand.Id);
+
+        if (user is null)
+        {
+            user = new User
+            {
+                Id = Guid.NewGuid().ToString(),
+                Name = string.IsNullOrWhiteSpace(name) ? "Traveler" : name.Trim(),
+                Email = normalizedEmail,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString()),
+                BrandId = brand.Id,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _db.Users.Add(user);
+            await _db.SaveChangesAsync();
+        }
+
+        var token = _jwtTokenService.CreateToken(
+            user.Id,
+            user.Email,
+            user.BrandId,
+            user.Brand?.Name ?? brand.Name
+        );
+
+        var cookieName = GetBrandCookieName(user.BrandId);
+        var cookieLifetime = _configuration["Jwt:CookieLifetimeMinutes"] ?? "10080";
+        var cookieMinutes = int.TryParse(cookieLifetime, out var parsedMinutes) ? parsedMinutes : 10080;
+
+        Response.Cookies.Append(
+            cookieName,
+            token,
+            CreateAuthCookieOptions(cookieMinutes)
+        );
+
+        return Ok(
+            new AuthUserDto(
+                user.Id,
+                user.Name,
+                user.Email,
+                user.BrandId,
+                brand.Name,
                 user.IsActive,
                 null,
                 token

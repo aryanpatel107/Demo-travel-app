@@ -107,17 +107,19 @@ const DEFAULT_BRAND_INFO: Record<BrandName, MobileBranding> = {
   },
 };
 
+import ENV from "@/config/env";
+
 const BrandConfigContext = createContext<BrandConfigContextValue | null>(null);
 
 /**
  * Resolves the fixed build/config-time brand.
  * Priority:
- * 1. EXPO_PUBLIC_BRAND_KEY (wanderly | travelpro | mytravel)
- * 2. EXPO_PUBLIC_HOSTNAME / HOSTNAME (mapped to brand)
+ * 1. ENV.DEFAULT_BRAND (wanderly | travelpro | mytravel)
+ * 2. ENV.DEFAULT_HOSTNAME (mapped to brand)
  * 3. Default fallback: wanderly
  */
 function resolveInitialBrand(): BrandName {
-  const envBrandKey = process.env.EXPO_PUBLIC_BRAND_KEY?.toLowerCase().trim();
+  const envBrandKey = ENV.DEFAULT_BRAND?.toLowerCase().trim();
   if (envBrandKey === "wanderly" || envBrandKey === "travelpro" || envBrandKey === "mytravel") {
     return envBrandKey;
   }
@@ -126,8 +128,7 @@ function resolveInitialBrand(): BrandName {
   if (envBrandKey === "technoheaven" || envBrandKey === "techno") return "mytravel";
 
   const envHost = (
-    process.env.EXPO_PUBLIC_HOSTNAME ||
-    process.env.HOSTNAME ||
+    ENV.DEFAULT_HOSTNAME ||
     "www.gujjutours.com"
   ).toLowerCase();
 

@@ -258,7 +258,11 @@ export function getDefaultHostname(): SupportedHostname {
             const [k, ...v] = trimmed.split("=");
             const key = k.trim();
             const val = v.join("=").trim().replace(/^['"]|['"]$/g, "");
-            if ((key === "HOSTNAME" || key === "NEXT_PUBLIC_HOSTNAME") && val) {
+            if ((key === "HOSTNAME" || key === "NEXT_PUBLIC_HOSTNAME" || key === "SITE_ID") && val) {
+              if (key === "SITE_ID") {
+                if (val.includes("wanderly") || val.includes("gujju")) return "www.gujjutours.com";
+                if (val.includes("travelpro") || val.includes("tripgo")) return "www.tripgoasia.com";
+              }
               const validated = validateSupportedHostname(val);
               if (validated) return validated;
             }
@@ -380,4 +384,4 @@ const environmentBrand = resolveEnvironmentBrandKey(
 
 export const config: BrandConfig = environmentBrand
   ? brandMap[environmentBrand]
-  : wanderlyConfig;
+  : (brandMap[HOSTNAME_TO_BRAND[getDefaultHostname()]] || wanderlyConfig);

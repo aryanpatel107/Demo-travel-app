@@ -763,9 +763,30 @@ export async function fetchBrandConfig(
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Authentication                                                             */
-/* -------------------------------------------------------------------------- */
+export interface CheckEmailResponse {
+  exists: boolean;
+  email: string;
+  brandId?: string;
+  name?: string | null;
+}
+
+export async function checkEmail(
+  email: string,
+  brandId?: string
+): Promise<CheckEmailResponse> {
+  const headers: Record<string, string> = {};
+  if (brandId) {
+    headers["X-Brand"] = brandId;
+  }
+  return apiFetch<CheckEmailResponse>(
+    "/api/auth/check-email",
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ email }),
+    }
+  );
+}
 
 export async function login<T = unknown>(
   payload: unknown

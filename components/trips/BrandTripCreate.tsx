@@ -159,6 +159,21 @@ export default function BrandTripCreate() {
         if (isMounted) {
           setDestinationsList(data);
           setLoadingDestinations(false);
+          if (preselectedDestinationId) {
+            const q = preselectedDestinationId.toLowerCase();
+            const found =
+              data.find((d) => d.id.toLowerCase() === q) ??
+              data.find(
+                (d) =>
+                  d.id.toLowerCase().includes(q) ||
+                  d.name.toLowerCase() === q ||
+                  d.name.toLowerCase().includes(q)
+              );
+            if (found) {
+              setTrip((prev) => ({ ...prev, destinationId: found.id }));
+              setActiveStep(1);
+            }
+          }
         }
       })
       .catch((err) => {
@@ -173,7 +188,20 @@ export default function BrandTripCreate() {
   }, []);
 
   const selectedDestination = useMemo(
-    () => destinationsList.find((d) => d.id === trip.destinationId) ?? null,
+    () => {
+      if (!trip.destinationId) return null;
+      const q = trip.destinationId.toLowerCase();
+      return (
+        destinationsList.find((d) => d.id.toLowerCase() === q) ??
+        destinationsList.find(
+          (d) =>
+            d.id.toLowerCase().includes(q) ||
+            d.name.toLowerCase() === q ||
+            d.name.toLowerCase().includes(q)
+        ) ??
+        null
+      );
+    },
     [destinationsList, trip.destinationId],
   );
 

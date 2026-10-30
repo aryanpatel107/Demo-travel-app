@@ -11,7 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
@@ -22,11 +22,14 @@ import BrandLogo from "@/components/BrandLogo";
 export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ email?: string; returnUrl?: string }>();
+  const returnUrl = params.returnUrl;
+
   const { branding, brandKey } = useBrandConfig();
   const { login } = useAuth();
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.email ? String(params.email).trim() : "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -72,8 +75,10 @@ export default function RegisterScreen() {
       );
       await login(authUser);
 
-      // On success: navigate to Home
-      if (router.canGoBack()) {
+      // On success: navigate to returnUrl or Home
+      if (returnUrl) {
+        router.replace(decodeURIComponent(returnUrl) as never);
+      } else if (router.canGoBack()) {
         router.back();
       } else {
         router.replace("/" as never);

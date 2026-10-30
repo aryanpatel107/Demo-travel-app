@@ -1,0 +1,344 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { getRestaurantById } from "@/lib/moduleDataService";
+import type { RestaurantDetail } from "@/data/detailedModuleData";
+
+export default function RestaurantDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const slug = String(params?.slug || "");
+  const { branding, primaryColor } = useAppConfig();
+
+  const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [diningDate, setDiningDate] = useState("2026-11-02");
+  const [diningTime, setDiningTime] = useState("8:00 PM");
+  const [guestsCount, setGuestsCount] = useState(4);
+  const [specialCare, setSpecialCare] = useState("Strict Jain (No Root Veg)");
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [reservationModal, setReservationModal] = useState(false);
+
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  useEffect(() => {
+    if (!slug) return;
+    let isMounted = true;
+    getRestaurantById(slug)
+      .then((data) => {
+        if (isMounted) {
+          setRestaurant(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto">
+        <div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" />
+        <div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse mb-8" />
+      </div>
+    );
+  }
+
+  if (!restaurant) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-24 text-center px-4">
+        <span className="text-5xl">🍽️</span>
+        <h2 className="mt-4 text-2xl font-bold text-slate-800">Restaurant Not Found</h2>
+        <Link
+          href="/restaurants"
+          className="mt-6 inline-block rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          Back to Restaurants
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-24">
+      {/* Top Breadcrumbs */}
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
+            <Link href="/" className="hover:text-slate-800">Home</Link>
+            <span>/</span>
+            <Link href="/restaurants" className="hover:text-slate-800">Restaurants</Link>
+            <span>/</span>
+            <span className="text-slate-900 font-semibold truncate max-w-xs">{restaurant.Name}</span>
+          </nav>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+            {restaurant.PriceLevel} • {restaurant.Cuisine}
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">
+                {restaurant.PriceLevel}
+              </span>
+              <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                ★ {restaurant.Rating.toFixed(1)} ({restaurant.ReviewsCount} diners)
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+              {restaurant.Name}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              📍 {restaurant.Address}, {restaurant.City}, {restaurant.Country} • 🕒 {restaurant.OpeningHours}
+            </p>
+          </div>
+
+          <div className="text-right">
+            <span className="text-xs text-slate-400 font-semibold block uppercase">Direct Reservation Desk</span>
+            <div className="text-xl font-black text-slate-900">
+              📞 {restaurant.Phone}
+            </div>
+          </div>
+        </div>
+
+        {/* Gallery */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
+          <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
+            <img
+              src={restaurant.Images[activeImageIndex] || restaurant.Images[0]}
+              alt={restaurant.Name}
+              className="h-full w-full object-cover transition-all duration-300"
+            />
+            <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+              Photo {activeImageIndex + 1} of {restaurant.Images.length}
+            </div>
+          </div>
+          <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
+            {restaurant.Images.map((imgUrl, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveImageIndex(idx)}
+                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
+                  activeImageIndex === idx ? "ring-4 ring-offset-2 ring-emerald-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
+                }`}
+              >
+                <img src={imgUrl} alt={`Restaurant thumb ${idx + 1}`} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Content & Sticky Reservation Grid */}
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            {/* Dining Highlights & Features */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900 mb-3">Dietary Care & Special Features</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {restaurant.Features.map((f, idx) => (
+                  <div key={idx} className="flex items-center gap-2.5 rounded-xl bg-emerald-50/70 p-3 text-xs font-bold text-emerald-900 border border-emerald-100">
+                    <span className="text-emerald-600 text-sm">🌱</span>
+                    <span>{f}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Menu Highlights */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900 mb-4">Popular Chef Specials & Menu Highlights</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {restaurant.MenuHighlights.map((dish, idx) => (
+                  <div key={idx} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5 border border-slate-100">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                      🍲
+                    </span>
+                    <span className="text-xs font-bold text-slate-800">{dish}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Reviews */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900 mb-4">Diner Reviews</h2>
+              <div className="space-y-3">
+                {restaurant.Reviews.map((rev, idx) => (
+                  <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">{rev.AuthorName} ({rev.AuthorLocation})</span>
+                      <span className="text-amber-500 text-xs">{"★".repeat(rev.Rating)}</span>
+                    </div>
+                    <h5 className="mt-1 text-xs font-bold text-slate-800">{rev.Title}</h5>
+                    <p className="mt-0.5 text-xs text-slate-600">{rev.Comment}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Table Reservation Form */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 rounded-3xl bg-white p-6 shadow-xl border border-slate-200">
+              <span className="text-xs uppercase font-bold text-slate-400">Reserve a Table</span>
+              <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
+                <span className="text-sm font-extrabold text-slate-800">Priority Seating</span>
+                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+                  Free Table Booking
+                </span>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setReservationModal(true);
+                }}
+                className="mt-4 space-y-3.5"
+              >
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={diningDate}
+                    onChange={(e) => setDiningDate(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Time Slot</label>
+                  <select
+                    value={diningTime}
+                    onChange={(e) => setDiningTime(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  >
+                    <option value="12:30 PM (Lunch)">12:30 PM (Lunch)</option>
+                    <option value="1:30 PM (Lunch)">1:30 PM (Lunch)</option>
+                    <option value="7:30 PM (Dinner)">7:30 PM (Dinner)</option>
+                    <option value="8:00 PM (Dinner)">8:00 PM (Dinner)</option>
+                    <option value="9:00 PM (Dinner)">9:00 PM (Dinner)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Party Size</label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setGuestsCount(Math.max(1, guestsCount - 1))}
+                      className="h-9 w-9 rounded-xl bg-slate-100 font-bold text-slate-700"
+                    >
+                      -
+                    </button>
+                    <span className="text-sm font-bold text-slate-900">{guestsCount} Diners</span>
+                    <button
+                      type="button"
+                      onClick={() => setGuestsCount(guestsCount + 1)}
+                      className="h-9 w-9 rounded-xl bg-slate-100 font-bold text-slate-700"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Dietary Care</label>
+                  <select
+                    value={specialCare}
+                    onChange={(e) => setSpecialCare(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  >
+                    <option value="Strict Jain (No Root Veg)">Strict Jain (No Root Veg)</option>
+                    <option value="Pure Vegetarian (North/South Indian)">Pure Vegetarian</option>
+                    <option value="Gujarati Kathiyawadi Spices">Gujarati Spices</option>
+                    <option value="Vegan Care">Vegan Care</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Guest Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Aryan Patel"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">WhatsApp Phone</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 9875095616"
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02]"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  Reserve Table Now
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {reservationModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
+              ✓
+            </div>
+            <h3 className="mt-3 text-xl font-black text-slate-900">Table Reserved!</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Table for {guestsCount} guests at <span className="font-bold text-slate-800">{restaurant.Name}</span> on {diningDate} at {diningTime} has been reserved for {guestName || "Guest"}! Dietary note: <strong className="text-emerald-700">{specialCare}</strong> forwarded to head chef.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setReservationModal(false)}
+                className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/restaurants")}
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
+                Browse Restaurants
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

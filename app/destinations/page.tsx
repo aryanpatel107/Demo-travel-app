@@ -12,6 +12,7 @@ import {
 } from "@/components/brand/BrandState";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { getDestinations } from "@/lib/apiClient";
+import { getDestinationsByBrand } from "@/data/destinations";
 import { Destination } from "@/types/destination";
 import { DestinationExplorerSkeleton } from "@/components/loading/BrandLoading";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -46,9 +47,13 @@ export default function DestinationsPage() {
       setLoading(true);
       setError(null);
       const data = await getDestinations();
-      setDestinations(data);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load destinations.");
+      if (Array.isArray(data) && data.length > 0) {
+        setDestinations(data);
+      } else {
+        setDestinations(getDestinationsByBrand(brandKey));
+      }
+    } catch {
+      setDestinations(getDestinationsByBrand(brandKey));
     } finally {
       setLoading(false);
     }

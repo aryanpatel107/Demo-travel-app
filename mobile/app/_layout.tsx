@@ -1,12 +1,26 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { LogBox } from 'react-native';
+import React, { useEffect } from 'react';
+import { LogBox, Platform } from 'react-native';
 import 'react-native-reanimated';
 
-// Suppress benign development warning when device has OS "Reduce Motion" enabled
-LogBox.ignoreLogs(['[Reanimated] Reduced motion setting is enabled']);
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Suppress benign development warnings
+LogBox.ignoreLogs([
+  '[Reanimated] Reduced motion setting is enabled',
+  '"shadow*" style props are deprecated. Use "boxShadow".',
+]);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      staleTime: 1000 * 60 * 5,
+    },
+  },
+});
 
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -34,6 +48,16 @@ export default function RootLayout() {
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
   const colorScheme = useColorScheme();
+  const pathname = usePathname();
+
+  // On Web: prevent focused elements from getting stuck in aria-hidden screen containers during navigation
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    }
+  }, [pathname]);
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
   useEffect(() => {
@@ -52,29 +76,38 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <BrandConfigProvider>
-          <AuthProvider>
-            <WishlistProvider>
-              <ToastProvider>
-                <Stack>
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="about" options={{ title: "About", headerShown: true }} />
-                  <Stack.Screen name="contact" options={{ title: "Contact Us", headerShown: true }} />
-                  <Stack.Screen name="destinations/[id]" options={{ title: "Destination", headerShown: false }} />
-                  <Stack.Screen name="trips/create" options={{ title: "Plan a Trip", headerShown: false }} />
-                  <Stack.Screen name="trips/[id]/index" options={{ title: "Trip Itinerary", headerShown: false }} />
-                  <Stack.Screen name="trips/[id]/payment-success" options={{ title: "Payment Status", headerShown: false }} />
-                  <Stack.Screen name="login" options={{ title: "Login", headerShown: false }} />
-                  <Stack.Screen name="register" options={{ title: "Register", headerShown: false }} />
-                </Stack>
-                <BrandSplash />
-              </ToastProvider>
-            </WishlistProvider>
-          </AuthProvider>
-        </BrandConfigProvider>
-      </ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+          <ToastProvider>
+            <BrandConfigProvider>
+              <AuthProvider>
+                <WishlistProvider>
+                  <Stack>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="about" options={{ title: "About", headerShown: true }} />
+                    <Stack.Screen name="contact" options={{ title: "Contact Us", headerShown: true }} />
+                    <Stack.Screen name="destinations/[id]" options={{ title: "Destination", headerShown: false }} />
+                    <Stack.Screen name="hotels/[id]" options={{ title: "Hotel Details", headerShown: false }} />
+                    <Stack.Screen name="tours/[id]" options={{ title: "Tour Details", headerShown: false }} />
+                    <Stack.Screen name="packages/[id]" options={{ title: "Package Details", headerShown: false }} />
+                    <Stack.Screen name="transfers/[id]" options={{ title: "Transfer Details", headerShown: false }} />
+                    <Stack.Screen name="visas/[id]" options={{ title: "Visa Details", headerShown: false }} />
+                    <Stack.Screen name="restaurants/[id]" options={{ title: "Restaurant Details", headerShown: false }} />
+                    <Stack.Screen name="flights/enquiry" options={{ title: "Flight Enquiry", headerShown: false }} />
+                    <Stack.Screen name="trips/create" options={{ title: "Plan a Trip", headerShown: false }} />
+                    <Stack.Screen name="trips/[id]/index" options={{ title: "Trip Itinerary", headerShown: false }} />
+                    <Stack.Screen name="trips/[id]/payment-success" options={{ title: "Payment Status", headerShown: false }} />
+                    <Stack.Screen name="login" options={{ title: "Login", headerShown: false }} />
+                    <Stack.Screen name="register" options={{ title: "Register", headerShown: false }} />
+                  </Stack>
+                  <BrandSplash />
+                </WishlistProvider>
+              </AuthProvider>
+            </BrandConfigProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

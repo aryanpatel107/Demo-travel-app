@@ -18,8 +18,9 @@ interface ServiceModule {
 
 const DEFAULT_ICONS: Record<string, string> = {
   HOTEL: "🏨",
+  TOUR: "🧭",
   PACKAGE: "📦",
-  TOUR: "🏄",
+  ACTIVITY: "🏄",
   FLIGHT: "✈️",
   TRANSFER: "🚗",
   VISA: "🛂",
@@ -79,11 +80,12 @@ export default function BrandModules() {
           {sortedModules.map((module, index) => {
             const code = String(module.serviceCode ?? module.code ?? "").toUpperCase();
             const serviceName = String(module.serviceName ?? module.name ?? "Service");
-            const rawIcon = module.serviceIcon || (typeof module.icon === "string" && module.icon.includes("/") ? module.icon : undefined);
-            const iconUrl = rawIcon
-              ? (rawIcon.startsWith("http")
-                  ? rawIcon
-                  : `${base.replace(/\/?$/, "/")}${rawIcon.replace(/^\//, "")}`)
+            const rawIcon = module.serviceIcon || (typeof module.icon === "string" && (module.icon.includes("/") || module.icon.endsWith(".svg")) ? module.icon : undefined);
+            const effectiveIcon = code === "TOUR" ? (rawIcon || "/tour.svg") : rawIcon;
+            const iconUrl = effectiveIcon
+              ? (effectiveIcon.startsWith("http") || effectiveIcon.startsWith("/")
+                  ? effectiveIcon
+                  : `${base.replace(/\/?$/, "/")}${effectiveIcon.replace(/^\//, "")}`)
               : null;
             const isSelected = activeTab === code;
 

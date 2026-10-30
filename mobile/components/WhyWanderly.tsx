@@ -1,49 +1,73 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { useAppConfig } from "@/contexts/BrandConfigContext";
-import { theme } from "@/constants/theme";
+import { View, Text, StyleSheet, useWindowDimensions } from "react-native";
+import { useBrandConfig } from "@/contexts/BrandConfigContext";
 
-const features = [
-  {
-    code: "01",
-    title: "Curated, not crowdsourced",
-    description:
-      "Every destination is reviewed by our travel team before it makes the list — no filler, no tourist traps.",
-  },
-  {
-    code: "02",
-    title: "Transparent pricing",
-    description:
-      "The fare you see is the fare you pay. No hidden fees revealed at checkout.",
-  },
-  {
-    code: "03",
-    title: "Flexible trip planning",
-    description:
-      "Build your itinerary in minutes, adjust dates and travelers anytime before you fly.",
-  },
-];
+const BRAND_PERKS = {
+  wanderly: [
+    { icon: "🛡️", title: "Best Price Guarantee", desc: "Unbeatable rates directly from local operators" },
+    { icon: "📞", title: "24/7 Dedicated Support", desc: "Assistance at every step of your journey" },
+    { icon: "🍲", title: "Jain & Veg Meals Care", desc: "Special dietary arrangements across tours" },
+    { icon: "⚡", title: "Instant Confirmation", desc: "Fast, hassle-free booking vouchers" },
+  ],
+  travelpro: [
+    { icon: "⛩️", title: "Local Insider Guides", desc: "Authentic cultural connections & trusted routes" },
+    { icon: "🌴", title: "Curated Itineraries", desc: "Handpicked tropical resorts & boutique stays" },
+    { icon: "🧭", title: "Flexible Planning", desc: "Customized schedules that suit your personal pace" },
+    { icon: "📱", title: "24/7 Asia Concierge", desc: "English-speaking support throughout your trip" },
+  ],
+  mytravel: [
+    { icon: "🌐", title: "Global Wholesale Feeds", desc: "500,000+ properties with direct net contracting" },
+    { icon: "⚡", title: "Real-Time XML / API", desc: "Lightning fast integration with robust uptime" },
+    { icon: "💳", title: "Multi-Currency Net Rates", desc: "Flexible settlement in USD, EUR, AED, and more" },
+    { icon: "💼", title: "Corporate Desk", desc: "Dedicated account managers for enterprise partners" },
+  ],
+};
 
 export default function WhyWanderly() {
-  const { branding, primaryColor } = useAppConfig();
-  const websiteName = branding.name?.trim() || "";
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+  const isWide = width >= 1080;
+
+  const { branding, primaryColor, brandKey } = useBrandConfig();
+  const websiteName = branding.name?.trim() || "GujjuTours";
+
+  const perks =
+    brandKey === "travelpro"
+      ? BRAND_PERKS.travelpro
+      : brandKey === "mytravel"
+        ? BRAND_PERKS.mytravel
+        : BRAND_PERKS.wanderly;
+
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
 
   return (
     <View style={styles.container}>
-      <Text style={styles.kicker}>
-        {websiteName ? `WHY ${websiteName.toUpperCase()}` : "WHY CHOOSE US"}
+      <Text style={[styles.kicker, { color: resolvedPrimary }]}>
+        {`WHY ${websiteName.toUpperCase()}`}
       </Text>
 
-      <Text style={styles.title}>
-        {websiteName ? `Why travel with ${websiteName}` : "Why travel with us"}
-      </Text>
+      <Text style={styles.title}>Travel Planning With Total Peace of Mind</Text>
 
-      <View style={styles.featuresList}>
-        {features.map((feature) => (
-          <View key={feature.code} style={styles.featureCard}>
-            <Text style={styles.codeText}>{feature.code}</Text>
-            <Text style={styles.featureTitle}>{feature.title}</Text>
-            <Text style={styles.featureDesc}>{feature.description}</Text>
+      <View style={[styles.grid, isDesktop ? styles.gridDesktop : null]}>
+        {perks.map((perk, index) => (
+          <View
+            key={index}
+            style={[
+              styles.perkCard,
+              isWide
+                ? { width: "23.8%" }
+                : isDesktop
+                  ? { width: "48.5%" }
+                  : { width: "100%" },
+            ]}
+          >
+            <View style={styles.iconContainer}>
+              <Text style={styles.icon}>{perk.icon}</Text>
+            </View>
+            <View style={styles.textContainer}>
+              <Text style={styles.perkTitle}>{perk.title}</Text>
+              <Text style={styles.perkDesc}>{perk.desc}</Text>
+            </View>
           </View>
         ))}
       </View>
@@ -54,49 +78,81 @@ export default function WhyWanderly() {
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 20,
-    paddingVertical: 32,
-    backgroundColor: "#fffdf9",
+    paddingVertical: 28,
+    backgroundColor: "#FFFFFF",
+    maxWidth: 1180,
+    width: "94%",
+    marginHorizontal: "auto",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+    marginBottom: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   kicker: {
     fontSize: 11,
-    letterSpacing: 2,
     fontWeight: "800",
-    color: theme.colors.coral,
-    marginBottom: 6,
+    letterSpacing: 1.2,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    marginBottom: 24,
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#0F172A",
+    marginBottom: 18,
+    letterSpacing: -0.3,
   },
-  featuresList: {
-    gap: 16,
+  grid: {
+    gap: 12,
   },
-  featureCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 20,
-    padding: 20,
+  gridDesktop: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 14,
+  },
+  perkCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#F8FAFC",
+    padding: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#e8dcc5",
-    ...theme.shadows.sm,
+    borderColor: "#E2E8F0",
   },
-  codeText: {
-    fontSize: 11,
-    fontFamily: "monospace",
-    fontWeight: "800",
-    color: "#94a3b8",
-    marginBottom: 8,
+  iconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
-  featureTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: theme.colors.ink,
-    marginBottom: 6,
+  icon: {
+    fontSize: 22,
   },
-  featureDesc: {
+  textContainer: {
+    flex: 1,
+  },
+  perkTitle: {
     fontSize: 13,
-    lineHeight: 19,
-    color: "#64748b",
+    fontWeight: "800",
+    color: "#1E293B",
+    marginBottom: 2,
+  },
+  perkDesc: {
+    fontSize: 11,
+    color: "#64748B",
+    lineHeight: 16,
   },
 });

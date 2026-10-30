@@ -1,12 +1,12 @@
 
 import type { Metadata } from "next";
-import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import { headers } from "next/headers";
 
 import "./globals.css";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import BrandStartup from "@/components/BrandStartup";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -18,23 +18,9 @@ import {
   type SupportedHostname,
 } from "@/config";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  variable: "--font-plex-mono",
-  weight: ["400", "500"],
-});
+const fraunces = { variable: "font-serif" };
+const inter = { variable: "font-sans" };
+const plexMono = { variable: "font-mono" };
 
 export const metadata: Metadata = {
   title: "Travel",
@@ -85,6 +71,7 @@ export default async function RootLayout({
                 </main>
 
                 <Footer />
+                <FloatingWhatsApp />
               </WishlistProvider>
             </AuthProvider>
           </ToastProvider>

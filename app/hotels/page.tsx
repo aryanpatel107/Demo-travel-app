@@ -1,0 +1,266 @@
+"use client";
+
+import { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
+import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { getHotels } from "@/lib/moduleDataService";
+import type { HotelDetail } from "@/data/detailedModuleData";
+
+export default function HotelsListingPage() {
+  const { branding, primaryColor, brandKey } = useAppConfig();
+  const [hotels, setHotels] = useState<HotelDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Filters
+  const [selectedCity, setSelectedCity] = useState<string>("All");
+  const [selectedStar, setSelectedStar] = useState<string>("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  useEffect(() => {
+    let isMounted = true;
+    getHotels(brandKey || undefined)
+      .then((data) => {
+        if (isMounted) {
+          setHotels(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [brandKey]);
+
+  // Cities extracted dynamically
+  const cities = useMemo(() => {
+    const list = Array.from(new Set(hotels.map((h) => h.City))).filter(Boolean);
+    return ["All", ...list];
+  }, [hotels]);
+
+  // Filtered hotels
+  const filteredHotels = useMemo(() => {
+    return hotels.filter((h) => {
+      if (selectedCity !== "All" && h.City.toLowerCase() !== selectedCity.toLowerCase()) {
+        return false;
+      }
+      if (selectedStar !== "All" && !h.StarRating.includes(selectedStar.replace("★", ""))) {
+        return false;
+      }
+      if (
+        selectedCategory !== "All" &&
+        !h.PropertyCategory.toLowerCase().includes(selectedCategory.toLowerCase())
+      ) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchesName = h.Name.toLowerCase().includes(q);
+        const matchesCity = h.City.toLowerCase().includes(q);
+        const matchesDesc = h.Description.toLowerCase().includes(q);
+        if (!matchesName && !matchesCity && !matchesDesc) return false;
+      }
+      return true;
+    });
+  }, [hotels, selectedCity, selectedStar, selectedCategory, searchQuery]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-20">
+      {/* Hero Header */}
+      <div className="relative bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 text-white">
+        <div className="mx-auto max-w-6xl">
+          <nav className="text-xs text-slate-400 mb-3 flex items-center gap-2">
+            <Link href="/" className="hover:text-white transition-colors">Home</Link>
+            <span>/</span>
+            <span className="text-white font-medium">Hotels</span>
+          </nav>
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            Find Top Hotels & Luxury Stays
+          </h1>
+          <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
+            Verified hotel inventory with curated vegetarian & family care, direct instant confirmation, and 100% transparent pricing.
+          </p>
+
+          {/* Quick Search Bar */}
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-4 rounded-2xl bg-white/10 p-3 backdrop-blur-md border border-white/15">
+            <div className="sm:col-span-2">
+              <input
+                type="text"
+                placeholder="Search hotel name, location or landmark..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-xl bg-white px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:outline-none"
+              />
+            </div>
+            <div>
+              <select
+                value={selectedCity}
+                onChange={(e) => setSelectedCity(e.target.value)}
+                className="w-full rounded-xl bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm focus:outline-none"
+              >
+                {cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c === "All" ? "All Destinations" : c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <select
+                value={selectedStar}
+                onChange={(e) => setSelectedStar(e.target.value)}
+                className="w-full rounded-xl bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm focus:outline-none"
+              >
+                <option value="All">All Star Ratings</option>
+                <option value="5">5★ Luxury</option>
+                <option value="4">4★ Premium</option>
+                <option value="3">3★ Standard</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-8">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+          <p className="text-sm font-semibold text-slate-600">
+            Showing <span className="font-bold text-slate-900">{filteredHotels.length}</span> verified properties
+          </p>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500 hidden sm:inline">Category:</span>
+            {["All", "Hotel", "Resort", "Villa"].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                  selectedCategory === cat
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Hotel Grid */}
+        {loading ? (
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-80 rounded-2xl bg-white p-4 shadow-sm animate-pulse" />
+            ))}
+          </div>
+        ) : filteredHotels.length === 0 ? (
+          <div className="mt-12 text-center py-16 bg-white rounded-3xl border border-slate-200">
+            <span className="text-4xl">🏨</span>
+            <h3 className="mt-3 text-lg font-bold text-slate-800">No properties matched your criteria</h3>
+            <p className="mt-1 text-sm text-slate-500">Try clearing filters or search for another destination.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCity("All");
+                setSelectedStar("All");
+                setSelectedCategory("All");
+                setSearchQuery("");
+              }}
+              className="mt-4 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm"
+              style={{ backgroundColor: resolvedPrimary }}
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredHotels.map((hotel) => (
+              <div
+                key={hotel.Id}
+                className="group flex flex-col overflow-hidden rounded-2xl bg-white border border-slate-100 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+              >
+                {/* Hero Image */}
+                <div className="relative h-52 w-full overflow-hidden bg-slate-100">
+                  <img
+                    src={hotel.Images[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80"}
+                    alt={hotel.Name}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute top-3 left-3 flex gap-1.5">
+                    <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+                      {hotel.StarRating}
+                    </span>
+                    {hotel.Badge && (
+                      <span className="rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
+                        {hotel.Badge}
+                      </span>
+                    )}
+                  </div>
+                  <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md backdrop-blur-sm flex items-center gap-1">
+                    <span className="text-amber-500">★</span>
+                    <span>{hotel.Rating.toFixed(1)}</span>
+                    <span className="text-slate-400 font-normal">({hotel.ReviewsCount})</span>
+                  </div>
+                </div>
+
+                {/* Body Content */}
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                    <span>📍</span>
+                    <span>{hotel.City}, {hotel.Country}</span>
+                  </div>
+                  <h3 className="mt-1 text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                    {hotel.Name}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    {hotel.Description}
+                  </p>
+
+                  {/* Amenity Badges */}
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {hotel.Amenities.slice(0, 3).map((amenity, idx) => (
+                      <span
+                        key={idx}
+                        className="rounded-lg bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-100"
+                      >
+                        ✓ {amenity}
+                      </span>
+                    ))}
+                    {hotel.Amenities.length > 3 && (
+                      <span className="rounded-lg bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-400 font-medium">
+                        +{hotel.Amenities.length - 3}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Pricing and Action */}
+                  <div className="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Starts from</span>
+                      <span className="text-lg font-black text-slate-900">
+                        {hotel.Currency} {hotel.PriceFrom.toLocaleString()}
+                      </span>
+                      <span className="text-xs text-slate-500"> / night</span>
+                    </div>
+
+                    <Link
+                      href={`/hotels/${hotel.Id}`}
+                      className="rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:scale-105"
+                      style={{ backgroundColor: resolvedPrimary }}
+                    >
+                      View Details
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

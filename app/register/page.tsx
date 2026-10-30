@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState, useEffect } from "react";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { apiFetch, getCachedRemoteConfig, resolveBrandFromConfig } from "@/lib/apiClient";
 
@@ -43,17 +43,26 @@ function EyeOffIcon() {
   );
 }
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialEmail = searchParams.get("email") || "";
+  const returnUrl = searchParams.get("returnUrl");
 
   const { branding, loading: configLoading } = useAppConfig();
 
   const brandName = branding.name?.trim() || "";
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  useEffect(() => {
+    if (initialEmail && !email) {
+      setEmail(initialEmail);
+    }
+  }, [initialEmail]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -106,7 +115,10 @@ export default function RegisterPage() {
       setSuccess(true);
 
       setTimeout(() => {
-        router.push("/login");
+        const target = returnUrl
+          ? `/login?returnUrl=${encodeURIComponent(returnUrl)}`
+          : "/login";
+        router.push(target);
         router.refresh();
       }, 700);
     } catch (err) {
@@ -331,7 +343,7 @@ export default function RegisterPage() {
         <p className="mt-6 text-center text-sm text-slate-600">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={returnUrl ? `/login?returnUrl=${encodeURIComponent(returnUrl)}` : "/login"}
             className="font-semibold text-sky-700"
           >
             Login
@@ -339,5 +351,13 @@ export default function RegisterPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-slate-500">Loading...</div>}>
+      <RegisterForm />
+    </Suspense>
   );
 }

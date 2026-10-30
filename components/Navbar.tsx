@@ -14,22 +14,22 @@ interface NavItem {
 
 const navByBrand: Record<string, NavItem[]> = {
   wanderly: [
-    { href: "/", label: "Explore" },
+    { href: "/", label: "Home" },
     { href: "/destinations", label: "Destinations" },
-    { href: "/trips", label: "Trips" },
-    { href: "/about", label: "Stories" },
+    { href: "/my-bookings", label: "My Bookings" },
+    { href: "/admin", label: "Admin" },
   ],
   travelpro: [
     { href: "/", label: "Home" },
     { href: "/destinations", label: "Destinations" },
-    { href: "/trips", label: "My Bookings" },
-    { href: "/about", label: "About" },
+    { href: "/my-bookings", label: "My Bookings" },
+    { href: "/admin", label: "Admin" },
   ],
   mytravel: [
     { href: "/", label: "Home" },
     { href: "/destinations", label: "Discover" },
-    { href: "/trips", label: "My Trips" },
-    { href: "/about", label: "Inspiration" },
+    { href: "/my-bookings", label: "My Trips" },
+    { href: "/admin", label: "Admin" },
   ],
 };
 
@@ -164,16 +164,17 @@ export default function Navbar() {
 
   const normalizedBrand = brandName.toLowerCase().replace(/[\s\-_]+/g, "");
 
-  // Gujjutours check: Gujjutours uses the streamlined live header (logo | currency | cart | login)
-  const isGujju =
-    normalizedBrand.includes("gujju") ||
-    brandKey === "wanderly" && String(website?.name || "").toLowerCase().includes("gujju") ||
-    String(website?.name || "").toLowerCase().includes("gujju") ||
-    String(website?.fullName || "").toLowerCase().includes("gujju");
-
   const activeNavKey =
     brandKey ||
     (normalizedBrand.includes("techno") ? "mytravel" : normalizedBrand.includes("tripgo") ? "travelpro" : "wanderly");
+
+  // Gujjutours check: Gujjutours uses the streamlined live header (logo | currency | cart | login)
+  const isGujju =
+    normalizedBrand.includes("gujju") ||
+    brandKey === "wanderly" ||
+    activeNavKey === "wanderly" ||
+    String(website?.name || "").toLowerCase().includes("gujju") ||
+    String(website?.fullName || "").toLowerCase().includes("gujju");
 
   const brandNavItems = navByBrand[activeNavKey] || navByBrand.wanderly;
 
@@ -279,27 +280,29 @@ export default function Navbar() {
             )}
           </Link>
 
-          {/* Center: Working navigation links per brand */}
-          <nav className="hidden items-center gap-1 md:flex lg:gap-2" aria-label="Main Navigation">
-            {brandNavItems.map((item) => {
-              const active = isActiveLink(item.href);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-150 ${
-                    active
-                      ? "font-bold text-slate-900"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                  style={active ? { color: resolvedPrimary } : undefined}
-                  aria-current={active ? "page" : undefined}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {/* Center: Working navigation links per brand (Hidden for GujjuTours as requested) */}
+          {!isGujju && (
+            <nav className="hidden items-center gap-1 md:flex lg:gap-2" aria-label="Main Navigation">
+              {brandNavItems.map((item) => {
+                const active = isActiveLink(item.href);
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-150 ${
+                      active
+                        ? "font-bold text-slate-900"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    }`}
+                    style={active ? { color: resolvedPrimary } : undefined}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
 
           {/* Right: Currency | Cart | Login / Logout */}
           <div className="flex items-center gap-2 sm:gap-4 md:gap-5">

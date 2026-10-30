@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { View, Text, StyleSheet, Animated } from "react-native";
+import { View, Text, StyleSheet, Animated, Platform } from "react-native";
 import { useAppConfig } from "@/contexts/BrandConfigContext";
 import { theme } from "@/constants/theme";
 
@@ -27,7 +27,7 @@ export default function BrandSplash() {
       Animated.timing(fadeAnim, {
         toValue: 0,
         duration: 500,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== "web",
       }).start(() => {
         hasShownStartupSplash = true;
         setIsDone(true);

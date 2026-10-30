@@ -26,6 +26,13 @@ public class AppDbContext : DbContext
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Destination> Destinations => Set<Destination>();
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
+    public DbSet<Hotel> Hotels => Set<Hotel>();
+    public DbSet<Tour> Tours => Set<Tour>();
+    public DbSet<HolidayPackage> HolidayPackages => Set<HolidayPackage>();
+    public DbSet<TransferService> TransferServices => Set<TransferService>();
+    public DbSet<VisaService> VisaServices => Set<VisaService>();
+    public DbSet<RestaurantItem> RestaurantItems => Set<RestaurantItem>();
+    public DbSet<FlightEnquiry> FlightEnquiries => Set<FlightEnquiry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -487,11 +494,18 @@ public class AppDbContext : DbContext
             entity.Property(d => d.Brand)
                 .HasMaxLength(32);
 
+            var stringListComparer = new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<string>>(
+                (c1, c2) => (c1 == null && c2 == null) || (c1 != null && c2 != null && c1.SequenceEqual(c2)),
+                c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
+                c => c.ToList()
+            );
+
             entity.Property(d => d.Tags)
                 .HasConversion(
                     v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                     v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
-                );
+                )
+                .Metadata.SetValueComparer(stringListComparer);
 
             entity.HasIndex(d => d.Brand);
             entity.HasIndex(d => d.IsActive);
@@ -872,5 +886,189 @@ public class AppDbContext : DbContext
                 .HasForeignKey(w => w.DestinationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+        // ============================================================
+        // HOTEL
+        // ============================================================
+        modelBuilder.Entity<Hotel>(entity =>
+        {
+            entity.HasKey(h => h.Id);
+            entity.HasIndex(h => h.BrandId);
+            entity.Property(h => h.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(h => h.Amenities).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(h => h.Policies).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(h => h.RoomTypes).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<RoomType>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<RoomType>()
+            );
+            entity.Property(h => h.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // TOUR
+        // ============================================================
+        modelBuilder.Entity<Tour>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.HasIndex(t => t.BrandId);
+            entity.Property(t => t.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Highlights).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Itinerary).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<TourItineraryItem>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<TourItineraryItem>()
+            );
+            entity.Property(t => t.Inclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Exclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // HOLIDAY PACKAGE
+        // ============================================================
+        modelBuilder.Entity<HolidayPackage>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.HasIndex(p => p.BrandId);
+            entity.Property(p => p.Destinations).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.HotelsIncluded).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.DayWiseItinerary).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<DayItinerary>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<DayItinerary>()
+            );
+            entity.Property(p => p.Inclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Exclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.DepartureDates).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Terms).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // TRANSFER SERVICE
+        // ============================================================
+        modelBuilder.Entity<TransferService>(entity =>
+        {
+            entity.HasKey(t => t.Id);
+            entity.HasIndex(t => t.BrandId);
+            entity.Property(t => t.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.VehicleTypes).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<TransferVehicle>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<TransferVehicle>()
+            );
+            entity.Property(t => t.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // VISA SERVICE
+        // ============================================================
+        modelBuilder.Entity<VisaService>(entity =>
+        {
+            entity.HasKey(v => v.Id);
+            entity.HasIndex(v => v.BrandId);
+            entity.Property(v => v.VisaTypes).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<VisaTypeDetail>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<VisaTypeDetail>()
+            );
+            entity.Property(v => v.DocumentsRequired).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(v => v.Faqs).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<FaqItem>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<FaqItem>()
+            );
+        });
+
+        // ============================================================
+        // RESTAURANT ITEM
+        // ============================================================
+        modelBuilder.Entity<RestaurantItem>(entity =>
+        {
+            entity.HasKey(r => r.Id);
+            entity.HasIndex(r => r.BrandId);
+            entity.Property(r => r.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(r => r.MenuHighlights).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(r => r.Features).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(r => r.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // FLIGHT ENQUIRY
+        // ============================================================
+        modelBuilder.Entity<FlightEnquiry>(entity =>
+        {
+            entity.HasKey(f => f.Id);
+            entity.HasIndex(f => f.BrandId);
+            entity.HasIndex(f => f.Status);
+        });
+
     }
 }

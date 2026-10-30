@@ -14,6 +14,17 @@ public record LoginRequestDto(
     string Password
 );
 
+public record CheckEmailRequestDto(
+    string Email
+);
+
+public record CheckEmailResponseDto(
+    bool Exists,
+    string Email,
+    string? BrandId = null,
+    string? Name = null
+);
+
 public record AuthUserDto(
     string Id,
     string Name,
@@ -33,4 +44,11 @@ public record CurrentUserDto(
     string Brand,
     string? Role = null,
     string? Token = null
+);
+
+public record SocialLoginRequestDto(
+    string Token,
+    string? Email = null,
+    string? Name = null,
+    string? PhotoUrl = null
 );

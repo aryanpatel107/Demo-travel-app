@@ -220,6 +220,28 @@ export async function apiFetch<T = unknown>(
 /* Authentication Endpoints                                                   */
 /* -------------------------------------------------------------------------- */
 
+export interface CheckEmailResponse {
+  exists: boolean;
+  email: string;
+  brandId?: string;
+  name?: string | null;
+}
+
+export async function checkEmail(
+  email: string,
+  brandKey?: BrandKey
+): Promise<CheckEmailResponse> {
+  return apiFetch<CheckEmailResponse>(
+    "/api/auth/check-email",
+    {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    },
+    brandKey
+  );
+}
+export const checkEmailApi = checkEmail;
+
 export async function login<T = AuthResponse>(
   payload: { email: string; password: string },
   brandKey?: BrandKey

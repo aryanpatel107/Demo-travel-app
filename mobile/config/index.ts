@@ -1,3 +1,4 @@
+import ENV from "./env";
 import { Platform } from "react-native";
 import * as Device from "expo-device";
 import { wanderlyConfig } from "./wanderly";
@@ -461,9 +462,7 @@ export const getApiBaseUrl = (): string => {
   }
 
   // 4. Physical device (Android or iOS)
-  const lanUrl =
-    process.env.EXPO_PUBLIC_API_URL ||
-    process.env.EXPO_PUBLIC_APP_API_URL;
+  const lanUrl = ENV.API_URL;
 
   if (lanUrl) {
     const cleaned = lanUrl.replace(/\/+$/, "");

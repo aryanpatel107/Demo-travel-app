@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getDestination, type Destination } from "@/lib/apiClient";
+import { getDestinationById } from "@/data/destinations";
+import { getHotelsSync, getToursSync, getPackagesSync } from "@/lib/moduleDataService";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -27,6 +29,13 @@ export default function DestinationDetailPage() {
     let isMounted = true;
     setLoading(true);
     setError(null);
+
+    const local = getDestinationById(id);
+    if (local) {
+      setDestination(local);
+      setLoading(false);
+      return;
+    }
 
     getDestination(id)
       .then((data) => {
@@ -76,6 +85,17 @@ export default function DestinationDetailPage() {
 
   const wishlisted = isWishlisted(destination.id);
   const ctaHref = `/trips/create?destinationId=${destination.id}`;
+
+  const cityName = destination.name || "";
+  const matchedHotels = getHotelsSync(brandKey || undefined).filter(h =>
+    h.City.toLowerCase().includes(cityName.toLowerCase()) || cityName.toLowerCase().includes(h.City.toLowerCase())
+  );
+  const matchedTours = getToursSync(brandKey || undefined).filter(t =>
+    t.City.toLowerCase().includes(cityName.toLowerCase()) || cityName.toLowerCase().includes(t.City.toLowerCase())
+  );
+  const matchedPackages = getPackagesSync(brandKey || undefined).filter(p =>
+    p.Destinations.some(d => d.toLowerCase().includes(cityName.toLowerCase()) || cityName.toLowerCase().includes(d.toLowerCase()))
+  );
 
   /*
    * WANDERLY
@@ -240,7 +260,74 @@ export default function DestinationDetailPage() {
           </div>
 
           <div className="mt-6 sm:mt-8 rounded-2xl sm:rounded-[28px] border border-[#e8dcc5] bg-[#fffaf3] p-5 sm:p-8">
-            <ReviewsSection destinationId={destination.id} />
+            
+          {/* Direct Module Linkages with Real Computed Records */}
+          <div className="mt-6 sm:mt-8 rounded-2xl sm:rounded-[28px] border border-[#e8dcc5] bg-[#fffaf3] p-5 sm:p-8">
+            <h3 className="font-display text-xl sm:text-2xl text-[#16241f]">
+              Book Services in {destination.name}
+            </h3>
+            <p className="mt-1 text-xs sm:text-sm text-[#4f5f58]">
+              Directly explore verified hotels, guided day tours, and complete holiday packages for {destination.name}.
+            </p>
+
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Link
+                href={`/hotels?city=${encodeURIComponent(cityName)}`}
+                className="group flex flex-col justify-between rounded-2xl border border-[#e8dfcf] bg-white p-4 shadow-sm transition-all hover:shadow-md hover:border-[#2882c5]"
+              >
+                <div>
+                  <span className="text-2xl">🏨</span>
+                  <h4 className="mt-2 text-sm font-bold text-[#16241f] group-hover:text-[#2882c5]">
+                    Hotels in {destination.name}
+                  </h4>
+                  <p className="text-xs text-[#55706c] mt-0.5">
+                    {matchedHotels.length} properties available
+                  </p>
+                </div>
+                <span className="mt-3 text-xs font-bold text-[#2882c5] group-hover:translate-x-1 transition-transform">
+                  View Hotels →
+                </span>
+              </Link>
+
+              <Link
+                href={`/tours?city=${encodeURIComponent(cityName)}`}
+                className="group flex flex-col justify-between rounded-2xl border border-[#e8dfcf] bg-white p-4 shadow-sm transition-all hover:shadow-md hover:border-[#2882c5]"
+              >
+                <div>
+                  <span className="text-2xl">🧭</span>
+                  <h4 className="mt-2 text-sm font-bold text-[#16241f] group-hover:text-[#2882c5]">
+                    Tours & Activities
+                  </h4>
+                  <p className="text-xs text-[#55706c] mt-0.5">
+                    {matchedTours.length} experiences available
+                  </p>
+                </div>
+                <span className="mt-3 text-xs font-bold text-[#2882c5] group-hover:translate-x-1 transition-transform">
+                  View Tours →
+                </span>
+              </Link>
+
+              <Link
+                href={`/packages?city=${encodeURIComponent(cityName)}`}
+                className="group flex flex-col justify-between rounded-2xl border border-[#e8dfcf] bg-white p-4 shadow-sm transition-all hover:shadow-md hover:border-[#2882c5]"
+              >
+                <div>
+                  <span className="text-2xl">📦</span>
+                  <h4 className="mt-2 text-sm font-bold text-[#16241f] group-hover:text-[#2882c5]">
+                    Holiday Packages
+                  </h4>
+                  <p className="text-xs text-[#55706c] mt-0.5">
+                    {matchedPackages.length} package itineraries
+                  </p>
+                </div>
+                <span className="mt-3 text-xs font-bold text-[#2882c5] group-hover:translate-x-1 transition-transform">
+                  View Packages →
+                </span>
+              </Link>
+            </div>
+          </div>
+
+          <ReviewsSection destinationId={destination.id} />
           </div>
         </div>
       </article>

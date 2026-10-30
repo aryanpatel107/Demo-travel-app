@@ -1,0 +1,445 @@
+[
+  {
+    "Id": "visa-uae-dubai",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Country": "United Arab Emirates",
+    "Title": "Dubai / UAE Express Tourist eVisa",
+    "Description": "Fast-track, 100% paperless electronic visa issued directly through GDRFA / ICP immigration. Trusted by over 25,000 Indian tourists and family travelers.",
+    "HeroImage": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "uae-30-single",
+        "Name": "30-Day Express Tourist eVisa",
+        "ProcessingTime": "24 to 48 Hours",
+        "Fees": 6800,
+        "Currency": "INR",
+        "Validity": "60 Days from issue",
+        "StayDuration": "30 Days",
+        "EntryType": "Single Entry"
+      },
+      {
+        "Id": "uae-60-single",
+        "Name": "60-Day Leisure Long-Stay eVisa",
+        "ProcessingTime": "48 to 72 Hours",
+        "Fees": 11500,
+        "Currency": "INR",
+        "Validity": "60 Days from issue",
+        "StayDuration": "60 Days",
+        "EntryType": "Single Entry"
+      },
+      {
+        "Id": "uae-30-multi",
+        "Name": "30-Day Multiple Entry eVisa",
+        "ProcessingTime": "2 to 3 Working Days",
+        "Fees": 14200,
+        "Currency": "INR",
+        "Validity": "60 Days from issue",
+        "StayDuration": "30 Days Total",
+        "EntryType": "Multiple Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Colour scan of Passport Front and Back pages (minimum 6 months validity)",
+      "Passport-sized photograph with clear white background",
+      "Confirmed round-trip flight booking (GujjuTours can assist with dummy tickets)",
+      "PAN Card copy of primary applicant"
+    ],
+    "Faqs": [
+      {
+        "Question": "Is physical passport submission required?",
+        "Answer": "No! The UAE tourist visa is 100% electronic. You simply print the PDF eVisa sent to your email and present it at airport immigration."
+      },
+      {
+        "Question": "Can minor children apply without parents?",
+        "Answer": "Children under 18 must apply alongside their father or mother with birth certificate copies attached."
+      }
+    ]
+  },
+  {
+    "Id": "visa-singapore-tourist",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Country": "Singapore",
+    "Title": "Singapore Tourist eVisa (Level 1 Authorized Submission)",
+    "Description": "Official electronic submission via Singapore ICA authorized visa agent. Delivered as electronic PDF with QR verification.",
+    "HeroImage": "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "sg-tourist-30",
+        "Name": "30-Day Multiple Entry Tourist Visa",
+        "ProcessingTime": "3 to 4 Working Days",
+        "Fees": 2900,
+        "Currency": "INR",
+        "Validity": "Up to 2 Years",
+        "StayDuration": "Up to 30 Days per entry",
+        "EntryType": "Multiple Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport scan front & back",
+      "Singapore Form 14A duly signed",
+      "Two studio photos (35x45mm, matte finish)",
+      "Covering letter explaining travel purpose",
+      "Bank statement of past 3 months"
+    ],
+    "Faqs": [
+      {
+        "Question": "How long is the Singapore visa valid for?",
+        "Answer": "Singapore immigration grants multiple entry validity ranging from 1 month up to 2 years at officer discretion."
+      }
+    ]
+  },
+  {
+    "Id": "visa-thailand-evisa",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Country": "Thailand",
+    "Title": "Thailand Tourist eVisa & Fast-Track Assistance",
+    "Description": "Electronic tourist visa pre-approval bypassing long airport queues at Bangkok and Phuket.",
+    "HeroImage": "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.8,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "th-evisa-60",
+        "Name": "60-Day Single Entry Tourist eVisa",
+        "ProcessingTime": "3 to 5 Working Days",
+        "Fees": 3200,
+        "Currency": "INR",
+        "Validity": "90 Days",
+        "StayDuration": "60 Days",
+        "EntryType": "Single Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport bio page scan",
+      "Photograph taken within 6 months",
+      "Confirmed hotel booking voucher",
+      "Flight itinerary"
+    ],
+    "Faqs": [
+      {
+        "Question": "Can Indian passport holders get Visa On Arrival?",
+        "Answer": "Yes, Visa On Arrival is available, but applying for eVisa in advance avoids the 1-2 hour queue at airport immigration."
+      }
+    ]
+  },
+  {
+    "Id": "visa-malaysia-evisa",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Country": "Malaysia",
+    "Title": "Malaysia eNTRI / Tourist eVisa",
+    "Description": "Official electronic travel authorization for Indian tourists visiting Kuala Lumpur and Penang.",
+    "HeroImage": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.8,
+    "SuccessRate": 98,
+    "VisaTypes": [
+      {
+        "Id": "my-evisa-30",
+        "Name": "30-Day Single Entry Tourist eVisa",
+        "ProcessingTime": "2 to 3 Working Days",
+        "Fees": 2400,
+        "Currency": "INR",
+        "Validity": "90 Days",
+        "StayDuration": "30 Days",
+        "EntryType": "Single Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport bio page scan",
+      "White background digital photo",
+      "Confirmed flight return ticket",
+      "Hotel booking confirmation"
+    ],
+    "Faqs": [
+      {
+        "Question": "Is physical biometric appointment required?",
+        "Answer": "No, Malaysia tourist visa is completely online and received via email."
+      }
+    ]
+  },
+  {
+    "Id": "visa-vietnam-evisa",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Country": "Vietnam",
+    "Title": "Vietnam 30-Day / 90-Day Electronic Tourist Visa",
+    "Description": "Direct electronic visa approved by Vietnam Immigration Department with QR code verification.",
+    "HeroImage": "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "vn-evisa-30",
+        "Name": "30-Day Single Entry eVisa",
+        "ProcessingTime": "3 Working Days",
+        "Fees": 2100,
+        "Currency": "INR",
+        "Validity": "30 Days",
+        "StayDuration": "30 Days",
+        "EntryType": "Single Entry"
+      },
+      {
+        "Id": "vn-evisa-90",
+        "Name": "90-Day Multiple Entry eVisa",
+        "ProcessingTime": "3 to 4 Working Days",
+        "Fees": 4200,
+        "Currency": "INR",
+        "Validity": "90 Days",
+        "StayDuration": "90 Days",
+        "EntryType": "Multiple Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Clear passport scan",
+      "Square digital photo without spectacles"
+    ],
+    "Faqs": [
+      {
+        "Question": "Can I enter through any airport in Vietnam?",
+        "Answer": "Yes, the eVisa is accepted at all 8 international airports including Hanoi, Da Nang, and Ho Chi Minh City."
+      }
+    ]
+  },
+  {
+    "Id": "visa-sri-lanka-eta",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Country": "Sri Lanka",
+    "Title": "Sri Lanka Electronic Travel Authorization (ETA)",
+    "Description": "Fast-track electronic clearance issued within 24 hours for holidaymakers visiting Colombo, Kandy and Bentota.",
+    "HeroImage": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 100,
+    "VisaTypes": [
+      {
+        "Id": "lk-eta-30",
+        "Name": "30-Day Double Entry Tourist ETA",
+        "ProcessingTime": "12 to 24 Hours",
+        "Fees": 3600,
+        "Currency": "INR",
+        "Validity": "180 Days",
+        "StayDuration": "30 Days",
+        "EntryType": "Double Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport bio page copy",
+      "Travel dates"
+    ],
+    "Faqs": [
+      {
+        "Question": "Can I extend my stay in Sri Lanka?",
+        "Answer": "Yes, ETA holders can extend their stay up to 270 days at the Department of Immigration in Colombo."
+      }
+    ]
+  },
+  {
+    "Id": "visa-indonesia-voa",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Country": "Indonesia",
+    "Title": "Indonesia Bali Electronic Visa on Arrival (e-VOA)",
+    "Description": "Official electronic Visa on Arrival avoiding airport queues at Denpasar (DPS) and Jakarta (CGK).",
+    "HeroImage": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 100,
+    "VisaTypes": [
+      {
+        "Id": "id-evoa-30",
+        "Name": "30-Day e-VOA Tourist Clearance",
+        "ProcessingTime": "24 Hours",
+        "Fees": 45,
+        "Currency": "USD",
+        "Validity": "90 Days to enter",
+        "StayDuration": "30 Days (Extendable)",
+        "EntryType": "Single Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport photo page with min 6 months validity",
+      "Digital personal photo",
+      "Return air ticket"
+    ],
+    "Faqs": [
+      {
+        "Question": "Can the 30-day e-VOA be extended in Bali?",
+        "Answer": "Yes, it can be extended online for an additional 30 days without visiting immigration."
+      }
+    ]
+  },
+  {
+    "Id": "visa-japan-tourist",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Country": "Japan",
+    "Title": "Japan Short-Term Single / Double Entry Tourist eVisa",
+    "Description": "Digital tourist visa for eligible international passport holders visiting Tokyo, Kyoto and Osaka.",
+    "HeroImage": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 98,
+    "VisaTypes": [
+      {
+        "Id": "jp-evisa-90",
+        "Name": "90-Day Short-Term Tourist Visa",
+        "ProcessingTime": "5 Working Days",
+        "Fees": 55,
+        "Currency": "USD",
+        "Validity": "90 Days",
+        "StayDuration": "Up to 90 Days",
+        "EntryType": "Single Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Valid passport scan",
+      "Proof of financial stability (recent bank statement)",
+      "Travel schedule / hotel bookings"
+    ],
+    "Faqs": [
+      {
+        "Question": "How is the Japan eVisa verified at the airport?",
+        "Answer": "You display the 'Visa Issuance Notice' on your smartphone browser at airline check-in."
+      }
+    ]
+  },
+  {
+    "Id": "visa-singapore-entry",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Country": "Singapore",
+    "Title": "Singapore Electronic Arrival & Tourist Visa",
+    "Description": "Fast-track electronic submission for leisure and business travelers visiting Singapore.",
+    "HeroImage": "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "sg-evisa-intl",
+        "Name": "Singapore Tourist eVisa Service",
+        "ProcessingTime": "2 to 3 Working Days",
+        "Fees": 35,
+        "Currency": "USD",
+        "Validity": "Up to 2 Years",
+        "StayDuration": "30 Days per visit",
+        "EntryType": "Multiple Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport bio page",
+      "Digital photo with white background",
+      "Hotel details"
+    ],
+    "Faqs": [
+      {
+        "Question": "Do US or EU passport holders need a visa?",
+        "Answer": "US and EU passport holders enjoy 90-day visa-free entry but must complete the SG Arrival Card."
+      }
+    ]
+  },
+  {
+    "Id": "visa-thailand-tourist",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Country": "Thailand",
+    "Title": "Thailand 60-Day Tourist eVisa Service",
+    "Description": "Official electronic tourist visa pre-cleared by Royal Thai Embassy with direct PDF delivery.",
+    "HeroImage": "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.8,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "th-tourist-60-intl",
+        "Name": "60-Day Single Entry eVisa",
+        "ProcessingTime": "3 to 4 Working Days",
+        "Fees": 48,
+        "Currency": "USD",
+        "Validity": "90 Days",
+        "StayDuration": "60 Days",
+        "EntryType": "Single Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport valid for 6 months",
+      "Financial proof ($700 USD per person)",
+      "Flight & stay voucher"
+    ],
+    "Faqs": [
+      {
+        "Question": "Can this visa be extended while inside Thailand?",
+        "Answer": "Yes, it can be extended for an extra 30 days at any local Thai immigration office for 1,900 THB."
+      }
+    ]
+  },
+  {
+    "Id": "visa-vietnam-multi-entry",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Country": "Vietnam",
+    "Title": "Vietnam 90-Day Multiple Entry Tourist eVisa",
+    "Description": "Flexible 90-day electronic visa allowing multiple entries across Vietnam, Cambodia and Laos trips.",
+    "HeroImage": "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "vn-multi-90",
+        "Name": "90-Day Multiple Entry eVisa",
+        "ProcessingTime": "3 Working Days",
+        "Fees": 65,
+        "Currency": "USD",
+        "Validity": "90 Days",
+        "StayDuration": "90 Days",
+        "EntryType": "Multiple Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport bio scan",
+      "Digital portrait without glasses"
+    ],
+    "Faqs": [
+      {
+        "Question": "Can I enter via land border crossings?",
+        "Answer": "Yes, the 90-day eVisa is valid for 33 international entry ports including land borders with Laos and Cambodia."
+      }
+    ]
+  },
+  {
+    "Id": "visa-uae-tourist-intl",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Country": "United Arab Emirates",
+    "Title": "UAE Dubai 30/60 Days Multi-Country Tourist Visa",
+    "Description": "Electronic tourist visa for international visitors stopping over or holidaying in Dubai and Abu Dhabi.",
+    "HeroImage": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+    "Rating": 4.9,
+    "SuccessRate": 99,
+    "VisaTypes": [
+      {
+        "Id": "uae-intl-30",
+        "Name": "30-Day Tourist Visa with COVID Insurance",
+        "ProcessingTime": "24 to 36 Hours",
+        "Fees": 89,
+        "Currency": "USD",
+        "Validity": "60 Days to enter",
+        "StayDuration": "30 Days",
+        "EntryType": "Single Entry"
+      }
+    ],
+    "DocumentsRequired": [
+      "Passport scan with 6 months validity",
+      "Passport photo"
+    ],
+    "Faqs": [
+      {
+        "Question": "Is health insurance included?",
+        "Answer": "Yes, basic medical and emergency insurance approved by UAE immigration is included in the fee."
+      }
+    ]
+  }
+]

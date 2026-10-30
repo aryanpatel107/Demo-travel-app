@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { View, StyleSheet, Animated, type ViewStyle } from "react-native";
+import { View, StyleSheet, Animated, Platform, type ViewStyle } from "react-native";
 import { Colors } from "../../constants/theme";
 
 interface SkeletonProps {
@@ -18,12 +18,12 @@ export function Skeleton({ style, width, height, borderRadius = 8 }: SkeletonPro
         Animated.timing(opacity, {
           toValue: 0.8,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
         Animated.timing(opacity, {
           toValue: 0.3,
           duration: 800,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== "web",
         }),
       ])
     );

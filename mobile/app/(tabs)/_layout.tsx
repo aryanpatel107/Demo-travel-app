@@ -21,9 +21,14 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#E2E8F0',
-          height: 52 + Math.max(insets.bottom, 8),
-          paddingBottom: Math.max(insets.bottom, 8),
+          height: 62 + Math.max(insets.bottom, 6),
+          paddingBottom: Math.max(insets.bottom, 6) + 6,
           paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          marginTop: 2,
         },
       }}>
       <Tabs.Screen
@@ -66,6 +71,15 @@ export default function TabLayout() {
           title: 'My Trips',
           tabBarIcon: ({ color, size }) => (
             <FontAwesome5 name="suitcase" size={size ? size - 4 : 18} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => (
+            <FontAwesome5 name="user-alt" size={size ? size - 4 : 17} color={color} />
           ),
         }}
       />

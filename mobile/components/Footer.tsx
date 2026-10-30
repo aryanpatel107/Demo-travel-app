@@ -148,6 +148,9 @@ const styles = StyleSheet.create({
     marginTop: 40,
   },
   content: {
+    maxWidth: 1180,
+    width: "100%",
+    marginHorizontal: "auto",
     gap: 20,
   },
   brandSection: {

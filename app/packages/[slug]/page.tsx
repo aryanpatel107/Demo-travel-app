@@ -1,0 +1,395 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { getPackageById } from "@/lib/moduleDataService";
+import type { PackageDetail } from "@/data/detailedModuleData";
+
+export default function PackageDetailPage() {
+  const params = useParams();
+  const router = useRouter();
+  const slug = String(params?.slug || "");
+  const { branding, primaryColor } = useAppConfig();
+
+  const [pkg, setPkg] = useState<PackageDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [paxCount, setPaxCount] = useState(2);
+  const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
+  const [travelerName, setTravelerName] = useState("");
+  const [travelerPhone, setTravelerPhone] = useState("");
+
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  useEffect(() => {
+    if (!slug) return;
+    let isMounted = true;
+    getPackageById(slug)
+      .then((data) => {
+        if (isMounted) {
+          setPkg(data);
+          if (data && data.DepartureDates.length > 0) {
+            setSelectedDate(data.DepartureDates[0]);
+          }
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [slug]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto">
+        <div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" />
+        <div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse mb-8" />
+      </div>
+    );
+  }
+
+  if (!pkg) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-24 text-center px-4">
+        <span className="text-5xl">📦</span>
+        <h2 className="mt-4 text-2xl font-bold text-slate-800">Package Not Found</h2>
+        <Link
+          href="/packages"
+          className="mt-6 inline-block rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          Back to Packages
+        </Link>
+      </div>
+    );
+  }
+
+  const totalPrice = pkg.Price * paxCount;
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-24">
+      {/* Top Nav */}
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
+            <Link href="/" className="hover:text-slate-800">Home</Link>
+            <span>/</span>
+            <Link href="/packages" className="hover:text-slate-800">Holiday Packages</Link>
+            <span>/</span>
+            <span className="text-slate-900 font-semibold truncate max-w-xs">{pkg.Title}</span>
+          </nav>
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+            {pkg.DurationDays} Days / {pkg.DurationNights} Nights
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
+        {/* Title Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
+                {pkg.DurationDays}D / {pkg.DurationNights}N
+              </span>
+              <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                {pkg.Badge || "Bestseller Package"}
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+              {pkg.Title}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              📍 Destinations: {pkg.Destinations.join(" • ")}
+            </p>
+          </div>
+
+          <div className="text-right">
+            <span className="text-xs text-slate-400 font-semibold block uppercase">All-Inclusive Per Person</span>
+            <div className="text-3xl font-black text-slate-900">
+              {pkg.Currency} {pkg.Price.toLocaleString()}
+            </div>
+          </div>
+        </div>
+
+        {/* 4 to 6 Image Gallery */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
+          <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
+            <img
+              src={pkg.Images[activeImageIndex] || pkg.Images[0]}
+              alt={pkg.Title}
+              className="h-full w-full object-cover transition-all duration-300"
+            />
+            <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+              Photo {activeImageIndex + 1} of {pkg.Images.length}
+            </div>
+          </div>
+          <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
+            {pkg.Images.map((imgUrl, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActiveImageIndex(idx)}
+                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
+                  activeImageIndex === idx ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
+                }`}
+              >
+                <img src={imgUrl} alt={`Package thumb ${idx + 1}`} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Main Grid */}
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            {/* Overview */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900">Holiday Overview</h2>
+              <p className="mt-2 text-sm text-slate-600 leading-relaxed">{pkg.Subtitle}</p>
+
+              {/* Hotels Included */}
+              <div className="mt-5 rounded-xl bg-blue-50/50 p-4 border border-blue-100">
+                <span className="text-xs font-bold uppercase text-blue-900 block mb-2">
+                  🏨 Luxury Hotels Included in this Package:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {pkg.HotelsIncluded.map((hName, idx) => (
+                    <span key={idx} className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm border border-slate-200">
+                      {hName}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Day-Wise Itinerary */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900 mb-6">Detailed Day-Wise Itinerary</h2>
+              <div className="space-y-6">
+                {pkg.DayWiseItinerary.map((day) => (
+                  <div key={day.Day} className="rounded-2xl bg-slate-50 p-5 border border-slate-100">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                      <span className="rounded-lg bg-blue-600 px-3 py-1 text-xs font-black text-white">
+                        Day {day.Day}
+                      </span>
+                      <span className="text-xs font-semibold text-slate-500">
+                        🍽️ {day.Meals} • 🏨 {day.Hotel}
+                      </span>
+                    </div>
+                    <h4 className="mt-3 text-base font-bold text-slate-900">{day.Title}</h4>
+                    <p className="mt-1.5 text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                      {day.Description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Inclusions & Exclusions */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div>
+                <h3 className="text-sm font-bold text-emerald-800 flex items-center gap-1.5 mb-3">
+                  <span>✓</span> Package Inclusions
+                </h3>
+                <ul className="space-y-2 text-xs text-slate-600">
+                  {pkg.Inclusions.map((inc, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-emerald-500 font-bold">✓</span>
+                      <span>{inc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-rose-800 flex items-center gap-1.5 mb-3">
+                  <span>✕</span> Package Exclusions
+                </h3>
+                <ul className="space-y-2 text-xs text-slate-600">
+                  {pkg.Exclusions.map((exc, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-rose-500 font-bold">✕</span>
+                      <span>{exc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Terms & Booking Conditions */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900 mb-3">Terms & Cancellation Rules</h2>
+              <ul className="space-y-2 text-xs text-slate-600">
+                {pkg.Terms.map((term, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="text-blue-500 font-bold">•</span>
+                    <span>{term}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Traveler Reviews */}
+            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+              <h2 className="text-lg font-bold text-slate-900 mb-4">Traveler Reviews ({pkg.ReviewsCount})</h2>
+              <div className="space-y-3">
+                {pkg.Reviews.map((rev, idx) => (
+                  <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">{rev.AuthorName} ({rev.AuthorLocation})</span>
+                      <span className="text-amber-500 text-xs">{"★".repeat(rev.Rating)}</span>
+                    </div>
+                    <h5 className="mt-1 text-xs font-bold text-slate-800">{rev.Title}</h5>
+                    <p className="mt-0.5 text-xs text-slate-600">{rev.Comment}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Booking Widget Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 rounded-3xl bg-white p-6 shadow-xl border border-slate-200">
+              <span className="text-xs uppercase font-bold text-slate-400">Reserve Holiday Package</span>
+              <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
+                <span className="text-sm font-extrabold text-slate-800">{pkg.DurationDays}D / {pkg.DurationNights}N</span>
+                <span className="text-2xl font-black text-slate-900">
+                  {pkg.Currency} {pkg.Price.toLocaleString()} <span className="text-xs text-slate-400 font-normal">/ person</span>
+                </span>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setBookingSuccessModal(true);
+                }}
+                className="mt-4 space-y-3.5"
+              >
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    Select Departure Date
+                  </label>
+                  <select
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  >
+                    {pkg.DepartureDates.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Number of Travelers</label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPaxCount(Math.max(1, paxCount - 1))}
+                      className="h-9 w-9 rounded-xl bg-slate-100 font-bold text-slate-700"
+                    >
+                      -
+                    </button>
+                    <span className="text-sm font-bold text-slate-900">{paxCount} Travelers</span>
+                    <button
+                      type="button"
+                      onClick={() => setPaxCount(paxCount + 1)}
+                      className="h-9 w-9 rounded-xl bg-slate-100 font-bold text-slate-700"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Lead Traveler Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Aryan Patel"
+                    value={travelerName}
+                    onChange={(e) => setTravelerName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">WhatsApp Phone Number</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 9875095616"
+                    value={travelerPhone}
+                    onChange={(e) => setTravelerPhone(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <div className="rounded-xl bg-slate-50 p-3 text-xs border border-slate-100 space-y-1">
+                  <div className="flex justify-between">
+                    <span>{pkg.Price.toLocaleString()} × {paxCount} Travelers</span>
+                    <span className="font-bold">{pkg.Currency} {totalPrice.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>5% GST & TCS</span>
+                    <span>Included</span>
+                  </div>
+                  <div className="border-t border-slate-200 pt-2 flex justify-between font-extrabold text-sm text-slate-900">
+                    <span>Total Package Fare</span>
+                    <span>{pkg.Currency} {totalPrice.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02]"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  Confirm & Reserve Package
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {bookingSuccessModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
+              ✓
+            </div>
+            <h3 className="mt-3 text-xl font-black text-slate-900">Holiday Package Booked!</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Reservation for <span className="font-bold text-slate-800">{pkg.Title}</span> departing on {selectedDate} ({paxCount} travelers) is logged!
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setBookingSuccessModal(false)}
+                className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/packages")}
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
+                Browse Packages
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

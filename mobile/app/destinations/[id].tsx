@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { getDestination, type Destination } from "@/lib/apiClient";
+import { getDestinationById } from "@/data/destinations";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -37,6 +38,13 @@ export default function DestinationDetailScreen() {
     let isMounted = true;
     setLoading(true);
     setError(null);
+
+    const local = getDestinationById(id);
+    if (local) {
+      setDestination(local);
+      setLoading(false);
+      return;
+    }
 
     getDestination(id, brandKey)
       .then((data) => {

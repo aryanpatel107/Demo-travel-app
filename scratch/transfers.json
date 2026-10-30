@@ -1,0 +1,641 @@
+[
+  {
+    "Id": "trf-dubai-airport-downtown",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Title": "Dubai Airport (DXB) to Downtown / Marina Private Transfer",
+    "Route": "Dubai International Airport (DXB) ⇄ Downtown / Dubai Marina / Palm Jumeirah",
+    "City": "Dubai",
+    "Country": "United Arab Emirates",
+    "LuggageRules": "1 Suitcase (up to 28 inches) + 1 Carry-on bag per passenger.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before scheduled flight arrival time.",
+    "Rating": 4.9,
+    "ReviewsCount": 380,
+    "Images": [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-previa-family-van",
+        "VehicleModel": "Toyota Previa Family Van",
+        "Category": "Family MPV",
+        "MaxPax": 5,
+        "MaxBags": 5,
+        "Price": 2200,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Spacious 7-Seater",
+          "Dedicated Luggage Trunk",
+          "Gujarati-Speaking Driver Available"
+        ]
+      },
+      {
+        "Id": "lexus-es-300h-executive",
+        "VehicleModel": "Lexus ES 300h Executive",
+        "Category": "Executive Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 3100,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Leather Seating",
+          "High-Speed In-Car Wi-Fi",
+          "Quiet Hybrid Drive"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Haresh Savani",
+        "AuthorLocation": "Surat, India",
+        "Rating": 5,
+        "Title": "Driver was holding nameboard right at arrivals",
+        "Comment": "Very smooth after a long flight, vehicle was spotless.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-goa-airport-resorts",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Title": "Goa Dabolim / Mopa Airport to Beach Resorts",
+    "Route": "Goa Airport (GOI / GOX) ⇄ North Goa (Calangute/Candolim) & South Goa (Cavelossim)",
+    "City": "Goa",
+    "Country": "India",
+    "LuggageRules": "Standard 1 check-in bag + 1 handbag per traveler.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before pickup.",
+    "Rating": 4.8,
+    "ReviewsCount": 290,
+    "Images": [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "maruti-ertiga-ac",
+        "VehicleModel": "Maruti Ertiga AC",
+        "Category": "Sedan / MPV",
+        "MaxPax": 4,
+        "MaxBags": 3,
+        "Price": 1800,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Chilled AC",
+          "Toll & Parking Included",
+          "Experienced Local Driver"
+        ]
+      },
+      {
+        "Id": "toyota-innova-crysta",
+        "VehicleModel": "Toyota Innova Crysta",
+        "Category": "Premium SUV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 2600,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Captain Seats",
+          "Generous Luggage Boot",
+          "Complimentary Water"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Dhaval Shah",
+        "AuthorLocation": "Ahmedabad, India",
+        "Rating": 4.9,
+        "Title": "Clean Innova and polite driver",
+        "Comment": "Took us directly to our South Goa resort with zero hassle.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-mumbai-airport-city",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Title": "Mumbai Airport (BOM) to South Mumbai / Suburbs Private Transfer",
+    "Route": "Chhatrapati Shivaji Maharaj Airport (BOM) ⇄ Bandra / BKC / Colaba / Marine Drive",
+    "City": "Mumbai",
+    "Country": "India",
+    "LuggageRules": "1 Large suitcase + 1 cabin bag per seat.",
+    "CancellationPolicy": "Free cancellation up to 3 hours before flight touchdown.",
+    "Rating": 4.8,
+    "ReviewsCount": 310,
+    "Images": [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "maruti-dzire-ac",
+        "VehicleModel": "Maruti Dzire AC",
+        "Category": "Sedan",
+        "MaxPax": 3,
+        "MaxBags": 2,
+        "Price": 1600,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "AC Comfort",
+          "Bandra-Worli Sea Link Toll Included",
+          "Instant Pickup"
+        ]
+      },
+      {
+        "Id": "toyota-innova-crysta",
+        "VehicleModel": "Toyota Innova Crysta",
+        "Category": "Executive MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 2400,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Plush Seating",
+          "Full Family Boot Space",
+          "Uniformed Chauffeur"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Kishore Vora",
+        "AuthorLocation": "Rajkot, India",
+        "Rating": 4.8,
+        "Title": "Fast pickup at Terminal 2",
+        "Comment": "Driver called upon landing and was waiting at parking pillar.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-cochin-airport-munnar",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Title": "Cochin Airport (COK) to Munnar Hill Station Private Transfer",
+    "Route": "Cochin International Airport (COK) ⇄ Munnar Tea Gardens / Resort Drop",
+    "City": "Cochin",
+    "Country": "India",
+    "LuggageRules": "Standard baggage allowance.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before departure.",
+    "Rating": 4.9,
+    "ReviewsCount": 220,
+    "Images": [
+      "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-innova-crysta-ac",
+        "VehicleModel": "Toyota Innova Crysta AC",
+        "Category": "Hills SUV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 3400,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Expert Hill Chauffeur",
+          "Waterfall Photo Stops Included",
+          "Smooth Hill Cornering"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Geeta Soni",
+        "AuthorLocation": "Vadodara, India",
+        "Rating": 5,
+        "Title": "Scenic 4 hour hill journey",
+        "Comment": "Driver stopped at Cheeyappara falls for tea and photos.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-jaipur-airport-heritage",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Title": "Jaipur Airport (JAI) to Old City / Heritage Hotels Private Transfer",
+    "Route": "Jaipur International Airport (JAI) ⇄ Bani Park / C-Scheme / Amer / Old City",
+    "City": "Jaipur",
+    "Country": "India",
+    "LuggageRules": "1 Suitcase + 1 small bag per seat.",
+    "CancellationPolicy": "Free cancellation up to 3 hours before arrival.",
+    "Rating": 4.8,
+    "ReviewsCount": 180,
+    "Images": [
+      "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-etios-ac",
+        "VehicleModel": "Toyota Etios AC",
+        "Category": "Sedan",
+        "MaxPax": 3,
+        "MaxBags": 2,
+        "Price": 1200,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "AC Sedan",
+          "Airport Toll Included",
+          "Fast Navigation"
+        ]
+      },
+      {
+        "Id": "toyota-innova-crysta",
+        "VehicleModel": "Toyota Innova Crysta",
+        "Category": "Premium SUV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 1900,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Spacious Interior",
+          "Family Comfort",
+          "Chilled Bottled Water"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Kamlesh Jain",
+        "AuthorLocation": "Mumbai, India",
+        "Rating": 4.9,
+        "Title": "Punctual and courteous driver",
+        "Comment": "Very clean car and helpful with heavy bags.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-delhi-airport-agra",
+    "BrandId": "wanderly",
+    "IsDemo": true,
+    "Title": "Delhi IGI Airport (DEL) to Agra Taj Mahal Express Highway Transfer",
+    "Route": "Indira Gandhi International Airport (DEL) ⇄ Agra City / Taj Mahal Hotels",
+    "City": "Delhi",
+    "Country": "India",
+    "LuggageRules": "Standard luggage space for up to 5 bags.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before departure.",
+    "Rating": 4.9,
+    "ReviewsCount": 260,
+    "Images": [
+      "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-innova-crysta",
+        "VehicleModel": "Toyota Innova Crysta",
+        "Category": "Express Cruiser",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 4200,
+        "Currency": "INR",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Yamuna Expressway Fast Tag Included",
+          "Complimentary Refreshments",
+          "Smooth 3.5h Non-Stop Ride"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Paresh Patel",
+        "AuthorLocation": "Surat, India",
+        "Rating": 5,
+        "Title": "Smooth highway drive to Agra",
+        "Comment": "Driver was very responsible, drove safely on Yamuna Expressway.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-bali-airport-seminyak",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Bali Ngurah Rai Airport (DPS) to Seminyak / Canggu Private Transfer",
+    "Route": "Denpasar Airport (DPS) ⇄ Kuta / Seminyak / Canggu / Sanur",
+    "City": "Bali",
+    "Country": "Indonesia",
+    "LuggageRules": "1 Large suitcase + 1 backpack per traveler.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before flight touchdown.",
+    "Rating": 4.9,
+    "ReviewsCount": 420,
+    "Images": [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-avanza-mpv",
+        "VehicleModel": "Toyota Avanza MPV",
+        "Category": "Standard MPV",
+        "MaxPax": 4,
+        "MaxBags": 3,
+        "Price": 24,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Cold AC",
+          "Sim Card Setup Assistance",
+          "Airport Parking Fee Included"
+        ]
+      },
+      {
+        "Id": "toyota-hiace-luxury-van",
+        "VehicleModel": "Toyota HiAce Luxury Van",
+        "Category": "Large Van",
+        "MaxPax": 10,
+        "MaxBags": 8,
+        "Price": 48,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Ideal for Groups & Surfers",
+          "High Roof Interior",
+          "Cold Towels & Water"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Liam Thorne",
+        "AuthorLocation": "Sydney, Australia",
+        "Rating": 5,
+        "Title": "Easiest airport arrival in Bali",
+        "Comment": "Driver Ketut met us right past customs with a cold towel and cold water.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-bangkok-airport-sukhumvit",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Bangkok Suvarnabhumi Airport (BKK) to Downtown Sukhumvit",
+    "Route": "Suvarnabhumi Airport (BKK) ⇄ Sukhumvit / Silom / Siam / Sathorn",
+    "City": "Bangkok",
+    "Country": "Thailand",
+    "LuggageRules": "Standard luggage space.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before landing.",
+    "Rating": 4.8,
+    "ReviewsCount": 360,
+    "Images": [
+      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-camry-executive",
+        "VehicleModel": "Toyota Camry Executive",
+        "Category": "Executive Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 32,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Expressway Tolls Included",
+          "Leather Interior",
+          "Fast English Dispatch"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Oliver Chen",
+        "AuthorLocation": "Hong Kong",
+        "Rating": 4.9,
+        "Title": "Fast and comfortable",
+        "Comment": "Bypassed city traffic via elevated expressway directly to hotel.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-singapore-airport-marina",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Singapore Changi Airport (SIN) to Marina Bay / Orchard Road",
+    "Route": "Changi Airport (Terminals 1-4) ⇄ Marina Bay / Orchard / Sentosa Island",
+    "City": "Singapore",
+    "Country": "Singapore",
+    "LuggageRules": "1 Suitcase + 1 bag per person.",
+    "CancellationPolicy": "Free cancellation up to 2 hours before scheduled arrival.",
+    "Rating": 4.9,
+    "ReviewsCount": 490,
+    "Images": [
+      "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "mercedes-e-class-sedan",
+        "VehicleModel": "Mercedes E-Class Sedan",
+        "Category": "Luxury Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 38,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Immaculate Mercedes Comfort",
+          "Flight Tracker Included",
+          "Meet & Greet at Belt Exit"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Charlotte Brown",
+        "AuthorLocation": "London, UK",
+        "Rating": 5,
+        "Title": "First class transfer in Singapore",
+        "Comment": "Driver was waiting at arrival gate and vehicle was pristine.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-tokyo-airport-shinjuku",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Tokyo Haneda Airport (HND) to Shinjuku / Shibuya Private Van",
+    "Route": "Haneda Airport (HND) ⇄ Shinjuku / Shibuya / Ginza / Roppongi",
+    "City": "Tokyo",
+    "Country": "Japan",
+    "LuggageRules": "Generous space for oversized winter bags.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before arrival.",
+    "Rating": 4.9,
+    "ReviewsCount": 380,
+    "Images": [
+      "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-alphard-vip-van",
+        "VehicleModel": "Toyota Alphard VIP Van",
+        "Category": "VIP Van",
+        "MaxPax": 5,
+        "MaxBags": 5,
+        "Price": 75,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Executive Reclining Captain Seats",
+          "Automatic Sliding Doors",
+          "Bilingual Chauffeur"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Marcus Vance",
+        "AuthorLocation": "Seattle, USA",
+        "Rating": 5,
+        "Title": "Super comfortable after 11 hour flight",
+        "Comment": "The Alphard is the ultimate way to arrive in Tokyo.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-phuket-airport-patong",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Phuket International Airport (HKT) to Patong Beach / Kata",
+    "Route": "Phuket Airport (HKT) ⇄ Patong / Kata / Karon / Bang Tao",
+    "City": "Phuket",
+    "Country": "Thailand",
+    "LuggageRules": "1 Suitcase + 1 beach bag per seat.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before landing.",
+    "Rating": 4.8,
+    "ReviewsCount": 290,
+    "Images": [
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "toyota-commuter-van",
+        "VehicleModel": "Toyota Commuter Van",
+        "Category": "Minibus",
+        "MaxPax": 9,
+        "MaxBags": 8,
+        "Price": 28,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "High Roof AC Van",
+          "Luggage Trailer on Request",
+          "Airport Gate Pickup"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Elena Rostova",
+        "AuthorLocation": "Berlin, Germany",
+        "Rating": 4.8,
+        "Title": "Affordable and very reliable",
+        "Comment": "Driver was helpful with our dive bags.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-danang-airport-hoian",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Da Nang Airport (DAD) to Hoi An Ancient Town Private Transfer",
+    "Route": "Da Nang Airport (DAD) ⇄ Hoi An Old Town / An Bang Beach Resorts",
+    "City": "Da Nang",
+    "Country": "Vietnam",
+    "LuggageRules": "1 Bag per person.",
+    "CancellationPolicy": "Free cancellation up to 3 hours before arrival.",
+    "Rating": 4.9,
+    "ReviewsCount": 240,
+    "Images": [
+      "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "hyundai-starex-ac-van",
+        "VehicleModel": "Hyundai Starex AC Van",
+        "Category": "Minivan",
+        "MaxPax": 5,
+        "MaxBags": 5,
+        "Price": 22,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Scenic 45-min Coastal Drive",
+          "Fixed Net Price",
+          "English-Friendly Driver"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Pierre Dubois",
+        "AuthorLocation": "Lyon, France",
+        "Rating": 5,
+        "Title": "Smooth 45 minute drive to Hoi An",
+        "Comment": "Clean modern van and very pleasant driver.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  }
+]

@@ -236,7 +236,24 @@ export default function BrandTripCreate() {
     (async () => {
       try {
         const data = await getDestinations(undefined, brandKey);
-        if (isMounted) setDestinationsList(data);
+        if (isMounted) {
+          setDestinationsList(data);
+          if (preselectedDestinationId) {
+            const q = preselectedDestinationId.toLowerCase();
+            const found =
+              data.find((d) => d.id.toLowerCase() === q) ??
+              data.find(
+                (d) =>
+                  d.id.toLowerCase().includes(q) ||
+                  d.name.toLowerCase() === q ||
+                  d.name.toLowerCase().includes(q)
+              );
+            if (found) {
+              setTrip((prev) => ({ ...prev, destinationId: found.id }));
+              setActiveStep(1);
+            }
+          }
+        }
       } catch (err) {
         console.error("[BrandTripCreate] Failed to load destinations:", err);
       }
@@ -246,10 +263,20 @@ export default function BrandTripCreate() {
     };
   }, [brandKey]);
 
-  const selectedDestination = useMemo(
-    () => destinationsList.find((d) => d.id === trip.destinationId) ?? null,
-    [destinationsList, trip.destinationId]
-  );
+  const selectedDestination = useMemo(() => {
+    if (!trip.destinationId) return null;
+    const q = trip.destinationId.toLowerCase();
+    return (
+      destinationsList.find((d) => d.id.toLowerCase() === q) ??
+      destinationsList.find(
+        (d) =>
+          d.id.toLowerCase().includes(q) ||
+          d.name.toLowerCase() === q ||
+          d.name.toLowerCase().includes(q)
+      ) ??
+      null
+    );
+  }, [destinationsList, trip.destinationId]);
 
   const summaryDates = useMemo(
     () => formatDateRange(trip.startDate, trip.endDate),
