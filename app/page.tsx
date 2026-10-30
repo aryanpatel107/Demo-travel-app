@@ -42,7 +42,6 @@ const BRAND_DEFAULT_MODULES: Record<string, ServiceModuleItem[]> = {
     { serviceTypeId: 1, serviceCode: "HOTEL", serviceName: "Hotels", icon: "🏨" },
     { serviceTypeId: 2, serviceCode: "TOUR", serviceName: "Tour", icon: "/tour.svg", serviceIcon: "/tour.svg" },
     { serviceTypeId: 3, serviceCode: "PACKAGE", serviceName: "Packages", icon: "📦" },
-    { serviceTypeId: 4, serviceCode: "ACTIVITY", serviceName: "Activities", icon: "🏄" },
     { serviceTypeId: 5, serviceCode: "FLIGHT", serviceName: "Flight", icon: "✈️" },
     { serviceTypeId: 6, serviceCode: "TRANSFER", serviceName: "Transfer", icon: "🚗" },
     { serviceTypeId: 7, serviceCode: "VISA", serviceName: "Visa", icon: "🛂" },
@@ -387,12 +386,15 @@ export default function HomePage() {
     if (activeBrandKey === "wanderly") {
       const defaultList = BRAND_DEFAULT_MODULES.wanderly;
       if (Array.isArray(remoteConfig?.websiteModules) && remoteConfig.websiteModules.length > 0) {
-        const remoteList = remoteConfig.websiteModules as ServiceModuleItem[];
+        const remoteList = (remoteConfig.websiteModules as ServiceModuleItem[]).filter((m) => {
+          const codeUpper = String(m.serviceCode ?? m.code ?? "").toUpperCase();
+          const nameLower = String(m.serviceName ?? m.name ?? "").toLowerCase();
+          return codeUpper !== "ACTIVITY" && nameLower !== "activities";
+        });
         const hasTour = remoteList.some(
           (m) =>
             String(m.serviceName ?? m.name ?? "").toLowerCase() === "tour" ||
-            (String(m.serviceCode ?? m.code ?? "").toUpperCase() === "TOUR" &&
-              String(m.serviceName ?? m.name ?? "").toLowerCase() !== "activities")
+            String(m.serviceCode ?? m.code ?? "").toUpperCase() === "TOUR"
         );
         if (hasTour) {
           return remoteList;
@@ -402,12 +404,7 @@ export default function HomePage() {
         let tourInserted = false;
         for (const m of remoteList) {
           const codeUpper = String(m.serviceCode ?? m.code ?? "").toUpperCase();
-          const nameLower = String(m.serviceName ?? m.name ?? "").toLowerCase();
-          if (nameLower === "activities" && codeUpper === "TOUR") {
-            merged.push({ ...m, serviceCode: "ACTIVITY", code: "ACTIVITY" });
-          } else {
-            merged.push(m);
-          }
+          merged.push(m);
           if (codeUpper === "HOTEL" && !tourInserted) {
             merged.push({
               serviceTypeId: 2,
@@ -631,7 +628,6 @@ export default function HomePage() {
         (tabUpper.includes("PACKAGE") && codeUpper.includes("PACKAGE")) ||
         (tabUpper.includes("HOTEL") && codeUpper.includes("HOTEL")) ||
         (tabUpper.includes("TOUR") && codeUpper.includes("TOUR")) ||
-        (tabUpper.includes("ACTIVITY") && codeUpper.includes("TOUR")) ||
         (tabUpper.includes("FLIGHT") && codeUpper.includes("FLIGHT")) ||
         (tabUpper.includes("TRANSFER") && (codeUpper.includes("TRANSFER") || codeUpper.includes("CARRENTAL"))) ||
         (tabUpper.includes("VISA") && codeUpper.includes("VISA")) ||
@@ -640,11 +636,13 @@ export default function HomePage() {
 
       if (!matchesModule) return false;
 
-      // Brand isolation
-      if (item.brandKey !== "all") {
-        if (activeBrandKey === "wanderly" && item.brandKey !== "wanderly") return false;
-        if (activeBrandKey === "travelpro" && item.brandKey !== "travelpro") return false;
-        if (activeBrandKey === "mytravel" && item.brandKey !== "mytravel") return false;
+      // Strict Brand isolation: never leak other brand items
+      if (activeBrandKey === "wanderly") {
+        if (item.brandKey !== "wanderly") return false;
+      } else if (activeBrandKey === "travelpro") {
+        if (item.brandKey !== "travelpro") return false;
+      } else {
+        if (item.brandKey !== "mytravel") return false;
       }
 
       // Query filter

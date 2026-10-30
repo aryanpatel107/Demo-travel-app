@@ -109,7 +109,8 @@ export default function TransferDetailPage() {
           <div className="text-right">
             <span className="text-xs text-slate-400 font-semibold block uppercase">Selected vehicle price</span>
             <div className="text-3xl font-black text-slate-900">
-              {selectedVehicle?.Currency || "₹"} {selectedVehicle?.Price.toLocaleString()}
+              {selectedVehicle?.Currency || (selectedVehicle as any)?.currency || "₹"}{" "}
+              {Number(selectedVehicle?.Price ?? (selectedVehicle as any)?.price ?? 0).toLocaleString()}
             </div>
           </div>
         </div>

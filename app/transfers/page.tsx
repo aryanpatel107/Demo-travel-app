@@ -109,7 +109,7 @@ export default function TransfersListingPage() {
               const reviewsCount = Number(item.ReviewsCount ?? (item as any).reviewsCount ?? 0);
               const route = item.Route || (item as any).route || "";
               const id = item.Id || (item as any).id || "";
-              const mainImage = images[0] || firstVehicle.ImageUrl || firstVehicle.imageUrl || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80";
+              const mainImage = images[0] || (firstVehicle as any).ImageUrl || (firstVehicle as any).imageUrl || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80";
 
               return (
                 <div
@@ -152,7 +152,7 @@ export default function TransfersListingPage() {
                       <div>
                         <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Starts from</span>
                         <span className="text-lg font-black text-slate-900">
-                          {firstVehicle.Currency || firstVehicle.currency || "₹"} {lowestPrice.toLocaleString()}
+                          {(firstVehicle as any).Currency || (firstVehicle as any).currency || "₹"} {lowestPrice.toLocaleString()}
                         </span>
                         <span className="text-xs text-slate-500"> / vehicle</span>
                       </div>

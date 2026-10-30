@@ -82,7 +82,6 @@ export const wanderlyConfig: BrandConfig = {
     "HOTEL",
     "TOUR",
     "PACKAGE",
-    "ACTIVITY",
     "FLIGHT",
     "TRANSFER",
     "VISA",

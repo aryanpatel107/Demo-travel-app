@@ -86,6 +86,7 @@ export interface TourDetail {
   Itinerary: TourItineraryItem[];
   Inclusions: string[];
   Exclusions: string[];
+  Faqs?: FaqItem[];
   Reviews: ModuleReview[];
 }
 
@@ -637,7 +638,7 @@ export const DETAILED_HOTELS: HotelDetail[] = [
     "ReviewsCount": 440,
     "Badge": "Beachfront Oasis",
     "Images": [
-      "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
@@ -820,7 +821,7 @@ export const DETAILED_HOTELS: HotelDetail[] = [
     "ReviewsCount": 650,
     "Badge": "Rooftop Landmark",
     "Images": [
-      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
@@ -1121,7 +1122,7 @@ export const DETAILED_HOTELS: HotelDetail[] = [
     "ReviewsCount": 380,
     "Badge": "Eco Luxury",
     "Images": [
-      "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1573843981267-be1999ff37cd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80"
@@ -1181,7 +1182,7 @@ export const DETAILED_HOTELS: HotelDetail[] = [
     "ReviewsCount": 780,
     "Badge": "Riverfront Classic",
     "Images": [
-      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80"
@@ -1242,7 +1243,7 @@ export const DETAILED_TOURS: TourDetail[] = [
       "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Thrilling 4x4 dune bashing in red Lahbab desert",
@@ -1330,7 +1331,7 @@ export const DETAILED_TOURS: TourDetail[] = [
       "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Ride the high-speed elevator at 10 metres per second",
@@ -1395,7 +1396,7 @@ export const DETAILED_TOURS: TourDetail[] = [
     "Images": [
       "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
@@ -1460,7 +1461,7 @@ export const DETAILED_TOURS: TourDetail[] = [
     "CancellationPolicy": "Free cancellation up to 24 hours prior to cruise.",
     "Images": [
       "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80"
     ],
@@ -1530,10 +1531,10 @@ export const DETAILED_TOURS: TourDetail[] = [
     "MeetingPoint": "Dubai Marina Promenade, Pier 7 Yacht Club boarding counter",
     "CancellationPolicy": "Free cancellation up to 12 hours prior to sailing.",
     "Images": [
-      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Gliding through illuminated Dubai Marina skyline and Ain Dubai",
@@ -1599,7 +1600,7 @@ export const DETAILED_TOURS: TourDetail[] = [
     "Images": [
       "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
@@ -1669,10 +1670,10 @@ export const DETAILED_TOURS: TourDetail[] = [
     "MeetingPoint": "Sanur Harbour Pier 2 or pick-up from Seminyak / Ubud hotel",
     "CancellationPolicy": "Free cancellation up to 24 hours before tour start.",
     "Images": [
-      "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "High-speed return speedboat cruise between Sanur and Nusa Penida",
@@ -1747,10 +1748,10 @@ export const DETAILED_TOURS: TourDetail[] = [
     "MeetingPoint": "ICONSIAM Pier 4, Charoen Nakhon Rd, Bangkok",
     "CancellationPolicy": "Free cancellation up to 24 hours prior to cruise.",
     "Images": [
-      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1563492065599-3520f775eeed?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Panoramic views of Wat Arun Temple of Dawn and Rama VIII Bridge lit up",
@@ -1822,7 +1823,7 @@ export const DETAILED_TOURS: TourDetail[] = [
       "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "40-minute open-sided tram ride through 6 geographical night zones",
@@ -1890,10 +1891,10 @@ export const DETAILED_TOURS: TourDetail[] = [
     "MeetingPoint": "Shinjuku Station West Exit, Mode Gakuen Cocoon Tower",
     "CancellationPolicy": "Free cancellation up to 24 hours prior to departure.",
     "Images": [
-      "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Ascend Mount Fuji 5th Station at 2,300 meters above sea level",
@@ -1970,7 +1971,7 @@ export const DETAILED_TOURS: TourDetail[] = [
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Cruising on twin-hull high speed catamaran with shaded lounge",
@@ -2047,7 +2048,7 @@ export const DETAILED_TOURS: TourDetail[] = [
       "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80"
     ],
     "Highlights": [
       "Walk along the 150m-long Golden Bridge held by colossal stone hands",
@@ -2103,7 +2104,579 @@ export const DETAILED_TOURS: TourDetail[] = [
         "IsVerified": true
       }
     ]
-  }
+  },
+{
+  "Id": "tour-dubai-grand",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Dubai Luxury Skyline & Desert Safari Tour",
+  "Subtitle": "Iconic Dubai city architecture, evening red dune safari, BBQ dinner & Jain hospitality",
+  "City": "Dubai",
+  "Country": "United Arab Emirates",
+  "Duration": "2 Days / 1 Night",
+  "Price": 34999,
+  "Currency": "INR",
+  "Category": "Signature Combo Tour",
+  "Rating": 4.9,
+  "ReviewsCount": 428,
+  "MeetingPoint": "Pick-up from major Dubai Downtown & Marina hotels",
+  "CancellationPolicy": "Free cancellation up to 48 hours before commencement.",
+  "Images": [
+    "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "Full Dubai skyline sightseeing tour including Burj Khalifa photo stop",
+    "Thrilling 4x4 Land Cruiser desert dune bashing & sandboarding",
+    "Traditional welcome with Arabic coffee, dates, and henna painting",
+    "Live Tanoura and fire dance performances under starry desert sky",
+    "100% vegetarian & Jain buffet catering managed by Gujarati culinary team"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "Day 1 Morning",
+      "Title": "City Highlights & Modern Marvels",
+      "Description": "Visit Dubai Frame, Marina Promenade, and Palm Jumeirah."
+    },
+    {
+      "TimeSlot": "Day 1 Afternoon",
+      "Title": "Red Dune Safari Pickup",
+      "Description": "Luxury 4x4 pickup for desert dune drive and camp festivities."
+    },
+    {
+      "TimeSlot": "Day 2 Morning",
+      "Title": "Old Dubai & Gold Souk Walk",
+      "Description": "Abra boat ride across Dubai Creek and spice market exploration."
+    }
+  ],
+  "Inclusions": [
+    "Private AC transport",
+    "Dune safari & BBQ dinner",
+    "Guide assistance",
+    "Jain meal options"
+  ],
+  "Exclusions": [
+    "Personal shopping expenses",
+    "Quad biking optional add-on",
+    "Gratuities"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is Jain food guaranteed?",
+      "Answer": "Yes, our camp has a dedicated Pure Veg & Jain catering counter."
+    },
+    {
+      "Question": "Is hotel pick-up provided?",
+      "Answer": "Yes, pick-up is included from all Dubai hotels."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Bhavik Shah",
+      "AuthorLocation": "Ahmedabad",
+      "Rating": 5,
+      "Title": "Outstanding Dubai Experience",
+      "Comment": "Superbly organized safari with proper warm Jain food in the desert! Highly recommended.",
+      "Date": "2026-03-12"
+    }
+  ]
+},
+{
+  "Id": "tour-maldives-paradise",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Maldives Overwater Paradise & Lagoon Tour",
+  "Subtitle": "Catamaran coral reef snorkeling, dolphin cruise, sandbank picnic & crystal waters",
+  "City": "Male",
+  "Country": "Maldives",
+  "Duration": "Full Day (8 Hours)",
+  "Price": 68500,
+  "Currency": "INR",
+  "Category": "Lagoon & Cruise",
+  "Rating": 5,
+  "ReviewsCount": 310,
+  "MeetingPoint": "Speedboat Jetty at Velana International Airport, Male",
+  "CancellationPolicy": "Free cancellation up to 72 hours prior to scheduled departure.",
+  "Images": [
+    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "Speedboat cruise through turquoise South Male Atoll lagoons",
+    "Guided snorkeling over live coral gardens with sea turtles and stingrays",
+    "Exclusive sandbank stop for tropical fruit and vegetarian lunch picnic",
+    "Sunset dolphin cruise with high probability pod sightings",
+    "High quality snorkeling gear and life vests provided"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "09:00 - 10:00",
+      "Title": "Speedboat Departure",
+      "Description": "Scenic cruise past atolls to private lagoon."
+    },
+    {
+      "TimeSlot": "10:30 - 13:00",
+      "Title": "Coral Reef Snorkeling",
+      "Description": "Explore vibrant coral gardens with marine guide."
+    },
+    {
+      "TimeSlot": "13:30 - 15:30",
+      "Title": "Sandbank Lunch Picnic",
+      "Description": "Relax on pristine white sandbank with fresh packed lunch."
+    },
+    {
+      "TimeSlot": "16:00 - 17:30",
+      "Title": "Sunset Dolphin Safari",
+      "Description": "Watch spinner dolphins in their natural habitat."
+    }
+  ],
+  "Inclusions": [
+    "Roundtrip speedboat transfers",
+    "Snorkeling equipment",
+    "Vegetarian picnic lunch",
+    "Dolphin cruise"
+  ],
+  "Exclusions": [
+    "Scuba diving gear",
+    "Souvenir underwater photography",
+    "Personal tipping"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is this suitable for non-swimmers?",
+      "Answer": "Yes, our certified lifeguards guide non-swimmers with flotation gear."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Meera & Ketan Patel",
+      "AuthorLocation": "Surat",
+      "Rating": 5,
+      "Title": "Magical day in the lagoon",
+      "Comment": "We saw dozens of dolphins and the water was crystal clear. Unforgettable!",
+      "Date": "2026-02-18"
+    }
+  ]
+},
+{
+  "Id": "tour-kashmir-paradise",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Kashmir Paradise Valley & Dal Lake Shikara Tour",
+  "Subtitle": "Heritage Shikara ride, Nishat & Shalimar Mughal gardens, Hazratbal & Kahwa tea tasting",
+  "City": "Srinagar",
+  "Country": "India",
+  "Duration": "Full Day (7 Hours)",
+  "Price": 22999,
+  "Currency": "INR",
+  "Category": "Heritage & Scenic",
+  "Rating": 4.8,
+  "ReviewsCount": 524,
+  "MeetingPoint": "Dal Lake Ghat No. 7 / Hotel pick-up in Srinagar",
+  "CancellationPolicy": "Free cancellation up to 24 hours prior to tour start.",
+  "Images": [
+    "https://images.unsplash.com/photo-1506461883276-594a12b11cf3?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "2-Hour private heritage Shikara cruise on serene Dal Lake",
+    "Floating post office, vegetable market, and lotus gardens",
+    "Guided walk through historic Nishat Bagh & Shalimar Garden",
+    "Traditional Kashmiri saffron Kahwa tasting with almonds",
+    "Panoramic views of snow-dusted Zabarwan mountain ranges"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "09:30 - 11:30",
+      "Title": "Dal Lake Shikara Experience",
+      "Description": "Gliding on tranquil waters with views of houseboats."
+    },
+    {
+      "TimeSlot": "12:00 - 14:00",
+      "Title": "Mughal Terraced Gardens",
+      "Description": "Stroll amidst Chinar trees and tiered fountains."
+    },
+    {
+      "TimeSlot": "14:30 - 16:30",
+      "Title": "Old Srinagar Crafts & Tea",
+      "Description": "Visit local walnut wood and pashmina weavers."
+    }
+  ],
+  "Inclusions": [
+    "Private AC vehicle",
+    "2-hour Shikara ride",
+    "Garden entry fees",
+    "Kashmiri Kahwa tea"
+  ],
+  "Exclusions": [
+    "Meals other than tea",
+    "Shopping purchases",
+    "Driver tips"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is this suitable for senior citizens?",
+      "Answer": "Yes, relaxed pace with comfortable Shikara seating and easy garden paths."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Rameshchandra Mehta",
+      "AuthorLocation": "Vadodara",
+      "Rating": 5,
+      "Title": "Pure bliss in Kashmir",
+      "Comment": "The Shikara ride in early morning was heaven on earth. Our guide was very courteous.",
+      "Date": "2026-04-05"
+    }
+  ]
+},
+{
+  "Id": "tour-santorini-aegean",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Santorini Aegean Sunset & Caldera Cruise Tour",
+  "Subtitle": "Catamaran sailing past Red Beach, volcanic hot springs, Oia cliffside sunset & Greek dinner",
+  "City": "Santorini",
+  "Country": "Greece",
+  "Duration": "Full Day (8 Hours)",
+  "Price": 74999,
+  "Currency": "INR",
+  "Category": "Catamaran Cruise",
+  "Rating": 4.9,
+  "ReviewsCount": 388,
+  "MeetingPoint": "Ammoudi Bay / Hotel transfer across Santorini",
+  "CancellationPolicy": "Free cancellation up to 72 hours before sailing.",
+  "Images": [
+    "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "Luxury catamaran sailing across the Aegean Caldera waters",
+    "Swimming in geothermal volcanic hot springs at Nea Kameni",
+    "Scenic views of Red Beach and White Beach cliffs",
+    "Freshly prepared Mediterranean vegetarian barbecue onboard",
+    "Spectacular Oia sunset view from the sea with chilled refreshments"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "13:30 - 14:30",
+      "Title": "Hotel Transfer & Embarkation",
+      "Description": "Board catamaran at Ammoudi Bay."
+    },
+    {
+      "TimeSlot": "15:00 - 17:30",
+      "Title": "Caldera & Hot Springs Swim",
+      "Description": "Sail inside the flooded volcanic crater."
+    },
+    {
+      "TimeSlot": "18:00 - 20:00",
+      "Title": "Dinner & World-Famous Oia Sunset",
+      "Description": "Onboard dinner followed by sunset photography."
+    }
+  ],
+  "Inclusions": [
+    "Hotel transfers",
+    "Catamaran cruise",
+    "Vegetarian BBQ lunch/dinner",
+    "Beverages & wine"
+  ],
+  "Exclusions": [
+    "Towels (please bring your own)",
+    "Personal expenses"
+  ],
+  "Faqs": [
+    {
+      "Question": "Are vegetarian meals available?",
+      "Answer": "Yes, Greek salads, stuffed vine leaves, pasta, and grilled vegetables."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Pooja Vora",
+      "AuthorLocation": "Mumbai",
+      "Rating": 5,
+      "Title": "Best sunset of my life",
+      "Comment": "Viewing the sunset over Oia from the catamaran deck was absolutely magical.",
+      "Date": "2026-05-14"
+    }
+  ]
+},
+{
+  "Id": "act-singapore-gardens",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Gardens by the Bay & Flower Dome Flora Fantasia",
+  "Subtitle": "Supertree Grove, Cloud Forest indoor waterfall, Floral Fantasy & illuminated Garden Rhapsody",
+  "City": "Singapore",
+  "Country": "Singapore",
+  "Duration": "4 Hours",
+  "Price": 1850,
+  "Currency": "INR",
+  "Category": "Botanical & Landmark",
+  "Rating": 4.9,
+  "ReviewsCount": 612,
+  "MeetingPoint": "Gardens by the Bay Main Visitor Centre, Singapore",
+  "CancellationPolicy": "Free cancellation up to 24 hours prior to visit.",
+  "Images": [
+    "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1506351421178-63b52a2d15c2?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "Direct entry tickets to cooled conservatories Flower Dome and Cloud Forest",
+    "Witness the world's tallest indoor waterfall cascading 35 meters",
+    "Stroll the elevated aerial walkways with views of Marina Bay Sands",
+    "Evening Supertree Grove synchronized music and light show"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "15:00 - 17:00",
+      "Title": "Cloud Forest & Waterfall",
+      "Description": "Walk mist-shrouded mountain boardwalks."
+    },
+    {
+      "TimeSlot": "17:15 - 19:00",
+      "Title": "Flower Dome Gardens",
+      "Description": "Explore seasonal global floral displays."
+    },
+    {
+      "TimeSlot": "19:45 - 20:15",
+      "Title": "Garden Rhapsody Light Show",
+      "Description": "Spectacular evening lighting of Supertrees."
+    }
+  ],
+  "Inclusions": [
+    "Flower Dome ticket",
+    "Cloud Forest ticket",
+    "Supertree light show access"
+  ],
+  "Exclusions": [
+    "OCBC Skyway bridge ticket",
+    "Personal transport"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is this wheelchair accessible?",
+      "Answer": "Yes, 100% barrier-free walkways and elevators throughout."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Anand Parekh",
+      "AuthorLocation": "Rajkot",
+      "Rating": 5,
+      "Title": "Architecture meets nature",
+      "Comment": "Incredible indoor waterfall and cool climate inside the domes. Kids loved it!",
+      "Date": "2026-03-29"
+    }
+  ]
+},
+{
+  "Id": "act-singapore-sentosa",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Sentosa Island Cable Car & Universal Studios VIP Pass",
+  "Subtitle": "Mount Faber scenic cable car ride, full-day Universal Studios rides & S.E.A. Aquarium",
+  "City": "Singapore",
+  "Country": "Singapore",
+  "Duration": "Full Day (8 Hours)",
+  "Price": 4200,
+  "Currency": "INR",
+  "Category": "Theme Park & Cable Car",
+  "Rating": 4.9,
+  "ReviewsCount": 480,
+  "MeetingPoint": "Mount Faber Cable Car Station / Resort World Sentosa",
+  "CancellationPolicy": "Free cancellation up to 24 hours prior to booking.",
+  "Images": [
+    "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1506351421178-63b52a2d15c2?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "Panoramic cable car roundtrip between Mount Faber and Sentosa Island",
+    "Full day admission to Universal Studios Singapore with world-class coasters",
+    "Access to Transformers The Ride, Battlestar Galactica, and Jurassic Park",
+    "Vegetarian Indian meals easily accessible inside the theme park"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "10:00 - 10:30",
+      "Title": "Scenic Cable Car Crossing",
+      "Description": "Soar over Singapore Harbour to Sentosa."
+    },
+    {
+      "TimeSlot": "10:45 - 18:00",
+      "Title": "Universal Studios Attractions",
+      "Description": "Enjoy 6 themed zones and movie shows."
+    }
+  ],
+  "Inclusions": [
+    "Cable Car sky pass",
+    "Universal Studios 1-day pass"
+  ],
+  "Exclusions": [
+    "Express queue pass add-on",
+    "Food & beverage"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is Indian food available in Universal Studios?",
+      "Answer": "Yes, Goldilocks and Oasis Spice Cafe serve certified halal and veg options."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Deepak Doshi",
+      "AuthorLocation": "Mumbai",
+      "Rating": 5,
+      "Title": "Thrilling day for family",
+      "Comment": "Cable car views were stunning and Universal Studios rides were top notch.",
+      "Date": "2026-02-24"
+    }
+  ]
+},
+{
+  "Id": "act-bali-ubud-swing",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Ubud Scenic Jungle Swing & Tegalalang Rice Terraces",
+  "Subtitle": "Iconic high jungle swing, UNESCO rice terrace walk, Sacred Monkey Forest & coffee tasting",
+  "City": "Bali",
+  "Country": "Indonesia",
+  "Duration": "5 Hours",
+  "Price": 1650,
+  "Currency": "INR",
+  "Category": "Scenic & Adventure",
+  "Rating": 4.9,
+  "ReviewsCount": 390,
+  "MeetingPoint": "Ubud Palace / Hotel pickup across South Bali and Ubud",
+  "CancellationPolicy": "Free cancellation up to 24 hours prior to excursion.",
+  "Images": [
+    "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "Fly over palm trees on the famous Ubud jungle swings with safety harnesses",
+    "Trek along ancient Subak irrigation canals of Tegalalang Rice Terraces",
+    "Playful photo stops at bird nests and floral arches overlooking valleys",
+    "Tasting of 10 herbal teas and traditional Luwak coffee plantation tour"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "09:00 - 11:00",
+      "Title": "Jungle Swing & Valley Photo Ops",
+      "Description": "Safety briefing and swing adventures."
+    },
+    {
+      "TimeSlot": "11:30 - 13:00",
+      "Title": "Tegalalang Rice Terraces Walk",
+      "Description": "Scenic trek amidst stepped green paddy fields."
+    },
+    {
+      "TimeSlot": "13:30 - 14:30",
+      "Title": "Spice Garden & Coffee Tasting",
+      "Description": "Sip herbal teas and learn Balinese roasting."
+    }
+  ],
+  "Inclusions": [
+    "Jungle swing passes",
+    "Rice terrace admission",
+    "Tea & coffee tasting flight",
+    "Safety equipment"
+  ],
+  "Exclusions": [
+    "Flying dress rental (optional for photography)",
+    "Personal lunch"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is the swing safe?",
+      "Answer": "Yes, equipped with dual steel cables, safety harnesses, and trained marshals."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Ritu Trivedi",
+      "AuthorLocation": "Vadodara",
+      "Rating": 5,
+      "Title": "Instagram dream come true",
+      "Comment": "Breathtaking photos on the swing over the canyon! Highly recommended.",
+      "Date": "2026-03-04"
+    }
+  ]
+},
+{
+  "Id": "act-bali-water-sports",
+  "BrandId": "wanderly",
+  "IsDemo": true,
+  "Title": "Tanjung Benoa Watersports, Parasailing & Jet Ski Package",
+  "Subtitle": "Single parasailing, tandem jet ski with instructor, banana boat ride & turtle island boat",
+  "City": "Bali",
+  "Country": "Indonesia",
+  "Duration": "4 Hours",
+  "Price": 2200,
+  "Currency": "INR",
+  "Category": "Watersports & Beach",
+  "Rating": 4.8,
+  "ReviewsCount": 295,
+  "MeetingPoint": "Tanjung Benoa Beach Water Sports Centre, Nusa Dua, Bali",
+  "CancellationPolicy": "Free cancellation up to 24 hours prior to activity.",
+  "Images": [
+    "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80"
+  ],
+  "Highlights": [
+    "High altitude parasailing adventure over azure Benoa coastline",
+    "Wave-cutting jet ski ride guided by experienced safety captains",
+    "Bouncing banana boat ride through tropical turquoise waters",
+    "Shower facilities, lockers, and lifejackets fully provided"
+  ],
+  "Itinerary": [
+    {
+      "TimeSlot": "09:30 - 10:00",
+      "Title": "Arrival & Equipment Fitting",
+      "Description": "Locker assignment and safety briefing."
+    },
+    {
+      "TimeSlot": "10:15 - 12:30",
+      "Title": "3-Activity Watersports Circuit",
+      "Description": "Parasailing, Jet Ski, and Banana Boat."
+    }
+  ],
+  "Inclusions": [
+    "Parasailing ride",
+    "Jet Ski with captain",
+    "Banana Boat ride",
+    "Locker and shower"
+  ],
+  "Exclusions": [
+    "Underwater sea walker (available as on-site upgrade)",
+    "Towels"
+  ],
+  "Faqs": [
+    {
+      "Question": "Is swimming required?",
+      "Answer": "No, US Coast Guard approved life jackets are mandatory and guides accompany you."
+    }
+  ],
+  "Reviews": [
+    {
+      "AuthorName": "Harshil Sanghvi",
+      "AuthorLocation": "Surat",
+      "Rating": 5,
+      "Title": "Super thrilling watersports!",
+      "Comment": "Parasailing was so smooth and the view of Bali coastline was unforgettable.",
+      "Date": "2026-04-18"
+    }
+  ]
+}
 ];
 
 export const DETAILED_PACKAGES: PackageDetail[] = [
@@ -2128,7 +2701,7 @@ export const DETAILED_PACKAGES: PackageDetail[] = [
       "Al Khoory Executive Hotel Dubai (4 Nights)"
     ],
     "Images": [
-      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
@@ -2724,7 +3297,7 @@ export const DETAILED_PACKAGES: PackageDetail[] = [
       "Capella Ubud Rainforest Villa (2 Nights)"
     ],
     "Images": [
-      "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
@@ -3313,10 +3886,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 380,
     "Images": [
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3375,10 +3948,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 290,
     "Images": [
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3437,10 +4010,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 310,
     "Images": [
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3499,10 +4072,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 220,
     "Images": [
-      "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3546,10 +4119,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 180,
     "Images": [
-      "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3608,10 +4181,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 260,
     "Images": [
-      "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3655,10 +4228,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 420,
     "Images": [
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3717,10 +4290,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 360,
     "Images": [
-      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3764,10 +4337,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 490,
     "Images": [
-      "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3811,10 +4384,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 380,
     "Images": [
-      "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3858,10 +4431,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 290,
     "Images": [
-      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -3905,10 +4478,10 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 240,
     "Images": [
-      "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1506015391300-4802dc74de2e?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
@@ -4405,7 +4978,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Images": [
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
@@ -4449,7 +5022,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Images": [
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
@@ -4492,9 +5065,9 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 350,
     "Images": [
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
@@ -4537,9 +5110,9 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 290,
     "Images": [
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
@@ -4581,9 +5154,9 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Rating": 4.8,
     "ReviewsCount": 410,
     "Images": [
-      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
@@ -4625,9 +5198,9 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Rating": 4.9,
     "ReviewsCount": 270,
     "Images": [
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
@@ -4662,7 +5235,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Cuisine": "Hyper-Local Contemporary Indonesian Gastronomy",
     "City": "Bali",
     "Country": "Indonesia",
-    "PriceLevel": "$$$$ (Fine Dining)",
+    "PriceLevel": "$$ (Fine Dining)",
     "Address": "Jl. Dewisita No. 10, Ubud, Bali",
     "OpeningHours": "6:00 PM – 11:00 PM (Tue - Sat)",
     "Phone": "+62 361 977 733",
@@ -4706,7 +5279,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Cuisine": "Chao Phraya Riverside Heritage Thai Recipes",
     "City": "Bangkok",
     "Country": "Thailand",
-    "PriceLevel": "$$ (Moderate)",
+    "PriceLevel": "$ (Moderate)",
     "Address": "392/25-26 Maha Rat Rd, Phra Borom Maha Ratchawang, Bangkok",
     "OpeningHours": "11:30 AM – 10:00 PM",
     "Phone": "+66 2 015 4224",
@@ -4750,7 +5323,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Cuisine": "World's First Michelin-Starred Peranakan & Straits Kitchen",
     "City": "Singapore",
     "Country": "Singapore",
-    "PriceLevel": "$$$ (Upscale)",
+    "PriceLevel": "$$ (Upscale)",
     "Address": "17A Dempsey Rd, Singapore 249676",
     "OpeningHours": "12:00 PM – 3:00 PM, 6:00 PM – 10:00 PM",
     "Phone": "+65 1800 304 2288",
@@ -4794,7 +5367,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Cuisine": "Innovative Satoyama Gastronomy & Japanese Forest Cuisine",
     "City": "Tokyo",
     "Country": "Japan",
-    "PriceLevel": "$$$$ (Fine Dining)",
+    "PriceLevel": "$$ (Fine Dining)",
     "Address": "2 Chome-6-15 Minamiaoyama, Minato City, Tokyo",
     "OpeningHours": "12:00 PM – 3:00 PM, 6:00 PM – 9:30 PM",
     "Phone": "+81 3 5785 1790",
@@ -4838,7 +5411,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Cuisine": "Royal Thai Cuisine in Historic Sino-Portuguese Mansion",
     "City": "Phuket",
     "Country": "Thailand",
-    "PriceLevel": "$$$ (Upscale)",
+    "PriceLevel": "$$ (Upscale)",
     "Address": "96 Krabi Road, Tambon Talat Nuea, Phuket Town",
     "OpeningHours": "11:30 AM – 10:30 PM",
     "Phone": "+66 76 354 355",
@@ -4848,7 +5421,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
       "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
     ],
     "MenuHighlights": [
       "Royal Green Curry with chicken dumplings",
@@ -4882,7 +5455,7 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
     "Cuisine": "Authentic Central Vietnamese Heritage Street Cuisine",
     "City": "Da Nang",
     "Country": "Vietnam",
-    "PriceLevel": "$$ (Moderate)",
+    "PriceLevel": "$ (Moderate)",
     "Address": "106 Nguyen Thai Hoc St, Old Town, Hoi An / Da Nang",
     "OpeningHours": "10:00 AM – 10:00 PM",
     "Phone": "+84 235 3241 555",

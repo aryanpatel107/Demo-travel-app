@@ -66,11 +66,11 @@ export default function GujjuModuleSections({
         id: "hotel-intercon-marina",
         title: "InterContinental Dubai Marina",
         subtitle: "Marasi Drive, Dubai Marina",
-        location: "Dubai Marina, Dubai",
         price: "₹18,500",
-        rating: 4.9,
-        stars: "5★",
-        image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80",
+        rating: 4.8,
+        reviews: 290,
+        badge: "Luxury Waterfront",
+        image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80",
       },
       {
         id: "hotel-nh-palm",
@@ -85,28 +85,28 @@ export default function GujjuModuleSections({
       {
         id: "hotel-millennium-mirdif",
         title: "Millennium Place Mirdif",
-        subtitle: "79th Street, Mirdif Hills Avenue",
-        location: "Mirdif Hills, Dubai",
-        price: "₹7,400",
-        rating: 4.8,
-        stars: "4★",
-        image: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=600&q=80",
+        subtitle: "Mirdif Hills Avenue, Dubai",
+        price: "₹7,200",
+        rating: 4.6,
+        reviews: 180,
+        badge: "Family Suite",
+        image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80",
       },
       {
         id: "hotel-millennium-marina",
         title: "Millennium Place Marina",
-        subtitle: "Al Marsa Street, Dubai Marina",
-        location: "Dubai Marina, Dubai",
-        price: "₹9,800",
-        rating: 4.8,
-        stars: "4★",
-        image: "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=600&q=80",
+        subtitle: "Al Marsa St, Dubai Marina",
+        price: "₹11,400",
+        rating: 4.7,
+        reviews: 240,
+        badge: "Marina Walk",
+        image: "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=600&q=80",
       },
     ];
 
     const domesticStays = [
       {
-        id: "hotel-lalit-srinagar",
+        id: "hotel-lalit-grand-srinagar",
         title: "The Lalit Grand Palace Srinagar",
         subtitle: "Gupkar Road, Overlooking Dal Lake",
         location: "Srinagar, Kashmir, India",
@@ -116,23 +116,23 @@ export default function GujjuModuleSections({
         image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80",
       },
       {
-        id: "hotel-taj-exotica-goa",
+        id: "hotel-taj-maldives",
         title: "Taj Exotica Resort & Spa",
-        subtitle: "Benaulim Beach Private Coastal Estate",
-        location: "Benaulim, South Goa, India",
-        price: "₹24,000",
-        rating: 4.9,
-        stars: "5★ Luxury",
-        image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=600&q=80",
+        subtitle: "Emboodhu Finolhu Private Coastal Atoll",
+        price: "₹48,000",
+        rating: 5.0,
+        reviews: 310,
+        badge: "Overwater Villa",
+        image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80",
       },
       {
         id: "hotel-leela-goa",
         title: "The Leela Goa Resort",
-        subtitle: "Mobor Beach Sanctuary & Lagoons",
-        location: "Cavelossim, South Goa, India",
-        price: "₹21,500",
-        rating: 4.8,
-        stars: "5★ Beachfront",
+        subtitle: "Mobor Beach, Cavelossim, South Goa",
+        price: "₹19,500",
+        rating: 4.9,
+        reviews: 340,
+        badge: "Beachfront Luxury",
         image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80",
       },
     ];
@@ -536,31 +536,38 @@ export default function GujjuModuleSections({
 
     // 4 distinct worldwide signature tours
     const topWorldwideTours = [
-      { id: "tour-dubai-grand", title: "Dubai Luxury Skyline & Desert Safari Tour", price: "₹34,999", rating: 4.9, badge: "Bestseller", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "tour-maldives-paradise", title: "Maldives Overwater Paradise & Lagoon Tour", price: "₹68,500", rating: 5.0, badge: "Honeymoon Special", image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80", city: "Maldives" },
-      { id: "tour-kashmir-paradise", title: "Kashmir Paradise Valley & Dal Lake Shikara Tour", price: "₹22,999", rating: 4.8, badge: "Family Favorite", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80", city: "Kashmir" },
+      { id: "tour-dubai-grand", title: "Dubai Luxury Skyline & Desert Safari Tour", price: "₹34,999", rating: 4.9, badge: "Bestseller", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
+      { id: "tour-maldives-paradise", title: "Maldives Overwater Paradise & Lagoon Tour", price: "₹68,500", rating: 5.0, badge: "Honeymoon Special", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80", city: "Maldives" },
+      { id: "tour-kashmir-paradise", title: "Kashmir Paradise Valley & Dal Lake Shikara Tour", price: "₹22,999", rating: 4.8, badge: "Family Favorite", image: "https://images.unsplash.com/photo-1506461883276-594a12b11cf3?auto=format&fit=crop&w=600&q=80", city: "Kashmir" },
       { id: "tour-santorini-aegean", title: "Santorini Aegean Sunset & Caldera Cruise Tour", price: "₹74,999", rating: 4.9, badge: "Top Rated", image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=600&q=80", city: "Santorini" },
     ];
 
     // Dubai Spotlights (100% unique items)
     const dubaiSpotlights = [
       { id: "act-dubai-desert-safari", title: "Dubai Red Dune Safari with BBQ Dinner", price: "₹2,999", tag: "Desert Safari", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-burj-khalifa-top", title: "Burj Khalifa 124th Level Observation Deck", price: "₹4,890", tag: "Landmarks", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-dubai-frame", title: "Dubai Frame & Zabeel Park Glass Bridge", price: "₹1,660", tag: "City View", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-burj-khalifa", title: "Burj Khalifa 124th Level Observation Deck", price: "₹4,890", tag: "Landmarks", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
+      { id: "tour-dubai-marina-dhow-cruise", title: "Dubai Marina Luxury Glass Dhow Cruise", price: "₹2,660", tag: "Dinner Cruise", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
     ];
 
     // Singapore Spotlights (100% unique Singapore items)
     const singaporeSpotlights = [
-      { id: "act-universal-studios-sg", title: "Universal Studios Singapore 1-Day Pass", price: "₹4,999", tag: "Theme Park", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-gardens-bay", title: "Gardens by the Bay & SkyPark Observation", price: "₹2,879", tag: "City Sights", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d2562?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-singapore-night-safari", title: "Singapore Night Safari Tram & Wildlife Show", price: "₹3,450", tag: "Night Wildlife", image: "https://images.unsplash.com/photo-1542296332-2e4473faf563?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-singapore-night-safari", title: "Singapore Night Safari Tram Adventure", price: "₹3,450", tag: "Night Wildlife", image: "https://images.unsplash.com/photo-1534567153574-2b12153a87f0?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-singapore-gardens", title: "Gardens by the Bay & Flower Dome", price: "₹1,850", tag: "Botanical Domes", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-singapore-sentosa", title: "Sentosa Cable Car & Universal Studios Pass", price: "₹4,200", tag: "Theme Park", image: "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=600&q=80" },
     ];
 
     // Bali Spotlights (100% unique Bali items)
     const baliSpotlights = [
-      { id: "act-bali-nusa-snorkeling", title: "Nusa Penida Island Tour & Manta Snorkel", price: "₹3,499", tag: "Island Tour", image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-bali-swing-ubud", title: "Famous Bali Jungle Cliff Swing & Waterfall", price: "₹2,650", tag: "Adventure", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-mount-batur-trek", title: "Mount Batur Sunrise Volcano Trek & Springs", price: "₹3,200", tag: "Volcano Hike", image: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-bali-nusa-penida", title: "Nusa Penida Island Tour & Kelingking Cliff", price: "₹3,499", tag: "Island Tour", image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-bali-ubud-swing", title: "Ubud Jungle Swing & Rice Terraces", price: "₹1,650", tag: "Scenic Adventure", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-bali-water-sports", title: "Tanjung Benoa Watersports & Parasailing", price: "₹2,200", tag: "Watersports", image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80" },
+    ];
+
+    // India Spotlights (100% unique domestic items)
+    const indiaSpotlights = [
+      { id: "act-goa-catamaran", title: "Luxury Catamaran Cruise & Dolphin Safari", price: "₹2,879", tag: "Goa Cruise", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-udaipur-boat", title: "Lake Pichola Private Boat Tour & Island", price: "₹1,850", tag: "Heritage Boat", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=600&q=80" },
+      { id: "tour-kerala-alleppey-houseboat", title: "Alleppey Backwaters Private Houseboat Cruise", price: "₹4,200", tag: "Houseboat", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
     ];
 
     return (
@@ -817,6 +824,50 @@ export default function GujjuModuleSections({
           </div>
         </div>
 
+        {/* Incredible India Holiday Highlights */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">🦚</span>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                Incredible India Domestic Experiences
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push("/tours")}
+              className="text-xs font-bold text-blue-600 hover:underline"
+            >
+              Explore India →
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {indiaSpotlights.map((spot) => (
+              <div
+                key={spot.id}
+                onClick={() => router.push(`/tours/${spot.id}`)}
+                className="group flex gap-3 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-sm hover:shadow-md cursor-pointer transition-all"
+              >
+                <img
+                  src={spot.image}
+                  alt={spot.title}
+                  className="h-16 w-20 rounded-xl object-cover group-hover:scale-105 transition-transform shrink-0"
+                />
+                <div className="flex-1 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">{spot.tag}</span>
+                    <h5 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600">
+                      {spot.title}
+                    </h5>
+                  </div>
+                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
       </div>
     );
   }
@@ -826,43 +877,43 @@ export default function GujjuModuleSections({
   // ==========================================
   if (activeTab === "PACKAGE") {
     const scenicEscapes = [
-      { name: "Kashmir", subtitle: "Paradise Valley", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
-      { name: "Himachal", subtitle: "Pine Peaks & Snow", image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=600&q=80" },
-      { name: "Kerala", subtitle: "Lush Backwaters", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
-      { name: "North East", subtitle: "Tea Hills & Monasteries", image: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=600&q=80" },
-      { name: "Coorg & Ooty", subtitle: "Coffee Plantations", image: "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=600&q=80" },
-      { name: "Maldives", subtitle: "Overwater Lagoons", image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-kashmir-paradise", name: "Kashmir", subtitle: "Paradise Valley", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-kerala-backwaters-serenity", name: "Kerala", subtitle: "Lush Backwaters", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-royal-rajasthan", name: "Rajasthan", subtitle: "Royal Heritage", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-bali-tropical-jain", name: "Bali", subtitle: "Tropical Jain Holiday", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-singapore-malaysia-twin", name: "Singapore", subtitle: "Twin City Explorer", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-dubai-grand-delight", name: "Dubai", subtitle: "Grand Deluxe Stays", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=600&q=80" },
     ];
 
     const spiritualEscapes = [
-      { name: "Varanasi & Ayodhya", image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=600&q=80" },
-      { name: "Dwarka & Somnath", image: "https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&w=600&q=80" },
-      { name: "Haridwar & Rishikesh", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
-      { name: "Char Dham", image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80" },
-      { name: "Puri", image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=600&q=80" },
-      { name: "Tirupati", image: "https://images.unsplash.com/photo-1620766182966-c6eb5ed2b788?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-kashmir-paradise", name: "Varanasi & Ayodhya", image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-royal-rajasthan", name: "Dwarka & Somnath", image: "https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-royal-rajasthan", name: "Haridwar & Rishikesh", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-kashmir-paradise", name: "Char Dham", image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-kerala-backwaters-serenity", name: "Puri", image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-royal-rajasthan", name: "Tirupati", image: "https://images.unsplash.com/photo-1620766182966-c6eb5ed2b788?auto=format&fit=crop&w=600&q=80" },
     ];
 
     // Completely distinct visa-free destinations (no duplication with scenic escapes above)
     const visaFreeEscapes = [
-      { name: "Seychelles", image: "https://images.unsplash.com/photo-1589556264800-08ae9e129a8c?auto=format&fit=crop&w=600&q=80" },
-      { name: "Malaysia", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80" },
-      { name: "Thailand", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80" },
-      { name: "Mauritius", image: "https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=600&q=80" },
-      { name: "Nepal", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
-      { name: "Kazakhstan", image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-singapore-malaysia-twin", name: "Malaysia", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-thailand-twin-cities", name: "Thailand", image: "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-bali-tropical-jain", name: "Bali", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-maldives-overwater-retreat", name: "Maldives", image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-singapore-malaysia-twin", name: "Singapore", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d15c2?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-vietnam-wonders", name: "Vietnam", image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=600&q=80" },
     ];
 
     return (
       <div className="space-y-12">
         {/* Dubai Budget Escape Promo Banner */}
         <div
-          onClick={() => router.push("/packages/pkg-dubai-explorer")}
+          onClick={() => router.push("/packages/pkg-dubai-grand-delight")}
           className="group relative overflow-hidden rounded-3xl bg-slate-900 cursor-pointer shadow-xl border border-slate-800"
         >
           <img
-            src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
-            alt="Dubai Budget Escape"
+            src="https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80"
+            alt="Dubai Grand Escape"
             className="h-64 sm:h-72 w-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent p-6 sm:p-10 flex flex-col justify-center">
@@ -871,15 +922,15 @@ export default function GujjuModuleSections({
                 Exclusive Holiday Deal
               </span>
               <h3 className="text-2xl sm:text-4xl font-black text-white leading-tight">
-                Dubai Budget Escape <span className="text-amber-400">3 Nights</span>
+                Dubai Grand Escape <span className="text-amber-400">5 Days</span>
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-slate-200">
-                ✓ Smart Travel. Big Memories. Experience Dubai for Less with Desert Safari, Marina Cruise & 4★ Hotel.
+                ✓ Smart Travel. Big Memories. Experience Dubai with Desert Safari, Marina Dhow Cruise & 4★ Hotel.
               </p>
               <div className="mt-4 flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => router.push("/packages/pkg-dubai-explorer")}
+                  onClick={() => router.push("/packages/pkg-dubai-grand-delight")}
                   className="rounded-xl px-5 py-2.5 text-xs font-black text-white shadow-lg transition-transform group-hover:scale-105"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
@@ -908,7 +959,7 @@ export default function GujjuModuleSections({
             {scenicEscapes.map((esc) => (
               <div
                 key={esc.name}
-                onClick={() => router.push("/packages")}
+                onClick={() => router.push(`/packages/${esc.pkgId}`)}
                 className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <img
@@ -943,7 +994,7 @@ export default function GujjuModuleSections({
             {spiritualEscapes.map((sp) => (
               <div
                 key={sp.name}
-                onClick={() => router.push("/packages")}
+                onClick={() => router.push(`/packages/${sp.pkgId}`)}
                 className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <img
@@ -977,7 +1028,7 @@ export default function GujjuModuleSections({
             {visaFreeEscapes.map((vf) => (
               <div
                 key={vf.name}
-                onClick={() => router.push("/packages")}
+                onClick={() => router.push(`/packages/${vf.pkgId}`)}
                 className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <img
@@ -998,75 +1049,6 @@ export default function GujjuModuleSections({
     );
   }
 
-  // ==========================================
-  // 4) ACTIVITIES MODULE CONTENT
-  // ==========================================
-  if (activeTab === "ACTIVITY") {
-    const popularAttractions = [
-      { name: "Burj Khalifa Level 124 & 125", city: "Dubai", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", tag: "Landmark" },
-      { name: "Universal Studios Singapore", city: "Singapore", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80", tag: "Theme Park" },
-      { name: "Atlantis Aquaventure", city: "Dubai", image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=600&q=80", tag: "Waterpark" },
-      { name: "Famous Bali Jungle Swing", city: "Bali", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80", tag: "Adventure" },
-      { name: "Museum of the Future", city: "Dubai", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80", tag: "Innovation" },
-      { name: "Gardens by the Bay", city: "Singapore", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d2562?auto=format&fit=crop&w=600&q=80", tag: "Botanical" },
-    ];
-
-    return (
-      <div className="space-y-12">
-        {/* Promo Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-900 via-teal-900 to-emerald-950 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-2xl">
-            <span className="inline-block rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30 mb-3">
-              INSTANT DIGITAL E-TICKETS
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Top Attractions & Activities
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Skip queues with official barcode tickets. From world-record observation decks in Dubai to theme parks in Singapore and jungle adventures in Bali.
-            </p>
-          </div>
-        </div>
-
-
-        {/* World-Famous Attractions */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                World-Famous Attractions & Theme Parks
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Handpicked must-visit experiences with instant e-ticket delivery on WhatsApp
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {popularAttractions.map((att) => (
-              <div
-                key={att.name}
-                onClick={() => router.push("/tours")}
-                className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={att.image}
-                  alt={att.name}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 flex flex-col justify-end text-white">
-                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">{att.tag}</span>
-                  <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{att.name}</h4>
-                  <p className="text-[10px] text-slate-300">{att.city}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    );
-  }
 
   // ==========================================
   // 5) FLIGHT MODULE CONTENT
@@ -1144,10 +1126,10 @@ export default function GujjuModuleSections({
   // ==========================================
   if (activeTab === "TRANSFER") {
     const airportTransfers = [
-      { name: "Dubai DXB Airport ➔ City Hotels", vehicle: "Toyota Innova Crysta (4-6 Pax)", price: "₹2,400", image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { name: "Singapore Changi ➔ Sentosa / City", vehicle: "Private AC Sedan (1-4 Pax)", price: "₹2,800", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80", city: "Singapore" },
-      { name: "Bali Ngurah Rai ➔ Ubud / Seminyak", vehicle: "Private AC MPV with Chauffeur", price: "₹1,650", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80", city: "Bali" },
-      { name: "Dubai VIP Executive Meet & Greet", vehicle: "Mercedes-Benz E-Class (1-3 Pax)", price: "₹6,800", image: "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
+      { id: "trf-dubai-airport-downtown", name: "Dubai DXB Airport ➔ City Hotels", vehicle: "Mercedes E-Class / Innova", price: "₹2,400", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
+      { id: "trf-goa-airport-resorts", name: "Goa Airport ➔ Beach Resorts", vehicle: "Private AC SUV (1-5 Pax)", price: "₹1,800", image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80", city: "Goa" },
+      { id: "trf-mumbai-airport-city", name: "Mumbai BOM Airport ➔ City & Suburbs", vehicle: "Executive AC Sedan (1-4 Pax)", price: "₹1,500", image: "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80", city: "Mumbai" },
+      { id: "trf-cochin-airport-munnar", name: "Cochin Airport ➔ Munnar Hill Cab", vehicle: "Mountain AC Cab (1-4 Pax)", price: "₹3,200", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=600&q=80", city: "Kerala" },
     ];
 
     return (
@@ -1182,10 +1164,10 @@ export default function GujjuModuleSections({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {airportTransfers.map((trf, idx) => (
+            {airportTransfers.map((trf) => (
               <div
-                key={idx}
-                onClick={() => router.push("/transfers")}
+                key={trf.id}
+                onClick={() => router.push(`/transfers/${trf.id}`)}
                 className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg cursor-pointer transition-all flex flex-col justify-between"
               >
                 <div className="relative h-36 w-full overflow-hidden bg-slate-100">
@@ -1219,11 +1201,11 @@ export default function GujjuModuleSections({
   // ==========================================
   if (activeTab === "VISA") {
     const visaCountries = [
-      { name: "Dubai (UAE) 30-Day Express", time: "24-48 Hours", price: "₹7,200", badge: "Express Approval", image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { name: "Dubai 60-Day Multiple Entry", time: "48 Hours", price: "₹14,500", badge: "Family Pick", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { name: "Singapore 30-Day e-Visa", time: "3 Working Days", price: "₹2,900", badge: "Official E-Visa", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80", city: "Singapore" },
-      { name: "Thailand Tourist eVisa & VIP", time: "Instant VIP Track", price: "₹2,500", badge: "VIP Fast Track", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80", city: "Bangkok" },
-      { name: "Schengen Europe 90-Day Visa", time: "Appointment + File", price: "₹5,800", badge: "99% Success Rate", image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=600&q=80", city: "Europe" },
+      { id: "visa-uae-dubai", name: "Dubai (UAE) 30-Day Express", time: "24-48 Hours", price: "₹7,200", badge: "Express Approval", image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
+      { id: "visa-singapore-tourist", name: "Singapore 30-Day e-Visa", time: "3 Working Days", price: "₹2,900", badge: "Official E-Visa", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80", city: "Singapore" },
+      { id: "visa-thailand-evisa", name: "Thailand Tourist eVisa & VIP", time: "Instant VIP Track", price: "₹2,500", badge: "VIP Fast Track", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80", city: "Bangkok" },
+      { id: "visa-malaysia-evisa", name: "Malaysia Tourist eVisa", time: "48 Hours", price: "₹3,400", badge: "Quick Process", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80", city: "Malaysia" },
+      { id: "visa-vietnam-evisa", name: "Vietnam 30-Day eVisa", time: "3 Working Days", price: "₹2,800", badge: "99% Success Rate", image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80", city: "Vietnam" },
     ];
 
     return (
@@ -1258,10 +1240,10 @@ export default function GujjuModuleSections({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {visaCountries.map((visa, idx) => (
+            {visaCountries.map((visa) => (
               <div
-                key={idx}
-                onClick={() => router.push("/visas")}
+                key={visa.id}
+                onClick={() => router.push(`/visas/${visa.id}`)}
                 className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg cursor-pointer transition-all flex flex-col justify-between"
               >
                 <div className="relative h-32 w-full overflow-hidden bg-slate-100">
@@ -1295,13 +1277,58 @@ export default function GujjuModuleSections({
   // 8) RESTAURANT MODULE CONTENT (gujjutours.com/en/restaurants)
   // ==========================================
   if (activeTab === "RESTAURANT") {
-    // 5 unique Dubai vegetarian & Jain thali spots
+    // 5 unique vegetarian & Jain thali spots
     const dubaiRestaurants = [
-      { name: "Rasoi Ghar Royal Thali", area: "Karama, Dubai", price: "₹850 / thali", image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Royal Thali" },
-      { name: "Atithi Pure Veg & Jain", area: "Karama, Dubai", price: "₹750 / thali", image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80", tag: "Gujju Favorite" },
-      { name: "Rajdhani Thali House", area: "Bur Dubai", price: "₹890 / thali", image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Khandani Thali" },
-      { name: "Maharaja Bhog Veg", area: "Karama, Dubai", price: "₹950 / thali", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80", tag: "Bronze Platter" },
-      { name: "Saravanaa Bhavan", area: "Bur Dubai", price: "₹450 / person", image: "https://images.unsplash.com/photo-1610192244261-3f33de3f55e4?auto=format&fit=crop&w=600&q=80", tag: "South Indian" },
+      {
+        id: "rest-rasoi-ghar-dubai",
+        name: "Rasoi Ghar Restaurant",
+        cuisine: "100% Pure Veg Rajasthani & Gujarati Thali",
+        rating: 4.9,
+        reviews: 420,
+        badge: "Pure Veg & Jain",
+        city: "Dubai, UAE",
+        price: "₹1,800 for two",
+        image: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&q=80", tag: "Royal Thali" },
+      {
+        id: "rest-maharaja-bhog-dubai",
+        name: "Maharaja Bhog Premium Thali",
+        cuisine: "Royal Heritage Vegetarian Dining",
+        rating: 4.8,
+        reviews: 380,
+        badge: "Bronze Thali Spread",
+        city: "Dubai, UAE",
+        price: "₹2,100 for two",
+        image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Bronze Platter" },
+      {
+        id: "rest-kailash-parbat-dubai",
+        name: "Kailash Parbat Indian Dining",
+        cuisine: "Sindhi Curries, Chaat & Jain Sizzlers",
+        rating: 4.7,
+        reviews: 310,
+        badge: "Mumbai Chaat & Jain",
+        city: "Dubai, UAE",
+        price: "₹1,600 for two",
+        image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80", tag: "Gujju Favorite" },
+      {
+        id: "rest-govindas-bangkok",
+        name: "Govinda's Vegetarian Restaurant",
+        cuisine: "Sattvic Pure Veg & Fresh Jain Pastas",
+        rating: 4.9,
+        reviews: 290,
+        badge: "Pure Sattvic",
+        city: "Bangkok, Thailand",
+        price: "₹1,400 for two",
+        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", tag: "Satvik Dining" },
+      {
+        id: "rest-shiv-sagar-dubai",
+        name: "Shiv Sagar South & North Indian",
+        cuisine: "Crispy Dosa, Pav Bhaji & Fast Food",
+        rating: 4.6,
+        reviews: 260,
+        badge: "Pocket Friendly",
+        city: "Dubai, UAE",
+        price: "₹1,200 for two",
+        image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80", tag: "Pure Veg & Jain" },
     ];
 
     return (
@@ -1327,7 +1354,7 @@ export default function GujjuModuleSections({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Top Pure Veg & Jain Restaurants in Dubai
+                Top Pure Veg & Jain Restaurants in Dubai & Asia
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Loved by Gujarati families for authentic thalis, sweets, and warm Indian hospitality
@@ -1336,10 +1363,10 @@ export default function GujjuModuleSections({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {dubaiRestaurants.map((rest, idx) => (
+            {dubaiRestaurants.map((rest) => (
               <div
-                key={idx}
-                onClick={() => router.push("/restaurants")}
+                key={rest.id}
+                onClick={() => router.push(`/restaurants/${rest.id}`)}
                 className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <img
@@ -1350,7 +1377,7 @@ export default function GujjuModuleSections({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 flex flex-col justify-end text-white">
                   <span className="text-[9px] font-bold text-amber-400 uppercase tracking-wider">{rest.tag}</span>
                   <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{rest.name}</h4>
-                  <p className="text-[10px] text-slate-300">{rest.area}</p>
+                  <p className="text-[10px] text-slate-300">{(rest as any).area || rest.city}</p>
                   <p className="text-[11px] font-extrabold text-amber-300 mt-1">{rest.price}</p>
                 </div>
               </div>

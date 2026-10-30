@@ -24,34 +24,194 @@ function normalizeBrand(brand?: string): string {
   return "wanderly";
 }
 
+// ====================================================
+// ROBUST NORMALIZERS (PascalCase & camelCase support)
+// ====================================================
+function normalizeHotel(h: any): HotelDetail {
+  if (!h) return h;
+  const images = h.Images || h.images || [];
+  const rooms = (h.Rooms || h.rooms || []).map((r: any) => ({
+    Name: r.Name || r.name || "Deluxe Room",
+    Price: r.Price ?? r.price ?? 0,
+    Capacity: r.Capacity || r.capacity || "2 Guests",
+    BedType: r.BedType || r.bedType || "King Bed",
+    name: r.Name || r.name || "Deluxe Room",
+    price: r.Price ?? r.price ?? 0,
+    capacity: r.Capacity || r.capacity || "2 Guests",
+    bedType: r.BedType || r.bedType || "King Bed",
+  }));
+  const reviews = h.Reviews || h.reviews || [];
+  return {
+    ...h,
+    Id: h.Id || h.id,
+    id: h.Id || h.id,
+    BrandId: h.BrandId || h.brandId || "wanderly",
+    brandId: h.BrandId || h.brandId || "wanderly",
+    Name: h.Name || h.name || "",
+    name: h.Name || h.name || "",
+    City: h.City || h.city || "",
+    city: h.City || h.city || "",
+    Images: images,
+    images: images,
+    Rooms: rooms,
+    rooms: rooms,
+    Reviews: reviews,
+    reviews: reviews,
+  };
+}
+
+function normalizeTour(t: any): TourDetail {
+  if (!t) return t;
+  const images = t.Images || t.images || [];
+  const reviews = t.Reviews || t.reviews || [];
+  return {
+    ...t,
+    Id: t.Id || t.id,
+    id: t.Id || t.id,
+    BrandId: t.BrandId || t.brandId || "wanderly",
+    brandId: t.BrandId || t.brandId || "wanderly",
+    Title: t.Title || t.title || "",
+    title: t.Title || t.title || "",
+    City: t.City || t.city || "",
+    city: t.City || t.city || "",
+    Images: images,
+    images: images,
+    Price: t.Price ?? t.price ?? 0,
+    price: t.Price ?? t.price ?? 0,
+    Reviews: reviews,
+    reviews: reviews,
+  };
+}
+
+function normalizePackage(p: any): PackageDetail {
+  if (!p) return p;
+  const images = p.Images || p.images || [];
+  const reviews = p.Reviews || p.reviews || [];
+  const itinerary = p.Itinerary || p.itinerary || [];
+  return {
+    ...p,
+    Id: p.Id || p.id,
+    id: p.Id || p.id,
+    BrandId: p.BrandId || p.brandId || "wanderly",
+    brandId: p.BrandId || p.brandId || "wanderly",
+    Title: p.Title || p.title || "",
+    title: p.Title || p.title || "",
+    Images: images,
+    images: images,
+    Price: p.Price ?? p.price ?? 0,
+    price: p.Price ?? p.price ?? 0,
+    Itinerary: itinerary,
+    itinerary: itinerary,
+    Reviews: reviews,
+    reviews: reviews,
+  };
+}
+
+function normalizeTransfer(t: any): TransferDetail {
+  if (!t) return t;
+  const images = t.Images || t.images || [];
+  const vehicles = (t.VehicleTypes || t.vehicleTypes || []).map((v: any) => ({
+    Type: v.Type || v.type || "Standard Vehicle",
+    Capacity: v.Capacity || v.capacity || "4 Passengers",
+    Luggage: v.Luggage || v.luggage || "2 Bags",
+    Price: v.Price ?? v.price ?? 0,
+    type: v.Type || v.type || "Standard Vehicle",
+    capacity: v.Capacity || v.capacity || "4 Passengers",
+    luggage: v.Luggage || v.luggage || "2 Bags",
+    price: v.Price ?? v.price ?? 0,
+  }));
+  const reviews = t.Reviews || t.reviews || [];
+  return {
+    ...t,
+    Id: t.Id || t.id,
+    id: t.Id || t.id,
+    BrandId: t.BrandId || t.brandId || "wanderly",
+    brandId: t.BrandId || t.brandId || "wanderly",
+    Title: t.Title || t.title || "",
+    title: t.Title || t.title || "",
+    City: t.City || t.city || "",
+    city: t.City || t.city || "",
+    Images: images,
+    images: images,
+    VehicleTypes: vehicles,
+    vehicleTypes: vehicles,
+    Reviews: reviews,
+    reviews: reviews,
+  };
+}
+
+function normalizeVisa(v: any): VisaDetail {
+  if (!v) return v;
+  const images = v.Images || v.images || [];
+  return {
+    ...v,
+    Id: v.Id || v.id,
+    id: v.Id || v.id,
+    BrandId: v.BrandId || v.brandId || "wanderly",
+    brandId: v.BrandId || v.brandId || "wanderly",
+    Title: v.Title || v.title || "",
+    title: v.Title || v.title || "",
+    Country: v.Country || v.country || "",
+    country: v.Country || v.country || "",
+    Price: v.Price ?? v.price ?? 0,
+    price: v.Price ?? v.price ?? 0,
+    Images: images,
+    images: images,
+    DocumentsRequired: v.DocumentsRequired || v.documentsRequired || [],
+    documentsRequired: v.DocumentsRequired || v.documentsRequired || [],
+  };
+}
+
+function normalizeRestaurant(r: any): RestaurantDetail {
+  if (!r) return r;
+  const images = r.Images || r.images || [];
+  const reviews = r.Reviews || r.reviews || [];
+  return {
+    ...r,
+    Id: r.Id || r.id,
+    id: r.Id || r.id,
+    BrandId: r.BrandId || r.brandId || "wanderly",
+    brandId: r.BrandId || r.brandId || "wanderly",
+    Name: r.Name || r.name || "",
+    name: r.Name || r.name || "",
+    City: r.City || r.city || "",
+    city: r.City || r.city || "",
+    Images: images,
+    images: images,
+    Reviews: reviews,
+    reviews: reviews,
+  };
+}
+
+
 export function getHotelsSync(brand?: string): HotelDetail[] {
   const brandKey = normalizeBrand(brand);
-  return DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey);
+  return DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
 }
 
 export function getToursSync(brand?: string): TourDetail[] {
   const brandKey = normalizeBrand(brand);
-  return DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey);
+  return DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
 }
 
 export function getPackagesSync(brand?: string): PackageDetail[] {
   const brandKey = normalizeBrand(brand);
-  return DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey);
+  return DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
 }
 
 export function getTransfersSync(brand?: string): TransferDetail[] {
   const brandKey = normalizeBrand(brand);
-  return DETAILED_TRANSFERS.filter((tr) => tr.BrandId.toLowerCase() === brandKey);
+  return DETAILED_TRANSFERS.filter((tr) => tr.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
 }
 
 export function getVisasSync(brand?: string): VisaDetail[] {
   const brandKey = normalizeBrand(brand);
-  return DETAILED_VISAS.filter((v) => v.BrandId.toLowerCase() === brandKey);
+  return DETAILED_VISAS.filter((v) => v.BrandId.toLowerCase() === brandKey).map(normalizeVisa);
 }
 
 export function getRestaurantsSync(brand?: string): RestaurantDetail[] {
   const brandKey = normalizeBrand(brand);
-  return DETAILED_RESTAURANTS.filter((r) => r.BrandId.toLowerCase() === brandKey);
+  return DETAILED_RESTAURANTS.filter((r) => r.BrandId.toLowerCase() === brandKey).map(normalizeRestaurant);
 }
 
 // ----------------------------------------------------
@@ -66,7 +226,7 @@ export async function getHotels(brand?: string): Promise<HotelDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeHotel);
     }
   } catch {}
   return DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey);
@@ -77,7 +237,7 @@ export async function getHotelById(id: string): Promise<HotelDetail | null> {
     const res = await fetch(`${API_BASE_URL}/api/hotels/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.Id) return data;
+      if (data && (data.Id || data.id)) return normalizeHotel(data);
     }
   } catch {}
   const match = DETAILED_HOTELS.find((h) => h.Id.toLowerCase() === id.toLowerCase());
@@ -96,7 +256,7 @@ export async function getTours(brand?: string): Promise<TourDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeTour);
     }
   } catch {}
   return DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey);
@@ -107,7 +267,7 @@ export async function getTourById(id: string): Promise<TourDetail | null> {
     const res = await fetch(`${API_BASE_URL}/api/tours/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.Id) return data;
+      if (data && (data.Id || data.id)) return normalizeTour(data);
     }
   } catch {}
   const match = DETAILED_TOURS.find((t) => t.Id.toLowerCase() === id.toLowerCase());
@@ -126,7 +286,7 @@ export async function getPackages(brand?: string): Promise<PackageDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizePackage);
     }
   } catch {}
   return DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey);
@@ -137,7 +297,7 @@ export async function getPackageById(id: string): Promise<PackageDetail | null> 
     const res = await fetch(`${API_BASE_URL}/api/packages/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.Id) return data;
+      if (data && (data.Id || data.id)) return normalizePackage(data);
     }
   } catch {}
   const match = DETAILED_PACKAGES.find((p) => p.Id.toLowerCase() === id.toLowerCase());
@@ -156,7 +316,7 @@ export async function getTransfers(brand?: string): Promise<TransferDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeTransfer);
     }
   } catch {}
   return DETAILED_TRANSFERS.filter((t) => t.BrandId.toLowerCase() === brandKey);
@@ -167,7 +327,7 @@ export async function getTransferById(id: string): Promise<TransferDetail | null
     const res = await fetch(`${API_BASE_URL}/api/transfers/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.Id) return data;
+      if (data && (data.Id || data.id)) return normalizeTransfer(data);
     }
   } catch {}
   const match = DETAILED_TRANSFERS.find((t) => t.Id.toLowerCase() === id.toLowerCase());
@@ -186,7 +346,7 @@ export async function getVisas(brand?: string): Promise<VisaDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeVisa);
     }
   } catch {}
   return DETAILED_VISAS.filter((v) => v.BrandId.toLowerCase() === brandKey);
@@ -197,7 +357,7 @@ export async function getVisaById(id: string): Promise<VisaDetail | null> {
     const res = await fetch(`${API_BASE_URL}/api/visas/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.Id) return data;
+      if (data && (data.Id || data.id)) return normalizeVisa(data);
     }
   } catch {}
   const match = DETAILED_VISAS.find(
@@ -218,7 +378,7 @@ export async function getRestaurants(brand?: string): Promise<RestaurantDetail[]
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeRestaurant);
     }
   } catch {}
   return DETAILED_RESTAURANTS.filter((r) => r.BrandId.toLowerCase() === brandKey);
@@ -229,7 +389,7 @@ export async function getRestaurantById(id: string): Promise<RestaurantDetail | 
     const res = await fetch(`${API_BASE_URL}/api/restaurants/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && data.Id) return data;
+      if (data && (data.Id || data.id)) return normalizeRestaurant(data);
     }
   } catch {}
   const match = DETAILED_RESTAURANTS.find((r) => r.Id.toLowerCase() === id.toLowerCase());

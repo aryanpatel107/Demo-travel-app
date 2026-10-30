@@ -29,7 +29,6 @@ const BRAND_TABS: Record<string, ServiceTab[]> = {
     { code: "HOTEL", name: "Hotels", icon: "hotel" },
     { code: "TOUR", name: "Tour", icon: "route" },
     { code: "PACKAGE", name: "Packages", icon: "box" },
-    { code: "ACTIVITY", name: "Activities", icon: "hiking" },
     { code: "FLIGHT", name: "Flight", icon: "plane" },
     { code: "TRANSFER", name: "Transfer", icon: "car" },
     { code: "VISA", name: "Visa", icon: "passport" },
