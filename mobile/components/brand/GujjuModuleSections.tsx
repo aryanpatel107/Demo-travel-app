@@ -1,26 +1,24 @@
-"use client";
-
 import React, { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { DemoModuleItem } from "@/data/moduleDemoData";
-
-interface BookedTripItem {
-  id: string;
-  destinationName: string;
-  startDate: string;
-  endDate: string;
-  travelers: number;
-  paymentStatus?: string;
-}
+import { TripItem } from "@/lib/apiClient";
 
 interface GujjuModuleSectionsProps {
   activeTab: string;
   resolvedPrimary: string;
   demoItems: DemoModuleItem[];
-  userTrips: BookedTripItem[];
-  loadingUserTrips: boolean;
-  user: unknown;
+  userTrips: TripItem[];
+  isAuthenticated: boolean;
   onSelectCityFilter: (city: string) => void;
   onBookNow: (item: DemoModuleItem) => void;
 }
@@ -30,33 +28,26 @@ export default function GujjuModuleSections({
   resolvedPrimary,
   demoItems,
   userTrips,
-  loadingUserTrips,
-  user,
+  isAuthenticated,
   onSelectCityFilter,
   onBookNow,
 }: GujjuModuleSectionsProps) {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
 
   // Filter states
   const [selectedTourCountry, setSelectedTourCountry] = useState("All");
-  const [selectedActivityCategory, setSelectedActivityCategory] = useState("All");
-  const [selectedFlightRoute, setSelectedFlightRoute] = useState("All");
-  const [selectedTransferType, setSelectedTransferType] = useState("All");
-  const [selectedVisaRegion, setSelectedVisaRegion] = useState("All");
-  const [selectedCuisine, setSelectedCuisine] = useState("All");
-  const [activeVideoModal, setActiveVideoModal] = useState<{ title: string; subtitle: string; videoUrl: string } | null>(null);
 
   // ==========================================
-  // 1) HOTELS MODULE CONTENT (Screenshot 2: gujjutours.com/en/hotels)
+  // 1) HOTELS MODULE CONTENT (Screenshot 2: 5 Exact Dubai Hotels)
   // ==========================================
   if (activeTab === "HOTEL") {
-    // 5 exact Dubai hotels from Screenshot 2 - 100% unique
     const dubaiStays = [
       {
         id: "hotel-al-khoory-dubai",
         title: "Al Khoory Executive Hotel",
-        subtitle: "Al Wasl Area Opposite Iranian Hospital",
-        location: "Al Wasl, Dubai",
+        subtitle: "Al Wasl, Dubai",
         price: "₹6,800",
         rating: 4.8,
         stars: "4★",
@@ -64,19 +55,17 @@ export default function GujjuModuleSections({
       },
       {
         id: "hotel-intercon-marina",
-        title: "InterContinental Dubai Marina",
-        subtitle: "Marasi Drive, Dubai Marina",
+        title: "InterContinental Marina",
+        subtitle: "Dubai Marina, Dubai",
         price: "₹18,500",
-        rating: 4.8,
-        reviews: 290,
-        badge: "Luxury Waterfront",
-        image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80",
+        rating: 4.9,
+        stars: "5★",
+        image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80",
       },
       {
         id: "hotel-nh-palm",
-        title: "NH Collection Dubai The Palm",
-        subtitle: "Plot no. 220, Palm Jumeirah",
-        location: "Palm Jumeirah, Dubai",
+        title: "NH Collection The Palm",
+        subtitle: "Palm Jumeirah, Dubai",
         price: "₹22,000",
         rating: 4.9,
         stars: "5★",
@@ -85,55 +74,20 @@ export default function GujjuModuleSections({
       {
         id: "hotel-millennium-mirdif",
         title: "Millennium Place Mirdif",
-        subtitle: "Mirdif Hills Avenue, Dubai",
-        price: "₹7,200",
-        rating: 4.6,
-        reviews: 180,
-        badge: "Family Suite",
-        image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80",
+        subtitle: "Mirdif Hills, Dubai",
+        price: "₹7,400",
+        rating: 4.8,
+        stars: "4★",
+        image: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=600&q=80",
       },
       {
         id: "hotel-millennium-marina",
         title: "Millennium Place Marina",
-        subtitle: "Al Marsa St, Dubai Marina",
-        price: "₹11,400",
-        rating: 4.7,
-        reviews: 240,
-        badge: "Marina Walk",
-        image: "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=600&q=80",
-      },
-    ];
-
-    const domesticStays = [
-      {
-        id: "hotel-lalit-grand-srinagar",
-        title: "The Lalit Grand Palace Srinagar",
-        subtitle: "Gupkar Road, Overlooking Dal Lake",
-        location: "Srinagar, Kashmir, India",
-        price: "₹28,000",
-        rating: 4.9,
-        stars: "5★ Palace",
-        image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80",
-      },
-      {
-        id: "hotel-taj-maldives",
-        title: "Taj Exotica Resort & Spa",
-        subtitle: "Emboodhu Finolhu Private Coastal Atoll",
-        price: "₹48,000",
-        rating: 5.0,
-        reviews: 310,
-        badge: "Overwater Villa",
-        image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80",
-      },
-      {
-        id: "hotel-leela-goa",
-        title: "The Leela Goa Resort",
-        subtitle: "Mobor Beach, Cavelossim, South Goa",
-        price: "₹19,500",
-        rating: 4.9,
-        reviews: 340,
-        badge: "Beachfront Luxury",
-        image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80",
+        subtitle: "Dubai Marina, Dubai",
+        price: "₹9,800",
+        rating: 4.8,
+        stars: "4★",
+        image: "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=600&q=80",
       },
     ];
 
@@ -146,1338 +100,741 @@ export default function GujjuModuleSections({
     ];
 
     const videoStories = [
-      {
-        title: "Singapore & Malaysia Couple Trip",
-        subtitle: "Experience the magic of twin destinations",
-        image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-aerial-view-of-a-beautiful-resort-with-sea-and-swimming-pool-42521-large.mp4",
-      },
-      {
-        title: "Dubai Group Tour Testimonial",
-        subtitle: "Client review of 5D4N luxury package",
-        image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-night-sky-above-a-modern-city-with-skyscrapers-43187-large.mp4",
-      },
-      {
-        title: "Dubai Tour Package from India",
-        subtitle: "Dubai Family Trip Client Review",
-        image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-waves-in-the-water-1164-large.mp4",
-      },
-      {
-        title: "Dubai Tour Package Customer Review",
-        subtitle: "Desert safari and Burj Khalifa memories",
-        image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80",
-        videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-view-of-the-waterfall-in-the-forest-22134-large.mp4",
-      },
+      { title: "Singapore & Malaysia Couple Trip", subtitle: "Experience the magic of twin destinations", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
+      { title: "Dubai Group Tour Testimonial", subtitle: "Client review of 5D4N luxury package", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
+      { title: "Dubai Tour Package from India", subtitle: "Dubai Family Trip Client Review", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
+      { title: "Dubai Tour Package Customer Review", subtitle: "Desert safari and Burj Khalifa memories", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80" },
     ];
 
     return (
-      <div className="space-y-12">
+      <View style={styles.sectionContainer}>
         {/* Recent Search Card */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Your recent searches
-            </h4>
-            <span className="text-[11px] text-slate-400">Pick up where you left off</span>
-          </div>
-          <div
-            onClick={() => onSelectCityFilter("Dubai")}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white hover:bg-slate-50 cursor-pointer transition-all border border-slate-200/70 shadow-sm"
+        <Pressable
+          onPress={() => onSelectCityFilter("Dubai")}
+          style={styles.recentSearchCard}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
+            <View style={styles.pinIconBox}>
+              <Ionicons name="location" size={16} color="#0284C7" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.boldCityName}>Dubai, United Arab Emirates</Text>
+              <Text style={styles.searchDateText}>28 Oct – 02 Nov 2026 • 2 Guests, 1 Room</Text>
+            </View>
+          </View>
+          <View style={[styles.miniActionBtn, { backgroundColor: resolvedPrimary }]}>
+            <Text style={styles.miniActionText}>Search →</Text>
+          </View>
+        </Pressable>
+
+        {/* Big Promo Brand Banner */}
+        <View style={styles.promoBrandBanner}>
+          <Text style={styles.promoBadge}>FLEXIBLE BOOKING</Text>
+          <Text style={styles.promoTitle}>
+            BOOK NOW, <Text style={{ color: "#FBBF24" }}>PAY LATER</Text>
+          </Text>
+          <Text style={styles.promoSubtitle}>
+            Plan your holiday today with flexible payment options and 100% pure veg & Jain meal care.
+          </Text>
+          <Pressable
+            onPress={() => onSelectCityFilter("Dubai")}
+            style={[styles.bannerCtaBtn, { backgroundColor: "#FBBF24", marginTop: 10 }]}
           >
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600 text-lg">
-                📍
-              </span>
-              <div>
-                <p className="font-extrabold text-sm text-slate-900">Dubai, United Arab Emirates</p>
-                <p className="text-xs text-slate-500 font-mono mt-0.5">28 Oct – 02 Nov 2026 • 2 Guests, 1 Room</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="text-xs font-bold px-3.5 py-1.5 rounded-lg text-white self-start sm:self-auto shadow-sm"
-              style={{ backgroundColor: resolvedPrimary }}
+            <Text style={[styles.bannerCtaText, { color: "#0F172A" }]}>BOOK NOW →</Text>
+          </Pressable>
+        </View>
+
+        {/* Perfect Stays in Dubai City (5 Exact Hotels) */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Perfect Stays in Dubai City</Text>
+          <Pressable onPress={() => onSelectCityFilter("Dubai")}>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View all →</Text>
+          </Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {dubaiStays.map((stay) => (
+            <Pressable
+              key={stay.id}
+              onPress={() => router.push({ pathname: "/hotels/[id]" as any, params: { id: stay.id } })}
+              style={styles.hotelCard}
             >
-              Search Again →
-            </button>
-          </div>
-        </div>
+              <Image source={{ uri: stay.image }} style={styles.hotelCardImage} contentFit="cover" />
+              <View style={styles.hotelCardBody}>
+                <Text style={styles.hotelCardTitle} numberOfLines={1}>{stay.title}</Text>
+                <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{stay.subtitle}</Text>
+                <View style={styles.hotelCardFooter}>
+                  <Text style={styles.hotelCardPrice}>{stay.price}</Text>
+                  <Text style={styles.hotelCardRating}>★ {stay.rating}</Text>
+                </View>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
 
-
-        {/* Big Promo Brand Banner (Book Now, Pay Later) */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-600 via-blue-700 to-indigo-900 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-xl">
-            <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-bold text-white mb-3 backdrop-blur-sm">
-              FLEXIBLE TRAVEL OPTIONS
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-              BOOK NOW, <br />
-              <span className="text-amber-300">PAY LATER</span>
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-sky-100 leading-relaxed">
-              Plan your dream holiday today with flexible payment options, 100% verified hotels, and pure veg & Jain meal care.
-            </p>
-            <div className="mt-6 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onSelectCityFilter("Dubai")}
-                className="rounded-xl bg-amber-400 px-6 py-2.5 text-xs font-black text-slate-950 shadow-md hover:bg-amber-300 transition-all"
-              >
-                BOOK NOW →
-              </button>
-            </div>
-          </div>
-        </div>
-
-
-        {/* Perfect Stays in Dubai City (5 Exact Hotels - Screenshot 2) */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Perfect Stays in Dubai City
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Top rated luxury resorts & business stays with pure veg and Jain dining convenience
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push("/hotels")}
-              className="text-xs font-bold text-blue-600 hover:underline"
-            >
-              View all stays →
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            {dubaiStays.map((stay) => (
-              <div
-                key={stay.id}
-                onClick={() => router.push(`/hotels/${stay.id}`)}
-                className="group rounded-2xl bg-white border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer"
-              >
-                <div className="relative h-36 w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={stay.image}
-                    alt={stay.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <span className="absolute top-2 left-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10px] font-black text-amber-600 shadow">
-                    ★ {stay.rating} ({stay.stars})
-                  </span>
-                </div>
-                <div className="p-3 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 group-hover:text-blue-600 line-clamp-1 transition-colors">
-                      {stay.title}
-                    </h4>
-                    <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{stay.subtitle}</p>
-                    <p className="text-[10px] text-slate-400 mt-1">📍 {stay.location}</p>
-                  </div>
-                  <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <div>
-                      <span className="text-[9px] text-slate-400 block font-medium">From</span>
-                      <span className="text-xs font-black text-slate-900">{stay.price}</span>
-                    </div>
-                    <span className="text-[11px] font-bold text-blue-600 group-hover:underline">View →</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Royal Indian Heritage Stays & Luxury Palaces (Goa & Kashmir) */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Royal Indian Heritage Stays & Palaces
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Exquisite lakeside retreats and private beachfront sanctuaries in Srinagar & South Goa with Jain dining
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push("/hotels")}
-              className="text-xs font-bold text-blue-600 hover:underline"
-            >
-              Explore all 8 hotels →
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {domesticStays.map((stay) => (
-              <div
-                key={stay.id}
-                onClick={() => router.push(`/hotels/${stay.id}`)}
-                className="group rounded-2xl bg-white border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer"
-              >
-                <div className="relative h-44 w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={stay.image}
-                    alt={stay.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <span className="absolute top-2 left-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10px] font-black text-amber-600 shadow">
-                    ★ {stay.rating} ({stay.stars})
-                  </span>
-                </div>
-                <div className="p-3.5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-blue-600 line-clamp-1 transition-colors">
-                      {stay.title}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{stay.subtitle}</p>
-                    <p className="text-[10px] text-slate-400 mt-1">📍 {stay.location}</p>
-                  </div>
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                    <div>
-                      <span className="text-[9px] text-slate-400 block font-medium">Starting from</span>
-                      <span className="text-xs sm:text-sm font-black text-slate-900">{stay.price} <span className="text-[10px] font-normal text-slate-400">/night</span></span>
-                    </div>
-                    <span className="text-xs font-bold text-blue-600 group-hover:underline">View Hotel →</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Dual Promotional Cards (International & Domestic Holidays) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div
-            onClick={() => router.push("/packages")}
-            className="group relative h-48 sm:h-56 overflow-hidden rounded-3xl bg-slate-900 cursor-pointer shadow-md"
+        {/* Dual Promotional Cards */}
+        <View style={isDesktop ? styles.dualRowDesktop : styles.dualColMobile}>
+          <Pressable
+            onPress={() => onSelectCityFilter("Dubai")}
+            style={[styles.dualCard, { flex: 1 }]}
           >
-            <img
-              src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80"
-              alt="International Holidays"
-              className="h-full w-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-700"
+            <Image
+              source={{ uri: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80" }}
+              style={styles.dualCardImage}
+              contentFit="cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-6 flex flex-col justify-end">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
-                Exclusive Deals
-              </span>
-              <h4 className="text-xl sm:text-2xl font-black text-white">INTERNATIONAL HOLIDAYS</h4>
-              <p className="text-xs text-slate-200 mt-0.5">Dubai, Singapore, Bali, Thailand & Maldives</p>
-              <div className="mt-3">
-                <span className="inline-block rounded-xl bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 shadow">
-                  BOOK NOW →
-                </span>
-              </div>
-            </div>
-          </div>
+            <View style={styles.dualCardOverlay}>
+              <Text style={styles.dualCardKicker}>EXCLUSIVE DEALS</Text>
+              <Text style={styles.dualCardTitle}>INTERNATIONAL HOLIDAYS</Text>
+              <Text style={styles.dualCardSubtitle}>Dubai, Singapore, Bali & Maldives</Text>
+              <Text style={styles.dualCardAction}>BOOK NOW →</Text>
+            </View>
+          </Pressable>
 
-          <div
-            onClick={() => router.push("/packages")}
-            className="group relative h-48 sm:h-56 overflow-hidden rounded-3xl bg-slate-900 cursor-pointer shadow-md"
+          <Pressable
+            onPress={() => onSelectCityFilter("Kashmir")}
+            style={[styles.dualCard, { flex: 1 }]}
           >
-            <img
-              src="https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=800&q=80"
-              alt="Domestic Holidays"
-              className="h-full w-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-700"
+            <Image
+              source={{ uri: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=800&q=80" }}
+              style={styles.dualCardImage}
+              contentFit="cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-6 flex flex-col justify-end">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">
-                Incredible India
-              </span>
-              <h4 className="text-xl sm:text-2xl font-black text-white">DOMESTIC HOLIDAYS</h4>
-              <p className="text-xs text-slate-200 mt-0.5">Kashmir, Kerala, Goa, Himachal & Rajasthan</p>
-              <div className="mt-3">
-                <span className="inline-block rounded-xl bg-emerald-400 px-4 py-1.5 text-xs font-extrabold text-slate-950 shadow">
-                  BOOK NOW →
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
+            <View style={styles.dualCardOverlay}>
+              <Text style={[styles.dualCardKicker, { color: "#34D399" }]}>INCREDIBLE INDIA</Text>
+              <Text style={styles.dualCardTitle}>DOMESTIC HOLIDAYS</Text>
+              <Text style={styles.dualCardSubtitle}>Kashmir, Kerala, Goa & Himachal</Text>
+              <Text style={[styles.dualCardAction, { color: "#34D399" }]}>BOOK NOW →</Text>
+            </View>
+          </Pressable>
+        </View>
 
         {/* Find Top Stays in Cities */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Find Top Stays in Cities
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Browse popular travel destinations with direct wholesale rates
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {topCities.map((city) => (
-              <div
-                key={city.name}
-                onClick={() => router.push("/hotels")}
-                className="group relative h-40 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={city.image}
-                  alt={city.name}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.82]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 flex flex-col justify-end text-white">
-                  <h4 className="font-extrabold text-sm">{city.name}</h4>
-                  <p className="text-[11px] text-slate-300 font-medium">{city.count}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Watch Top Travel Experiences (Matching Screenshot 2) */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Watch Top Travel Experiences
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Real customer video reviews and holiday moments with GujjuTours
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {videoStories.map((v, i) => (
-              <div
-                key={i}
-                onClick={() => setActiveVideoModal(v)}
-                className="group relative h-64 rounded-2xl overflow-hidden bg-slate-900 shadow-md cursor-pointer border border-slate-200/60 transition-all hover:scale-[1.02] hover:shadow-xl"
-              >
-                <img src={v.image} alt={v.title} className="h-full w-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent p-4 flex flex-col justify-between">
-                  <div className="self-end h-9 w-9 rounded-full bg-white/25 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white text-xs shadow-md transition-all">
-                    ▶
-                  </div>
-                  <div>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-sky-500/80 text-white text-[9px] font-bold uppercase tracking-wider mb-1">
-                      Live Video Review
-                    </span>
-                    <h5 className="font-extrabold text-xs sm:text-sm text-white line-clamp-2">{v.title}</h5>
-                    <p className="text-[10px] text-slate-300 line-clamp-1 mt-0.5">{v.subtitle}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Video Player Modal */}
-        {activeVideoModal && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-            onClick={() => setActiveVideoModal(null)}
-          >
-            <div
-              className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-slate-950 shadow-2xl border border-white/20"
-              onClick={(e) => e.stopPropagation()}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Find Top Stays in Cities</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {topCities.map((city) => (
+            <Pressable
+              key={city.name}
+              onPress={() => onSelectCityFilter(city.name)}
+              style={styles.cityCardSmall}
             >
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-white">
-                <div>
-                  <h4 className="font-bold text-sm sm:text-base">{activeVideoModal.title}</h4>
-                  <p className="text-xs text-slate-400">{activeVideoModal.subtitle}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveVideoModal(null)}
-                  className="rounded-full bg-white/10 hover:bg-white/20 p-2 text-white text-sm"
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="relative aspect-video w-full bg-black">
-                <video
-                  src={activeVideoModal.videoUrl}
-                  autoPlay
-                  controls
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+              <Image source={{ uri: city.image }} style={styles.cityCardSmallImage} contentFit="cover" />
+              <View style={styles.cityCardSmallOverlay}>
+                <Text style={styles.cityCardSmallTitle}>{city.name}</Text>
+                <Text style={styles.cityCardSmallCount}>{city.count}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        {/* Watch Top Travel Experiences */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Watch Top Travel Experiences</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {videoStories.map((v, idx) => (
+            <Pressable
+              key={idx}
+              onPress={() => onBookNow({
+                id: `story-${idx}`,
+                title: v.title,
+                price: "Free Review",
+                unit: "Video Reel",
+                moduleCode: "HOTEL",
+                brandKey: "wanderly",
+                subtitle: v.subtitle,
+                location: "GujjuTours Experience",
+                image: v.image,
+                rating: 5,
+                features: ["Client Testimonial", "Verified Booking"],
+              } as any)}
+              style={{
+                width: 140,
+                height: 190,
+                borderRadius: 14,
+                overflow: "hidden",
+                backgroundColor: "#0F172A",
+                marginRight: 10,
+                position: "relative",
+              }}
+            >
+              <Image source={{ uri: v.image }} style={styles.cityCardSmallImage} contentFit="cover" />
+              <View style={[styles.cityCardSmallOverlay, { justifyContent: "space-between", padding: 10 }]}>
+                <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.3)", justifyContent: "center", alignItems: "center", alignSelf: "flex-end" }}>
+                  <Text style={{ color: "#FFF", fontSize: 10 }}>▶</Text>
+                </View>
+                <View>
+                  <Text style={[styles.cityCardSmallTitle, { fontSize: 11 }]} numberOfLines={2}>{v.title}</Text>
+                  <Text style={[styles.cityCardSmallCount, { fontSize: 9 }]} numberOfLines={1}>{v.subtitle}</Text>
+                </View>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
     );
   }
 
   // ==========================================
-  // 2) TOUR MODULE CONTENT (Screenshot 1: Cleaned of all white boxes & duplicate items)
+  // 2) TOUR MODULE CONTENT (Clean, zero duplicate items)
   // ==========================================
   if (activeTab === "TOUR") {
-    const countries = [
-      "All",
-      "United Arab Emirates",
-      "Indonesia",
-      "Singapore",
-      "India",
-      "Greece",
-      "Japan",
-      "Thailand",
-    ];
+    const countries = ["All", "UAE", "Indonesia", "Singapore", "India", "Greece", "Japan", "Thailand"];
 
     const bestCities = [
       { title: "Things to do in Dubai", city: "Dubai", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
       { title: "Things to do in Bali", city: "Bali", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
       { title: "Things to do in Singapore", city: "Singapore", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
       { title: "Things to do in Kashmir", city: "Kashmir", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
-      { title: "Things to do in Kerala", city: "Kerala", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
-      { title: "Things to do in Santorini", city: "Santorini", image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=600&q=80" },
     ];
 
-    // 4 distinct worldwide signature tours
-    const topWorldwideTours = [
-      { id: "tour-dubai-grand", title: "Dubai Luxury Skyline & Desert Safari Tour", price: "₹34,999", rating: 4.9, badge: "Bestseller", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "tour-maldives-paradise", title: "Maldives Overwater Paradise & Lagoon Tour", price: "₹68,500", rating: 5.0, badge: "Honeymoon Special", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80", city: "Maldives" },
-      { id: "tour-kashmir-paradise", title: "Kashmir Paradise Valley & Dal Lake Shikara Tour", price: "₹22,999", rating: 4.8, badge: "Family Favorite", image: "https://images.unsplash.com/photo-1506461883276-594a12b11cf3?auto=format&fit=crop&w=600&q=80", city: "Kashmir" },
-      { id: "tour-santorini-aegean", title: "Santorini Aegean Sunset & Caldera Cruise Tour", price: "₹74,999", rating: 4.9, badge: "Top Rated", image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=600&q=80", city: "Santorini" },
-    ];
-
-    // Dubai Spotlights (100% unique items)
     const dubaiSpotlights = [
-      { id: "act-dubai-desert-safari", title: "Dubai Red Dune Safari with BBQ Dinner", price: "₹2,999", tag: "Desert Safari", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-burj-khalifa", title: "Burj Khalifa 124th Level Observation Deck", price: "₹4,890", tag: "Landmarks", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
-      { id: "tour-dubai-marina-dhow-cruise", title: "Dubai Marina Luxury Glass Dhow Cruise", price: "₹2,660", tag: "Dinner Cruise", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-dubai-desert-safari", title: "Dubai Red Dune Safari", price: "₹2,999", tag: "Safari", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-burj-khalifa-top", title: "Burj Khalifa 124th Level", price: "₹4,890", tag: "View", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-dubai-frame", title: "Dubai Frame Bridge", price: "₹1,660", tag: "Landmark", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
     ];
 
-    // Singapore Spotlights (100% unique Singapore items)
     const singaporeSpotlights = [
-      { id: "act-singapore-night-safari", title: "Singapore Night Safari Tram Adventure", price: "₹3,450", tag: "Night Wildlife", image: "https://images.unsplash.com/photo-1534567153574-2b12153a87f0?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-singapore-gardens", title: "Gardens by the Bay & Flower Dome", price: "₹1,850", tag: "Botanical Domes", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-singapore-sentosa", title: "Sentosa Cable Car & Universal Studios Pass", price: "₹4,200", tag: "Theme Park", image: "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=600&q=80" },
-    ];
-
-    // Bali Spotlights (100% unique Bali items)
-    const baliSpotlights = [
-      { id: "act-bali-nusa-penida", title: "Nusa Penida Island Tour & Kelingking Cliff", price: "₹3,499", tag: "Island Tour", image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-bali-ubud-swing", title: "Ubud Jungle Swing & Rice Terraces", price: "₹1,650", tag: "Scenic Adventure", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-bali-water-sports", title: "Tanjung Benoa Watersports & Parasailing", price: "₹2,200", tag: "Watersports", image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80" },
-    ];
-
-    // India Spotlights (100% unique domestic items)
-    const indiaSpotlights = [
-      { id: "act-goa-catamaran", title: "Luxury Catamaran Cruise & Dolphin Safari", price: "₹2,879", tag: "Goa Cruise", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-udaipur-boat", title: "Lake Pichola Private Boat Tour & Island", price: "₹1,850", tag: "Heritage Boat", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=600&q=80" },
-      { id: "tour-kerala-alleppey-houseboat", title: "Alleppey Backwaters Private Houseboat Cruise", price: "₹4,200", tag: "Houseboat", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-universal-studios-sg", title: "Universal Studios Pass", price: "₹4,999", tag: "Theme Park", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-gardens-bay", title: "Gardens by the Bay", price: "₹2,879", tag: "Sights", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d2562?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-singapore-night-safari", title: "Night Safari Tram", price: "₹3,450", tag: "Wildlife", image: "https://images.unsplash.com/photo-1542296332-2e4473faf563?auto=format&fit=crop&w=600&q=80" },
     ];
 
     return (
-      <div className="space-y-12">
+      <View style={styles.sectionContainer}>
         {/* Country Filter Chips Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
-          {countries.map((c) => {
-            const isSelected = selectedTourCountry === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setSelectedTourCountry(c)}
-                className={`rounded-full px-4 py-1.5 text-xs font-bold whitespace-nowrap transition-all shadow-sm ${
-                  isSelected
-                    ? "text-white shadow"
-                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
-                }`}
-                style={isSelected ? { backgroundColor: resolvedPrimary } : undefined}
-              >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChipScroll}>
+          {countries.map((c) => (
+            <Pressable
+              key={c}
+              onPress={() => setSelectedTourCountry(c)}
+              style={[
+                styles.filterChip,
+                selectedTourCountry === c && { backgroundColor: resolvedPrimary, borderColor: resolvedPrimary },
+              ]}
+            >
+              <Text style={[styles.filterChipText, selectedTourCountry === c && { color: "#FFFFFF", fontWeight: "800" }]}>
                 {c}
-              </button>
-            );
-          })}
-        </div>
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
 
         {/* Best Cities to Visit */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Best Cities to Visit
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Top worldwide holiday destinations handpicked for families and culture lovers
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {bestCities.map((item) => (
-              <div
-                key={item.city}
-                onClick={() => onSelectCityFilter(item.city)}
-                className="group relative h-40 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.82]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 flex flex-col justify-end text-white">
-                  <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{item.title}</h4>
-                  <p className="text-[10px] text-slate-300 font-medium mt-0.5">{item.city}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Top Things To Do Worldwide (4 Distinct Unique Tours) */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Top Things To Do Worldwide
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Iconic safaris, observation decks, island adventures and guided sightseeing
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {topWorldwideTours.map((tour) => (
-              <div
-                key={tour.id}
-                className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
-              >
-                <div className="relative h-40 w-full overflow-hidden bg-slate-100">
-                  <img
-                    src={tour.image}
-                    alt={tour.title}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <span
-                    className="absolute top-2.5 left-2.5 rounded-full px-2 py-0.5 text-[10px] font-bold text-white shadow-md uppercase tracking-wider"
-                    style={{ backgroundColor: resolvedPrimary }}
-                  >
-                    {tour.badge}
-                  </span>
-                  <span className="absolute top-2.5 right-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-black text-amber-600 shadow">
-                    ★ {tour.rating}
-                  </span>
-                </div>
-
-                <div className="p-3.5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                      {tour.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{tour.city}</p>
-                  </div>
-                  <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-sm font-extrabold text-slate-900">{tour.price}</span>
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/tours/${tour.id}`)}
-                      className="rounded-lg px-2.5 py-1 text-xs font-bold text-white shadow-sm hover:opacity-95"
-                      style={{ backgroundColor: resolvedPrimary }}
-                    >
-                      Book Tour
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Things to do in Dubai (No outer white box or lines) */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🏙️</span>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Things to Do in Dubai
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push("/tours")}
-              className="text-xs font-bold text-blue-600 hover:underline"
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Best Cities to Visit</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {bestCities.map((item) => (
+            <Pressable
+              key={item.city}
+              onPress={() => onSelectCityFilter(item.city)}
+              style={styles.cityCardSmall}
             >
-              Explore Dubai →
-            </button>
-          </div>
+              <Image source={{ uri: item.image }} style={styles.cityCardSmallImage} contentFit="cover" />
+              <View style={styles.cityCardSmallOverlay}>
+                <Text style={styles.cityCardSmallTitle}>{item.city}</Text>
+                <Text style={styles.cityCardSmallCount}>{item.title}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {dubaiSpotlights.map((spot) => (
-              <div
-                key={spot.id}
-                onClick={() => router.push(`/tours/${spot.id}`)}
-                className="group flex gap-3 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-sm hover:shadow-md cursor-pointer transition-all"
-              >
-                <img
-                  src={spot.image}
-                  alt={spot.title}
-                  className="h-16 w-20 rounded-xl object-cover group-hover:scale-105 transition-transform shrink-0"
-                />
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-sky-600 uppercase tracking-wider">{spot.tag}</span>
-                    <h5 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600">
-                      {spot.title}
-                    </h5>
-                  </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Must-Do Activities in Singapore (No outer white box or lines) */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🦁</span>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Must-Do Activities in Singapore
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push("/tours")}
-              className="text-xs font-bold text-blue-600 hover:underline"
+        {/* Things to do in Dubai (Clean without enclosing box) */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Things to Do in Dubai</Text>
+          <Pressable onPress={() => onSelectCityFilter("Dubai")}>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
+          </Pressable>
+        </View>
+        <View style={{ gap: 8 }}>
+          {dubaiSpotlights.map((spot) => (
+            <Pressable
+              key={spot.id}
+              onPress={() => router.push({ pathname: "/tours/[id]" as any, params: { id: spot.id } })}
+              style={styles.spotlightRow}
             >
-              Explore Singapore →
-            </button>
-          </div>
+              <Image source={{ uri: spot.image }} style={styles.spotlightThumb} contentFit="cover" />
+              <View style={{ flex: 1, justifyContent: "space-between" }}>
+                <View>
+                  <Text style={styles.spotlightTag}>{spot.tag}</Text>
+                  <Text style={styles.spotlightTitle} numberOfLines={1}>{spot.title}</Text>
+                </View>
+                <Text style={styles.spotlightPrice}>{spot.price}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {singaporeSpotlights.map((spot) => (
-              <div
-                key={spot.id}
-                onClick={() => router.push(`/tours/${spot.id}`)}
-                className="group flex gap-3 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-sm hover:shadow-md cursor-pointer transition-all"
-              >
-                <img
-                  src={spot.image}
-                  alt={spot.title}
-                  className="h-16 w-20 rounded-xl object-cover group-hover:scale-105 transition-transform shrink-0"
-                />
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">{spot.tag}</span>
-                    <h5 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600">
-                      {spot.title}
-                    </h5>
-                  </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Island Adventures in Bali (No outer white box or lines) */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🌴</span>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Island Adventures in Bali
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push("/tours")}
-              className="text-xs font-bold text-blue-600 hover:underline"
+        {/* Must-Do Activities in Singapore */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Must-Do Activities in Singapore</Text>
+          <Pressable onPress={() => onSelectCityFilter("Singapore")}>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
+          </Pressable>
+        </View>
+        <View style={{ gap: 8 }}>
+          {singaporeSpotlights.map((spot) => (
+            <Pressable
+              key={spot.id}
+              onPress={() => router.push({ pathname: "/tours/[id]" as any, params: { id: spot.id } })}
+              style={styles.spotlightRow}
             >
-              Explore Bali →
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {baliSpotlights.map((spot) => (
-              <div
-                key={spot.id}
-                onClick={() => router.push(`/tours/${spot.id}`)}
-                className="group flex gap-3 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-sm hover:shadow-md cursor-pointer transition-all"
-              >
-                <img
-                  src={spot.image}
-                  alt={spot.title}
-                  className="h-16 w-20 rounded-xl object-cover group-hover:scale-105 transition-transform shrink-0"
-                />
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider">{spot.tag}</span>
-                    <h5 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600">
-                      {spot.title}
-                    </h5>
-                  </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Incredible India Holiday Highlights */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🦚</span>
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
-                Incredible India Domestic Experiences
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => router.push("/tours")}
-              className="text-xs font-bold text-blue-600 hover:underline"
-            >
-              Explore India →
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {indiaSpotlights.map((spot) => (
-              <div
-                key={spot.id}
-                onClick={() => router.push(`/tours/${spot.id}`)}
-                className="group flex gap-3 p-3 rounded-2xl bg-white border border-slate-200/70 shadow-sm hover:shadow-md cursor-pointer transition-all"
-              >
-                <img
-                  src={spot.image}
-                  alt={spot.title}
-                  className="h-16 w-20 rounded-xl object-cover group-hover:scale-105 transition-transform shrink-0"
-                />
-                <div className="flex-1 flex flex-col justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">{spot.tag}</span>
-                    <h5 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600">
-                      {spot.title}
-                    </h5>
-                  </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
+              <Image source={{ uri: spot.image }} style={styles.spotlightThumb} contentFit="cover" />
+              <View style={{ flex: 1, justifyContent: "space-between" }}>
+                <View>
+                  <Text style={[styles.spotlightTag, { color: "#16A34A" }]}>{spot.tag}</Text>
+                  <Text style={styles.spotlightTitle} numberOfLines={1}>{spot.title}</Text>
+                </View>
+                <Text style={styles.spotlightPrice}>{spot.price}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </View>
     );
   }
 
   // ==========================================
-  // 3) PACKAGE MODULE CONTENT (Screenshot 1: 100% Unique destinations & packages)
+  // 3) PACKAGE MODULE CONTENT (100% Unique)
   // ==========================================
   if (activeTab === "PACKAGE") {
     const scenicEscapes = [
-      { pkgId: "pkg-kashmir-paradise", name: "Kashmir", subtitle: "Paradise Valley", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-kerala-backwaters-serenity", name: "Kerala", subtitle: "Lush Backwaters", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-royal-rajasthan", name: "Rajasthan", subtitle: "Royal Heritage", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-bali-tropical-jain", name: "Bali", subtitle: "Tropical Jain Holiday", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-singapore-malaysia-twin", name: "Singapore", subtitle: "Twin City Explorer", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-dubai-grand-delight", name: "Dubai", subtitle: "Grand Deluxe Stays", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=600&q=80" },
+      { name: "Kashmir", subtitle: "Paradise Valley", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
+      { name: "Himachal", subtitle: "Pine Peaks", image: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=600&q=80" },
+      { name: "Kerala", subtitle: "Lush Backwaters", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
+      { name: "Maldives", subtitle: "Overwater Lagoons", image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80" },
     ];
 
     const spiritualEscapes = [
-      { pkgId: "pkg-kashmir-paradise", name: "Varanasi & Ayodhya", image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-royal-rajasthan", name: "Dwarka & Somnath", image: "https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-royal-rajasthan", name: "Haridwar & Rishikesh", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-kashmir-paradise", name: "Char Dham", image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-kerala-backwaters-serenity", name: "Puri", image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-royal-rajasthan", name: "Tirupati", image: "https://images.unsplash.com/photo-1620766182966-c6eb5ed2b788?auto=format&fit=crop&w=600&q=80" },
-    ];
-
-    // Completely distinct visa-free destinations (no duplication with scenic escapes above)
-    const visaFreeEscapes = [
-      { pkgId: "pkg-singapore-malaysia-twin", name: "Malaysia", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-thailand-twin-cities", name: "Thailand", image: "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-bali-tropical-jain", name: "Bali", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-maldives-overwater-retreat", name: "Maldives", image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-singapore-malaysia-twin", name: "Singapore", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d15c2?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-vietnam-wonders", name: "Vietnam", image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=600&q=80" },
+      { name: "Varanasi & Ayodhya", image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=600&q=80" },
+      { name: "Dwarka & Somnath", image: "https://images.unsplash.com/photo-1609137144813-7d9921338f24?auto=format&fit=crop&w=600&q=80" },
+      { name: "Haridwar & Rishikesh", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
     ];
 
     return (
-      <div className="space-y-12">
-        {/* Dubai Budget Escape Promo Banner */}
-        <div
-          onClick={() => router.push("/packages/pkg-dubai-grand-delight")}
-          className="group relative overflow-hidden rounded-3xl bg-slate-900 cursor-pointer shadow-xl border border-slate-800"
-        >
-          <img
-            src="https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80"
-            alt="Dubai Grand Escape"
-            className="h-64 sm:h-72 w-full object-cover opacity-60 group-hover:scale-105 transition-transform duration-700"
+      <View style={styles.sectionContainer}>
+        {/* Banner */}
+        <Pressable onPress={() => router.push({ pathname: "/packages/[id]" as any, params: { id: "pkg-dubai-explorer" } })} style={styles.packageHeroBanner}>
+          <Image
+            source={{ uri: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80" }}
+            style={styles.packageHeroImage}
+            contentFit="cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent p-6 sm:p-10 flex flex-col justify-center">
-            <div className="max-w-md">
-              <span className="inline-block rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-900 uppercase tracking-wider mb-2">
-                Exclusive Holiday Deal
-              </span>
-              <h3 className="text-2xl sm:text-4xl font-black text-white leading-tight">
-                Dubai Grand Escape <span className="text-amber-400">5 Days</span>
-              </h3>
-              <p className="mt-2 text-xs sm:text-sm text-slate-200">
-                ✓ Smart Travel. Big Memories. Experience Dubai with Desert Safari, Marina Dhow Cruise & 4★ Hotel.
-              </p>
-              <div className="mt-4 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.push("/packages/pkg-dubai-grand-delight")}
-                  className="rounded-xl px-5 py-2.5 text-xs font-black text-white shadow-lg transition-transform group-hover:scale-105"
-                  style={{ backgroundColor: resolvedPrimary }}
-                >
-                  Explore Now »
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          <View style={styles.packageHeroOverlay}>
+            <Text style={styles.packageHeroBadge}>EXCLUSIVE DEAL</Text>
+            <Text style={styles.packageHeroTitle}>
+              Dubai Budget Escape <Text style={{ color: "#FBBF24" }}>3 Nights</Text>
+            </Text>
+            <Text style={styles.packageHeroSubtitle}>Experience Dubai for less with desert safari & cruise.</Text>
+          </View>
+        </Pressable>
 
+        {/* Scenic Escapes */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Explore Scenic Escapes</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {scenicEscapes.map((esc) => (
+            <Pressable key={esc.name} onPress={() => router.push({ pathname: "/packages/[id]" as any, params: { id: "pkg-dubai-explorer" } })} style={styles.capsuleCard}>
+              <Image source={{ uri: esc.image }} style={styles.capsuleImage} contentFit="cover" />
+              <View style={styles.capsuleOverlay}>
+                <Text style={styles.capsuleTitle}>{esc.name}</Text>
+                <Text style={styles.capsuleSubtitle}>{esc.subtitle}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
 
-        {/* Explore Scenic Escapes Across India & Beyond */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Explore Scenic Escapes Across India & Beyond
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Special offers on top mountain, beach, and nature destinations
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {scenicEscapes.map((esc) => (
-              <div
-                key={esc.name}
-                onClick={() => router.push(`/packages/${esc.pkgId}`)}
-                className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={esc.image}
-                  alt={esc.name}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-end text-white">
-                  <h4 className="font-extrabold text-sm">{esc.name}</h4>
-                  <p className="text-[10px] text-slate-300 font-medium">{esc.subtitle}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Spiritual Escapes at Best Prices */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Spiritual Escapes at Best Prices
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Book your pilgrimage tour with exclusive pure veg and senior-friendly arrangements
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {spiritualEscapes.map((sp) => (
-              <div
-                key={sp.name}
-                onClick={() => router.push(`/packages/${sp.pkgId}`)}
-                className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={sp.image}
-                  alt={sp.name}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-end text-white">
-                  <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{sp.name}</h4>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Discover Visa-Free Escapes */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Discover Visa-Free Escapes
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Stunning international destinations with hassle-free entry for Indian passport holders
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {visaFreeEscapes.map((vf) => (
-              <div
-                key={vf.name}
-                onClick={() => router.push(`/packages/${vf.pkgId}`)}
-                className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={vf.image}
-                  alt={vf.name}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-end text-white">
-                  <h4 className="font-extrabold text-sm">{vf.name}</h4>
-                  <p className="text-[10px] text-emerald-400 font-bold">Visa-Free Entry</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    );
-  }
-
-
-  // ==========================================
-  // 5) FLIGHT MODULE CONTENT
-  // ==========================================
-  if (activeTab === "FLIGHT") {
-    const popularRoutes = [
-      { from: "Mumbai", to: "Dubai", time: "Non-stop • 3h 15m", price: "From ₹13,800", airline: "IndiGo / Emirates", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { from: "Ahmedabad", to: "Dubai", time: "Non-stop • 3h 25m", price: "From ₹14,200", airline: "SpiceJet / Emirates", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
-      { from: "Delhi", to: "Singapore", time: "Non-stop • 5h 40m", price: "From ₹18,500", airline: "Air India / Singapore Air", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { from: "Mumbai", to: "Bali", time: "1-Stop • 7h 45m", price: "From ₹21,900", airline: "VietJet / Malaysia Air", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { from: "Mumbai", to: "Goa", time: "Non-stop • 1h 10m", price: "From ₹3,499", airline: "IndiGo / Akasa", image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80" },
-    ];
-
-    return (
-      <div className="space-y-12">
-        {/* Flight Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-sky-950 to-blue-900 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-2xl">
-            <span className="inline-block rounded-full bg-sky-400/20 px-3 py-1 text-xs font-bold text-sky-300 border border-sky-400/30 mb-3">
-              OFFICIAL WHOLESALE AIRFARES
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Fly Worldwide with GujjuTours
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Instant PNR booking, zero hidden fees, special group fares, and guaranteed Hindu Vegetarian / Jain meal pre-booking on all international carriers.
-            </p>
-          </div>
-        </div>
-
-
-        {/* Popular Routes */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Popular Non-Stop Flight Routes
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Best airline fares from Gujarat and top Indian metropolitan airports
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {popularRoutes.map((rt, idx) => (
-              <div
-                key={idx}
-                onClick={() => router.push("/flights")}
-                className="group p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md cursor-pointer transition-all flex items-center justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                    <span>{rt.from}</span>
-                    <span className="text-blue-500">➔</span>
-                    <span>{rt.to}</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{rt.time} • {rt.airline}</p>
-                  <p className="text-xs font-black text-blue-600 mt-2">{rt.price}</p>
-                </div>
-                <div className="h-12 w-12 rounded-xl overflow-hidden shrink-0">
-                  <img src={rt.image} alt={rt.to} className="h-full w-full object-cover group-hover:scale-110 transition-transform" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
+        {/* Spiritual Escapes */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Spiritual Escapes at Best Prices</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {spiritualEscapes.map((sp) => (
+            <Pressable key={sp.name} onPress={() => router.push({ pathname: "/packages/[id]" as any, params: { id: "pkg-kashmir-heaven" } })} style={styles.capsuleCard}>
+              <Image source={{ uri: sp.image }} style={styles.capsuleImage} contentFit="cover" />
+              <View style={styles.capsuleOverlay}>
+                <Text style={styles.capsuleTitle}>{sp.name}</Text>
+                <Text style={[styles.capsuleSubtitle, { color: "#FDE68A" }]}>Pure Veg Care</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
     );
   }
 
   // ==========================================
-  // 6) TRANSFER MODULE CONTENT
-  // ==========================================
-  if (activeTab === "TRANSFER") {
-    const airportTransfers = [
-      { id: "trf-dubai-airport-downtown", name: "Dubai DXB Airport ➔ City Hotels", vehicle: "Mercedes E-Class / Innova", price: "₹2,400", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "trf-goa-airport-resorts", name: "Goa Airport ➔ Beach Resorts", vehicle: "Private AC SUV (1-5 Pax)", price: "₹1,800", image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80", city: "Goa" },
-      { id: "trf-mumbai-airport-city", name: "Mumbai BOM Airport ➔ City & Suburbs", vehicle: "Executive AC Sedan (1-4 Pax)", price: "₹1,500", image: "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80", city: "Mumbai" },
-      { id: "trf-cochin-airport-munnar", name: "Cochin Airport ➔ Munnar Hill Cab", vehicle: "Mountain AC Cab (1-4 Pax)", price: "₹3,200", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=600&q=80", city: "Kerala" },
-    ];
-
-    return (
-      <div className="space-y-12">
-        {/* Transfer Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-zinc-900 to-amber-950 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-2xl">
-            <span className="inline-block rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-400/30 mb-3">
-              PRIVATE CHAUFFEURS & AIRPORT CARS
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Airport & Intercity Transfers
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Arrive relaxed. Courteous English and Hindi speaking drivers, sanitized luxury AC vehicles, and complimentary flight delay tracking.
-            </p>
-          </div>
-        </div>
-
-
-        {/* Airport Transfers Grid */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Most Booked Airport Transfers
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Direct chauffeur meet & greet at arrival gates with name sign assistance
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {airportTransfers.map((trf) => (
-              <div
-                key={trf.id}
-                onClick={() => router.push(`/transfers/${trf.id}`)}
-                className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg cursor-pointer transition-all flex flex-col justify-between"
-              >
-                <div className="relative h-36 w-full overflow-hidden bg-slate-100">
-                  <img src={trf.image} alt={trf.name} className="h-full w-full object-cover group-hover:scale-105 transition-transform" />
-                  <span className="absolute top-2.5 right-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-black text-slate-900 shadow">
-                    {trf.price}
-                  </span>
-                </div>
-                <div className="p-3.5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 line-clamp-1 group-hover:text-blue-600">
-                      {trf.name}
-                    </h4>
-                    <p className="text-[11px] text-slate-500 mt-1">{trf.vehicle}</p>
-                  </div>
-                  <span className="mt-3 text-xs font-bold text-blue-600 group-hover:underline">
-                    Book Transfer →
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    );
-  }
-
-  // ==========================================
-  // 7) VISA MODULE CONTENT
-  // ==========================================
-  if (activeTab === "VISA") {
-    const visaCountries = [
-      { id: "visa-uae-dubai", name: "Dubai (UAE) 30-Day Express", time: "24-48 Hours", price: "₹7,200", badge: "Express Approval", image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "visa-singapore-tourist", name: "Singapore 30-Day e-Visa", time: "3 Working Days", price: "₹2,900", badge: "Official E-Visa", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80", city: "Singapore" },
-      { id: "visa-thailand-evisa", name: "Thailand Tourist eVisa & VIP", time: "Instant VIP Track", price: "₹2,500", badge: "VIP Fast Track", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80", city: "Bangkok" },
-      { id: "visa-malaysia-evisa", name: "Malaysia Tourist eVisa", time: "48 Hours", price: "₹3,400", badge: "Quick Process", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80", city: "Malaysia" },
-      { id: "visa-vietnam-evisa", name: "Vietnam 30-Day eVisa", time: "3 Working Days", price: "₹2,800", badge: "99% Success Rate", image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80", city: "Vietnam" },
-    ];
-
-    return (
-      <div className="space-y-12">
-        {/* Visa Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-950 via-sky-900 to-indigo-950 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-2xl">
-            <span className="inline-block rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30 mb-3">
-              99.4% VISA APPROVAL RATE
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Fast, Paperless Tourist Visas
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-slate-200 leading-relaxed">
-              No embassy visits or tedious physical queues. Submit your documents conveniently over WhatsApp, receive expert pre-screening, and download verified e-visas fast.
-            </p>
-          </div>
-        </div>
-
-
-        {/* Visas Grid */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Most Popular Tourist Visas for Indian Travelers
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Official electronic travel authorizations with verified turnaround times
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {visaCountries.map((visa) => (
-              <div
-                key={visa.id}
-                onClick={() => router.push(`/visas/${visa.id}`)}
-                className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg cursor-pointer transition-all flex flex-col justify-between"
-              >
-                <div className="relative h-32 w-full overflow-hidden bg-slate-100">
-                  <img src={visa.image} alt={visa.name} className="h-full w-full object-cover group-hover:scale-105 transition-transform" />
-                  <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[9px] font-black text-white shadow" style={{ backgroundColor: resolvedPrimary }}>
-                    {visa.badge}
-                  </span>
-                </div>
-                <div className="p-3 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 group-hover:text-blue-600 line-clamp-1">
-                      {visa.name}
-                    </h4>
-                    <p className="text-[10px] text-slate-500 mt-0.5">⏱️ {visa.time}</p>
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs font-black text-slate-900">{visa.price}</span>
-                    <span className="text-[11px] font-bold text-blue-600">Apply →</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    );
-  }
-
-  // ==========================================
-  // 8) RESTAURANT MODULE CONTENT (gujjutours.com/en/restaurants)
+  // 4) RESTAURANTS (gujjutours.com/en/restaurants)
   // ==========================================
   if (activeTab === "RESTAURANT") {
-    // 5 unique vegetarian & Jain thali spots
     const dubaiRestaurants = [
-      {
-        id: "rest-rasoi-ghar-dubai",
-        name: "Rasoi Ghar Restaurant",
-        cuisine: "100% Pure Veg Rajasthani & Gujarati Thali",
-        rating: 4.9,
-        reviews: 420,
-        badge: "Pure Veg & Jain",
-        city: "Dubai, UAE",
-        price: "₹1,800 for two",
-        image: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&q=80", tag: "Royal Thali" },
-      {
-        id: "rest-maharaja-bhog-dubai",
-        name: "Maharaja Bhog Premium Thali",
-        cuisine: "Royal Heritage Vegetarian Dining",
-        rating: 4.8,
-        reviews: 380,
-        badge: "Bronze Thali Spread",
-        city: "Dubai, UAE",
-        price: "₹2,100 for two",
-        image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Bronze Platter" },
-      {
-        id: "rest-kailash-parbat-dubai",
-        name: "Kailash Parbat Indian Dining",
-        cuisine: "Sindhi Curries, Chaat & Jain Sizzlers",
-        rating: 4.7,
-        reviews: 310,
-        badge: "Mumbai Chaat & Jain",
-        city: "Dubai, UAE",
-        price: "₹1,600 for two",
-        image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80", tag: "Gujju Favorite" },
-      {
-        id: "rest-govindas-bangkok",
-        name: "Govinda's Vegetarian Restaurant",
-        cuisine: "Sattvic Pure Veg & Fresh Jain Pastas",
-        rating: 4.9,
-        reviews: 290,
-        badge: "Pure Sattvic",
-        city: "Bangkok, Thailand",
-        price: "₹1,400 for two",
-        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", tag: "Satvik Dining" },
-      {
-        id: "rest-shiv-sagar-dubai",
-        name: "Shiv Sagar South & North Indian",
-        cuisine: "Crispy Dosa, Pav Bhaji & Fast Food",
-        rating: 4.6,
-        reviews: 260,
-        badge: "Pocket Friendly",
-        city: "Dubai, UAE",
-        price: "₹1,200 for two",
-        image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80", tag: "Pure Veg & Jain" },
+      { name: "Rasoi Ghar Royal Thali", area: "Karama, Dubai", price: "₹850 / thali", image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Royal Thali" },
+      { name: "Atithi Pure Veg & Jain", area: "Karama, Dubai", price: "₹750 / thali", image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80", tag: "Gujju Favorite" },
+      { name: "Rajdhani Thali House", area: "Bur Dubai", price: "₹890 / thali", image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Khandani Thali" },
+      { name: "Maharaja Bhog Veg", area: "Karama, Dubai", price: "₹950 / thali", image: "https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&q=80", tag: "Bronze Platter" },
     ];
 
     return (
-      <div className="space-y-12">
-        {/* Restaurant Banner (gujjutours.com/en/restaurants) */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-950 via-orange-950 to-red-950 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-2xl">
-            <span className="inline-block rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-400/30 mb-3">
-              100% PURE VEG & JAIN DINING GUARANTEE
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Delicious Home Flavors Worldwide
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Never worry about finding authentic vegetarian or Jain food abroad! Enjoy unlimited Gujarati Thalis, Kathiyawadi dining, hot farsan, and strict satvik preparations in Dubai, Thailand, Singapore, and Bali.
-            </p>
-          </div>
-        </div>
+      <View style={styles.sectionContainer}>
+        <View style={[styles.promoBrandBanner, { backgroundColor: "#451A03" }]}>
+          <Text style={styles.promoBadge}>100% PURE VEG & JAIN GUARANTEE</Text>
+          <Text style={styles.promoTitle}>
+            Delicious Home Flavors <Text style={{ color: "#FBBF24" }}>Worldwide</Text>
+          </Text>
+          <Text style={styles.promoSubtitle}>
+            Relish unlimited Gujarati Thalis, Kathiyawadi feasts, and pure Jain Satvik food at top global destinations.
+          </Text>
+        </View>
 
-
-        {/* Featured Restaurants */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Top Pure Veg & Jain Restaurants in Dubai & Asia
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Loved by Gujarati families for authentic thalis, sweets, and warm Indian hospitality
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {dubaiRestaurants.map((rest) => (
-              <div
-                key={rest.id}
-                onClick={() => router.push(`/restaurants/${rest.id}`)}
-                className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-              >
-                <img
-                  src={rest.image}
-                  alt={rest.name}
-                  className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 flex flex-col justify-end text-white">
-                  <span className="text-[9px] font-bold text-amber-400 uppercase tracking-wider">{rest.tag}</span>
-                  <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{rest.name}</h4>
-                  <p className="text-[10px] text-slate-300">{rest.area}</p>
-                  <p className="text-[11px] font-extrabold text-amber-300 mt-1">{rest.price}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    );
-  }
-
-  // ==========================================
-  // 9) BUILD PACKAGE MODULE CONTENT
-  // ==========================================
-  if (activeTab === "BUILDPACKAGE") {
-    const packageCombos = [
-      { title: "Custom Dubai 5★ Combo", desc: "Flights + 5★ Resort + Safari + Private Transfers", price: "₹48,000", save: "Save 20%", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { title: "Custom Bali Romantic Pool Villa", desc: "Flights + 6N Villa + Nusa Penida + Chauffeur", price: "₹54,500", save: "Save 22%", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { title: "Custom Singapore Sentosa Family", desc: "Flights + Hotel + Universal Studios + Safari", price: "₹58,000", save: "Save 18%", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { title: "Custom Kashmir Heaven on Earth", desc: "Houseboat + Gulmarg Gondola + Private Sedan", price: "₹26,500", save: "Save 25%", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
-    ];
-
-    return (
-      <div className="space-y-12">
-        {/* Build Package Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-950 to-purple-950 p-8 sm:p-12 text-white shadow-xl">
-          <div className="relative z-10 max-w-2xl">
-            <span className="inline-block rounded-full bg-purple-400/20 px-3 py-1 text-xs font-bold text-purple-300 border border-purple-400/30 mb-3">
-              TAILOR-MADE CUSTOM HOLIDAYS
-            </span>
-            <h3 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Build Your Dream Holiday in 4 Easy Steps
-            </h3>
-            <p className="mt-2 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Combine luxury hotels, return flights, private chauffeurs, signature sightseeing, and pure veg meal plans with up to 25% bundle savings.
-            </p>
-            <div className="mt-6">
-              <Link
-                href="/trips/create"
-                className="inline-block rounded-xl px-5 py-2.5 text-xs font-black text-white shadow-lg transition-transform hover:scale-105"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                + Start Custom Package Builder
-              </Link>
-            </div>
-          </div>
-        </div>
-
-
-        {/* Trending Custom Combos */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Trending Custom Package Blueprints
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Popular pre-configured packages ready for one-click customization
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {packageCombos.map((combo, idx) => (
-              <div
-                key={idx}
-                className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-all flex flex-col justify-between"
-              >
-                <div className="relative h-40 w-full overflow-hidden bg-slate-100">
-                  <img src={combo.image} alt={combo.title} className="h-full w-full object-cover group-hover:scale-105 transition-transform" />
-                  <span className="absolute top-2.5 left-2.5 rounded-full px-2 py-0.5 text-[10px] font-black text-white shadow bg-emerald-500">
-                    {combo.save}
-                  </span>
-                </div>
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h4 className="text-sm font-extrabold text-slate-900 line-clamp-1 group-hover:text-blue-600">
-                      {combo.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{combo.desc}</p>
-                  </div>
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-sm font-black text-slate-900">{combo.price}</span>
-                    <Link
-                      href="/trips/create"
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-sm"
-                      style={{ backgroundColor: resolvedPrimary }}
-                    >
-                      Customize →
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Top Pure Veg & Jain Restaurants</Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {dubaiRestaurants.map((rest, idx) => (
+            <Pressable key={idx} onPress={() => router.push({ pathname: "/restaurants/[id]" as any, params: { id: "rest-rasoi-ghar-dubai" } })} style={styles.capsuleCard}>
+              <Image source={{ uri: rest.image }} style={styles.capsuleImage} contentFit="cover" />
+              <View style={styles.capsuleOverlay}>
+                <Text style={[styles.capsuleSubtitle, { color: "#FBBF24" }]}>{rest.tag}</Text>
+                <Text style={styles.capsuleTitle}>{rest.name}</Text>
+                <Text style={[styles.capsuleSubtitle, { color: "#FDE68A", fontWeight: "800" }]}>{rest.price}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
     );
   }
 
   return null;
 }
+
+const styles = StyleSheet.create({
+  sectionContainer: {
+    gap: 16,
+  },
+  recentSearchCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  pinIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: "#E0F2FE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  boldCityName: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  searchDateText: {
+    fontSize: 10,
+    color: "#64748B",
+    marginTop: 1,
+  },
+  miniActionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  miniActionText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  promoBrandBanner: {
+    backgroundColor: "#0F172A",
+    borderRadius: 20,
+    padding: 16,
+  },
+  promoBadge: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#FBBF24",
+    letterSpacing: 0.8,
+  },
+  promoTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 4,
+  },
+  promoSubtitle: {
+    fontSize: 12,
+    color: "#CBD5E1",
+    marginTop: 4,
+    lineHeight: 17,
+  },
+  bannerCtaBtn: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  bannerCtaText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  sectionHeaderTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  hScrollRow: {
+    gap: 10,
+    paddingVertical: 4,
+  },
+  hotelCard: {
+    width: 140,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  hotelCardImage: {
+    height: 95,
+    width: "100%",
+    backgroundColor: "#F1F5F9",
+  },
+  hotelCardBody: {
+    padding: 8,
+  },
+  hotelCardTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  hotelCardSubtitle: {
+    fontSize: 9,
+    color: "#64748B",
+    marginTop: 1,
+  },
+  hotelCardFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 6,
+    paddingTop: 4,
+    borderTopWidth: 1,
+    borderColor: "#F1F5F9",
+  },
+  hotelCardPrice: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  hotelCardRating: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#D97706",
+  },
+  dualColMobile: {
+    gap: 10,
+  },
+  dualRowDesktop: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  dualCard: {
+    height: 140,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "#0F172A",
+  },
+  dualCardImage: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.6,
+  },
+  dualCardOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    padding: 14,
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+  },
+  dualCardKicker: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#FBBF24",
+    letterSpacing: 0.8,
+  },
+  dualCardTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 2,
+  },
+  dualCardSubtitle: {
+    fontSize: 11,
+    color: "#E2E8F0",
+    marginTop: 2,
+  },
+  dualCardAction: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#FBBF24",
+    marginTop: 4,
+  },
+  cityCardSmall: {
+    width: 130,
+    height: 110,
+    borderRadius: 14,
+    overflow: "hidden",
+    backgroundColor: "#0F172A",
+  },
+  cityCardSmallImage: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.8,
+  },
+  cityCardSmallOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    padding: 8,
+    backgroundColor: "rgba(0,0,0,0.25)",
+  },
+  cityCardSmallTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  cityCardSmallCount: {
+    fontSize: 9,
+    color: "#CBD5E1",
+    marginTop: 1,
+  },
+  filterChipScroll: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  filterChipText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#334155",
+  },
+  spotlightRow: {
+    flexDirection: "row",
+    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  spotlightThumb: {
+    width: 64,
+    height: 52,
+    borderRadius: 8,
+  },
+  spotlightTag: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#0284C7",
+    textTransform: "uppercase",
+  },
+  spotlightTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#0F172A",
+    marginTop: 1,
+  },
+  spotlightPrice: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  packageHeroBanner: {
+    height: 150,
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: "#0F172A",
+  },
+  packageHeroImage: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.6,
+  },
+  packageHeroOverlay: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 16,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  packageHeroBadge: {
+    fontSize: 9,
+    fontWeight: "900",
+    color: "#FBBF24",
+    letterSpacing: 0.8,
+  },
+  packageHeroTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    marginTop: 2,
+  },
+  packageHeroSubtitle: {
+    fontSize: 11,
+    color: "#E2E8F0",
+    marginTop: 2,
+  },
+  capsuleCard: {
+    width: 125,
+    height: 155,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "#0F172A",
+  },
+  capsuleImage: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.78,
+  },
+  capsuleOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    padding: 10,
+    backgroundColor: "rgba(0,0,0,0.25)",
+  },
+  capsuleTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  capsuleSubtitle: {
+    fontSize: 9,
+    color: "#E2E8F0",
+    marginTop: 1,
+  },
+});
