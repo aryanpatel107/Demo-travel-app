@@ -181,6 +181,20 @@ export async function GET(request: NextRequest) {
       remoteResult.icon =
         makeAbsolute(remoteResult.icon, assetBaseUrl) ??
         remoteResult.icon;
+
+      if (Array.isArray(remoteResult.websiteModules)) {
+        for (const mod of remoteResult.websiteModules) {
+          if (mod && typeof mod === 'object') {
+            const m = mod;
+            if (typeof m.serviceIcon === 'string' && !m.serviceIcon.startsWith('http') && !m.serviceIcon.startsWith('/')) {
+              m.serviceIcon = makeAbsolute(m.serviceIcon, assetBaseUrl) ?? m.serviceIcon;
+            }
+            if (typeof m.icon === 'string' && (m.icon.includes('/') || m.icon.endsWith('.svg')) && !m.icon.startsWith('http') && !m.icon.startsWith('/')) {
+              m.icon = makeAbsolute(m.icon, assetBaseUrl) ?? m.icon;
+            }
+          }
+        }
+      }
     }
 
     const responseObj = NextResponse.json(

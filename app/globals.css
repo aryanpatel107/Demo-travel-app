@@ -1417,3 +1417,26 @@ html.dark select {
     object-position: center 30%;
   }
 }
+
+/* =========================================================
+   Sleek Modern Horizontal Scrollbar for Module Row
+   ========================================================= */
+.module-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+.module-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+.module-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.module-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+.module-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

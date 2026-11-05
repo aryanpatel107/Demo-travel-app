@@ -1,0 +1,179 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TravelApp.Api.Data;
+using TravelApp.Api.Models;
+using TravelApp.Api.Services;
+
+namespace TravelApp.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CruisesController : ControllerBase
+{
+    private readonly AppDbContext _db;
+    private readonly BrandContext _brandContext;
+
+    public CruisesController(AppDbContext db, BrandContext brandContext)
+    {
+        _db = db;
+        _brandContext = brandContext;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Cruise>>> GetAll(
+        [FromQuery] string? departurePort = null,
+        [FromQuery] string? city = null,
+        [FromQuery] string? brand = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? sortBy = null)
+    {
+        var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+
+        IQueryable<Cruise> query = _db.Cruises.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(c => c.BrandId == targetBrand);
+        }
+
+        if (!string.IsNullOrWhiteSpace(departurePort) && !departurePort.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var p = departurePort.Trim().ToLower();
+            query = query.Where(c => c.DeparturePort.ToLower().Contains(p) || c.PortsOfCall.Any(x => x.ToLower().Contains(p)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ci = city.Trim().ToLower();
+            query = query.Where(c => c.City.ToLower().Contains(ci) || c.Country.ToLower().Contains(ci));
+        }
+
+        if (minPrice.HasValue) query = query.Where(c => c.Price >= minPrice.Value);
+        if (maxPrice.HasValue) query = query.Where(c => c.Price <= maxPrice.Value);
+
+        query = sortBy?.ToLower() switch
+        {
+            "price_asc" => query.OrderBy(c => c.Price),
+            "price_desc" => query.OrderByDescending(c => c.Price),
+            "rating" => query.OrderByDescending(c => c.Rating),
+            "reviews" => query.OrderByDescending(c => c.ReviewsCount),
+            _ => query.OrderByDescending(c => c.Rating).ThenBy(c => c.Price)
+        };
+
+        var results = await query.ToListAsync();
+        return Ok(results);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<Cruise>> GetById(string id)
+    {
+        var cruise = await _db.Cruises.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        if (cruise == null)
+        {
+            return NotFound(new { message = $"Cruise with id '{id}' was not found." });
+        }
+        return Ok(cruise);
+    }
+
+    [HttpGet("{id}/availability")]
+    public async Task<ActionResult<object>> CheckAvailability(
+        string id,
+        [FromQuery] string? sailingDate,
+        [FromQuery] string? cabinTypeId,
+        [FromQuery] int adults = 2)
+    {
+        var cruise = await _db.Cruises.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        if (cruise == null) return NotFound(new { message = $"Cruise '{id}' not found." });
+
+        int safeAdults = Math.Max(1, adults);
+        var cabin = cruise.CabinTypes.FirstOrDefault(cb => cb.Id == cabinTypeId || cb.Name.Equals(cabinTypeId, StringComparison.OrdinalIgnoreCase))
+                    ?? cruise.CabinTypes.FirstOrDefault();
+
+        decimal ratePerPerson = cabin?.PricePerPerson ?? cruise.Price;
+        decimal totalPrice = ratePerPerson * safeAdults;
+
+        return Ok(new
+        {
+            cruiseId = cruise.Id,
+            title = cruise.Title,
+            shipName = cruise.ShipName,
+            departurePort = cruise.DeparturePort,
+            duration = $"{cruise.DurationDays} Days / {cruise.DurationNights} Nights",
+            selectedSailingDate = sailingDate ?? cruise.SailingDates.FirstOrDefault() ?? "Daily",
+            selectedCabin = cabin?.Name ?? "Standard Cabin",
+            pricePerPerson = ratePerPerson,
+            adults = safeAdults,
+            totalPrice,
+            currency = cruise.Currency,
+            isAvailable = true,
+            availableCabins = 6,
+            inclusions = cruise.Inclusions
+        });
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Cruise>> Create([FromBody] Cruise cruise)
+    {
+        if (string.IsNullOrWhiteSpace(cruise.Id))
+        {
+            cruise.Id = "cruise-" + Guid.NewGuid().ToString("N")[..8];
+        }
+
+        var exists = await _db.Cruises.AnyAsync(c => c.Id == cruise.Id);
+        if (exists)
+        {
+            return Conflict(new { message = $"Cruise with id '{cruise.Id}' already exists." });
+        }
+
+        cruise.CreatedAt = DateTime.UtcNow;
+        _db.Cruises.Add(cruise);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = cruise.Id }, cruise);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<Cruise>> Update(string id, [FromBody] Cruise updated)
+    {
+        var cruise = await _db.Cruises.FirstOrDefaultAsync(c => c.Id == id);
+        if (cruise == null) return NotFound(new { message = $"Cruise '{id}' not found." });
+
+        cruise.Title = updated.Title;
+        cruise.Subtitle = updated.Subtitle;
+        cruise.CruiseLine = updated.CruiseLine;
+        cruise.ShipName = updated.ShipName;
+        cruise.DeparturePort = updated.DeparturePort;
+        cruise.City = updated.City;
+        cruise.Country = updated.Country;
+        cruise.DurationDays = updated.DurationDays;
+        cruise.DurationNights = updated.DurationNights;
+        cruise.Price = updated.Price;
+        cruise.Currency = updated.Currency;
+        cruise.Badge = updated.Badge;
+        cruise.Rating = updated.Rating;
+        cruise.ReviewsCount = updated.ReviewsCount;
+        cruise.Images = updated.Images;
+        cruise.PortsOfCall = updated.PortsOfCall;
+        cruise.Inclusions = updated.Inclusions;
+        cruise.Exclusions = updated.Exclusions;
+        cruise.SailingDates = updated.SailingDates;
+        cruise.CabinTypes = updated.CabinTypes;
+        cruise.Itinerary = updated.Itinerary;
+
+        await _db.SaveChangesAsync();
+        return Ok(cruise);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(string id)
+    {
+        var cruise = await _db.Cruises.FirstOrDefaultAsync(c => c.Id == id);
+        if (cruise == null) return NotFound(new { message = $"Cruise '{id}' not found." });
+
+        _db.Cruises.Remove(cruise);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}
+

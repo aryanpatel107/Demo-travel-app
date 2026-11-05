@@ -14,16 +14,30 @@ import {
   type RestaurantDetail,
   type CarRentalDetail,
 } from "@/data/detailedModuleData";
+import {
+  TRIPGO_DETAILED_TOURS,
+  TRIPGO_DETAILED_CARS,
+  TRIPGO_DETAILED_TRANSFERS,
+  TRIPGO_DETAILED_HOTELS,
+  TRIPGO_DETAILED_PACKAGES,
+} from "@/data/tripgoDetailedItems";
+
+const ALL_DETAILED_HOTELS: HotelDetail[] = [...TRIPGO_DETAILED_HOTELS, ...DETAILED_HOTELS];
+const ALL_DETAILED_TOURS: TourDetail[] = [...TRIPGO_DETAILED_TOURS, ...DETAILED_TOURS];
+const ALL_DETAILED_PACKAGES: PackageDetail[] = [...TRIPGO_DETAILED_PACKAGES, ...DETAILED_PACKAGES];
+const ALL_DETAILED_TRANSFERS: TransferDetail[] = [...TRIPGO_DETAILED_TRANSFERS, ...DETAILED_TRANSFERS];
+const ALL_DETAILED_CAR_RENTALS: CarRentalDetail[] = [...TRIPGO_DETAILED_CARS, ...DETAILED_CAR_RENTALS];
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5019";
 
 // Normalize casing helper
 function normalizeBrand(brand?: string): string {
-  if (!brand) return "wanderly";
+  if (!brand) return "gujjutours";
   const b = brand.toLowerCase();
+  if (b.includes("gujju") || b === "wanderly") return "gujjutours";
   if (b.includes("tripgo") || b.includes("travelpro")) return "travelpro";
   if (b.includes("techno") || b.includes("mytravel")) return "mytravel";
-  return "wanderly";
+  return "gujjutours";
 }
 
 // ====================================================
@@ -643,39 +657,59 @@ export async function getHotels(brand?: string): Promise<HotelDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeHotel);
     }
   } catch {}
-  return DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
+  return ALL_DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
 }
 
-function findBestMatch<T extends { Id?: string; id?: string; Slug?: string; slug?: string; City?: string; Name?: string; Title?: string }>(
+function findBestMatch<T extends { Id?: string; id?: string; Slug?: string; slug?: string; City?: string; Name?: string; Title?: string; BrandId?: string; brandId?: string }>(
   items: T[],
-  id: string
+  id: string,
+  preferredBrand?: string
 ): T | undefined {
   if (!id) return items[0];
   const normId = id.toLowerCase().trim();
+
+  // 1. Exact match on Id or Slug
   const exact = items.find(
     (item) => (item.Id || item.id || item.Slug || item.slug || "").toLowerCase() === normId
   );
   if (exact) return exact;
 
+  // 2. Substring match
   const sub = items.find((item) => {
     const itemId = (item.Id || item.id || item.Slug || item.slug || "").toLowerCase();
-    return itemId.includes(normId) || normId.includes(itemId);
+    return itemId === normId || (itemId.length > 5 && (itemId.includes(normId) || normId.includes(itemId)));
   });
   if (sub) return sub;
 
-  const words = normId.split(/[-_\s]+/).filter((w) => w.length > 2);
+  // 3. Significant word match
+  const words = normId.split(/[-_\s]+/).filter((w) => w.length > 2 && !["act", "car", "hotel", "pkg", "trf", "transfer", "tour", "day"].includes(w));
   if (words.length > 0) {
-    const wordMatch = items.find((item) => {
+    const multiWordMatch = items.find((item) => {
       const text = `${item.Id || ""} ${item.Name || ""} ${item.Title || ""} ${item.City || ""}`.toLowerCase();
-      return words.filter((w) => text.includes(w)).length >= Math.min(2, words.length);
+      const matchCount = words.filter((w) => text.includes(w)).length;
+      return matchCount >= Math.min(2, words.length);
     });
-    if (wordMatch) return wordMatch;
+    if (multiWordMatch) return multiWordMatch;
+
+    const singleWordMatch = items.find((item) => {
+      const text = `${item.Id || ""} ${item.Name || ""} ${item.Title || ""} ${item.City || ""}`.toLowerCase();
+      return words.some((w) => text.includes(w));
+    });
+    if (singleWordMatch) return singleWordMatch;
   }
 
+  // 4. City match
   const cityMatch = items.find(
     (item) => item.City && normId.includes(item.City.toLowerCase())
   );
   if (cityMatch) return cityMatch;
+
+  // 5. Brand-aware fallback: NEVER return wrong brand's item if TripGo was requested
+  const isTripGoId = normId.includes("langkawi") || normId.includes("act-") || normId.includes("tripgo") || normId.includes("malaysia") || normId.includes("thailand") || normId.includes("phuket") || normId.includes("bangkok") || normId.includes("genting") || normId.includes("alza") || normId.includes("innova") || normId.includes("veloz") || normId.includes("nbox") || normId.includes("bezza");
+  if (preferredBrand === "travelpro" || isTripGoId) {
+    const tpFallback = items.find((item) => String(item.BrandId || item.brandId || "").toLowerCase() === "travelpro");
+    if (tpFallback) return tpFallback;
+  }
 
   return items[0];
 }
@@ -688,7 +722,7 @@ export async function getHotelById(id: string): Promise<HotelDetail | null> {
       if (data && (data.Id || data.id)) return normalizeHotel(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_HOTELS, id);
+  const match = findBestMatch(ALL_DETAILED_HOTELS, id, "travelpro");
   return match ? normalizeHotel(match) : null;
 }
 
@@ -707,7 +741,7 @@ export async function getTours(brand?: string): Promise<TourDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeTour);
     }
   } catch {}
-  return DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
+  return ALL_DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
 }
 
 export async function getTourById(id: string): Promise<TourDetail | null> {
@@ -718,7 +752,7 @@ export async function getTourById(id: string): Promise<TourDetail | null> {
       if (data && (data.Id || data.id)) return normalizeTour(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_TOURS, id);
+  const match = findBestMatch(ALL_DETAILED_TOURS, id, "travelpro");
   return match ? normalizeTour(match) : null;
 }
 
@@ -737,7 +771,7 @@ export async function getPackages(brand?: string): Promise<PackageDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizePackage);
     }
   } catch {}
-  return DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
+  return ALL_DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
 }
 
 export async function getPackageById(id: string): Promise<PackageDetail | null> {
@@ -748,7 +782,7 @@ export async function getPackageById(id: string): Promise<PackageDetail | null> 
       if (data && (data.Id || data.id)) return normalizePackage(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_PACKAGES, id);
+  const match = findBestMatch(ALL_DETAILED_PACKAGES, id, "travelpro");
   return match ? normalizePackage(match) : null;
 }
 
@@ -767,7 +801,7 @@ export async function getTransfers(brand?: string): Promise<TransferDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeTransfer);
     }
   } catch {}
-  return DETAILED_TRANSFERS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
+  return ALL_DETAILED_TRANSFERS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
 }
 
 export async function getTransferById(id: string): Promise<TransferDetail | null> {
@@ -778,7 +812,7 @@ export async function getTransferById(id: string): Promise<TransferDetail | null
       if (data && (data.Id || data.id)) return normalizeTransfer(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_TRANSFERS, id);
+  const match = findBestMatch(ALL_DETAILED_TRANSFERS, id, "travelpro");
   return match ? normalizeTransfer(match) : null;
 }
 
@@ -833,9 +867,9 @@ export async function getCarRentals(brand?: string, category?: string, city?: st
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeCarRental);
     }
   } catch {}
-  let items = DETAILED_CAR_RENTALS.filter((c) => c.BrandId.toLowerCase() === brandKey || c.brandId?.toLowerCase() === brandKey);
+  let items = ALL_DETAILED_CAR_RENTALS.filter((c) => c.BrandId.toLowerCase() === brandKey || c.brandId?.toLowerCase() === brandKey);
   if (!items.length) {
-    items = DETAILED_CAR_RENTALS;
+    items = ALL_DETAILED_CAR_RENTALS;
   }
   if (category && category.toLowerCase() !== "all") {
     items = items.filter(c => c.Category.toLowerCase() === category.toLowerCase() || c.category?.toLowerCase() === category.toLowerCase());
@@ -855,7 +889,7 @@ export async function getCarRentalById(id: string): Promise<CarRentalDetail | nu
     }
   } catch {}
   const norm = id.toLowerCase().trim();
-  const direct = DETAILED_CAR_RENTALS.find(c => {
+  const direct = ALL_DETAILED_CAR_RENTALS.find(c => {
     const cid = (c.Id || c.id || "").toLowerCase();
     return cid === norm || cid.includes(norm) || norm.includes(cid) ||
       (norm.includes("alza") && cid.includes("alza")) ||
@@ -867,10 +901,12 @@ export async function getCarRentalById(id: string): Promise<CarRentalDetail | nu
       (norm.includes("bezza") && cid.includes("bezza")) ||
       (norm.includes("vios") && cid.includes("vios")) ||
       (norm.includes("alphard") && cid.includes("alphard")) ||
+      (norm.includes("serena") && cid.includes("serena")) ||
+      (norm.includes("avanza") && cid.includes("avanza")) ||
       (norm.includes("hilux") && cid.includes("hilux"));
   });
   if (direct) return normalizeCarRental(direct);
-  const match = findBestMatch(DETAILED_CAR_RENTALS, id);
+  const match = findBestMatch(ALL_DETAILED_CAR_RENTALS, id, "travelpro");
   return match ? normalizeCarRental(match) : null;
 }
 
@@ -1377,3 +1413,535 @@ export function saveUserReservation(reservation: Omit<UserReservation, "id" | "r
   return newRes;
 }
 
+
+// ====================================================
+// CRUISES MODULE SERVICE
+// ====================================================
+export function normalizeCruise(c: any): any {
+  if (!c) return c;
+  const images = c.Images || c.images || [];
+  const cabinTypes = (c.CabinTypes || c.cabinTypes || []).map((cb: any) => ({
+    Id: cb.Id || cb.id || "",
+    id: cb.Id || cb.id || "",
+    Name: cb.Name || cb.name || "Standard Stateroom",
+    name: cb.Name || cb.name || "Standard Stateroom",
+    Occupancy: cb.Occupancy || cb.occupancy || "2 Guests",
+    occupancy: cb.Occupancy || cb.occupancy || "2 Guests",
+    Deck: cb.Deck || cb.deck || "Main Deck",
+    deck: cb.Deck || cb.deck || "Main Deck",
+    Size: cb.Size || cb.size || "20 sq.m",
+    size: cb.Size || cb.size || "20 sq.m",
+    PricePerPerson: Number(cb.PricePerPerson ?? cb.pricePerPerson ?? cb.Price ?? cb.price ?? 0),
+    pricePerPerson: Number(cb.PricePerPerson ?? cb.pricePerPerson ?? cb.Price ?? cb.price ?? 0),
+    Currency: cb.Currency || cb.currency || c.Currency || c.currency || "INR",
+    currency: cb.Currency || cb.currency || c.Currency || c.currency || "INR",
+    ImageUrl: cb.ImageUrl || cb.imageUrl || (images[0] || ""),
+    imageUrl: cb.ImageUrl || cb.imageUrl || (images[0] || ""),
+    Amenities: cb.Amenities || cb.amenities || ["Ocean View", "Private Bath", "Air Conditioning"],
+    amenities: cb.Amenities || cb.amenities || ["Ocean View", "Private Bath", "Air Conditioning"],
+  }));
+
+  const itinerary = (c.Itinerary || c.itinerary || []).map((it: any) => ({
+    Day: it.Day || it.day || 1,
+    day: it.Day || it.day || 1,
+    Port: it.Port || it.port || "",
+    port: it.Port || it.port || "",
+    Arrive: it.Arrive || it.arrive || "08:00",
+    arrive: it.Arrive || it.arrive || "08:00",
+    Depart: it.Depart || it.depart || "18:00",
+    depart: it.Depart || it.depart || "18:00",
+    Activity: it.Activity || it.activity || "",
+    activity: it.Activity || it.activity || "",
+  }));
+
+  const reviews = (c.Reviews || c.reviews || []).map((rv: any) => ({
+    Id: rv.Id || rv.id || "",
+    id: rv.Id || rv.id || "",
+    AuthorName: rv.AuthorName || rv.authorName || "Verified Guest",
+    authorName: rv.AuthorName || rv.authorName || "Verified Guest",
+    AuthorLocation: rv.AuthorLocation || rv.authorLocation || "India",
+    authorLocation: rv.AuthorLocation || rv.authorLocation || "India",
+    Rating: Number(rv.Rating ?? rv.rating ?? 5),
+    rating: Number(rv.Rating ?? rv.rating ?? 5),
+    Title: rv.Title || rv.title || "Unbelievable voyage",
+    title: rv.Title || rv.title || "Unbelievable voyage",
+    Comment: rv.Comment || rv.comment || "",
+    comment: rv.Comment || rv.comment || "",
+    Date: rv.Date || rv.date || "October 2026",
+    date: rv.Date || rv.date || "October 2026",
+    IsVerified: Boolean(rv.IsVerified ?? rv.isVerified ?? true),
+    isVerified: Boolean(rv.IsVerified ?? rv.isVerified ?? true),
+  }));
+
+  return {
+    ...c,
+    Id: c.Id || c.id || "",
+    id: c.Id || c.id || "",
+    BrandId: c.BrandId || c.brandId || "wanderly",
+    brandId: c.BrandId || c.brandId || "wanderly",
+    Title: c.Title || c.title || "",
+    title: c.Title || c.title || "",
+    Subtitle: c.Subtitle || c.subtitle || "",
+    subtitle: c.Subtitle || c.subtitle || "",
+    CruiseLine: c.CruiseLine || c.cruiseLine || "Luxury Cruises",
+    cruiseLine: c.CruiseLine || c.cruiseLine || "Luxury Cruises",
+    ShipName: c.ShipName || c.shipName || "",
+    shipName: c.ShipName || c.shipName || "",
+    DeparturePort: c.DeparturePort || c.departurePort || "",
+    departurePort: c.DeparturePort || c.departurePort || "",
+    City: c.City || c.city || "",
+    city: c.City || c.city || "",
+    Country: c.Country || c.country || "",
+    country: c.Country || c.country || "",
+    DurationDays: Number(c.DurationDays ?? c.durationDays ?? 1),
+    durationDays: Number(c.DurationDays ?? c.durationDays ?? 1),
+    DurationNights: Number(c.DurationNights ?? c.durationNights ?? 0),
+    durationNights: Number(c.DurationNights ?? c.durationNights ?? 0),
+    Price: Number(c.Price ?? c.price ?? 0),
+    price: Number(c.Price ?? c.price ?? 0),
+    Currency: c.Currency || c.currency || "INR",
+    currency: c.Currency || c.currency || "INR",
+    Badge: c.Badge || c.badge || "Popular Cruise",
+    badge: c.Badge || c.badge || "Popular Cruise",
+    Rating: Number(c.Rating ?? c.rating ?? 4.9),
+    rating: Number(c.Rating ?? c.rating ?? 4.9),
+    ReviewsCount: Number(c.ReviewsCount ?? c.reviewsCount ?? reviews.length ?? 0),
+    reviewsCount: Number(c.ReviewsCount ?? c.reviewsCount ?? reviews.length ?? 0),
+    Images: images,
+    images: images,
+    PortsOfCall: c.PortsOfCall || c.portsOfCall || [],
+    portsOfCall: c.PortsOfCall || c.portsOfCall || [],
+    Inclusions: c.Inclusions || c.inclusions || ["Gourmet Meals", "Live Entertainment", "Port Taxes"],
+    inclusions: c.Inclusions || c.inclusions || ["Gourmet Meals", "Live Entertainment", "Port Taxes"],
+    Exclusions: c.Exclusions || c.exclusions || [],
+    exclusions: c.Exclusions || c.exclusions || [],
+    SailingDates: c.SailingDates || c.sailingDates || ["Daily Sailings"],
+    sailingDates: c.SailingDates || c.sailingDates || ["Daily Sailings"],
+    CabinTypes: cabinTypes,
+    cabinTypes: cabinTypes,
+    Itinerary: itinerary,
+    itinerary: itinerary,
+    Reviews: reviews,
+    reviews: reviews,
+  };
+}
+
+export async function getCruises(brand?: string, departurePort?: string, city?: string): Promise<any[]> {
+  const brandKey = normalizeBrand(brand);
+  try {
+    let url = `${API_BASE_URL}/api/cruises?brand=${brandKey}`;
+    if (departurePort && departurePort !== "All") url += `&departurePort=${encodeURIComponent(departurePort)}`;
+    if (city && city !== "All") url += `&city=${encodeURIComponent(city)}`;
+
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeCruise);
+    }
+  } catch {}
+  return [];
+}
+
+export async function getCruiseById(id: string): Promise<any | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/cruises/${id}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.Id || data.id)) return normalizeCruise(data);
+    }
+  } catch {}
+  return null;
+}
+
+// ====================================================
+// BUILD PACKAGE MODULE SERVICE
+// ====================================================
+export function normalizeBuildPackage(p: any): any {
+  if (!p) return p;
+  return {
+    ...p,
+    Id: p.Id || p.id || "",
+    id: p.Id || p.id || "",
+    BrandId: p.BrandId || p.brandId || "wanderly",
+    brandId: p.BrandId || p.brandId || "wanderly",
+    Title: p.Title || p.title || "",
+    title: p.Title || p.title || "",
+    Subtitle: p.Subtitle || p.subtitle || "",
+    subtitle: p.Subtitle || p.subtitle || "",
+    City: p.City || p.city || "",
+    city: p.City || p.city || "",
+    Country: p.Country || p.country || "",
+    country: p.Country || p.country || "",
+    DurationDays: Number(p.DurationDays ?? p.durationDays ?? 5),
+    durationDays: Number(p.DurationDays ?? p.durationDays ?? 5),
+    DurationNights: Number(p.DurationNights ?? p.durationNights ?? 4),
+    durationNights: Number(p.DurationNights ?? p.durationNights ?? 4),
+    BasePrice: Number(p.BasePrice ?? p.basePrice ?? 0),
+    basePrice: Number(p.BasePrice ?? p.basePrice ?? 0),
+    DiscountPercentage: Number(p.DiscountPercentage ?? p.discountPercentage ?? 20),
+    discountPercentage: Number(p.DiscountPercentage ?? p.discountPercentage ?? 20),
+    FinalPrice: Number(p.FinalPrice ?? p.finalPrice ?? 0),
+    finalPrice: Number(p.FinalPrice ?? p.finalPrice ?? 0),
+    Currency: p.Currency || p.currency || "INR",
+    currency: p.Currency || p.currency || "INR",
+    IncludedHotel: p.IncludedHotel || p.includedHotel || "",
+    includedHotel: p.IncludedHotel || p.includedHotel || "",
+    IncludedFlight: p.IncludedFlight || p.includedFlight || "",
+    includedFlight: p.IncludedFlight || p.includedFlight || "",
+    IncludedTransfer: p.IncludedTransfer || p.includedTransfer || "",
+    includedTransfer: p.IncludedTransfer || p.includedTransfer || "",
+    IncludedTours: p.IncludedTours || p.includedTours || [],
+    includedTours: p.IncludedTours || p.includedTours || [],
+    Highlights: p.Highlights || p.highlights || [],
+    highlights: p.Highlights || p.highlights || [],
+    Images: p.Images || p.images || [],
+    images: p.Images || p.images || [],
+    Reviews: p.Reviews || p.reviews || [],
+    reviews: p.Reviews || p.reviews || [],
+  };
+}
+
+export async function getBuildPackages(brand?: string, city?: string): Promise<any[]> {
+  const brandKey = normalizeBrand(brand);
+  try {
+    let url = `${API_BASE_URL}/api/buildpackage?brand=${brandKey}`;
+    if (city && city !== "All") url += `&city=${encodeURIComponent(city)}`;
+
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeBuildPackage);
+    }
+  } catch {}
+  return [];
+}
+
+export async function getBuildPackageById(id: string): Promise<any | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/buildpackage/${id}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.Id || data.id)) return normalizeBuildPackage(data);
+    }
+  } catch {}
+  return null;
+}
+
+export async function calculateBuildPackage(payload: {
+  brandId?: string;
+  destination: string;
+  nights: number;
+  hotelId?: string;
+  roomTypeId?: string;
+  flightOfferId?: string;
+  transferServiceId?: string;
+  tourIds?: string[];
+  adultsCount: number;
+  childrenCount: number;
+}): Promise<any> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/buildpackage/calculate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    console.error("calculateBuildPackage error:", err);
+  }
+  return null;
+}
+
+// ====================================================
+// FLIGHT OFFERS SERVICE
+// ====================================================
+export function normalizeFlightOffer(f: any): any {
+  if (!f) return f;
+  return {
+    ...f,
+    Id: f.Id || f.id || "",
+    id: f.Id || f.id || "",
+    BrandId: f.BrandId || f.brandId || "wanderly",
+    brandId: f.BrandId || f.brandId || "wanderly",
+    Airline: f.Airline || f.airline || "Airline",
+    airline: f.Airline || f.airline || "Airline",
+    FlightNumber: f.FlightNumber || f.flightNumber || "",
+    flightNumber: f.FlightNumber || f.flightNumber || "",
+    OriginCity: f.OriginCity || f.originCity || "",
+    originCity: f.OriginCity || f.originCity || "",
+    DestinationCity: f.DestinationCity || f.destinationCity || "",
+    destinationCity: f.DestinationCity || f.destinationCity || "",
+    OriginAirport: f.OriginAirport || f.originAirport || "",
+    originAirport: f.OriginAirport || f.originAirport || "",
+    DestinationAirport: f.DestinationAirport || f.destinationAirport || "",
+    destinationAirport: f.DestinationAirport || f.destinationAirport || "",
+    DepartureTime: f.DepartureTime || f.departureTime || "",
+    departureTime: f.DepartureTime || f.departureTime || "",
+    ArrivalTime: f.ArrivalTime || f.arrivalTime || "",
+    arrivalTime: f.ArrivalTime || f.arrivalTime || "",
+    Duration: f.Duration || f.duration || "",
+    duration: f.Duration || f.duration || "",
+    Stops: f.Stops || f.stops || "Non-Stop",
+    stops: f.Stops || f.stops || "Non-Stop",
+    CabinClass: f.CabinClass || f.cabinClass || "Economy",
+    cabinClass: f.CabinClass || f.cabinClass || "Economy",
+    Price: Number(f.Price ?? f.price ?? 0),
+    price: Number(f.Price ?? f.price ?? 0),
+    Currency: f.Currency || f.currency || "INR",
+    currency: f.Currency || f.currency || "INR",
+    BaggageAllowance: f.BaggageAllowance || f.baggageAllowance || "30 Kg Check-in + 7 Kg Cabin",
+    baggageAllowance: f.BaggageAllowance || f.baggageAllowance || "30 Kg Check-in + 7 Kg Cabin",
+    MealIncluded: f.MealIncluded || f.mealIncluded || "Complimentary Hot Meal",
+    mealIncluded: f.MealIncluded || f.mealIncluded || "Complimentary Hot Meal",
+    AvailableSeats: Number(f.AvailableSeats ?? f.availableSeats ?? 18),
+    availableSeats: Number(f.AvailableSeats ?? f.availableSeats ?? 18),
+    AirlineLogo: f.AirlineLogo || f.airlineLogo || "",
+    airlineLogo: f.AirlineLogo || f.airlineLogo || "",
+    Inclusions: f.Inclusions || f.inclusions || [],
+    inclusions: f.Inclusions || f.inclusions || [],
+  };
+}
+
+export async function getFlightOffers(brand?: string, origin?: string, destination?: string): Promise<any[]> {
+  const brandKey = normalizeBrand(brand);
+  try {
+    let url = `${API_BASE_URL}/api/flights?brand=${brandKey}`;
+    if (origin && origin !== "All") url += `&origin=${encodeURIComponent(origin)}`;
+    if (destination && destination !== "All") url += `&destination=${encodeURIComponent(destination)}`;
+
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) return data.map(normalizeFlightOffer);
+    }
+  } catch {}
+  return [];
+}
+
+export async function getFlightOfferById(id: string): Promise<any | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/flights/${id}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && (data.Id || data.id)) return normalizeFlightOffer(data);
+    }
+  } catch {}
+  return null;
+}
+
+// ====================================================
+// REAL BOOKING SYSTEM (PERSISTENT IN SQL SERVER)
+// ====================================================
+export function normalizeBookingToReservation(b: any): UserReservation {
+  const startDateStr = b.StartDate || b.startDate || b.CreatedAt || b.createdAt || "";
+  const endDateStr = b.EndDate || b.endDate || "";
+  const dateFormatted = startDateStr ? String(startDateStr).split("T")[0] : "";
+  const returnFormatted = endDateStr ? String(endDateStr).split("T")[0] : undefined;
+
+  let cityStr = "";
+  if (b.BookingDetailsJson) {
+    try {
+      const details = JSON.parse(b.BookingDetailsJson);
+      cityStr = details.city || details.port || details.destination || "";
+    } catch {}
+  }
+
+  const statusRaw = b.BookingStatus || b.bookingStatus || "Confirmed";
+  let statusResolved: UserReservation["status"] = "Confirmed";
+  if (statusRaw.toLowerCase().includes("voucher")) statusResolved = "Voucher Issued";
+  else if (statusRaw.toLowerCase().includes("cancel")) statusResolved = "Cancelled";
+  else if (statusRaw.toLowerCase().includes("complete")) statusResolved = "Completed";
+
+  return {
+    id: b.Id || b.id || "",
+    referenceNumber: b.BookingReference || b.bookingReference || "",
+    moduleType: (b.ModuleType || b.moduleType || "HOTEL").toUpperCase(),
+    itemName: b.ItemTitle || b.itemTitle || "Travel Booking",
+    itemSlug: b.ItemId || b.itemId || "",
+    city: cityStr,
+    brandKey: b.BrandId || b.brandId || "wanderly",
+    travelDate: dateFormatted,
+    returnDate: returnFormatted,
+    travelers: `${b.GuestsCount || b.guestsCount || 1} Guest${(b.GuestsCount || b.guestsCount || 1) > 1 ? "s" : ""}`,
+    roomOrOption: b.OptionName || b.optionName || "Confirmed Booking",
+    guestName: b.CustomerName || b.customerName || "Customer",
+    guestEmail: b.CustomerEmail || b.customerEmail || "",
+    guestPhone: b.CustomerPhone || b.customerPhone || "",
+    totalPrice: Number(b.TotalPrice ?? b.totalPrice ?? b.BasePrice ?? b.basePrice ?? 0),
+    currency: b.Currency || b.currency || "INR",
+    status: statusResolved,
+    voucherNumber: b.VoucherNumber || b.voucherNumber || "",
+    issuedAt: b.VoucherIssuedAt || b.voucherIssuedAt || b.CreatedAt || b.createdAt || new Date().toISOString(),
+    specialRequests: b.SpecialRequests || b.specialRequests || "",
+  };
+}
+
+export async function createRealBooking(payload: {
+  moduleType: string;
+  itemId: string;
+  itemTitle?: string;
+  itemSubtitle?: string;
+  itemImage?: string;
+  brandId?: string;
+  userId?: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  specialRequests?: string;
+  startDate?: string;
+  endDate?: string;
+  optionName?: string;
+  guestsCount?: number;
+  adultsCount?: number;
+  childrenCount?: number;
+  infantsCount?: number;
+  guestDetailsJson?: string;
+  clientEstimatedPrice?: number;
+  currency?: string;
+  bookingDetailsJson?: string;
+}): Promise<any> {
+  const brand = payload.brandId || "gujjutours";
+
+  // Sanitize startDate and endDate to ensure strict ISO Date strings for ASP.NET DateTime parser
+  let cleanStartDate = payload.startDate;
+  if (cleanStartDate) {
+    const parsed = Date.parse(cleanStartDate);
+    if (isNaN(parsed)) {
+      cleanStartDate = new Date(Date.now() + 86400000 * 7).toISOString().split("T")[0];
+    } else {
+      cleanStartDate = new Date(parsed).toISOString().split("T")[0];
+    }
+  }
+
+  let cleanEndDate = payload.endDate;
+  if (cleanEndDate) {
+    const parsedEnd = Date.parse(cleanEndDate);
+    if (isNaN(parsedEnd)) {
+      cleanEndDate = undefined;
+    } else {
+      cleanEndDate = new Date(parsedEnd).toISOString().split("T")[0];
+    }
+  }
+
+  const res = await fetch(`${API_BASE_URL}/api/bookings`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...payload,
+      brandId: brand,
+      startDate: cleanStartDate,
+      endDate: cleanEndDate,
+    }),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || errorData.title || `Failed to save booking in database (${res.status})`);
+  }
+
+  const savedBooking = await res.json();
+
+  if (typeof window !== "undefined") {
+    const ref = savedBooking.bookingReference || savedBooking.BookingReference || savedBooking.id || "";
+    window.dispatchEvent(
+      new CustomEvent("app_toast", {
+        detail: {
+          message: `Booking confirmed! Reference: ${ref}`,
+          variant: "success",
+        },
+      })
+    );
+  }
+
+  return savedBooking;
+}
+
+export async function lookupUserBooking(reference: string, contact: string): Promise<UserReservation | null> {
+  try {
+    const params = new URLSearchParams({ reference: reference.trim(), contact: contact.trim() });
+    const res = await fetch(`${API_BASE_URL}/api/bookings/lookup?${params.toString()}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      return normalizeBookingToReservation(data);
+    }
+  } catch (err) {
+    console.error("Failed to lookup booking:", err);
+  }
+  return null;
+}
+
+export async function fetchUserBookings(brandKey: string = "gujjutours", email?: string): Promise<UserReservation[]> {
+  if (!email) return [];
+  try {
+    const brand = brandKey && brandKey !== "all" ? brandKey : "gujjutours";
+    const url = `${API_BASE_URL}/api/bookings?brand=${encodeURIComponent(brand)}&email=${encodeURIComponent(email)}`;
+
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : Array.isArray(data?.value) ? data.value : [];
+      return list.map(normalizeBookingToReservation);
+    }
+  } catch (err) {
+    console.error("Could not reach backend for bookings:", err);
+  }
+
+  return [];
+}
+
+export async function fetchBookingById(idOrRef: string): Promise<any | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/bookings/${encodeURIComponent(idOrRef)}`, { cache: "no-store" });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {}
+  return null;
+}
+
+export async function cancelUserBooking(idOrRef: string, reason?: string): Promise<any> {
+  const res = await fetch(`${API_BASE_URL}/api/bookings/${encodeURIComponent(idOrRef)}/cancel`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason: reason || "Cancelled by customer" }),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || "Failed to cancel booking");
+  }
+
+  const updated = await res.json();
+
+  if (typeof window !== "undefined") {
+    const ref = updated.bookingReference || updated.BookingReference || idOrRef;
+    window.dispatchEvent(
+      new CustomEvent("app_toast", {
+        detail: {
+          message: `Booking ${ref} has been cancelled successfully.`,
+          variant: "info",
+        },
+      })
+    );
+  }
+
+  // Update local cache
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem("travel_user_reservations");
+      if (stored) {
+        const current: UserReservation[] = JSON.parse(stored);
+        const updatedList = current.map(r =>
+          (r.id === updated.id || r.referenceNumber === updated.bookingReference)
+            ? { ...r, status: "Cancelled" as const }
+            : r
+        );
+        localStorage.setItem("travel_user_reservations", JSON.stringify(updatedList));
+      }
+    } catch {}
+  }
+
+  return updated;
+}

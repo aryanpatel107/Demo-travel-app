@@ -4,12 +4,14 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getVisas } from "@/lib/moduleDataService";
 import type { VisaDetail } from "@/data/detailedModuleData";
 
 export default function VisasListingPage() {
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, t } = useLocalization();
   const [visas, setVisas] = useState<VisaDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -173,7 +175,7 @@ export default function VisasListingPage() {
                       <div>
                         <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Visa Fees from</span>
                         <span className="text-lg font-black text-slate-900">
-                          {firstType?.Currency || "₹"} {lowestFee.toLocaleString()}
+                          {formatPrice(lowestFee)}
                         </span>
                         <span className="text-xs text-slate-500"> / applicant</span>
                       </div>

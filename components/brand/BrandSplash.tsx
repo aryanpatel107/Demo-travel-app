@@ -5,8 +5,25 @@ import { useAppConfig } from "@/components/RemoteConfigProvider";
 
 let hasShownStartupSplash = false;
 
+function checkAlreadyShown(): boolean {
+  if (hasShownStartupSplash) return true;
+  if (typeof window !== "undefined") {
+    try {
+      if (
+        sessionStorage.getItem("has_shown_brand_splash") === "true" ||
+        localStorage.getItem("has_shown_brand_splash") === "true"
+      ) {
+        hasShownStartupSplash = true;
+        return true;
+      }
+    } catch {}
+  }
+  return false;
+}
+
 export default function BrandSplash() {
-  const [isDone, setIsDone] = useState(() => hasShownStartupSplash);
+  const [mounted, setMounted] = useState(false);
+  const [isDone, setIsDone] = useState(true);
   const [isExiting, setIsExiting] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
@@ -40,34 +57,39 @@ export default function BrandSplash() {
   const primaryColor = isBrandResolved && appPrimary ? appPrimary : "#38bdf8";
   const accentColor = isBrandResolved && appSecondary ? appSecondary : "#818cf8";
 
-  // Countdown exit lifecycle: only starts after brand is resolved on client
   useEffect(() => {
-    if (hasShownStartupSplash) {
+    setMounted(true);
+
+    // On page refresh or internal navigation, never show splash
+    if (checkAlreadyShown()) {
+      setIsDone(true);
       return;
     }
 
-    if (!isBrandResolved) {
-      return;
-    }
+    // First time startup: show brief non-blocking splash
+    setIsDone(false);
 
-    // Begin smooth exit 1.6s after brand is resolved
     const exitTimer = window.setTimeout(() => {
       setIsExiting(true);
-    }, 1600);
+    }, 600);
 
-    // Completely unmount after exit transition (2.2s total)
     const doneTimer = window.setTimeout(() => {
       hasShownStartupSplash = true;
+      try {
+        sessionStorage.setItem("has_shown_brand_splash", "true");
+        localStorage.setItem("has_shown_brand_splash", "true");
+      } catch {}
       setIsDone(true);
-    }, 2200);
+    }, 900);
 
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
     };
-  }, [isBrandResolved]);
+  }, []);
 
-  if (isDone || hasShownStartupSplash) {
+  // SSR and all page refreshes render NULL immediately to ensure instantaneous paint
+  if (!mounted || isDone || checkAlreadyShown()) {
     return null;
   }
 
@@ -76,7 +98,15 @@ export default function BrandSplash() {
   // After hydration & API resolution, dynamic logo, colors, and title populate smoothly.
   return (
     <div
-      className={`brand-splash fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden transition-all duration-700 ease-in-out ${
+      onClick={() => {
+        hasShownStartupSplash = true;
+        try {
+          sessionStorage.setItem("has_shown_brand_splash", "true");
+          localStorage.setItem("has_shown_brand_splash", "true");
+        } catch {}
+        setIsDone(true);
+      }}
+      className={`brand-splash fixed inset-0 cursor-pointer z-[9999] flex flex-col items-center justify-center overflow-hidden transition-all duration-700 ease-in-out ${
         isExiting
           ? "opacity-0 scale-105 pointer-events-none"
           : "opacity-100 scale-100"

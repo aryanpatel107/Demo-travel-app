@@ -40,6 +40,7 @@ async function detectRequestedHostname(): Promise<SupportedHostname> {
 }
 
 import { WishlistProvider } from "@/components/wishlist/WishlistProvider";
+import { LocalizationProvider } from "@/components/localization/LocalizationContext";
 
 export default async function RootLayout({
   children,
@@ -59,22 +60,24 @@ export default async function RootLayout({
           initialBrand={initialBrand}
           initialHostname={initialHostname}
         >
-          <ToastProvider>
-            <AuthProvider>
-              <WishlistProvider>
-                <BrandStartup />
+          <LocalizationProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <WishlistProvider>
+                  <BrandStartup />
 
-                <Navbar />
+                  <Navbar />
 
-                <main className="flex-1">
-                  {children}
-                </main>
+                  <main className="flex-1">
+                    {children}
+                  </main>
 
-                <Footer />
-                <FloatingWhatsApp />
-              </WishlistProvider>
-            </AuthProvider>
-          </ToastProvider>
+                  <Footer />
+                  <FloatingWhatsApp />
+                </WishlistProvider>
+              </AuthProvider>
+            </ToastProvider>
+          </LocalizationProvider>
         </RemoteConfigProvider>
       </body>
     </html>

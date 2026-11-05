@@ -30,6 +30,7 @@ const DEFAULT_ICONS: Record<string, string> = {
   VISA: "🛂",
   RESTAURANT: "🍽️",
   BUILDPACKAGE: "🧳",
+  CRUISE: "🚢",
   CARRENTAL: "✨",
   FLIGHTHOTEL: "🎈",
   MICE: "💼",
@@ -45,6 +46,7 @@ const BRAND_DEFAULT_MODULES: Record<string, ServiceModuleItem[]> = {
     { serviceTypeId: 7, serviceCode: "VISA", serviceName: "Visa", icon: "🛂" },
     { serviceTypeId: 8, serviceCode: "RESTAURANT", serviceName: "Restaurant", icon: "🍽️" },
     { serviceTypeId: 9, serviceCode: "BUILDPACKAGE", serviceName: "Build Package", icon: "🧳" },
+    { serviceTypeId: 10, serviceCode: "CRUISE", serviceName: "Cruises", icon: "🚢" },
   ],
   travelpro: [
     { serviceTypeId: 1, serviceCode: "TOUR", serviceName: "Attractions", icon: "/icons/tripgo/activities-icon.webp", serviceIcon: "/icons/tripgo/activities-icon.webp" },
@@ -379,6 +381,233 @@ const TRAVELPRO_MODULE_HERO_SCENES: Record<string, ModuleHeroScene> = {
   },
 };
 
+const TRIPGO_MODULE_BANNERS: Record<
+  string,
+  Array<{
+    id: string;
+    destination: string;
+    tagline: string;
+    image: string;
+    link: string;
+    alt: string;
+  }>
+> = {
+  TOUR: [
+    {
+      id: "langkawi-eagle",
+      destination: "Langkawi",
+      tagline: "Relax in Paradise",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/8e0fab44-3b0e-4a21-a78a-43cab786b481_bannnner_langkawiiiii_R.webp",
+      link: "/tours?destination=Langkawi",
+      alt: "Travel Agency in Langkawi, Malaysia | TripgoAsia",
+    },
+    {
+      id: "bangkok-grand",
+      destination: "Bangkok",
+      tagline: "City of Angels",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/18d40f80-2164-4ce9-a51e-99576b6076bc_banngkokkkkk_R.webp",
+      link: "/tours?destination=Bangkok",
+      alt: "Explore Bangkok Tours | TripgoAsia",
+    },
+    {
+      id: "bali-temple",
+      destination: "Bali",
+      tagline: "Island of the Gods",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/cef8bcc5-a07c-4a78-9c02-e65c0a8f8489_baliiiiiiiiii_R.webp",
+      link: "/tours?destination=Bali",
+      alt: "Bali Beaches & Temple Adventures | TripgoAsia",
+    },
+    {
+      id: "sydney-harbor",
+      destination: "Sydney",
+      tagline: "Harbor & Beaches",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/66ba7c37-0db3-4122-b9af-c054138ca21a_sydneyyyy_R.webp",
+      link: "/tours?destination=Sydney",
+      alt: "Sydney Opera House & Harbor Tours | TripgoAsia",
+    },
+    {
+      id: "seoul-culture",
+      destination: "Seoul",
+      tagline: "Tradition Meets Future",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/8fad6261-0dde-4096-94ba-c3a38cff919f_seoulll_R.webp",
+      link: "/tours?destination=Seoul",
+      alt: "Seoul Palaces & Urban Excursions | TripgoAsia",
+    },
+    {
+      id: "singapore-gardens",
+      destination: "Singapore",
+      tagline: "City in Nature",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/6dd7d8f5-f32d-4156-8a5e-a5b1ffc04769_singaporeeeeee_R.webp",
+      link: "/tours?destination=Singapore",
+      alt: "Singapore Attractions & Marina Bay | TripgoAsia",
+    },
+  ],
+  CARRENTAL: [
+    {
+      id: "car-banner-langkawi",
+      destination: "Langkawi & Malaysia",
+      tagline: "Self-Drive Freedom Across Malaysia",
+      image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=85",
+      link: "/car-rental",
+      alt: "Car Rental in Langkawi, Malaysia | TripgoAsia",
+    },
+    {
+      id: "car-banner-thailand",
+      destination: "Phuket & Thailand",
+      tagline: "Explore Scenic Coastal Roads",
+      image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=85",
+      link: "/car-rental",
+      alt: "Thailand Car Rental Deals | TripgoAsia",
+    },
+    {
+      id: "car-banner-family-mpv",
+      destination: "Kuala Lumpur & Beyond",
+      tagline: "Spacious 7-Seater Family MPVs & SUVs",
+      image: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1600&q=85",
+      link: "/car-rental",
+      alt: "Family MPV Car Hire | TripgoAsia",
+    },
+  ],
+  TRANSFER: [
+    {
+      id: "transfer-banner-klia",
+      destination: "KLIA & Kuala Lumpur",
+      tagline: "Airport Transfer - Direct Pickups & Drops",
+      image: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85",
+      link: "/transfers",
+      alt: "Airport Transfer Kuala Lumpur | TripgoAsia",
+    },
+    {
+      id: "transfer-banner-langkawi",
+      destination: "Langkawi Airport (LGK)",
+      tagline: "Hassle-Free Island Hotel Transfers",
+      image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=85",
+      link: "/transfers",
+      alt: "Langkawi Airport Transfer | TripgoAsia",
+    },
+    {
+      id: "transfer-banner-bangkok",
+      destination: "Bangkok & Phuket",
+      tagline: "VIP Chauffeur & Private Minivans",
+      image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1600&q=85",
+      link: "/transfers",
+      alt: "Bangkok Airport Chauffeur | TripgoAsia",
+    },
+  ],
+  HOTEL: [
+    {
+      id: "hotel-banner-bali-villas",
+      destination: "Bali & Langkawi",
+      tagline: "Luxury Beach Resorts & Pool Villas",
+      image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=85",
+      link: "/hotels",
+      alt: "Luxury Hotels in Bali & Langkawi | TripgoAsia",
+    },
+    {
+      id: "hotel-banner-kl-skyline",
+      destination: "Singapore & Kuala Lumpur",
+      tagline: "Iconic City Stays with Infinity Pools",
+      image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1600&q=85",
+      link: "/hotels",
+      alt: "Kuala Lumpur & Singapore Luxury Hotels | TripgoAsia",
+    },
+    {
+      id: "hotel-banner-phuket-resort",
+      destination: "Phuket & Krabi",
+      tagline: "Tropical Island Hideaways & Private Beaches",
+      image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=85",
+      link: "/hotels",
+      alt: "Phuket Beach Resorts | TripgoAsia",
+    },
+  ],
+  PACKAGE: [
+    {
+      id: "package-banner-thailand",
+      destination: "Thailand Twin Cities",
+      tagline: "Handcrafted Multi-Day Holidays",
+      image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1600&q=85",
+      link: "/packages",
+      alt: "Holiday Packages in Thailand | TripgoAsia",
+    },
+    {
+      id: "package-banner-bali",
+      destination: "Bali Magical Odyssey",
+      tagline: "All-Inclusive Tropical Escapes",
+      image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1600&q=85",
+      link: "/packages",
+      alt: "Bali Holiday Packages | TripgoAsia",
+    },
+    {
+      id: "package-banner-malaysia",
+      destination: "Malaysia Splendors",
+      tagline: "KL, Genting & Langkawi Family Getaways",
+      image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=85",
+      link: "/packages",
+      alt: "Malaysia Tour Packages | TripgoAsia",
+    },
+  ],
+};
+
+const TRIPGO_PROMO_BANNERS = TRIPGO_MODULE_BANNERS.TOUR;
+
+function ModuleTabIcon({
+  iconUrl,
+  code,
+  alt,
+  isActive,
+  cdnBase,
+}: {
+  iconUrl?: string;
+  code: string;
+  alt: string;
+  isActive: boolean;
+  cdnBase: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const fallbackEmoji = DEFAULT_ICONS[code.toUpperCase()] || '✨';
+
+  if (!iconUrl || failed) {
+    if (code.toUpperCase() === 'TOUR') {
+      return (
+        <img
+          src="/tour.svg"
+          alt={alt}
+          className={`h-4 w-4 sm:h-5 sm:w-5 object-contain transition-transform ${
+            isActive ? 'brightness-0 invert scale-105' : ''
+          }`}
+        />
+      );
+    }
+    return <span className="text-base sm:text-lg leading-none">{fallbackEmoji}</span>;
+  }
+
+  const trimmed = iconUrl.trim();
+  const isEmoji =
+    /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(trimmed) ||
+    (!trimmed.includes('/') && !trimmed.includes('.'));
+
+  if (isEmoji) {
+    return <span className="text-base sm:text-lg leading-none">{trimmed}</span>;
+  }
+
+  let resolved = trimmed;
+  if (!resolved.startsWith('http://') && !resolved.startsWith('https://') && !resolved.startsWith('/')) {
+    const cleanBase = cdnBase.endsWith('/') ? cdnBase : cdnBase + '/';
+    resolved = cleanBase + resolved.replace(/^\/+/, '');
+  }
+
+  return (
+    <img
+      src={resolved}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={`h-4 w-4 sm:h-5 sm:w-5 object-contain transition-transform ${
+        isActive ? 'brightness-0 invert scale-105' : ''
+      }`}
+    />
+  );
+}
+
 export default function HomePage() {
   const { branding, remoteConfig, config, contacts, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
@@ -387,14 +616,11 @@ export default function HomePage() {
   const brandNormalized = (branding.name || "").toLowerCase().replace(/[\s\-_]+/g, "");
 
   const activeBrandKey =
-    brandKey === "travelpro" ||
-    brandNormalized.includes("tripgo") ||
-    (!brandNormalized.includes("gujju") && !brandNormalized.includes("techno"))
+    brandKey === "travelpro" || brandNormalized.includes("tripgo")
       ? "travelpro"
-      : brandKey ||
-        (brandNormalized.includes("techno")
-          ? "mytravel"
-          : "wanderly");
+      : brandKey === "mytravel" || brandNormalized.includes("techno")
+        ? "mytravel"
+        : "wanderly";
 
   const resolvedPrimary =
     primaryColor ||
@@ -417,14 +643,21 @@ export default function HomePage() {
       return list
         .filter((m) => {
           const codeUpper = String(m.serviceCode ?? m.code ?? "").toUpperCase();
-          const nameLower = String(m.serviceName ?? m.name ?? "").toLowerCase();
-          return codeUpper !== "ACTIVITY" && !nameLower.includes("activit");
+          return codeUpper !== "ACTIVITY";
         })
         .map((m) => {
           const codeUpper = String(m.serviceCode ?? m.code ?? "").toUpperCase();
           const nameLower = String(m.serviceName ?? m.name ?? "").toLowerCase();
-          if (codeUpper === "TOUR" && nameLower.includes("activit")) {
-            return { ...m, serviceName: "Tour", name: "Tour", icon: "/tour.svg", serviceIcon: "/tour.svg" };
+          if (codeUpper === "TOUR" || nameLower.includes("activit") || nameLower === "tour") {
+            return {
+              ...m,
+              serviceCode: "TOUR",
+              code: "TOUR",
+              serviceName: "Tour",
+              name: "Tour",
+              icon: m.serviceIcon || "/tour.svg",
+              serviceIcon: m.serviceIcon || "/tour.svg",
+            };
           }
           return m;
         });
@@ -456,7 +689,7 @@ export default function HomePage() {
               code: "TOUR",
               serviceName: "Tour",
               name: "Tour",
-              icon: "🧭",
+              icon: "/tour.svg", serviceIcon: "/tour.svg",
             });
             tourInserted = true;
           }
@@ -498,13 +731,14 @@ export default function HomePage() {
     return sanitizeModules(baseList);
   }, [remoteConfig?.websiteModules, branding.modules, activeBrandKey]);
 
-  const modulesList = rawModules.filter(
-    (m) => Boolean(m.serviceCode || m.code || m.serviceName || m.name)
+  const modulesList = useMemo(
+    () => rawModules.filter((m) => Boolean(m.serviceCode || m.code || m.serviceName || m.name)),
+    [rawModules]
   );
 
-  const [activeTab, setActiveTab] = useState<string>("TOUR");
+  const [activeTab, setActiveTab] = useState<string>("HOTEL");
 
-  // Sync tab with URL search parameter (?module=TOUR / HOTEL / TRANSFER / PACKAGE / CARRENTAL)
+  // Sync tab with URL search parameter (?module=TOUR / HOTEL / TRANSFER / PACKAGE / CARRENTAL) and Navbar module clicks
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -520,6 +754,15 @@ export default function HomePage() {
     } catch {
       // ignore
     }
+
+    const handleCustomModule = (e: Event) => {
+      const ce = e as CustomEvent<{ module: string }>;
+      if (ce.detail?.module) {
+        setActiveTab(ce.detail.module.toUpperCase());
+      }
+    };
+    window.addEventListener("tripgo_module_change", handleCustomModule);
+    return () => window.removeEventListener("tripgo_module_change", handleCustomModule);
   }, []);
 
   useEffect(() => {
@@ -528,8 +771,11 @@ export default function HomePage() {
         (m) => String(m.serviceCode ?? m.code ?? "").toUpperCase() === activeTab
       );
       if (!exists) {
-        const firstCode = String(modulesList[0].serviceCode ?? modulesList[0].code ?? "").toUpperCase();
-        if (firstCode) setActiveTab(firstCode);
+        const hotelMod = modulesList.find((m) => String(m.serviceCode ?? m.code ?? "").toUpperCase().includes("HOTEL"));
+        const targetCode = hotelMod
+          ? String(hotelMod.serviceCode ?? hotelMod.code ?? "").toUpperCase()
+          : String(modulesList[0].serviceCode ?? modulesList[0].code ?? "").toUpperCase();
+        if (targetCode) setActiveTab(targetCode);
       }
     }
   }, [modulesList, activeTab]);
@@ -654,6 +900,27 @@ export default function HomePage() {
     return () => clearTimeout(timer);
   }, [activeBrandKey, activeSlot, videoSlotIndex]);
 
+  // TripGoAsia Hero Banner Carousel state
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  const currentModuleBanners = useMemo(() => {
+    const code = activeTab.toUpperCase();
+    return TRIPGO_MODULE_BANNERS[code] || TRIPGO_MODULE_BANNERS.TOUR;
+  }, [activeTab]);
+
+  useEffect(() => {
+    setCurrentBannerIndex(0);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeBrandKey !== "travelpro" || heroPaused) return;
+    const interval = setInterval(() => {
+      setCurrentBannerIndex((prev) => (prev + 1) % currentModuleBanners.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [activeBrandKey, heroPaused, currentModuleBanners.length]);
+
   // Current active module scene
   const currentModuleScene = useMemo(() => {
     if (activeBrandKey === "travelpro") {
@@ -714,7 +981,8 @@ export default function HomePage() {
         (tabUpper.includes("TRANSFER") && (codeUpper.includes("TRANSFER") || codeUpper.includes("CARRENTAL"))) ||
         (tabUpper.includes("VISA") && codeUpper.includes("VISA")) ||
         (tabUpper.includes("RESTAURANT") && codeUpper.includes("RESTAURANT")) ||
-        (tabUpper.includes("BUILDPACKAGE") && codeUpper.includes("BUILDPACKAGE"));
+        (tabUpper.includes("BUILDPACKAGE") && codeUpper.includes("BUILDPACKAGE")) ||
+        (tabUpper.includes("CRUISE") && codeUpper.includes("CRUISE"));
 
       if (!matchesModule) return false;
 
@@ -811,7 +1079,7 @@ export default function HomePage() {
       perks: [
         { icon: "⛩️", title: "Local Insider Guides", desc: "Authentic cultural connections & trusted routes" },
         { icon: "🌴", title: "Curated Itineraries", desc: "Handpicked tropical resorts & boutique stays" },
-        { icon: "🧭", title: "Flexible Planning", desc: "Customized schedules that suit your personal pace" },
+        { icon: "/tour.svg", serviceIcon: "/tour.svg", title: "Flexible Planning", desc: "Customized schedules that suit your personal pace" },
         { icon: "📱", title: "24/7 Asia Concierge", desc: "English-speaking support throughout your trip" },
       ],
     },
@@ -852,194 +1120,204 @@ export default function HomePage() {
       {/* ========================================================
           1) BRAND-SPECIFIC HERO SECTION
           ======================================================== */}
-      <section className="relative w-full overflow-hidden bg-slate-900">
-        {/* Background Layer: Real Running World Travel Clip for HOTEL module, or high-res Image for all other modules */}
-        {activeBrandKey === "wanderly" ? (
-          activeTab.toUpperCase() === "HOTEL" && currentModuleScene.videoUrl ? (
-            <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
-              {/* Underlay image guarantees NO BLACK SCREEN under any condition */}
-              <img
-                src={currentModuleScene.underlayImage}
-                alt={currentModuleScene.accent}
-                onError={(e) => {
-                  e.currentTarget.src = currentModuleScene.fallbackImage;
-                }}
-                className="hotel-hero-underlay brightness-[0.92]"
-              />
-
-              {/* Live Video Clip: Plays seamlessly over underlay for HOTEL module */}
-              <video
-                key="hotel-gujju-video-clip"
-                autoPlay
-                muted
-                loop
-                playsInline
-                // @ts-ignore
-                webkit-playsinline="true"
-                preload="auto"
-                className="hotel-hero-video brightness-[0.95]"
-                onCanPlay={(e) => {
-                  e.currentTarget.muted = true;
-                  const p = e.currentTarget.play();
-                  if (p !== undefined) p.catch(() => {});
-                }}
+      {activeBrandKey === "travelpro" ? (
+        <section className="relative w-full bg-gradient-to-b from-orange-50/40 via-white to-slate-50 pt-4 sm:pt-6 pb-2">
+          {/* Full Promotional Banner Slider */}
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div
+              className="group relative w-full overflow-hidden rounded-2xl md:rounded-3xl shadow-xl bg-slate-900 border border-slate-200/80"
+              onMouseEnter={() => setHeroPaused(true)}
+              onMouseLeave={() => setHeroPaused(false)}
+            >
+              <Link
+                href={currentModuleBanners[currentBannerIndex]?.link || "/tours"}
+                className="block relative w-full h-[210px] sm:h-[310px] md:h-[390px] lg:h-[430px] overflow-hidden"
               >
-                <source src={currentModuleScene.videoUrl} type="video/mp4" />
-                {currentModuleScene.backupVideoUrl && (
-                  <source src={currentModuleScene.backupVideoUrl} type="video/mp4" />
-                )}
-              </video>
+                <img
+                  key={currentModuleBanners[currentBannerIndex]?.id}
+                  src={currentModuleBanners[currentBannerIndex]?.image}
+                  alt={currentModuleBanners[currentBannerIndex]?.alt}
+                  className="h-full w-full object-cover object-center transition-all duration-700"
+                />
+              </Link>
 
-              {/* Ambient vignette and readable gradient overlay matching GujjuTours */}
-              <div className="pointer-events-none absolute bottom-0 z-10 h-16 w-full bg-gradient-to-t from-black/50 to-transparent sm:hidden" />
-              <div className="absolute inset-0 z-20 bg-gradient-to-b from-black/35 via-transparent to-black/55 pointer-events-none" />
-            </div>
-          ) : (
-            <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
-              {/* Dynamic Module Background Image: changes immediately on click of any other module tab */}
-              <img
-                key={`module-bg-${activeTab}-${currentModuleScene.underlayImage}`}
-                src={currentModuleScene.underlayImage}
-                alt={currentModuleScene.badge}
-                onError={(e) => {
-                  e.currentTarget.src = currentModuleScene.fallbackImage;
+              {/* Navigation Arrows */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentBannerIndex((prev) =>
+                    prev === 0 ? currentModuleBanners.length - 1 : prev - 1
+                  );
                 }}
-                className="h-full w-full object-cover object-center brightness-[0.88] transition-all duration-500"
-              />
-              <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/50 via-black/25 to-black/60 pointer-events-none" />
-            </div>
-          )
-        ) : activeBrandKey === "travelpro" ? (
-          <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
-            <img
-              key={`tpro-hero-${activeTab}-${currentModuleScene.underlayImage}`}
-              src={currentModuleScene.underlayImage}
-              alt={currentModuleScene.title}
-              onError={(e) => {
-                e.currentTarget.src = currentModuleScene.fallbackImage;
-              }}
-              className="h-full w-full object-cover object-center brightness-[0.78] transition-all duration-700"
-            />
-            <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/65 via-black/35 to-black/75 pointer-events-none" />
-          </div>
-        ) : (
-          <div className="absolute inset-0 z-0">
-            <img
-              src={heroContent.bgImage}
-              alt={`${branding.name} Hero`}
-              className="h-full w-full object-cover object-center brightness-[0.82] transition-transform duration-700"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/75" />
-          </div>
-        )}
+                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition-all shadow-md opacity-80 group-hover:opacity-100 z-10 text-lg sm:text-xl font-bold"
+                aria-label="Previous banner"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCurrentBannerIndex((prev) =>
+                    (prev + 1) % currentModuleBanners.length
+                  );
+                }}
+                className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition-all shadow-md opacity-80 group-hover:opacity-100 z-10 text-lg sm:text-xl font-bold"
+                aria-label="Next banner"
+              >
+                ›
+              </button>
 
-        {/* Hero Text */}
-        <div
-          className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 sm:px-8 md:px-10 text-white ${
-            activeBrandKey === "travelpro"
-              ? "min-h-[320px] sm:min-h-[380px] md:min-h-[420px] items-center justify-center pt-10 pb-20 sm:pt-14 sm:pb-28 text-center"
-              : activeBrandKey === "wanderly"
-              ? activeTab.toUpperCase() === "HOTEL"
-                ? "aspect-video sm:aspect-auto sm:min-h-[390px] md:min-h-[490px] items-start justify-end pt-4 pb-8 sm:pb-16 md:pb-20 text-left"
-                : "min-h-[360px] sm:min-h-[430px] md:min-h-[490px] items-start justify-end pt-8 pb-14 sm:pb-16 md:pb-20 text-left"
-              : "min-h-[340px] sm:min-h-[400px] md:min-h-[440px] items-center justify-center pt-10 pb-20 sm:pt-14 sm:pb-28 text-center"
-          }`}
-        >
-          {activeBrandKey === "travelpro" ? (
-            <div className="relative w-full flex flex-col md:flex-row items-center justify-between gap-6 py-2 sm:py-6">
-              {/* Left Langkawi Spotlight Banner matching media_1793615768208_acd92137.jpg */}
-              <div className="hidden lg:flex flex-col items-start max-w-xs xl:max-w-sm text-left">
-                <span className="text-3xl lg:text-4xl font-black uppercase tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-                  LANGKAWI
-                </span>
-                <span className="text-xl lg:text-2xl font-bold text-white/95 mt-1 drop-shadow">
-                  Relax in Paradise
-                </span>
-                <p className="text-xs lg:text-sm text-white/80 mt-2 leading-relaxed drop-shadow">
-                  Crystal waters, golden beaches and tropical escapes await.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => router.push("/tours?destination=Langkawi")}
-                  className="mt-4 rounded-xl bg-black/40 hover:bg-black/60 border border-white/30 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white backdrop-blur-sm transition-all duration-200"
-                >
-                  BOOK NOW
-                </button>
+              {/* Slide Indicators */}
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 sm:gap-2 z-10 bg-black/35 backdrop-blur-md px-3.5 py-1.5 rounded-full">
+                {currentModuleBanners.map((banner, idx) => (
+                  <button
+                    key={banner.id}
+                    type="button"
+                    onClick={() => setCurrentBannerIndex(idx)}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      idx === currentBannerIndex
+                        ? "w-6 bg-[#FF932C]"
+                        : "w-2 bg-white/60 hover:bg-white"
+                    }`}
+                    aria-label={`Go to slide ${idx + 1}`}
+                  />
+                ))}
               </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="relative w-full overflow-hidden bg-slate-900">
+          {/* Background Layer: Real Running World Travel Clip for HOTEL module, or high-res Image for all other modules */}
+          {activeBrandKey === "wanderly" ? (
+            activeTab.toUpperCase() === "HOTEL" && currentModuleScene.videoUrl ? (
+              <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
+                {/* Underlay image guarantees NO BLACK SCREEN under any condition */}
+                <img
+                  src={currentModuleScene.underlayImage}
+                  alt={currentModuleScene.accent}
+                  onError={(e) => {
+                    e.currentTarget.src = currentModuleScene.fallbackImage;
+                  }}
+                  className="hotel-hero-underlay brightness-[0.92]"
+                />
 
-              {/* Center Hero Heading matching media_1793615768208_acd92137.jpg */}
-              <div className="flex-1 flex flex-col items-center justify-center text-center">
-                <span
-                  className="inline-block rounded-full px-4 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-widest backdrop-blur-md mb-2 sm:mb-3 shadow-sm"
-                  style={{
-                    backgroundColor: "rgba(255, 147, 44, 0.25)",
-                    color: "#FF932C",
-                    border: "1px solid rgba(255, 147, 44, 0.5)",
+                {/* Live Video Clip: Plays seamlessly over underlay for HOTEL module */}
+                <video
+                  key="hotel-gujju-video-clip"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  // @ts-ignore
+                  webkit-playsinline="true"
+                  preload="auto"
+                  className="hotel-hero-video brightness-[0.95]"
+                  onCanPlay={(e) => {
+                    e.currentTarget.muted = true;
+                    const p = e.currentTarget.play();
+                    if (p !== undefined) p.catch(() => {});
                   }}
                 >
-                  TOP RATED ATTRACTIONS
-                </span>
-                <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-4xl md:text-5xl lg:text-5xl text-center max-w-2xl">
-                  Activities & Things to Do in Malaysia
-                </h1>
-                <p className="mt-2.5 sm:mt-3 max-w-xl text-xs sm:text-base text-slate-200 drop-shadow">
-                  Sightseeing Tours & Must-Visit Attractions
-                </p>
+                  <source src={currentModuleScene.videoUrl} type="video/mp4" />
+                  {currentModuleScene.backupVideoUrl && (
+                    <source src={currentModuleScene.backupVideoUrl} type="video/mp4" />
+                  )}
+                </video>
+
+                {/* Ambient vignette and readable gradient overlay matching GujjuTours */}
+                <div className="pointer-events-none absolute bottom-0 z-10 h-16 w-full bg-gradient-to-t from-black/50 to-transparent sm:hidden" />
+                <div className="absolute inset-0 z-20 bg-gradient-to-b from-black/35 via-transparent to-black/55 pointer-events-none" />
               </div>
-            </div>
-          ) : activeBrandKey !== "wanderly" ? (
-            <>
-              <span
-                className="inline-block rounded-full px-3 py-1 sm:px-3.5 sm:py-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest backdrop-blur-md mb-2 sm:mb-3"
-                style={{
-                  backgroundColor: `${resolvedPrimary}33`,
-                  color: resolvedPrimary === "#2882c5" ? "#60a5fa" : resolvedPrimary,
-                  border: `1px solid ${resolvedPrimary}55`,
-                }}
-              >
-                {heroContent.badge}
-              </span>
-              <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] text-2xl sm:text-4xl md:text-5xl lg:text-6xl text-center">
-                {heroContent.title}
-              </h1>
-              <p
-                className="mt-1 sm:mt-1.5 font-black drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] text-xl sm:text-3xl md:text-4xl lg:text-5xl text-center"
-                style={{ color: "#38bdf8" }}
-              >
-                {heroContent.accent}
-              </p>
-              {heroContent.subtitle && (
-                <p className="mt-3 sm:mt-4 max-w-2xl text-xs sm:text-base text-slate-200 drop-shadow">
-                  {heroContent.subtitle}
-                </p>
-              )}
-            </>
+            ) : (
+              <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
+                {/* Dynamic Module Background Image: changes immediately on click of any other module tab */}
+                <img
+                  key={`module-bg-${activeTab}-${currentModuleScene.underlayImage}`}
+                  src={currentModuleScene.underlayImage}
+                  alt={currentModuleScene.badge}
+                  onError={(e) => {
+                    e.currentTarget.src = currentModuleScene.fallbackImage;
+                  }}
+                  className="h-full w-full object-cover object-center brightness-[0.88] transition-all duration-500"
+                />
+                <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/50 via-black/25 to-black/60 pointer-events-none" />
+              </div>
+            )
           ) : (
-            <>
-              {activeTab.toUpperCase() !== "HOTEL" && (
-                <div className="mb-2">
-                  <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-3xl md:text-4xl text-left">
-                    Explore more. Worry less.
-                  </h1>
-                  <p className="mt-1 sm:mt-1.5 font-black text-[#f59e0b] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-xl sm:text-2xl md:text-3xl text-left">
-                    Travel With Confidence
-                  </p>
-                </div>
-              )}
-              {activeTab.toUpperCase() === "HOTEL" && heroContent.subtitle && (
-                <p className="mt-2.5 sm:mt-3 max-w-xl text-xs sm:text-sm md:text-base text-slate-200 drop-shadow">
-                  {heroContent.subtitle}
-                </p>
-              )}
-            </>
+            <div className="absolute inset-0 z-0">
+              <img
+                src={heroContent.bgImage}
+                alt={`${branding.name} Hero`}
+                className="h-full w-full object-cover object-center brightness-[0.82] transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/75" />
+            </div>
           )}
-        </div>
-      </section>
+
+          {/* Hero Text */}
+          <div
+            className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 sm:px-8 md:px-10 text-white ${
+              activeBrandKey === "wanderly"
+                ? activeTab.toUpperCase() === "HOTEL"
+                  ? "aspect-video sm:aspect-auto sm:min-h-[390px] md:min-h-[490px] items-start justify-end pt-4 pb-8 sm:pb-16 md:pb-20 text-left"
+                  : "min-h-[360px] sm:min-h-[430px] md:min-h-[490px] items-start justify-end pt-8 pb-14 sm:pb-16 md:pb-20 text-left"
+                : "min-h-[340px] sm:min-h-[400px] md:min-h-[440px] items-center justify-center pt-10 pb-20 sm:pt-14 sm:pb-28 text-center"
+            }`}
+          >
+            {activeBrandKey !== "wanderly" ? (
+              <>
+                <span
+                  className="inline-block rounded-full px-3 py-1 sm:px-3.5 sm:py-1 text-[10px] sm:text-xs font-bold uppercase tracking-widest backdrop-blur-md mb-2 sm:mb-3"
+                  style={{
+                    backgroundColor: `${resolvedPrimary}33`,
+                    color: resolvedPrimary === "#2882c5" ? "#60a5fa" : resolvedPrimary,
+                    border: `1px solid ${resolvedPrimary}55`,
+                  }}
+                >
+                  {heroContent.badge}
+                </span>
+                <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] text-2xl sm:text-4xl md:text-5xl lg:text-6xl text-center">
+                  {heroContent.title}
+                </h1>
+                <p
+                  className="mt-1 sm:mt-1.5 font-black drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] text-xl sm:text-3xl md:text-4xl lg:text-5xl text-center"
+                  style={{ color: "#38bdf8" }}
+                >
+                  {heroContent.accent}
+                </p>
+                {heroContent.subtitle && (
+                  <p className="mt-3 sm:mt-4 max-w-2xl text-xs sm:text-base text-slate-200 drop-shadow">
+                    {heroContent.subtitle}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                {activeTab.toUpperCase() !== "HOTEL" && (
+                  <div className="mb-2">
+                    <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-3xl md:text-4xl text-left">
+                      Explore more. Worry less.
+                    </h1>
+                    <p className="mt-1 sm:mt-1.5 font-black text-[#f59e0b] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-xl sm:text-2xl md:text-3xl text-left">
+                      Travel With Confidence
+                    </p>
+                  </div>
+                )}
+
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ========================================================
-          2) SEARCH CARD (Overlapping Bottom of Hero)
+          2) SEARCH CARD (Overlapping Bottom of Hero - Non-TripGo brands)
           ======================================================== */}
-      <section className="relative z-30 mx-auto -mt-6 sm:-mt-8 md:-mt-10 max-w-6xl px-4 sm:px-6">
+      {(activeBrandKey as string) !== "travelpro" && (
+        <section className="relative z-30 mx-auto -mt-6 sm:-mt-8 md:-mt-10 max-w-6xl px-4 sm:px-6">
         <div className="rounded-2xl md:rounded-3xl border border-slate-100/90 bg-white p-4 sm:p-7 shadow-2xl backdrop-blur-md">
           {/* Service Tabs Row matching media_1793610862939_734d6c0a.png */}
           <div className="relative flex items-center border-b border-slate-100 pb-3">
@@ -1054,7 +1332,7 @@ export default function HomePage() {
 
             <div
               ref={tabsScrollRef}
-              className="no-scrollbar flex items-center gap-2 sm:gap-2.5 overflow-x-auto -mx-1 px-1 flex-1 scroll-smooth py-1"
+              className="module-scrollbar flex items-center gap-2 sm:gap-2.5 overflow-x-auto -mx-1 px-1 flex-1 scroll-smooth pb-2 pt-1"
             >
               {modulesList.map((m, index) => {
                 const code = String(m.serviceCode ?? m.code ?? "").toUpperCase();
@@ -1078,19 +1356,18 @@ export default function HomePage() {
                     }}
                     className={`flex shrink-0 min-h-10 sm:min-h-11 items-center gap-2 sm:gap-2.5 rounded-full px-5 py-2 sm:px-6 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 ${
                       isActive
-                        ? "bg-[#FF932C] text-white shadow-md ring-2 ring-orange-400/40"
+                        ? "text-white shadow-md ring-2 ring-black/5"
                         : "bg-white border border-slate-200/90 text-slate-800 hover:bg-slate-50 hover:border-slate-300"
                     }`}
+                    style={isActive ? { backgroundColor: resolvedPrimary } : undefined}
                   >
-                    {iconUrl ? (
-                      <img
-                        src={iconUrl}
-                        alt={serviceName}
-                        className={`h-4 w-4 sm:h-5 sm:w-5 object-contain transition-transform ${
-                          isActive ? "brightness-0 invert scale-105" : ""
-                        }`}
-                      />
-                    ) : null}
+                    <ModuleTabIcon
+                      iconUrl={iconUrl}
+                      code={code}
+                      alt={serviceName}
+                      isActive={isActive}
+                      cdnBase={base}
+                    />
                     <span>{serviceName}</span>
                   </button>
                 );
@@ -1745,6 +2022,21 @@ export default function HomePage() {
           )}
         </div>
       </section>
+      )}
+
+      {/* Global Floating Toast for Booking feedback across all brands */}
+      {bookingToast && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center justify-between gap-4 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-2xl animate-fade-in">
+          <span>{bookingToast}</span>
+          <button
+            type="button"
+            onClick={() => setBookingToast(null)}
+            className="text-white hover:opacity-80 font-black ml-2"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* ========================================================
           3) GUJJUTOURS THEMED LANDING CONTENT (Clean, outside search card)

@@ -4,12 +4,14 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getHotels } from "@/lib/moduleDataService";
 import type { HotelDetail } from "@/data/detailedModuleData";
 
 export default function HotelsListingPage() {
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, t } = useLocalization();
   const [hotels, setHotels] = useState<HotelDetail[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -279,7 +281,7 @@ export default function HotelsListingPage() {
                     <div>
                       <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Starts from</span>
                       <span className="text-lg font-black text-slate-900">
-                        {hotel.Currency || (hotel as any).currency || "₹"} {Number(hotel.PriceFrom ?? (hotel as any).priceFrom ?? 0).toLocaleString()}
+                        {formatPrice(hotel.PriceFrom ?? (hotel as any).priceFrom ?? 0)}
                       </span>
                       <span className="text-xs text-slate-500"> / night</span>
                     </div>

@@ -5,7 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
-import { getTransferById } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
+import { getTransferById, createRealBooking } from "@/lib/moduleDataService";
 import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
 
 export default function TransferDetailPage() {
@@ -13,7 +15,9 @@ export default function TransferDetailPage() {
   const router = useRouter();
   const slug = String(params?.slug || "");
   const { branding, primaryColor, secondaryColor } = useAppConfig();
+  const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, currency } = useLocalization();
 
   const [transfer, setTransfer] = useState<TransferDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,13 +25,15 @@ export default function TransferDetailPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   // Transfer options
+  const defaultPickup = new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0];
+  const defaultReturn = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
   const [tripDirection, setTripDirection] = useState<"airport-to-hotel" | "hotel-to-airport" | "roundtrip">("airport-to-hotel");
-  const [pickupDate, setPickupDate] = useState("2026-11-05");
+  const [pickupDate, setPickupDate] = useState(defaultPickup);
   const [pickupTime, setPickupTime] = useState("10:30");
-  const [returnDate, setReturnDate] = useState("2026-11-12");
+  const [returnDate, setReturnDate] = useState(defaultReturn);
   const [returnTime, setReturnTime] = useState("15:00");
-  const [flightNumber, setFlightNumber] = useState("MH-1438");
-  const [destinationAddress, setDestinationAddress] = useState("Pelangi Beach Resort & Spa, Langkawi");
+  const [flightNumber, setFlightNumber] = useState("6E-2415");
+  const [destinationAddress, setDestinationAddress] = useState("Destination / Resort Hotel");
   const [specialRequests, setSpecialRequests] = useState("");
 
   // Add-ons
@@ -42,9 +48,19 @@ export default function TransferDetailPage() {
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [bookingReference, setBookingReference] = useState("");
+  const [savedBookingData, setSavedBookingData] = useState<any>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
-  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#3542bd";
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#f58e83";
+
+  useEffect(() => {
+    if (user) {
+      if (user.name && !leadName) setLeadName(user.name);
+      if (user.email && !leadEmail) setLeadEmail(user.email);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!slug) return;
@@ -90,14 +106,63 @@ export default function TransferDetailPage() {
 
   const currencySymbol = selectedVehicle?.Currency === "USD" ? "$" : selectedVehicle?.Currency === "MYR" ? "RM" : "$";
 
-  const handleBookNow = () => {
-    if (!leadName || !leadPhone) {
-      alert("Please enter your Lead Passenger Name and Phone number.");
+  const handleBookNow = async () => {
+    if (!user) {
+      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+      router.push(`/login?returnUrl=${returnUrl}`);
       return;
     }
-    const ref = `TGA-TRF-${Math.floor(100000 + Math.random() * 900000)}`;
-    setBookingReference(ref);
-    setBookingConfirmed(true);
+    if (!transfer) return;
+    if (!leadName.trim() || !leadPhone.trim()) {
+      setBookingError("Please enter your Lead Passenger Full Name and Mobile/WhatsApp number.");
+      return;
+    }
+    if (!leadEmail.trim() || !leadEmail.includes("@")) {
+      setBookingError("Please provide a valid Email Address for your transfer booking voucher.");
+      return;
+    }
+    setIsSubmitting(true);
+    setBookingError(null);
+    try {
+      const res = await createRealBooking({
+        moduleType: "TRANSFER",
+        itemId: transfer.Id || slug,
+        itemTitle: transfer.Title,
+        itemSubtitle: `${selectedVehicle?.VehicleModel || "Private Chauffeur"} • ${tripDirection}`,
+        itemImage: (transfer.Images || [])[0] || "",
+        brandId: "gujjutours",
+        userId: user?.id,
+        customerName: leadName.trim(),
+        customerEmail: leadEmail.trim(),
+        customerPhone: leadPhone.trim(),
+        specialRequests: `Flight: ${flightNumber}, Destination: ${destinationAddress}. ${specialRequests}`,
+        startDate: pickupDate,
+        endDate: tripDirection === "roundtrip" ? returnDate : undefined,
+        optionName: `${selectedVehicle?.VehicleModel || "Sedan"} (${tripDirection})`,
+        guestsCount: selectedVehicle?.MaxPax || 3,
+        adultsCount: selectedVehicle?.MaxPax || 3,
+        childrenCount: 0,
+        infantsCount: 0,
+        clientEstimatedPrice: grandTotal,
+        currency: currency || "INR",
+        bookingDetailsJson: JSON.stringify({
+          route: transfer.Title,
+          vehicle: selectedVehicle?.VehicleModel,
+          direction: tripDirection,
+          pickupDate,
+          pickupTime,
+          flightNumber,
+          destinationAddress,
+        }),
+      });
+      setSavedBookingData(res);
+      setBookingReference(res.bookingReference);
+      setBookingConfirmed(true);
+    } catch (err: any) {
+      setBookingError(err?.message || "Failed to confirm airport transfer in database.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -171,11 +236,10 @@ export default function TransferDetailPage() {
                   location: `${transfer.City}, ${transfer.Country}`,
                 })
               }
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
-                wishlisted
-                  ? "border-rose-200 bg-rose-50 text-rose-600"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
+              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted
+                ? "border-rose-200 bg-rose-50 text-rose-600"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
             >
               <span className={wishlisted ? "text-rose-500" : "text-slate-400"}>♥</span>
               <span>{wishlisted ? "Saved" : "Save"}</span>
@@ -238,9 +302,8 @@ export default function TransferDetailPage() {
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
-                      activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
-                    }`}
+                    className={`h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
+                      }`}
                   >
                     <img src={img} alt="thumbnail" className="h-full w-full object-cover" />
                   </button>
@@ -322,11 +385,10 @@ export default function TransferDetailPage() {
                     <div
                       key={v.Id || v.VehicleModel}
                       onClick={() => setSelectedVehicle(v)}
-                      className={`relative cursor-pointer rounded-2xl border-2 p-4 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${
-                        isSelected
-                          ? "border-[#FF932C] bg-amber-50/20 shadow-md ring-2 ring-[#FF932C]/20"
-                          : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
-                      }`}
+                      className={`relative cursor-pointer rounded-2xl border-2 p-4 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${isSelected
+                        ? "border-[#FF932C] bg-amber-50/20 shadow-md ring-2 ring-[#FF932C]/20"
+                        : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
+                        }`}
                     >
                       <div className="flex items-center gap-4">
                         <div className="h-16 w-24 sm:h-20 sm:w-28 flex-shrink-0 overflow-hidden rounded-xl bg-slate-100">
@@ -380,16 +442,15 @@ export default function TransferDetailPage() {
                         <div>
                           <span className="text-xs text-slate-400 block sm:inline">Price</span>
                           <span className="text-xl font-black text-slate-900 ml-1 sm:ml-0 sm:block">
-                            {currencySymbol}{v.Price}
+                            {formatPrice(v.Price)}
                           </span>
                         </div>
                         <button
                           type="button"
-                          className={`mt-2 rounded-xl px-4 py-1.5 text-xs font-bold transition-all ${
-                            isSelected
-                              ? "bg-[#FF932C] text-white shadow-sm"
-                              : "border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
-                          }`}
+                          className={`mt-2 rounded-xl px-4 py-1.5 text-xs font-bold transition-all ${isSelected
+                            ? "bg-[#FF932C] text-white shadow-sm"
+                            : "border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
+                            }`}
                         >
                           {isSelected ? "✓ Selected" : "Select"}
                         </button>
@@ -419,11 +480,10 @@ export default function TransferDetailPage() {
                     <button
                       type="button"
                       onClick={() => setTripDirection("airport-to-hotel")}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${
-                        tripDirection === "airport-to-hotel"
-                          ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
+                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${tripDirection === "airport-to-hotel"
+                        ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                        }`}
                     >
                       <span>🛬 Airport → Hotel</span>
                       <span className="block text-[10px] text-slate-500 font-normal">Arrival pickup</span>
@@ -432,11 +492,10 @@ export default function TransferDetailPage() {
                     <button
                       type="button"
                       onClick={() => setTripDirection("hotel-to-airport")}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${
-                        tripDirection === "hotel-to-airport"
-                          ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
+                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${tripDirection === "hotel-to-airport"
+                        ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                        }`}
                     >
                       <span>🛫 Hotel → Airport</span>
                       <span className="block text-[10px] text-slate-500 font-normal">Departure transfer</span>
@@ -445,11 +504,10 @@ export default function TransferDetailPage() {
                     <button
                       type="button"
                       onClick={() => setTripDirection("roundtrip")}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${
-                        tripDirection === "roundtrip"
-                          ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
-                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                      }`}
+                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${tripDirection === "roundtrip"
+                        ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                        }`}
                     >
                       <span>🔄 Round-Trip</span>
                       <span className="block text-[10px] text-amber-700 font-bold">Save 10% on return</span>
@@ -728,7 +786,7 @@ export default function TransferDetailPage() {
                 <div className="flex justify-between text-slate-600">
                   <span>Transfer Base Fare</span>
                   <span className="font-bold text-slate-900">
-                    {currencySymbol}{Math.round(basePrice * directionMultiplier)}
+                    {formatPrice(Math.round(basePrice * directionMultiplier))}
                   </span>
                 </div>
                 {includeChildSeat && (
@@ -764,7 +822,7 @@ export default function TransferDetailPage() {
                     Total Fare (Net)
                   </span>
                   <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                    {currencySymbol}{grandTotal}
+                    {formatPrice(grandTotal)}
                   </span>
                 </div>
                 <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">
@@ -772,20 +830,45 @@ export default function TransferDetailPage() {
                 </span>
               </div>
 
+              {!user && (
+                <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                  <span className="text-base leading-none">🔒</span>
+                  <div>
+                    <p className="font-bold">Login Required</p>
+                    <p className="text-[11px] text-amber-800 mt-0.5">
+                      Please log in to your Gujju Tours account to book this transfer.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {bookingError && (
+                <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                  ⚠️ {bookingError}
+                </div>
+              )}
+
               {/* Action Button */}
               <button
                 type="button"
                 onClick={handleBookNow}
-                className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2"
+                disabled={isSubmitting}
+                className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
                 style={{ backgroundColor: resolvedPrimary }}
               >
-                <span>Book This Transfer</span>
+                <span>
+                  {isSubmitting
+                    ? "Reserving Transfer..."
+                    : !user
+                    ? "🔒 Sign In to Book with Gujju Tours"
+                    : "Book This Transfer"}
+                </span>
                 <span>→</span>
               </button>
 
               <div className="text-center text-[11px] text-slate-400 space-y-1">
                 <p>🔒 256-Bit SSL Secure Reservation</p>
-                <p>No credit card required for demo confirmation</p>
+                <p>Direct SQL Server Persistence</p>
               </div>
             </div>
           </div>
@@ -804,7 +887,7 @@ export default function TransferDetailPage() {
                 Transfer Booking Confirmed!
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Your private chauffeur transfer has been confirmed in the TripGoAsia system.
+                Your private chauffeur transfer is confirmed and saved in SQL Server.
               </p>
             </div>
 
@@ -813,6 +896,20 @@ export default function TransferDetailPage() {
                 <span className="text-slate-500">Booking Reference:</span>
                 <span className="font-mono font-bold text-slate-900 text-sm text-[#FF932C]">
                   {bookingReference}
+                </span>
+              </div>
+              {savedBookingData?.voucherNumber && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Voucher Number:</span>
+                  <span className="font-mono font-bold text-emerald-600">
+                    {savedBookingData.voucherNumber}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-slate-500">Status:</span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  {savedBookingData?.bookingStatus || "Confirmed"}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -841,7 +938,7 @@ export default function TransferDetailPage() {
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sm">
                 <span>Total Fare:</span>
-                <span className="text-emerald-700">{currencySymbol}{grandTotal}</span>
+                <span className="text-emerald-700">{formatPrice(savedBookingData?.totalPrice || grandTotal)}</span>
               </div>
             </div>
 
@@ -850,17 +947,13 @@ export default function TransferDetailPage() {
             </div>
 
             <div className="mt-6 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setBookingConfirmed(false);
-                  router.push("/transfers");
-                }}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-md transition-all hover:brightness-105"
+              <Link
+                href="/my-bookings"
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-md text-center inline-flex items-center justify-center transition-all hover:brightness-105"
                 style={{ backgroundColor: resolvedPrimary }}
               >
-                Back to Transfers
-              </button>
+                View in My Bookings
+              </Link>
               <button
                 type="button"
                 onClick={() => window.print()}

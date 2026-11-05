@@ -37,109 +37,211 @@ export default function Footer() {
       ? defaultCurrency.symbol
       : isTripGo ? "$" : "₹";
 
-  // WANDERLY (GujjuTours) FOOTER
+  // WANDERLY (GujjuTours) AUTHENTIC LIVE FOOTER (from gujjutours.com/en)
   if (isWanderly) {
-    const remoteFooterLinks = getResolvedFooterLinks(remoteConfig);
-    const footerLinks =
-      remoteFooterLinks.length > 0
-        ? remoteFooterLinks
-        : (config.navigation ?? []);
+    const resourcesLinks = [
+      { label: "Currency Exchange", href: "/currency-exchange", external: false },
+      { label: "Web Check-in", href: "/web-check-in", external: false },
+      { label: "Travel Explorer", href: "/travel-explorer", external: false },
+      { label: "Blogs", href: "/blogs", external: false },
+      { label: "Rewards", href: "https://rewards.gujjutours.com", external: true },
+      { label: "Affiliate", href: "https://affiliate.gujjutours.com", external: true },
+      { label: "Travel Insurance", href: "/travel-insurance", external: false },
+    ];
+
+    const quickLinks = [
+      { label: "About Us", href: "/about-us" },
+      { label: "Terms and Conditions", href: "/termsandconditions" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Cookie Policy", href: "/cookiepolicy" },
+      { label: "Contact Us", href: "/contact-us" },
+      { label: "FAQ", href: "/faq" },
+    ];
+
+    const trustHighlights = [
+      {
+        icon: "/gujju-footer/no-booking-fees.svg",
+        title: "No Booking Fees",
+        description: "We charge 0% booking fee or hidden charges when you make a reservation with us.",
+      },
+      {
+        icon: "/gujju-footer/best-price-guarantee.svg",
+        title: "Best Price Guarantee",
+        description: "Found a better price elsewhere for the same trip? Send us the quote and we'll match it!",
+      },
+      {
+        icon: "/gujju-footer/happy-customers.svg",
+        title: "1000+ Happy Customers",
+        description: "Thousands of verified reviews and rating from happy customers who used our travel services.",
+      },
+    ];
+
+    const socialLinks = [
+      {
+        name: "Facebook",
+        href: "https://www.facebook.com/gujjutours/",
+        icon: "/gujju-footer/facebook.svg",
+      },
+      {
+        name: "Youtube",
+        href: "https://www.youtube.com/channel/UCtDQgcB-9xl2DtoZJ1iZTVw",
+        icon: "/gujju-footer/youtube.svg",
+      },
+      {
+        name: "Instagram",
+        href: "https://www.instagram.com/gujjutours/",
+        icon: "/gujju-footer/instagram.svg",
+      },
+      {
+        name: "X",
+        href: "https://x.com/GujjuTours",
+        icon: "/gujju-footer/x.svg",
+      },
+    ];
 
     return (
-      <footer className="wanderly-footer">
-        <div className="wanderly-footer__inner">
-          <div>
-            <p className="wanderly-footer__brand">
-              {branding.name || "GujjuTours"}
-            </p>
-
-            <p className="wanderly-footer__meta">
-              {branding.fullName && branding.fullName !== branding.name
-                ? branding.fullName
-                : "Unforgettable Holiday Experiences"}
-            </p>
-
-            {/* Dynamic Contacts */}
-            {(contacts.emails.length > 0 || contacts.phones.length > 0) && (
-              <div className="mt-3 flex flex-wrap gap-4 text-xs opacity-80">
-                {contacts.emails.map((email, index) => (
-                  <a
-                    key={`${email.value}-${index}`}
-                    href={`mailto:${email.value}`}
-                    className="hover:underline"
-                  >
-                    ✉ {email.value}
-                  </a>
+      <footer className="relative border-t border-gray-900/10 bg-[#f9f9f9] text-sm dark:border-neutral-700 dark:bg-neutral-900 font-sans">
+        {/* Main Footer Columns */}
+        <div className="mx-auto px-4 py-8 lg:container lg:py-12">
+          <div className="flex flex-wrap justify-between gap-8 lg:gap-4">
+            {/* Column 1: Resources */}
+            <div className="flex flex-col gap-1 w-full sm:w-[45%] lg:w-[22%] text-[#1a1a1a] dark:text-white z-[1]">
+              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">Resources</h3>
+              <ul className="mt-3 flex flex-wrap gap-2 sm:flex-col sm:gap-2.5">
+                {resourcesLinks.map((item) => (
+                  <li key={item.label}>
+                    {item.external ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-start gap-2 font-light text-neutral-700 hover:text-[#2882c5] dark:text-neutral-300 dark:hover:text-[#2882c5] transition-colors cursor-pointer text-[13px] sm:text-sm"
+                      >
+                        <span className="max-w-xs">{item.label}</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className="flex items-start gap-2 font-light text-neutral-700 hover:text-[#2882c5] dark:text-neutral-300 dark:hover:text-[#2882c5] transition-colors cursor-pointer text-[13px] sm:text-sm"
+                      >
+                        <span className="max-w-xs">{item.label}</span>
+                      </Link>
+                    )}
+                  </li>
                 ))}
+              </ul>
+            </div>
 
-                {contacts.phones.map((phone, index) => (
-                  <a
-                    key={`${phone.value}-${index}`}
-                    href={`tel:${phone.value}`}
-                    className="hover:underline"
-                  >
-                    📞 {phone.value}
-                  </a>
+            {/* Column 2: Quick Links */}
+            <div className="flex flex-col gap-1 w-full sm:w-[45%] lg:w-[22%] text-[#1a1a1a] dark:text-white z-[1]">
+              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">Quick Links</h3>
+              <ul className="mt-3 flex flex-wrap gap-2 sm:flex-col sm:gap-2.5">
+                {quickLinks.map((item) => (
+                  <li key={item.label}>
+                    <Link
+                      href={item.href}
+                      className="flex items-start gap-2 font-light text-neutral-700 hover:text-[#2882c5] dark:text-neutral-300 dark:hover:text-[#2882c5] transition-colors cursor-pointer text-[13px] sm:text-sm"
+                    >
+                      <span className="max-w-xs">{item.label}</span>
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            )}
+              </ul>
+            </div>
 
-            {/* Social Links */}
-            {socials.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                {socials.map((social, index) => (
-                  <a
-                    key={`${social.platform}-${index}`}
-                    href={
-                      social.url.startsWith("http")
-                        ? social.url
-                        : `https://${social.url}`
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded bg-black/10 px-2 py-0.5 text-xs hover:bg-black/20"
-                  >
-                    {social.platform}
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col items-start gap-4 sm:items-end">
-            <div className="wanderly-footer__links">
-              {footerLinks.map((link) => (
-                <Link
-                  key={link.href + link.label}
-                  href={link.href}
-                  className="brand-link"
-                >
-                  {link.label}
-                </Link>
+            {/* Column 3: Trust Highlights */}
+            <div className="flex flex-col gap-4 w-full sm:w-[45%] lg:w-[28%] text-[#1a1a1a] dark:text-white z-[1]">
+              {trustHighlights.map((item) => (
+                <div key={item.title} className="cursor-default">
+                  <div className="flex items-start gap-3">
+                    <div className="h-11 w-11 shrink-0">
+                      <div className="relative h-full w-full overflow-hidden">
+                        <img
+                          alt={item.title}
+                          width={44}
+                          height={44}
+                          className="h-full w-full object-contain"
+                          src={item.icon}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <div className="mb-1 text-xs font-semibold uppercase tracking-wide md:text-sm text-neutral-900 dark:text-white">
+                        {item.title}
+                      </div>
+                      <div className="text-xs font-light text-neutral-500 dark:text-neutral-400 sm:text-[13px] leading-relaxed">
+                        {item.description}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
 
-            {(geo.countryName || currencyCode) && (
-              <div className="flex items-center gap-2 font-mono text-[11px] opacity-75">
-                {geo.countryName && (
-                  <span>
-                    Region: {geo.displayLocation ?? geo.countryName}
-                  </span>
-                )}
-                {geo.countryName && currencyCode && <span>•</span>}
-                {currencyCode && (
-                  <span>
-                    Currency: {currencyCode}
-                    {currencySymbol ? ` (${currencySymbol})` : ""}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <p className="font-mono text-[11px] opacity-60">
-              {branding.footerCopyright || branding.copyright || "© 2026 GujjuTours. All Rights Reserved"}
-            </p>
+            {/* Column 4: Connect with Us */}
+            <div className="flex flex-col gap-1 w-full sm:w-[45%] lg:w-[20%] text-[#1a1a1a] dark:text-white z-[1]">
+              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">Connect with Us</h3>
+              <ul className="mt-3 flex flex-wrap sm:flex-col gap-3">
+                {socialLinks.map((s) => (
+                  <li key={s.name}>
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2.5 font-light text-neutral-700 hover:text-[#2882c5] dark:text-neutral-300 dark:hover:text-[#2882c5] transition-colors cursor-pointer text-[13px] sm:text-sm"
+                    >
+                      <div className="w-5 h-5 shrink-0">
+                        <img src={s.icon} alt={s.name} className="w-full h-full object-contain dark:brightness-0 dark:invert" />
+                      </div>
+                      <span className="max-w-xs">{s.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
+        </div>
+
+        {/* Sub-footer Bar */}
+        <div className="relative bg-[#f0f0f0] pb-14 dark:bg-neutral-800 md:pb-0">
+          <div className="border-t border-gray-200 dark:border-neutral-700 flex flex-wrap items-center justify-between gap-4 px-4 py-4 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 lg:container mx-auto">
+            <div className="gap-2">
+              <p>© 2026 gujjutours. All Rights Reserved</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-4"></div>
+            <div>
+              Design and Developed by
+              <a
+                className="mx-1 text-[#2882c5] hover:underline font-medium"
+                target="_blank"
+                rel="noopener noreferrer"
+                href="https://www.technoheaven.com/travel-agency-software.aspx"
+              >
+                Technoheaven Consultancy
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Floating WhatsApp Chat with us button */}
+        <div className="fixed bottom-6 right-6 z-[999]">
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-2.5 rounded-full bg-white dark:bg-neutral-800 px-4 py-2 border border-neutral-200 dark:border-neutral-700 shadow-xl hover:shadow-2xl transition-all duration-300 text-neutral-800 dark:text-white hover:scale-105 active:scale-95"
+            href="https://wa.me/+919327682026"
+            aria-label="Chat with us on WhatsApp"
+          >
+            <div className="relative h-8 w-8 shrink-0">
+              <img
+                alt="Chat with us"
+                src="/gujju-footer/whatsapp.svg"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <span className="text-sm font-semibold whitespace-nowrap">Chat with us</span>
+            <span className="absolute -z-10 h-10 w-10 animate-ping rounded-full bg-green-400 opacity-20 left-1 top-1"></span>
+          </a>
         </div>
       </footer>
     );

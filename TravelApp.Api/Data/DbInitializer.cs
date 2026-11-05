@@ -6,13 +6,52 @@ public static class DbInitializer
 {
     public static void Initialize(AppDbContext db)
     {
+        SeedUsers(db);
         SeedHotels(db);
         SeedTours(db);
         SeedPackages(db);
         SeedTransfers(db);
         SeedVisas(db);
         SeedRestaurants(db);
+        SeedFlightOffers(db);
+        SeedCruises(db);
+        SeedBuildPackages(db);
+        SeedCarRentals(db);
+        SeedBookings(db);
         db.SaveChanges();
+    }
+
+    private static void SeedUsers(AppDbContext db)
+    {
+        if (!db.Users.Any(u => u.Email == "aryanpatel769894@gmail.com"))
+        {
+            db.Users.Add(new User
+            {
+                Id = "usr-aryan-patel",
+                Name = "Aryan Patel",
+                Email = "aryanpatel769894@gmail.com",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Gujju@123"),
+                BrandId = "gujjutours",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+
+        if (!db.Users.Any(u => u.Email == "booking@gujjutours.com"))
+        {
+            db.Users.Add(new User
+            {
+                Id = "usr-gujju-guest",
+                Name = "Gujju Tours Member",
+                Email = "booking@gujjutours.com",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Gujju@123"),
+                BrandId = "gujjutours",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
     }
 
     private static void SeedHotels(AppDbContext db)
@@ -797,6 +836,51 @@ public static class DbInitializer
                 Reviews = new List<ModuleReview>
                 {
                     new ModuleReview { AuthorName = "Hitesh Vora", AuthorLocation = "Ahmedabad, India", Rating = 5, Title = "Udaipur is truly the Venice of the East", Comment = "The sunset boat ride was the highlight of our Rajasthan holiday.", Date = "October 2026" }
+                }
+            },
+            new Tour
+            {
+                Id = "tour-dubai-grand",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Dubai Luxury Skyline & Desert Safari Tour",
+                Subtitle = "Iconic Dubai city architecture, evening red dune safari, BBQ dinner & Jain hospitality",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                Duration = "2 Days / 1 Night",
+                Price = 34999m,
+                Currency = "INR",
+                Category = "Signature Combo Tour",
+                Rating = 4.9,
+                ReviewsCount = 428,
+                MeetingPoint = "Pick-up from major Dubai Downtown & Marina hotels",
+                CancellationPolicy = "Free cancellation up to 48 hours before commencement.",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+                },
+                Highlights = new List<string>
+                {
+                    "Full Dubai skyline sightseeing tour including Burj Khalifa photo stop",
+                    "Thrilling 4x4 Land Cruiser desert dune bashing & sandboarding",
+                    "Traditional welcome with Arabic coffee, dates, and henna painting",
+                    "Live Tanoura and fire dance performances under starry desert sky",
+                    "100% vegetarian & Jain buffet catering managed by Gujarati culinary team"
+                },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "Day 1 Morning", Title = "City Highlights & Modern Marvels", Description = "Visit Dubai Frame, Marina Promenade, and Palm Jumeirah." },
+                    new TourItineraryItem { TimeSlot = "Day 1 Afternoon", Title = "Red Dune Safari Pickup", Description = "Luxury 4x4 pickup for desert dune drive and camp festivities." },
+                    new TourItineraryItem { TimeSlot = "Day 2 Morning", Title = "Old Dubai & Gold Souk Walk", Description = "Abra boat ride across Dubai Creek and spice market exploration." }
+                },
+                Inclusions = new List<string> { "Private AC transport", "Dune safari & BBQ dinner", "Guide assistance", "Jain meal options" },
+                Exclusions = new List<string> { "Personal shopping expenses", "Quad biking optional add-on", "Gratuities" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Aryan Patel", AuthorLocation = "Ahmedabad, India", Rating = 5, Title = "Unbelievable experience in Dubai", Comment = "Dune bashing was thrilling and the Jain dinner was authentic and tasty.", Date = "November 2026", IsVerified = true }
                 }
             },
             new Tour
@@ -2473,5 +2557,677 @@ new TransferService
         };
 
         db.RestaurantItems.AddRange(restaurants);
+    }
+
+    private static void SeedFlightOffers(AppDbContext db)
+    {
+        if (db.FlightOffers.Any()) return;
+
+        var flights = new List<FlightOffer>
+        {
+            new FlightOffer
+            {
+                Id = "flt-ek501-bom-dxb",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Airline = "Emirates",
+                FlightNumber = "EK 501",
+                OriginCity = "Mumbai",
+                DestinationCity = "Dubai",
+                OriginAirport = "Chhatrapati Shivaji Maharaj International (BOM)",
+                DestinationAirport = "Dubai International Airport (DXB)",
+                DepartureTime = "04:30 AM",
+                ArrivalTime = "06:15 AM",
+                Duration = "3h 15m",
+                Stops = "Non-Stop",
+                CabinClass = "Economy",
+                Price = 18500m,
+                Currency = "INR",
+                BaggageAllowance = "30 Kg Check-in + 7 Kg Cabin",
+                MealIncluded = "Complimentary Pure Veg & Jain Meal Support",
+                AvailableSeats = 18,
+                AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "In-flight ICE Entertainment", "Complimentary Hot Meals", "Free Seat Selection", "USB Charging at Every Seat" }
+            },
+            new FlightOffer
+            {
+                Id = "flt-ai995-del-dxb",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Airline = "Air India",
+                FlightNumber = "AI 995",
+                OriginCity = "Delhi",
+                DestinationCity = "Dubai",
+                OriginAirport = "Indira Gandhi International (DEL)",
+                DestinationAirport = "Dubai International Airport (DXB)",
+                DepartureTime = "09:15 AM",
+                ArrivalTime = "11:45 AM",
+                Duration = "4h 00m",
+                Stops = "Non-Stop",
+                CabinClass = "Economy",
+                Price = 16900m,
+                Currency = "INR",
+                BaggageAllowance = "25 Kg Check-in + 7 Kg Cabin",
+                MealIncluded = "Complimentary Hot Indian Breakfast",
+                AvailableSeats = 24,
+                AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "Beverage Service", "Indian Vegetarian Thali Meal", "Priority Baggage" }
+            },
+            new FlightOffer
+            {
+                Id = "flt-6e1401-amd-dxb",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Airline = "IndiGo",
+                FlightNumber = "6E 1401",
+                OriginCity = "Ahmedabad",
+                DestinationCity = "Dubai",
+                OriginAirport = "Sardar Vallabhbhai Patel International (AMD)",
+                DestinationAirport = "Dubai International Airport (DXB)",
+                DepartureTime = "18:20 PM",
+                ArrivalTime = "20:10 PM",
+                Duration = "3h 20m",
+                Stops = "Non-Stop",
+                CabinClass = "Economy",
+                Price = 14200m,
+                Currency = "INR",
+                BaggageAllowance = "20 Kg Check-in + 7 Kg Cabin",
+                MealIncluded = "Pre-booked Jain Sandwich & Juice",
+                AvailableSeats = 12,
+                AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "Direct Flight", "Web Check-in Assistance", "Direct Terminal 1 Entry" }
+            },
+            new FlightOffer
+            {
+                Id = "flt-mh195-bom-kul",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Airline = "Malaysia Airlines",
+                FlightNumber = "MH 195",
+                OriginCity = "Mumbai",
+                DestinationCity = "Kuala Lumpur",
+                OriginAirport = "Chhatrapati Shivaji Maharaj International (BOM)",
+                DestinationAirport = "Kuala Lumpur International (KUL)",
+                DepartureTime = "23:25 PM",
+                ArrivalTime = "07:15 AM",
+                Duration = "5h 20m",
+                Stops = "Non-Stop",
+                CabinClass = "Economy",
+                Price = 22400m,
+                Currency = "INR",
+                BaggageAllowance = "30 Kg Check-in + 7 Kg Cabin",
+                MealIncluded = "Full Hot Meal with Vegetarian Asian Choices",
+                AvailableSeats = 16,
+                AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "Overnight Flight", "Seatback Screens", "Pillow & Blanket Kit" }
+            },
+            new FlightOffer
+            {
+                Id = "flt-ak9327-kul-lgk",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Airline = "AirAsia",
+                FlightNumber = "AK 9327",
+                OriginCity = "Kuala Lumpur",
+                DestinationCity = "Langkawi",
+                OriginAirport = "Kuala Lumpur International Terminal 2 (klia2)",
+                DestinationAirport = "Langkawi International Airport (LGK)",
+                DepartureTime = "10:15 AM",
+                ArrivalTime = "11:20 AM",
+                Duration = "1h 05m",
+                Stops = "Non-Stop",
+                CabinClass = "Economy",
+                Price = 38m,
+                Currency = "USD",
+                BaggageAllowance = "20 Kg Checked + 7 Kg Cabin",
+                MealIncluded = "Santan Malaysian Snack Box",
+                AvailableSeats = 32,
+                AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "Express Island Shuttle Flight", "Low Carbon Fleet", "Instant Boarding Pass" }
+            }
+        };
+
+        db.FlightOffers.AddRange(flights);
+    }
+
+    private static void SeedCruises(AppDbContext db)
+    {
+        if (db.Cruises.Any()) return;
+
+        var cruises = new List<Cruise>
+        {
+            new Cruise
+            {
+                Id = "cruise-dubai-marina-glass-dhow",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Dubai Marina Luxury Glass Dhow Cruise & Jain Buffet",
+                Subtitle = "Illuminated evening cruise through Dubai Marina, JBR, and Ain Dubai with live Tanoura",
+                CruiseLine = "Lotus & Dhow Luxury Charters",
+                ShipName = "Al Mansoor Luxury Glass Dhow",
+                DeparturePort = "Dubai Marina Pier 7",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                DurationDays = 1,
+                DurationNights = 0,
+                Price = 2650m,
+                Currency = "INR",
+                Badge = "Bestseller Evening Cruise",
+                Rating = 4.8,
+                ReviewsCount = 390,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Dubai Marina Pier 7", "JBR The Beach Lagoon", "Bluewaters & Ain Dubai", "Dubai Harbour" },
+                Inclusions = new List<string> { "2-Hour Marina Canal Cruise", "Unlimited 5-Star International & Jain Buffet", "Red Carpet Welcome Drink", "Live Tanoura Dance Performance", "Fully Air-Conditioned Lower Deck & Open Upper Deck" },
+                Exclusions = new List<string> { "Hotel transfers (available as add-on)", "Alcoholic beverages" },
+                SailingDates = new List<string> { "Daily 18:30 Sunset Sail", "Daily 20:30 Starlight Sail" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "cab-lower-deck", Name = "Lower Deck Glass Saloon", Occupancy = "Tables of 2 to 8", Deck = "Main Deck", Size = "Panoramic Glass", PricePerPerson = 2650m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Air Conditioned", "Buffet Access", "Window Seats" } },
+                    new CruiseCabinType { Id = "cab-upper-sky", Name = "Upper Open Sky Deck", Occupancy = "Tables of 2 to 8", Deck = "Sky Deck", Size = "Open Air Panoramic", PricePerPerson = 3200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Unobstructed Views", "Live Entertainment Front Row", "Skyline Photo Ops" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Dubai Marina Pier 7", Arrive = "20:00", Depart = "20:30", Activity = "Welcome drinks & red carpet boarding" },
+                    new CruiseItineraryDay { Day = 1, Port = "Ain Dubai Bluewaters", Arrive = "21:15", Depart = "21:45", Activity = "Tanoura dance & gourmet Jain dinner under lit skyline" },
+                    new CruiseItineraryDay { Day = 1, Port = "Dubai Marina Pier 7", Arrive = "22:30", Depart = "22:30", Activity = "Disembarkation with souvenir photos" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Prashant Shah", AuthorLocation = "Mumbai, India", Rating = 5, Title = "Spectacular views and delicious Jain food", Comment = "Seeing Dubai Marina towers lit up while eating hot fresh vegetarian food was magical.", Date = "October 2026" }
+                }
+            },
+            new Cruise
+            {
+                Id = "cruise-alleppey-houseboat",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Alleppey Backwaters Private Houseboat Day Cruise & Sadhya",
+                Subtitle = "Glide along emerald canals, paddy fields, and tranquil lagoons with fresh vegetarian lunch",
+                CruiseLine = "Kerala Heritage Houseboats",
+                ShipName = "Kettuvallam Royal Heritage 02",
+                DeparturePort = "Punnamada Finishing Point Jetty",
+                City = "Alleppey",
+                Country = "India",
+                DurationDays = 1,
+                DurationNights = 0,
+                Price = 7500m,
+                Currency = "INR",
+                Badge = "Private Exclusive Sail",
+                Rating = 4.9,
+                ReviewsCount = 280,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Punnamada Lake", "Vembanad Open Waters", "Kainakary Village Canals", "R-Block Paddy Fields" },
+                Inclusions = new List<string> { "Private Exclusive Houseboat with Captain & Cook", "Traditional 24-dish Kerala Vegetarian Sadhya on Banana Leaf", "Afternoon Tea with Banana Fritters & Chai", "Village walking stopover" },
+                Exclusions = new List<string> { "Personal transfers to jetty" },
+                SailingDates = new List<string> { "Daily Departures at 11:30 AM" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "cab-day-deck", Name = "Private Day Cruise Open Deck", Occupancy = "Up to 6 Guests", Deck = "Main Lounge", Size = "45 sq.m", PricePerPerson = 7500m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Cushioned Cane Sofas", "Dining Table", "Private Restroom" } },
+                    new CruiseCabinType { Id = "cab-ac-bedroom", Name = "1-Bedroom AC Luxury Suite (Overnight option)", Occupancy = "2 Adults", Deck = "Lower Deck", Size = "28 sq.m", PricePerPerson = 12500m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Queen Bed", "Split AC", "Ensuite Bathroom" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Punnamada Jetty", Arrive = "11:30", Depart = "12:00", Activity = "Tender coconut welcome & sailing into Vembanad Lake" },
+                    new CruiseItineraryDay { Day = 1, Port = "Kainakary", Arrive = "13:30", Depart = "15:00", Activity = "Traditional vegetarian feast served while anchored" },
+                    new CruiseItineraryDay { Day = 1, Port = "Punnamada Jetty", Arrive = "17:30", Depart = "17:30", Activity = "Sunset return with hot tea & snacks" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Nilesh Mehta", AuthorLocation = "Rajkot, India", Rating = 5, Title = "Peaceful backwaters and heartwarming hospitality", Comment = "Cook made fresh Jain food separately without any root vegetables. Unforgettable experience.", Date = "October 2026" }
+                }
+            },
+            new Cruise
+            {
+                Id = "cruise-halong-paradise",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Paradise Grand Luxury Cruise Ha Long Bay",
+                Subtitle = "Overnight 5-star boutique junk sailing among 2,000 limestone islets with gourmet dining and kayaking",
+                CruiseLine = "Paradise Vietnam Cruises",
+                ShipName = "Paradise Grand Explorer",
+                DeparturePort = "Tuan Chau International Marina",
+                City = "Hanoi",
+                Country = "Vietnam",
+                DurationDays = 2,
+                DurationNights = 1,
+                Price = 18500m,
+                Currency = "INR",
+                Badge = "5★ Luxury Sailing",
+                Rating = 4.9,
+                ReviewsCount = 310,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Tuan Chau Marina", "Sung Sot Surprise Cave", "Ti Top Island Beach", "Luon Cave Lagoon" },
+                Inclusions = new List<string> { "1 Night 5-Star Balcony Stateroom", "Full Board Gourmet Meals (Lunch, Banquet Dinner, Breakfast, Brunch)", "Bamboo Boat / Kayak Excursion in Luon Cave", "Sunrise Tai Chi Class on Sundeck", "Cooking Demonstration" },
+                Exclusions = new List<string> { "Limousine transfer Hanoi-Halong (available as add-on)", "Spa treatments" },
+                SailingDates = new List<string> { "Every Tuesday, Thursday, Saturday" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "cab-grand-balcony", Name = "Grand Balcony Stateroom", Occupancy = "2 Adults", Deck = "Deck 2", Size = "32 sq.m", PricePerPerson = 18500m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Private Sea View Balcony", "Bathtub Facing Bay", "Minibar", "Safety Box" } },
+                    new CruiseCabinType { Id = "cab-captain-suite", Name = "Captain's Panoramic Suite", Occupancy = "2 Adults, 1 Child", Deck = "Deck 3 Bow", Size = "50 sq.m", PricePerPerson = 28000m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "180-Degree Forward Glass View", "Private Sundeck Area", "Jacuzzi", "Butler Service" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Tuan Chau Marina", Arrive = "11:30", Depart = "12:15", Activity = "Embarkation and welcome lunch sailing into Ha Long Bay" },
+                    new CruiseItineraryDay { Day = 1, Port = "Sung Sot Cave", Arrive = "14:30", Depart = "16:00", Activity = "Guided cave exploration and kayaking" },
+                    new CruiseItineraryDay { Day = 2, Port = "Ti Top Island", Arrive = "07:30", Depart = "09:00", Activity = "Hike to panoramic summit and morning swim" },
+                    new CruiseItineraryDay { Day = 2, Port = "Tuan Chau Marina", Arrive = "11:00", Depart = "11:00", Activity = "Farewell buffet brunch and disembarkation" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Sneha Kapadia", AuthorLocation = "Baroda, India", Rating = 5, Title = "Ha Long Bay cruise was out of this world", Comment = "Unreal scenery. Staff prepared customized vegetarian noodles and spring rolls every meal.", Date = "October 2026" }
+                }
+            },
+            new Cruise
+            {
+                Id = "cruise-langkawi-sunset-catamaran",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi Sunset Dinner Cruise with Saltwater Jacuzzi Net",
+                Subtitle = "Sail through Andaman archipelago, enjoy natural saltwater jacuzzi, and barbecue dinner",
+                CruiseLine = "Crystal Yacht Holidays Langkawi",
+                ShipName = "Crystal Twin Catamaran 48",
+                DeparturePort = "Awana Porto Malai Jetty, Langkawi",
+                City = "Langkawi",
+                Country = "Malaysia",
+                DurationDays = 1,
+                DurationNights = 0,
+                Price = 72m,
+                Currency = "USD",
+                Badge = "Top Langkawi Experience",
+                Rating = 4.9,
+                ReviewsCount = 410,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Porto Malai Marina", "Dayang Bunting Marine Channel", "Beras Basah Coast", "Pulau Singa Besar" },
+                Inclusions = new List<string> { "3.5-Hour Luxury Catamaran Sunset Sail", "Saltwater Jacuzzi Net Trawling Behind Boat", "Gourmet BBQ Dinner with Fresh Salads & Seafood", "Free-Flow Soft Drinks & Tropical Punch", "Hotel Transfers in Langkawi" },
+                Exclusions = new List<string> { "Waterproof cameras / GoPro footage" },
+                SailingDates = new List<string> { "Daily 16:30 PM to 20:00 PM" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "cab-catamaran-deck", Name = "Sunset Catamaran Deck Pass", Occupancy = "Adults / Children", Deck = "Catamaran Trampoline & Deck", Size = "Outdoor Open", PricePerPerson = 72m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Trampoline Net Seating", "Jacuzzi Net Access", "Dinner Buffet" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Porto Malai", Arrive = "16:30", Depart = "17:00", Activity = "Boarding and safety briefing" },
+                    new CruiseItineraryDay { Day = 1, Port = "Andaman Strait", Arrive = "17:30", Depart = "19:00", Activity = "Saltwater jacuzzi netting in warm sea & BBQ dinner" },
+                    new CruiseItineraryDay { Day = 1, Port = "Porto Malai", Arrive = "20:00", Depart = "20:00", Activity = "Sunset views over southern islands and hotel return" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Alvin Tan", AuthorLocation = "Singapore", Rating = 5, Title = "Best thing we did in Langkawi", Comment = "Floating in the jacuzzi net with a cold drink while watching the golden sunset was unforgettable.", Date = "October 2026" }
+                }
+            }
+        };
+
+        db.Cruises.AddRange(cruises);
+    }
+
+    private static void SeedBuildPackages(AppDbContext db)
+    {
+        if (db.BuildPackageItems.Any()) return;
+
+        var packages = new List<BuildPackageItem>
+        {
+            new BuildPackageItem
+            {
+                Id = "combo-dubai-luxury-5star",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Custom Dubai 5★ Combo",
+                Subtitle = "Flights + 5★ Resort + Safari + Private Transfers",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                DurationDays = 5,
+                DurationNights = 4,
+                BasePrice = 60000m,
+                DiscountPercentage = 20,
+                FinalPrice = 48000m,
+                Currency = "INR",
+                IncludedHotel = "Al Khoory Executive Hotel / JW Marriott Marquis (4 Nights)",
+                IncludedFlight = "Mumbai (BOM) ⇄ Dubai (DXB) Non-Stop Emirates Flight",
+                IncludedTransfer = "Private Airport Chauffeur Return (Lexus ES)",
+                IncludedTours = new List<string> { "Dubai Evening Desert Safari & BBQ", "Burj Khalifa 124th Floor Ticket", "Dubai Marina Luxury Dhow Cruise" },
+                Highlights = new List<string> { "20% Multi-Module Bundle Savings", "Dedicated 24/7 WhatsApp Concierge", "Flexible Free Date Rescheduling", "Guaranteed Pure Veg & Jain Meal Support" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Chirag Parekh", AuthorLocation = "Ahmedabad, India", Rating = 5, Title = "Saved over 25,000 INR compared to booking separately", Comment = "Everything was smoothly organized from pickup to desert safari.", Date = "October 2026" }
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-bali-romantic-villa",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Custom Bali Romantic Pool Villa",
+                Subtitle = "Flights + 6N Villa + Nusa Penida + Dedicated Chauffeur",
+                City = "Bali",
+                Country = "Indonesia",
+                DurationDays = 7,
+                DurationNights = 6,
+                BasePrice = 70000m,
+                DiscountPercentage = 22,
+                FinalPrice = 54500m,
+                Currency = "INR",
+                IncludedHotel = "Private Pool Villa Seminyak (3N) + Ubud Jungle Resort (3N)",
+                IncludedFlight = "Delhi (DEL) ⇄ Denpasar Bali (DPS) Return",
+                IncludedTransfer = "7-Day Dedicated Private English Chauffeur & MPV",
+                IncludedTours = new List<string> { "Nusa Penida West Island Speedboat Day Tour", "Uluwatu Sunset Temple & Kecak Dance", "Mount Batur Sunrise 4x4 Jeep Safari" },
+                Highlights = new List<string> { "Romantic Candlelight Dinner Setup", "Daily Floating Breakfast in Villa Pool", "Dedicated Island Chauffeur" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Anjali & Ronak Shah", AuthorLocation = "Mumbai, India", Rating = 5, Title = "Dream honeymoon combination", Comment = "The private pool villa and dedicated driver made our trip stress-free.", Date = "October 2026" }
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-singapore-sentosa",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Custom Singapore Sentosa Family Holiday",
+                Subtitle = "Flights + 4★ Hotel + Universal Studios + Mandai Safari",
+                City = "Singapore",
+                Country = "Singapore",
+                DurationDays = 5,
+                DurationNights = 4,
+                BasePrice = 70700m,
+                DiscountPercentage = 18,
+                FinalPrice = 58000m,
+                Currency = "INR",
+                IncludedHotel = "Park Hotel Clarke Quay / Shangri-La Singapore (4 Nights)",
+                IncludedFlight = "Mumbai (BOM) ⇄ Singapore Changi (SIN)",
+                IncludedTransfer = "Private Airport & Attraction Chauffeur",
+                IncludedTours = new List<string> { "Universal Studios Singapore One-Day Pass", "Mandai Night Safari Tram Tour", "Gardens by the Bay & Cloud Forest" },
+                Highlights = new List<string> { "Kids Stay & Eat Free Promotions", "Skip Ticket Lines with Direct Vouchers", "Sentosa Cable Car Round Trip" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Kunal Doshi", AuthorLocation = "Vadodara, India", Rating = 4.9, Title = "Perfect family package", Comment = "Universal Studios tickets worked instantly on phone without queueing.", Date = "October 2026" }
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-langkawi-island-escape",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi Complete Island Escape",
+                Subtitle = "Airport Transfer + 4N Beach Resort + Self-Drive Car Rental + Sunset Cruise",
+                City = "Langkawi",
+                Country = "Malaysia",
+                DurationDays = 5,
+                DurationNights = 4,
+                BasePrice = 615m,
+                DiscountPercentage = 20,
+                FinalPrice = 490m,
+                Currency = "USD",
+                IncludedHotel = "Pelangi Beach Resort & Spa, Langkawi (4 Nights)",
+                IncludedFlight = "Kuala Lumpur (KUL) ⇄ Langkawi (LGK) AirAsia",
+                IncludedTransfer = "Airport Meet & Greet VIP Delivery",
+                IncludedTours = new List<string> { "Perodua Alza 1.5 (A) 5-Day Rental Car", "Sunset Catamaran Dinner Cruise with Jacuzzi Net", "Kilim Karst Geoforest Mangrove Safari" },
+                Highlights = new List<string> { "Free Vehicle Delivery & Airport Drop-off", "Zero Deposit Hassle", "Sunset BBQ Cruise Included" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "David Lim", AuthorLocation = "Kuala Lumpur, Malaysia", Rating = 5, Title = "Great bundle deal for Langkawi", Comment = "Car was spotless and delivered right outside arrivals terminal. The sunset cruise was top class.", Date = "October 2026" }
+                }
+            }
+        };
+
+        db.BuildPackageItems.AddRange(packages);
+    }
+
+    private static void SeedCarRentals(AppDbContext db)
+    {
+        if (db.CarRentals.Any()) return;
+
+        var cars = new List<CarRental>
+        {
+            new CarRental
+            {
+                Id = "car-perodua-myvi-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Perodua Myvi 1.3 G (A)",
+                Subtitle = "Malaysia's King of Compacts • Economical & Easy to Park",
+                Category = "Compact",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi International Airport (LGK) / Kuah Jetty",
+                Seats = 5,
+                Doors = 5,
+                LargeBags = 1,
+                SmallBags = 2,
+                Transmission = "Automatic",
+                FuelType = "Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 26m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 210,
+                Badge = "Top Budget Pick",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 40m,
+                MinimumAge = 21,
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
+                Features = new List<string> { "Touchscreen Radio with Bluetooth", "Reverse Camera & Sensors", "Keyless Push Start" },
+                Inclusions = new List<string> { "Standard Collision Damage Cover (CDW)", "24/7 Island Breakdown Support", "Unlimited Mileage" },
+                Requirements = new List<string> { "Valid Driving License (English/International)", "Passport Copy", "Minimum Age 21 Years" }
+            },
+            new CarRental
+            {
+                Id = "car-perodua-alza-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Perodua Alza New Variant 1.5 (A)",
+                Subtitle = "Modern 7-Seater Family MPV with Spacious Interior & High Clearance",
+                Category = "MPV",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi International Airport (LGK) / Cenang Beach Delivery",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 3,
+                SmallBags = 3,
+                Transmission = "Automatic",
+                FuelType = "Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 40m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 185,
+                Badge = "Family Favorite",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 50m,
+                MinimumAge = 21,
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
+                Features = new List<string> { "Apple CarPlay & Android Auto", "360-Degree Camera", "Rear AC Vents" },
+                Inclusions = new List<string> { "Comprehensive Insurance", "Airport Delivery & Drop", "Unlimited Island Kilometers" },
+                Requirements = new List<string> { "Valid Driver's License", "Credit Card / Cash Security Deposit" }
+            }
+        };
+
+        db.CarRentals.AddRange(cars);
+    }
+
+    private static void SeedBookings(AppDbContext db)
+    {
+        if (db.Bookings.Any()) return;
+
+        var bookings = new List<Booking>
+        {
+            new Booking
+            {
+                Id = "bk-seed-001",
+                BookingReference = "GT-HTL-782190",
+                BrandId = "wanderly",
+                ModuleType = "HOTEL",
+                ItemId = "hotel-al-khoory-dubai",
+                ItemTitle = "Al Khoory Executive Hotel",
+                ItemSubtitle = "Al Wasl Road, Opposite Iranian Hospital, Dubai",
+                ItemImage = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
+                CustomerName = "Aryan Patel",
+                CustomerEmail = "booking@gujjutours.com",
+                CustomerPhone = "+91 9875095616",
+                SpecialRequests = "High floor room preferred. Pure veg breakfast requested.",
+                StartDate = DateTime.UtcNow.AddDays(7),
+                EndDate = DateTime.UtcNow.AddDays(11),
+                OptionName = "Deluxe Room",
+                GuestsCount = 2,
+                AdultsCount = 2,
+                ChildrenCount = 0,
+                InfantsCount = 0,
+                BasePrice = 27200m,
+                TaxesAndFees = 0m,
+                Discount = 0m,
+                TotalPrice = 27200m,
+                Currency = "INR",
+                BookingStatus = "Confirmed",
+                PaymentStatus = "Paid",
+                VoucherNumber = "VOU-DXB-98421",
+                VoucherIssuedAt = DateTime.UtcNow.AddDays(-2),
+                BookingDetailsJson = "{\"city\":\"Dubai\",\"country\":\"United Arab Emirates\",\"nights\":4}",
+                CreatedAt = DateTime.UtcNow.AddDays(-2),
+                UpdatedAt = DateTime.UtcNow.AddDays(-2)
+            },
+            new Booking
+            {
+                Id = "bk-seed-002",
+                BookingReference = "GT-SAF-10492",
+                BrandId = "wanderly",
+                ModuleType = "TOUR",
+                ItemId = "tour-dubai-desert-safari",
+                ItemTitle = "Dubai Evening Desert Safari with BBQ & Jain Dinner",
+                ItemSubtitle = "Dune bashing, camel ride, sandboarding, live Tanoura & fire show",
+                ItemImage = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
+                CustomerName = "Aryan Patel",
+                CustomerEmail = "booking@gujjutours.com",
+                CustomerPhone = "+91 9875095616",
+                SpecialRequests = "Pure Veg dinner table reservation.",
+                StartDate = DateTime.UtcNow.AddDays(8),
+                EndDate = DateTime.UtcNow.AddDays(8),
+                OptionName = "VIP 4x4 Camp Access",
+                GuestsCount = 2,
+                AdultsCount = 2,
+                ChildrenCount = 0,
+                InfantsCount = 0,
+                BasePrice = 4998m,
+                TaxesAndFees = 0m,
+                Discount = 0m,
+                TotalPrice = 4998m,
+                Currency = "INR",
+                BookingStatus = "Confirmed",
+                PaymentStatus = "Paid",
+                VoucherNumber = "VOU-SAF-10492",
+                VoucherIssuedAt = DateTime.UtcNow.AddDays(-2),
+                BookingDetailsJson = "{\"city\":\"Dubai\",\"slot\":\"15:00 - 21:30\",\"pickup\":\"Al Khoory Hotel Lobby\"}",
+                CreatedAt = DateTime.UtcNow.AddDays(-2),
+                UpdatedAt = DateTime.UtcNow.AddDays(-2)
+            },
+            new Booking
+            {
+                Id = "bk-seed-003",
+                BookingReference = "TGA-CAR-849102",
+                BrandId = "travelpro",
+                ModuleType = "CARRENTAL",
+                ItemId = "car-perodua-alza-langkawi",
+                ItemTitle = "Perodua Alza New Variant 1.5 (A)",
+                ItemSubtitle = "7-Seater Family MPV with Unlimited Island Mileage",
+                ItemImage = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+                CustomerName = "Aryan Patel",
+                CustomerEmail = "booking@gujjutours.com",
+                CustomerPhone = "+91 9875095616",
+                SpecialRequests = "Arriving on flight AK 9327 at 11:20 AM. Please meet at arrivals column 4.",
+                StartDate = DateTime.UtcNow.AddDays(14),
+                EndDate = DateTime.UtcNow.AddDays(18),
+                OptionName = "Self-Drive Rental",
+                GuestsCount = 4,
+                AdultsCount = 4,
+                ChildrenCount = 0,
+                InfantsCount = 0,
+                BasePrice = 160m,
+                TaxesAndFees = 0m,
+                Discount = 0m,
+                TotalPrice = 160m,
+                Currency = "USD",
+                BookingStatus = "Voucher Issued",
+                PaymentStatus = "Paid",
+                VoucherNumber = "TGA-VOU-849102",
+                VoucherIssuedAt = DateTime.UtcNow.AddDays(-1),
+                BookingDetailsJson = "{\"city\":\"Langkawi\",\"pickupLocation\":\"Langkawi International Airport (LGK)\",\"days\":4}",
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            },
+            new Booking
+            {
+                Id = "bk-seed-004",
+                BookingReference = "GT-CRU-554210",
+                BrandId = "wanderly",
+                ModuleType = "CRUISE",
+                ItemId = "cruise-dubai-marina-glass-dhow",
+                ItemTitle = "Dubai Marina Luxury Glass Dhow Cruise & Jain Buffet",
+                ItemSubtitle = "Illuminated evening cruise through Dubai Marina, JBR, and Ain Dubai",
+                ItemImage = "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=80",
+                CustomerName = "Aryan Patel",
+                CustomerEmail = "booking@gujjutours.com",
+                CustomerPhone = "+91 9875095616",
+                SpecialRequests = "Window seat on Upper Open Sky Deck.",
+                StartDate = DateTime.UtcNow.AddDays(9),
+                EndDate = DateTime.UtcNow.AddDays(9),
+                OptionName = "Upper Open Sky Deck",
+                GuestsCount = 2,
+                AdultsCount = 2,
+                ChildrenCount = 0,
+                InfantsCount = 0,
+                BasePrice = 6400m,
+                TaxesAndFees = 0m,
+                Discount = 1000m,
+                TotalPrice = 5400m,
+                Currency = "INR",
+                BookingStatus = "Confirmed",
+                PaymentStatus = "Paid",
+                VoucherNumber = "VOU-CRU-554210",
+                VoucherIssuedAt = DateTime.UtcNow.AddDays(-1),
+                BookingDetailsJson = "{\"port\":\"Dubai Marina Pier 7\",\"time\":\"20:30 Starlight Sail\"}",
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            }
+        };
+
+        db.Bookings.AddRange(bookings);
     }
 }

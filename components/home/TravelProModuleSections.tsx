@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DemoModuleItem } from "@/data/moduleDemoData";
@@ -921,6 +921,7 @@ export default function TravelProModuleSections({
 
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
   const [selectedCity, setSelectedCity] = useState<string>("all");
+  const cityScrollRef = useRef<HTMLDivElement>(null);
 
   const normalizedTab = useMemo(() => {
     const t = (activeTab || "TOUR").toUpperCase();
@@ -1195,7 +1196,7 @@ export default function TravelProModuleSections({
           1) BEST CITIES TO VISIT (Matching section_S1.html)
           ======================================================== */}
       <div>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#FF932C]">
               <span>🧭</span>
@@ -1205,13 +1206,34 @@ export default function TravelProModuleSections({
               Best Cities to Visit
             </h2>
           </div>
-          <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
-            Live temperatures & curated attractions
-          </span>
+          <div className="flex items-center gap-3 self-end sm:self-auto">
+            <span className="text-xs font-semibold text-slate-500 hidden md:inline">
+              Live temperatures & curated attractions
+            </span>
+            {/* Scroll Navigation Arrows */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => cityScrollRef.current?.scrollBy({ left: -360, behavior: "smooth" })}
+                className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-orange-50 hover:border-orange-300 hover:text-[#FF932C] transition-all text-sm font-bold active:scale-95"
+                aria-label="Scroll cities left"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => cityScrollRef.current?.scrollBy({ left: 360, behavior: "smooth" })}
+                className="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-orange-50 hover:border-orange-300 hover:text-[#FF932C] transition-all text-sm font-bold active:scale-95"
+                aria-label="Scroll cities right"
+              >
+                ›
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Country Filter Buttons */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 pt-1 scrollbar-none -mx-1 px-1">
+        <div className="flex items-center gap-2 overflow-x-auto pb-3 pt-1 no-scrollbar -mx-1 px-1">
           {ASIAN_COUNTRY_FILTERS.map((country) => {
             const isSelected = selectedCountry === country.id;
             return (
@@ -1223,6 +1245,8 @@ export default function TravelProModuleSections({
                   if (onSelectCityFilter && country.id !== "all") {
                     onSelectCityFilter(country.name);
                   }
+                  // Scroll carousel back to start when filtering country
+                  cityScrollRef.current?.scrollTo({ left: 0, behavior: "smooth" });
                 }}
                 className={`shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 ${
                   isSelected
@@ -1236,54 +1260,82 @@ export default function TravelProModuleSections({
           })}
         </div>
 
-        {/* City Cards Grid / Carousel matching section_S1.html */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-          {filteredCities.map((city) => {
-            const isSelected = selectedCity.toLowerCase() === city.id;
-            return (
-              <button
-                key={city.id}
-                type="button"
-                onClick={() => {
-                  if (isSelected) {
-                    setSelectedCity("all");
-                  } else {
-                    setSelectedCity(city.id);
-                    if (onSelectCityFilter) onSelectCityFilter(city.name);
-                  }
-                }}
-                className={`group relative block w-full rounded-2xl bg-[#F7F7F7] border border-gray-100 p-2.5 sm:p-3 hover:bg-white hover:shadow-xl transition-all duration-300 text-left ${
-                  isSelected ? "ring-2 ring-orange-500 shadow-md bg-white" : ""
-                }`}
-              >
-                <div className="relative h-[115px] sm:h-[135px] w-full overflow-hidden rounded-xl bg-gray-200">
-                  <img
-                    src={city.image}
-                    alt={city.name}
-                    className="h-full w-full object-cover brightness-95 transition-transform duration-500 group-hover:scale-110"
-                  />
-                </div>
-                <div className="mt-2.5">
-                  <h3 className="line-clamp-1 text-xs sm:text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">
-                    Things to do in {city.name}
-                  </h3>
-                  <span className="text-[11px] sm:text-xs text-[#9A9A9A] font-normal block truncate">
-                    {city.country}
-                  </span>
-                </div>
-                {/* Weather & Arrow Row */}
-                <div className="mt-2 flex items-center justify-between text-xs text-gray-600 pt-1.5 border-t border-gray-200/60">
-                  <div className="flex items-center gap-1 font-medium">
-                    <span className="text-amber-500">☀️</span>
-                    <span className="text-[11px] font-semibold">{city.weather}</span>
+        {/* City Cards Single Row Horizontal Carousel matching TripGoAsia */}
+        <div className="relative group/cities mt-4">
+          {/* Floating Left Arrow on Hover */}
+          <button
+            type="button"
+            onClick={() => cityScrollRef.current?.scrollBy({ left: -360, behavior: "smooth" })}
+            className="hidden sm:flex absolute -left-3.5 top-1/2 -translate-y-1/2 z-20 h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md border border-slate-200 hover:bg-[#FF932C] hover:text-white hover:border-[#FF932C] transition-all opacity-0 group-hover/cities:opacity-100 font-bold text-lg"
+            aria-label="Previous cities"
+          >
+            ‹
+          </button>
+
+          {/* Single Row Horizontal Cards Container with smooth swipe/scroll */}
+          <div
+            ref={cityScrollRef}
+            className="no-scrollbar flex items-stretch gap-3.5 sm:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory py-2 px-1 -mx-1"
+          >
+            {filteredCities.map((city) => {
+              const isSelected = selectedCity.toLowerCase() === city.id;
+              return (
+                <button
+                  key={city.id}
+                  type="button"
+                  onClick={() => {
+                    if (isSelected) {
+                      setSelectedCity("all");
+                    } else {
+                      setSelectedCity(city.id);
+                      if (onSelectCityFilter) onSelectCityFilter(city.name);
+                    }
+                  }}
+                  className={`group relative flex flex-col justify-between w-[165px] sm:w-[185px] md:w-[195px] shrink-0 snap-start rounded-2xl bg-[#F7F7F7] border border-gray-100 p-2.5 sm:p-3 hover:bg-white hover:shadow-xl transition-all duration-300 text-left ${
+                    isSelected ? "ring-2 ring-orange-500 shadow-md bg-white" : ""
+                  }`}
+                >
+                  <div className="relative h-[115px] sm:h-[135px] w-full overflow-hidden rounded-xl bg-gray-200">
+                    <img
+                      src={city.image}
+                      alt={city.name}
+                      className="h-full w-full object-cover brightness-95 transition-transform duration-500 group-hover:scale-110"
+                    />
                   </div>
-                  <span className="text-slate-400 group-hover:text-orange-600 transition-colors font-bold">
-                    →
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                  <div className="mt-2.5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <h3 className="line-clamp-1 text-xs sm:text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">
+                        Things to do in {city.name}
+                      </h3>
+                      <span className="text-[11px] sm:text-xs text-[#9A9A9A] font-normal block truncate">
+                        {city.country}
+                      </span>
+                    </div>
+                    {/* Weather & Arrow Row */}
+                    <div className="mt-2 flex items-center justify-between text-xs text-gray-600 pt-1.5 border-t border-gray-200/60">
+                      <div className="flex items-center gap-1 font-medium">
+                        <span className="text-amber-500">☀️</span>
+                        <span className="text-[11px] font-semibold">{city.weather}</span>
+                      </div>
+                      <span className="text-slate-400 group-hover:text-orange-600 transition-colors font-bold">
+                        →
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Floating Right Arrow on Hover */}
+          <button
+            type="button"
+            onClick={() => cityScrollRef.current?.scrollBy({ left: 360, behavior: "smooth" })}
+            className="hidden sm:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-20 h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md border border-slate-200 hover:bg-[#FF932C] hover:text-white hover:border-[#FF932C] transition-all opacity-0 group-hover/cities:opacity-100 font-bold text-lg"
+            aria-label="Next cities"
+          >
+            ›
+          </button>
         </div>
       </div>
 

@@ -276,4 +276,197 @@ public class CarRental
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+public class FlightOffer
+{
+    [Key]
+    public string Id { get; set; } = string.Empty; // e.g. "flt-ek501-bom-dxb"
+    public string BrandId { get; set; } = "wanderly";
+    public bool IsDemo { get; set; } = true;
+    public string Airline { get; set; } = string.Empty;
+    public string FlightNumber { get; set; } = string.Empty;
+    public string OriginCity { get; set; } = string.Empty;
+    public string DestinationCity { get; set; } = string.Empty;
+    public string OriginAirport { get; set; } = string.Empty;
+    public string DestinationAirport { get; set; } = string.Empty;
+    public string DepartureTime { get; set; } = string.Empty;
+    public string ArrivalTime { get; set; } = string.Empty;
+    public string Duration { get; set; } = string.Empty;
+    public string Stops { get; set; } = "Non-Stop";
+    public string CabinClass { get; set; } = "Economy";
+    public decimal Price { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string BaggageAllowance { get; set; } = "30 Kg Check-in + 7 Kg Cabin";
+    public string MealIncluded { get; set; } = "Complimentary Pure Veg / Jain Meal";
+    public int AvailableSeats { get; set; } = 18;
+    public string AirlineLogo { get; set; } = string.Empty;
+    public List<string> Inclusions { get; set; } = new();
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class CruiseCabinType
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "Interior Stateroom";
+    public string Occupancy { get; set; } = "2 Guests";
+    public string Deck { get; set; } = "Deck 5-8";
+    public string Size { get; set; } = "18 sq.m";
+    public decimal PricePerPerson { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string ImageUrl { get; set; } = string.Empty;
+    public List<string> Amenities { get; set; } = new();
+}
+
+public class CruiseItineraryDay
+{
+    public int Day { get; set; }
+    public string Port { get; set; } = string.Empty;
+    public string Arrive { get; set; } = "08:00";
+    public string Depart { get; set; } = "18:00";
+    public string Activity { get; set; } = string.Empty;
+}
+
+public class Cruise
+{
+    [Key]
+    public string Id { get; set; } = string.Empty; // Slug
+    public string BrandId { get; set; } = "wanderly";
+    public bool IsDemo { get; set; } = true;
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public string CruiseLine { get; set; } = string.Empty;
+    public string ShipName { get; set; } = string.Empty;
+    public string DeparturePort { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string Country { get; set; } = string.Empty;
+    public int DurationDays { get; set; } = 4;
+    public int DurationNights { get; set; } = 3;
+    public decimal Price { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string Badge { get; set; } = "Popular Sailing";
+    public double Rating { get; set; } = 4.9;
+    public int ReviewsCount { get; set; } = 160;
+    public List<string> Images { get; set; } = new();
+    public List<string> PortsOfCall { get; set; } = new();
+    public List<string> Inclusions { get; set; } = new();
+    public List<string> Exclusions { get; set; } = new();
+    public List<string> SailingDates { get; set; } = new();
+    public List<CruiseCabinType> CabinTypes { get; set; } = new();
+    public List<CruiseItineraryDay> Itinerary { get; set; } = new();
+    public List<ModuleReview> Reviews { get; set; } = new();
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class BuildPackageItem
+{
+    [Key]
+    public string Id { get; set; } = string.Empty; // Slug
+    public string BrandId { get; set; } = "wanderly";
+    public bool IsDemo { get; set; } = true;
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string Country { get; set; } = string.Empty;
+    public int DurationDays { get; set; } = 5;
+    public int DurationNights { get; set; } = 4;
+    public decimal BasePrice { get; set; }
+    public int DiscountPercentage { get; set; } = 20;
+    public decimal FinalPrice { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string IncludedHotel { get; set; } = string.Empty;
+    public string IncludedFlight { get; set; } = string.Empty;
+    public string IncludedTransfer { get; set; } = string.Empty;
+    public List<string> IncludedTours { get; set; } = new();
+    public List<string> Highlights { get; set; } = new();
+    public List<string> Images { get; set; } = new();
+    public List<ModuleReview> Reviews { get; set; } = new();
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Booking
+{
+    [Key]
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    
+    [Required]
+    [MaxLength(64)]
+    public string BookingReference { get; set; } = string.Empty; // e.g. "GT-HTL-102948"
+
+    [Required]
+    [MaxLength(32)]
+    public string BrandId { get; set; } = "wanderly";
+
+    public string? UserId { get; set; }
+
+    [Required]
+    [MaxLength(32)]
+    public string ModuleType { get; set; } = string.Empty; // HOTEL, TOUR, PACKAGE, FLIGHT, TRANSFER, VISA, RESTAURANT, BUILDPACKAGE, CRUISE, CARRENTAL
+
+    [Required]
+    [MaxLength(128)]
+    public string ItemId { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(256)]
+    public string ItemTitle { get; set; } = string.Empty;
+
+    public string? ItemSubtitle { get; set; }
+    public string? ItemImage { get; set; }
+
+    [Required]
+    [MaxLength(128)]
+    public string CustomerName { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(128)]
+    public string CustomerEmail { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(64)]
+    public string CustomerPhone { get; set; } = string.Empty;
+
+    public string? SpecialRequests { get; set; }
+
+    public DateTime? StartDate { get; set; }
+    public DateTime? EndDate { get; set; }
+
+    [MaxLength(128)]
+    public string OptionName { get; set; } = string.Empty; // Room type, cabin, slot, vehicle, etc.
+
+    public int GuestsCount { get; set; } = 1;
+    public int AdultsCount { get; set; } = 1;
+    public int ChildrenCount { get; set; } = 0;
+    public int InfantsCount { get; set; } = 0;
+
+    public string? GuestDetailsJson { get; set; }
+
+    public decimal BasePrice { get; set; }
+    public decimal TaxesAndFees { get; set; }
+    public decimal Discount { get; set; }
+    public decimal TotalPrice { get; set; }
+
+    [MaxLength(16)]
+    public string Currency { get; set; } = "INR";
+
+    [Required]
+    [MaxLength(32)]
+    public string BookingStatus { get; set; } = "Confirmed"; // Confirmed | Pending | Voucher Issued | Cancelled | Completed
+
+    [Required]
+    [MaxLength(32)]
+    public string PaymentStatus { get; set; } = "Paid"; // Paid | Pending | Refunded
+
+    [MaxLength(64)]
+    public string VoucherNumber { get; set; } = string.Empty;
+
+    public DateTime? VoucherIssuedAt { get; set; }
+
+    public DateTime? CancelledAt { get; set; }
+    public string? CancellationReason { get; set; }
+
+    public string? BookingDetailsJson { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
 

@@ -5,7 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
-import { getPackageById } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
+import { getPackageById, createRealBooking } from "@/lib/moduleDataService";
 import type { PackageDetail } from "@/data/detailedModuleData";
 
 export default function PackageDetailPage() {
@@ -13,15 +15,30 @@ export default function PackageDetailPage() {
   const router = useRouter();
   const slug = String(params?.slug || "");
   const { branding, primaryColor } = useAppConfig();
+  const { user } = useAuth();
+  const { formatPrice, currency } = useLocalization();
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [selectedDate, setSelectedDate] = useState("");
+  const defaultDeparture = new Date(Date.now() + 86400000 * 7).toISOString().split("T")[0];
+  const [travelDate, setTravelDate] = useState(defaultDeparture);
+  const [departureSchedule, setDepartureSchedule] = useState("Standard Departure");
   const [paxCount, setPaxCount] = useState(2);
   const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
   const [travelerName, setTravelerName] = useState("");
+  const [travelerEmail, setTravelerEmail] = useState("");
   const [travelerPhone, setTravelerPhone] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [savedBookingData, setSavedBookingData] = useState<any>(null);
+
+  useEffect(() => {
+    if (user) {
+      if (user.name && !travelerName) setTravelerName(user.name);
+      if (user.email && !travelerEmail) setTravelerEmail(user.email);
+    }
+  }, [user]);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
   const { isWishlisted, toggleItemWishlist } = useWishlist();
@@ -34,7 +51,7 @@ export default function PackageDetailPage() {
         if (isMounted) {
           setPkg(data);
           if (data && data.DepartureDates.length > 0) {
-            setSelectedDate(data.DepartureDates[0]);
+            setDepartureSchedule(data.DepartureDates[0]);
           }
           setLoading(false);
         }
@@ -115,11 +132,10 @@ export default function PackageDetailPage() {
                   location: (pkg.Destinations || [])[0] || "Holiday",
                 })
               }
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
-                wishlisted
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted
                   ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
+                }`}
             >
               <span>{wishlisted ? "❤️" : "🤍"}</span>
               <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
@@ -154,7 +170,7 @@ export default function PackageDetailPage() {
           <div className="text-right">
             <span className="text-xs text-slate-400 font-semibold block uppercase">All-Inclusive Per Person</span>
             <div className="text-3xl font-black text-slate-900">
-              {pkg.Currency || (pkg as any).currency || "₹"} {Number(pkg.Price ?? (pkg as any).price ?? 0).toLocaleString()}
+              {formatPrice(pkg.Price ?? (pkg as any).price ?? 0)}
             </div>
           </div>
         </div>
@@ -177,9 +193,8 @@ export default function PackageDetailPage() {
                 key={idx}
                 type="button"
                 onClick={() => setActiveImageIndex(idx)}
-                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
-                  activeImageIndex === idx ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
-                }`}
+                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${activeImageIndex === idx ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
+                  }`}
               >
                 <img src={imgUrl} alt={`Package thumb ${idx + 1}`} className="h-full w-full object-cover" />
               </button>
@@ -301,30 +316,115 @@ export default function PackageDetailPage() {
               <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
                 <span className="text-sm font-extrabold text-slate-800">{pkg.DurationDays}D / {pkg.DurationNights}N</span>
                 <span className="text-2xl font-black text-slate-900">
-                  {pkg.Currency || (pkg as any).currency || "₹"} {Number(pkg.Price ?? (pkg as any).price ?? 0).toLocaleString()} <span className="text-xs text-slate-400 font-normal">/ person</span>
+                  {formatPrice(pkg.Price ?? (pkg as any).price ?? 0)} <span className="text-xs text-slate-400 font-normal">/ person</span>
                 </span>
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setBookingSuccessModal(true);
+                  if (!user) {
+                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+                    router.push(`/login?returnUrl=${returnUrl}`);
+                    return;
+                  }
+
+                  if (!travelerName.trim() || !travelerPhone.trim()) {
+                    setBookingError("Please provide the Lead Traveler Full Name and Contact Mobile Number.");
+                    return;
+                  }
+                  if (!travelerEmail.trim() || !travelerEmail.includes("@")) {
+                    setBookingError("Please provide a valid Email Address for your package voucher.");
+                    return;
+                  }
+                  setIsSubmitting(true);
+                  setBookingError(null);
+                  try {
+                    const res = await createRealBooking({
+                      moduleType: "PACKAGE",
+                      itemId: pkg.Id || slug,
+                      itemTitle: pkg.Title,
+                      itemSubtitle: `${pkg.DurationDays || 4}D / ${pkg.DurationNights || 3}N • ${(pkg.Destinations || []).join(", ") || (pkg as any).Destination || "Holiday Package"}`,
+                      itemImage: (pkg.Images || [])[0] || "",
+                      brandId: "gujjutours",
+                      userId: user?.id,
+                      customerName: travelerName.trim(),
+                      customerEmail: travelerEmail.trim(),
+                      customerPhone: travelerPhone.trim(),
+                      startDate: travelDate,
+                      optionName: `Departure: ${travelDate} (${departureSchedule})`,
+                      guestsCount: paxCount,
+                      adultsCount: paxCount,
+                      childrenCount: 0,
+                      infantsCount: 0,
+                      clientEstimatedPrice: totalPrice,
+                      currency: currency || "INR",
+                      bookingDetailsJson: JSON.stringify({
+                        destination: (pkg.Destinations || []).join(", ") || (pkg as any).Destination || "Holiday Package",
+                        durationDays: pkg.DurationDays,
+                        departureDate: travelDate,
+                        schedule: departureSchedule,
+                        travelers: paxCount,
+                      }),
+                    });
+                    setSavedBookingData(res);
+                    setBookingSuccessModal(true);
+                  } catch (err: any) {
+                    setBookingError(err?.message || "Failed to reserve package in database.");
+                  } finally {
+                    setIsSubmitting(false);
+                  }
                 }}
                 className="mt-4 space-y-3.5"
               >
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Select Departure Date
-                  </label>
-                  <select
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
-                  >
-                    {pkg.DepartureDates.map((d) => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
+                {!user && (
+                  <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                    <span className="text-base leading-none">🔒</span>
+                    <div>
+                      <p className="font-bold">Login Required</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Please log in to your Gujju Tours account to book this holiday package.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {bookingError && (
+                  <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                    ⚠️ {bookingError}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Departure Date
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      min={new Date().toISOString().split("T")[0]}
+                      value={travelDate}
+                      onChange={(e) => setTravelDate(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none"
+                    />
+                  </div>
+
+                  {pkg.DepartureDates && pkg.DepartureDates.length > 0 && (
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                        Departure Schedule
+                      </label>
+                      <select
+                        value={departureSchedule}
+                        onChange={(e) => setDepartureSchedule(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                      >
+                        {pkg.DepartureDates.map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -361,6 +461,18 @@ export default function PackageDetailPage() {
                 </div>
 
                 <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. traveler@example.com"
+                    value={travelerEmail}
+                    onChange={(e) => setTravelerEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">WhatsApp Phone Number</label>
                   <input
                     type="tel"
@@ -374,8 +486,8 @@ export default function PackageDetailPage() {
 
                 <div className="rounded-xl bg-slate-50 p-3 text-xs border border-slate-100 space-y-1">
                   <div className="flex justify-between">
-                    <span>{pkg.Currency || (pkg as any).currency || "₹"} {Number(pkg.Price ?? (pkg as any).price ?? 0).toLocaleString()} × {paxCount} Travelers</span>
-                    <span className="font-bold">{pkg.Currency || (pkg as any).currency || "₹"} {Number(totalPrice ?? 0).toLocaleString()}</span>
+                    <span>{formatPrice(pkg.Price ?? (pkg as any).price ?? 0)} × {paxCount} Travelers</span>
+                    <span className="font-bold">{formatPrice(totalPrice ?? 0)}</span>
                   </div>
                   <div className="flex justify-between text-slate-400">
                     <span>5% GST & TCS</span>
@@ -383,16 +495,21 @@ export default function PackageDetailPage() {
                   </div>
                   <div className="border-t border-slate-200 pt-2 flex justify-between font-extrabold text-sm text-slate-900">
                     <span>Total Package Fare</span>
-                    <span>{pkg.Currency || (pkg as any).currency || "₹"} {Number(totalPrice ?? 0).toLocaleString()}</span>
+                    <span>{formatPrice(totalPrice ?? 0)}</span>
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02]"
+                  disabled={isSubmitting}
+                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] disabled:opacity-50"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  Confirm & Reserve Package
+                  {isSubmitting
+                    ? "Reserving in SQL Server..."
+                    : !user
+                      ? "🔒 Sign In to Book with Gujju Tours"
+                      : "Confirm & Reserve Package"}
                 </button>
               </form>
             </div>
@@ -412,7 +529,7 @@ export default function PackageDetailPage() {
         </button>
       </div>
 
-      {bookingSuccessModal && (
+      {bookingSuccessModal && savedBookingData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
@@ -420,23 +537,40 @@ export default function PackageDetailPage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Holiday Package Booked!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Reservation for <span className="font-bold text-slate-800">{pkg.Title}</span> departing on {selectedDate} ({paxCount} travelers) is logged!
+              Reservation for <span className="font-bold text-slate-800">{pkg.Title}</span> departing on {travelDate} ({paxCount} travelers) is recorded in SQL Server.
             </p>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Booking Ref:</span>
+                <span className="font-mono font-bold text-blue-600">{savedBookingData.bookingReference}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Voucher No:</span>
+                <span className="font-mono font-bold text-emerald-600">{savedBookingData.voucherNumber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Status:</span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{savedBookingData.bookingStatus}</span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold">
+                <span>Total Amount:</span>
+                <span>{formatPrice(savedBookingData.totalPrice || 0)}</span>
+              </div>
+            </div>
             <div className="mt-6 flex gap-3">
+              <Link
+                href="/my-bookings"
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm inline-flex items-center justify-center"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
+                View in My Bookings
+              </Link>
               <button
                 type="button"
                 onClick={() => setBookingSuccessModal(false)}
                 className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700"
               >
                 Close
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/packages")}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                Browse Packages
               </button>
             </div>
           </div>

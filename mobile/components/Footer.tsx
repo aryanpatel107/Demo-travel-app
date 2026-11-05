@@ -20,6 +20,12 @@ export default function Footer() {
   } = useAppConfig();
 
   const brandName = branding.name?.trim() || "Travel";
+  const normalizedBrand = brandName.toLowerCase();
+  const isWanderly =
+    brandKey === "wanderly" ||
+    normalizedBrand.includes("wanderly") ||
+    normalizedBrand.includes("gujju");
+
   const brandFullName = branding.fullName && branding.fullName !== branding.name
     ? branding.fullName
     : "";
@@ -33,6 +39,156 @@ export default function Footer() {
     ? defaultCurrency.symbol
     : "$";
 
+  // GUJJUTOURS DEDICATED LIGHT MOBILE FOOTER (gujjutours.com/en authentic layout)
+  if (isWanderly) {
+    const resources = [
+      { label: "Currency Exchange", url: "https://www.gujjutours.com/en/currency-exchange" },
+      { label: "Web Check-in", url: "https://www.gujjutours.com/en/web-check-in" },
+      { label: "Travel Explorer", url: "https://www.gujjutours.com/en/travel-explorer" },
+      { label: "Blogs", url: "https://www.gujjutours.com/en/blogs" },
+      { label: "Rewards", url: "https://rewards.gujjutours.com" },
+      { label: "Affiliate", url: "https://affiliate.gujjutours.com" },
+      { label: "Travel Insurance", url: "https://www.gujjutours.com/en/travel-insurance" },
+    ];
+
+    const quickLinks = [
+      { label: "About Us", href: "/about" },
+      { label: "Terms and Conditions", url: "https://www.gujjutours.com/en/termsandconditions" },
+      { label: "Privacy Policy", url: "https://www.gujjutours.com/en/privacy-policy" },
+      { label: "Cookie Policy", url: "https://www.gujjutours.com/en/cookiepolicy" },
+      { label: "Contact Us", href: "/contact" },
+      { label: "FAQ", url: "https://www.gujjutours.com/en/faq" },
+    ];
+
+    const highlights = [
+      {
+        emoji: "🛡️",
+        title: "NO BOOKING FEES",
+        desc: "We charge 0% booking fee or hidden charges when you make a reservation with us.",
+      },
+      {
+        emoji: "🏷️",
+        title: "BEST PRICE GUARANTEE",
+        desc: "Found a better price elsewhere for the same trip? Send us the quote and we'll match it!",
+      },
+      {
+        emoji: "⭐",
+        title: "1000+ HAPPY CUSTOMERS",
+        desc: "Thousands of verified reviews and rating from happy customers who used our travel services.",
+      },
+    ];
+
+    const gujjuSocials = [
+      { platform: "Facebook", url: "https://www.facebook.com/gujjutours/" },
+      { platform: "YouTube", url: "https://www.youtube.com/channel/UCtDQgcB-9xl2DtoZJ1iZTVw" },
+      { platform: "Instagram", url: "https://www.instagram.com/gujjutours/" },
+      { platform: "X", url: "https://x.com/GujjuTours" },
+    ];
+
+    return (
+      <View style={[styles.gujjuFooter, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]}>
+        <View style={styles.gujjuContent}>
+          {/* Section 1: Resources */}
+          <View style={styles.gujjuSection}>
+            <Text style={styles.gujjuSectionTitle}>RESOURCES</Text>
+            <View style={styles.gujjuLinksGrid}>
+              {resources.map((item, idx) => (
+                <Pressable
+                  key={`res-${idx}`}
+                  style={styles.gujjuLinkItem}
+                  onPress={() => Linking.openURL(item.url)}
+                >
+                  <Text style={styles.gujjuLinkText}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {/* Section 2: Quick Links */}
+          <View style={styles.gujjuSection}>
+            <Text style={styles.gujjuSectionTitle}>QUICK LINKS</Text>
+            <View style={styles.gujjuLinksGrid}>
+              {quickLinks.map((item, idx) => (
+                <Pressable
+                  key={`ql-${idx}`}
+                  style={styles.gujjuLinkItem}
+                  onPress={() => {
+                    if (item.href) {
+                      router.push(item.href as any);
+                    } else if (item.url) {
+                      Linking.openURL(item.url);
+                    }
+                  }}
+                >
+                  <Text style={styles.gujjuLinkText}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {/* Section 3: Trust Highlights */}
+          <View style={styles.gujjuSection}>
+            <View style={styles.gujjuHighlightsList}>
+              {highlights.map((h, idx) => (
+                <View key={`hl-${idx}`} style={styles.gujjuHighlightCard}>
+                  <Text style={styles.gujjuHighlightEmoji}>{h.emoji}</Text>
+                  <View style={styles.gujjuHighlightBody}>
+                    <Text style={styles.gujjuHighlightTitle}>{h.title}</Text>
+                    <Text style={styles.gujjuHighlightDesc}>{h.desc}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Section 4: Connect with Us */}
+          <View style={styles.gujjuSection}>
+            <Text style={styles.gujjuSectionTitle}>CONNECT WITH US</Text>
+            <View style={styles.gujjuSocialRow}>
+              {gujjuSocials.map((s, idx) => (
+                <Pressable
+                  key={`soc-${idx}`}
+                  style={styles.gujjuSocialBadge}
+                  onPress={() => Linking.openURL(s.url)}
+                >
+                  <Text style={styles.gujjuSocialBadgeText}>{s.platform}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {/* WhatsApp Floating / Direct Contact Pill */}
+          <Pressable
+            style={styles.gujjuWhatsAppPill}
+            onPress={() => Linking.openURL("https://wa.me/+919327682026")}
+          >
+            <Text style={styles.gujjuWhatsAppText}>💬 Chat with us on WhatsApp</Text>
+          </Pressable>
+
+          {/* Sub-footer Bar */}
+          <View style={styles.gujjuBottomBar}>
+            <Text style={styles.gujjuCopyrightText}>
+              © 2026 gujjutours. All Rights Reserved
+            </Text>
+            <Pressable
+              onPress={() =>
+                Linking.openURL(
+                  "https://www.technoheaven.com/travel-agency-software.aspx"
+                )
+              }
+            >
+              <Text style={styles.gujjuDevText}>
+                Design and Developed by{" "}
+                <Text style={styles.gujjuDevLink}>Technoheaven Consultancy</Text>
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // DEFAULT / TRIPGOASIA FOOTER
   const navLinks = config.navigation ?? [
     { label: "Home", href: "/" },
     { label: "Destinations", href: "/destinations" },
@@ -139,6 +295,135 @@ export default function Footer() {
 }
 
 const styles = StyleSheet.create({
+  // GUJJUTOURS SPECIFIC LIGHT MOBILE STYLES
+  gujjuFooter: {
+    backgroundColor: "#f9f9f9",
+    borderTopWidth: 1,
+    borderTopColor: "#e5e7eb",
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    marginTop: 32,
+  },
+  gujjuContent: {
+    maxWidth: 600,
+    width: "100%",
+    marginHorizontal: "auto",
+    gap: 22,
+  },
+  gujjuSection: {
+    gap: 10,
+  },
+  gujjuSectionTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1a1a1a",
+    letterSpacing: 0.5,
+  },
+  gujjuLinksGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  gujjuLinkItem: {
+    paddingVertical: 4,
+    paddingRight: 10,
+  },
+  gujjuLinkText: {
+    fontSize: 13,
+    color: "#4b5563",
+    fontWeight: "400",
+  },
+  gujjuHighlightsList: {
+    gap: 12,
+  },
+  gujjuHighlightCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 10,
+    padding: 12,
+    gap: 12,
+  },
+  gujjuHighlightEmoji: {
+    fontSize: 22,
+    marginTop: 2,
+  },
+  gujjuHighlightBody: {
+    flex: 1,
+    gap: 3,
+  },
+  gujjuHighlightTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#1a1a1a",
+    letterSpacing: 0.3,
+  },
+  gujjuHighlightDesc: {
+    fontSize: 11,
+    color: "#6b7280",
+    lineHeight: 16,
+  },
+  gujjuSocialRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  gujjuSocialBadge: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: "#d1d5db",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  gujjuSocialBadgeText: {
+    color: "#1a1a1a",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  gujjuWhatsAppPill: {
+    backgroundColor: "#25D366",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  gujjuWhatsAppText: {
+    color: "#ffffff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  gujjuBottomBar: {
+    borderTopWidth: 1,
+    borderTopColor: "#e5e7eb",
+    paddingTop: 16,
+    alignItems: "center",
+    gap: 6,
+  },
+  gujjuCopyrightText: {
+    fontSize: 12,
+    color: "#6b7280",
+    textAlign: "center",
+  },
+  gujjuDevText: {
+    fontSize: 11,
+    color: "#6b7280",
+    textAlign: "center",
+  },
+  gujjuDevLink: {
+    color: "#2882c5",
+    fontWeight: "600",
+  },
+
+  // DEFAULT DARK STYLES (TRIPGOASIA / MYTRAVEL)
   footer: {
     backgroundColor: theme.colors.ink,
     borderTopWidth: 1,

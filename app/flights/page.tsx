@@ -1,48 +1,111 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
-import { submitFlightEnquiry } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
+import { submitFlightEnquiry, createRealBooking } from "@/lib/moduleDataService";
 
 export default function FlightsEnquiryPage() {
+  const router = useRouter();
   const { branding, primaryColor, brandKey } = useAppConfig();
+  const { user } = useAuth();
+  const { formatPrice, currency } = useLocalization();
 
   const [tripType, setTripType] = useState<"roundTrip" | "oneWay">("roundTrip");
-  const [origin, setOrigin] = useState("Mumbai (BOM)");
+  const [origin, setOrigin] = useState("Ahmedabad (AMD)");
   const [destination, setDestination] = useState("Dubai (DXB)");
-  const [departDate, setDepartDate] = useState("2026-11-10");
-  const [returnDate, setReturnDate] = useState("2026-11-17");
+  const todayStr = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
+  const returnStr = new Date(Date.now() + 86400000 * 12).toISOString().split("T")[0];
+  const [departDate, setDepartDate] = useState(todayStr);
+  const [returnDate, setReturnDate] = useState(returnStr);
   const [travelers, setTravelers] = useState("2 Adults, Economy");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [notes, setNotes] = useState("Vegetarian Jain meal preferred on flight");
+  const [notes, setNotes] = useState("Pure Veg / Jain meal preference");
   const [submitting, setSubmitting] = useState(false);
   const [submittedLeadId, setSubmittedLeadId] = useState<string | null>(null);
+  const [savedBooking, setSavedBooking] = useState<any>(null);
+  const [bookingError, setBookingError] = useState<string | null>(null);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
 
+  useEffect(() => {
+    if (user) {
+      if (user.name && !name) setName(user.name);
+      if (user.email && !email) setEmail(user.email);
+    }
+  }, [user]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+      router.push(`/login?returnUrl=${returnUrl}`);
+      return;
+    }
+    if (!name.trim() || !phone.trim()) {
+      setBookingError("Please provide Lead Passenger Name and Contact Mobile Number.");
+      return;
+    }
+    if (!email.trim() || !email.includes("@")) {
+      setBookingError("Please provide a valid Email Address for your flight ticket voucher.");
+      return;
+    }
     setSubmitting(true);
-    const result = await submitFlightEnquiry({
-      BrandId: brandKey || "wanderly",
-      PassengerName: name,
-      Email: email,
-      Phone: phone,
-      Origin: origin,
-      Destination: destination,
-      DepartureDate: departDate,
-      ReturnDate: tripType === "roundTrip" ? returnDate : undefined,
-      Travelers: travelers,
-      CabinClass: travelers.includes("Business") ? "Business" : "Economy",
-      Notes: notes,
-      Status: "New",
-      CreatedAt: new Date().toISOString(),
-    });
-    setSubmitting(false);
-    setSubmittedLeadId(result.id || "GT-AIR-" + Math.floor(100000 + Math.random() * 900000));
+    setBookingError(null);
+    try {
+      const pax = travelers.includes("1 Adult") ? 1 : travelers.includes("Family") ? 4 : travelers.includes("Group") ? 6 : 2;
+      const flightClass = travelers.includes("Business") ? "Business Class" : "Economy Class";
+
+      // Match seeded SQL flight ID
+      const flightItemId = origin.includes("BOM") || origin.toLowerCase().includes("mumbai")
+        ? "flt-ek501-bom-dxb"
+        : "flt-6e1401-amd-dxb";
+
+      const realBooking = await createRealBooking({
+        moduleType: "FLIGHT",
+        itemId: flightItemId,
+        itemTitle: `Flight Booking: ${origin} → ${destination}`,
+        itemSubtitle: `${tripType === "roundTrip" ? "Round Trip" : "One Way"} • ${travelers}`,
+        brandId: "gujjutours",
+        userId: user?.id,
+        customerName: name.trim(),
+        customerEmail: email.trim(),
+        customerPhone: phone.trim(),
+        specialRequests: notes,
+        startDate: departDate,
+        endDate: tripType === "roundTrip" ? returnDate : undefined,
+        optionName: `${flightClass} (${origin} to ${destination})`,
+        guestsCount: pax,
+        adultsCount: pax,
+        childrenCount: 0,
+        infantsCount: 0,
+        clientEstimatedPrice: 18500 * pax,
+        currency: currency || "INR",
+        bookingDetailsJson: JSON.stringify({
+          origin,
+          destination,
+          tripType,
+          flightClass,
+          travelers,
+          pax,
+          departDate,
+          returnDate: tripType === "roundTrip" ? returnDate : undefined,
+          notes,
+        }),
+      });
+
+      setSavedBooking(realBooking);
+      setSubmittedLeadId(realBooking.bookingReference);
+    } catch (err: any) {
+      setBookingError(err?.message || "Failed to submit flight booking to database.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -75,26 +138,66 @@ export default function FlightsEnquiryPage() {
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600">
                 ✓
               </div>
-              <h2 className="mt-4 text-2xl font-black text-slate-900">Enquiry Received!</h2>
+              <h2 className="mt-4 text-2xl font-black text-slate-900">Flight Booking Confirmed!</h2>
               <p className="mt-2 text-sm text-slate-600 max-w-md mx-auto">
-                Your flight request from <strong>{origin}</strong> to <strong>{destination}</strong> for {name} has been routed to our airline desk.
+                Your flight request from <strong>{origin}</strong> to <strong>{destination}</strong> for {name} is confirmed and recorded in SQL Server.
               </p>
-              <div className="mt-5 rounded-2xl bg-slate-50 p-4 max-w-sm mx-auto text-left text-xs border border-slate-100">
-                <p><strong>Enquiry Reference:</strong> {submittedLeadId}</p>
-                <p><strong>Contact:</strong> {phone || email}</p>
-                <p className="mt-1 text-slate-400">Our ticketing specialist will call or WhatsApp you within 15 minutes with lowest available net fares.</p>
+              <div className="mt-5 rounded-2xl bg-slate-50 p-4 max-w-sm mx-auto text-left text-xs border border-slate-200 space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Booking Reference:</span>
+                  <span className="font-mono font-bold text-blue-600">{submittedLeadId}</span>
+                </div>
+                {savedBooking?.voucherNumber && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">Voucher / Ticket No:</span>
+                    <span className="font-mono font-bold text-emerald-600">{savedBooking.voucherNumber}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Status:</span>
+                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{savedBooking?.bookingStatus || "Confirmed"}</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold">
+                  <span>Estimated Total:</span>
+                  <span>{formatPrice(savedBooking?.totalPrice || 18500)}</span>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSubmittedLeadId(null)}
-                className="mt-6 rounded-xl px-6 py-2.5 text-xs font-bold text-white shadow-sm"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                Submit Another Flight Enquiry
-              </button>
+              <div className="mt-6 flex justify-center gap-3">
+                <Link
+                  href="/my-bookings"
+                  className="rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm inline-flex items-center justify-center"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  View in My Bookings
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSubmittedLeadId(null)}
+                  className="rounded-xl bg-slate-100 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                >
+                  Submit Another Request
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
+              {!user && (
+                <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                  <span className="text-base leading-none">🔒</span>
+                  <div>
+                    <p className="font-bold">Login Required</p>
+                    <p className="text-[11px] text-amber-800 mt-0.5">
+                      Please log in to your Gujju Tours account to submit this flight booking.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {bookingError && (
+                <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                  ⚠️ {bookingError}
+                </div>
+              )}
               {/* Trip Type Tabs */}
               <div className="flex gap-2 p-1 bg-slate-100 rounded-xl w-fit">
                 <button
@@ -265,7 +368,11 @@ export default function FlightsEnquiryPage() {
                 className="w-full rounded-2xl py-3.5 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-50"
                 style={{ backgroundColor: resolvedPrimary }}
               >
-                {submitting ? "Submitting Flight Request..." : "Request Best Airfare Quotes"}
+                {submitting
+                  ? "Submitting Flight Request..."
+                  : !user
+                  ? "🔒 Sign In to Book with Gujju Tours"
+                  : "Request Best Airfare Quotes"}
               </button>
             </form>
           )}

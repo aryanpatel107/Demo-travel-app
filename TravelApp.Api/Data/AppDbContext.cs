@@ -34,6 +34,10 @@ public class AppDbContext : DbContext
     public DbSet<RestaurantItem> RestaurantItems => Set<RestaurantItem>();
     public DbSet<FlightEnquiry> FlightEnquiries => Set<FlightEnquiry>();
     public DbSet<CarRental> CarRentals => Set<CarRental>();
+    public DbSet<FlightOffer> FlightOffers => Set<FlightOffer>();
+    public DbSet<Cruise> Cruises => Set<Cruise>();
+    public DbSet<BuildPackageItem> BuildPackageItems => Set<BuildPackageItem>();
+    public DbSet<Booking> Bookings => Set<Booking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,7 +83,8 @@ public class AppDbContext : DbContext
             //
             // Multiple NULL values are allowed by PostgreSQL.
             entity.HasIndex(b => b.ExternalWebsiteId)
-                .IsUnique();
+                .IsUnique()
+                .HasFilter("[ExternalWebsiteId] IS NOT NULL");
 
             entity.HasData(
                 // ====================================================
@@ -243,6 +248,9 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<User>(entity =>
         {
+            entity.Property(u => u.Id)
+                .IsRequired()
+                .HasMaxLength(128);
             entity.Property(u => u.Name)
                 .IsRequired()
                 .HasMaxLength(128);
@@ -285,6 +293,9 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Trip>(entity =>
         {
+            entity.Property(t => t.Id)
+                .IsRequired()
+                .HasMaxLength(128);
             entity.Property(t => t.BrandId)
                 .IsRequired()
                 .HasMaxLength(32);
@@ -370,7 +381,7 @@ public class AppDbContext : DbContext
             entity.HasOne(p => p.User)
                 .WithMany(u => u.Payments)
                 .HasForeignKey(p => p.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ============================================================
@@ -422,7 +433,7 @@ public class AppDbContext : DbContext
             entity.HasOne(r => r.User)
                 .WithMany()
                 .HasForeignKey(r => r.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ============================================================
@@ -431,6 +442,13 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<TripItem>(entity =>
         {
+            entity.Property(i => i.Id)
+                .IsRequired()
+                .HasMaxLength(128);
+
+            entity.Property(i => i.TripId)
+                .IsRequired()
+                .HasMaxLength(128);
             entity.Property(i => i.Title)
                 .IsRequired()
                 .HasMaxLength(256);
@@ -875,7 +893,7 @@ public class AppDbContext : DbContext
             entity.HasOne(w => w.User)
                 .WithMany()
                 .HasForeignKey(w => w.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(w => w.Brand)
                 .WithMany()
@@ -885,7 +903,7 @@ public class AppDbContext : DbContext
             entity.HasOne(w => w.Destination)
                 .WithMany(d => d.WishlistItems)
                 .HasForeignKey(w => w.DestinationId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         });
         // ============================================================
         // HOTEL
@@ -1101,5 +1119,109 @@ public class AppDbContext : DbContext
             );
         });
 
+        // ============================================================
+        // FLIGHT OFFER
+        // ============================================================
+        modelBuilder.Entity<FlightOffer>(entity =>
+        {
+            entity.HasKey(f => f.Id);
+            entity.HasIndex(f => f.BrandId);
+            entity.HasIndex(f => f.OriginCity);
+            entity.HasIndex(f => f.DestinationCity);
+            entity.Property(f => f.Inclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+        });
+
+        // ============================================================
+        // CRUISE
+        // ============================================================
+        modelBuilder.Entity<Cruise>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.HasIndex(c => c.BrandId);
+            entity.HasIndex(c => c.DeparturePort);
+            entity.Property(c => c.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.PortsOfCall).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.Inclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.Exclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.SailingDates).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.CabinTypes).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<CruiseCabinType>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<CruiseCabinType>()
+            );
+            entity.Property(c => c.Itinerary).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<CruiseItineraryDay>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<CruiseItineraryDay>()
+            );
+            entity.Property(c => c.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // BUILD PACKAGE ITEM
+        // ============================================================
+        modelBuilder.Entity<BuildPackageItem>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.HasIndex(p => p.BrandId);
+            entity.Property(p => p.IncludedTours).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Highlights).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(p => p.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // BOOKING
+        // ============================================================
+        modelBuilder.Entity<Booking>(entity =>
+        {
+            entity.HasKey(b => b.Id);
+            entity.HasIndex(b => b.BookingReference).IsUnique();
+            entity.HasIndex(b => b.BrandId);
+            entity.HasIndex(b => b.ModuleType);
+            entity.HasIndex(b => b.CustomerEmail);
+            entity.HasIndex(b => b.BookingStatus);
+            entity.HasIndex(b => b.CreatedAt);
+        });
+
+        // Apply decimal precision across all decimal properties for SQL Server
+        foreach (var property in modelBuilder.Model.GetEntityTypes()
+                     .SelectMany(t => t.GetProperties())
+                     .Where(p => p.ClrType == typeof(decimal) || p.ClrType == typeof(decimal?)))
+        {
+            property.SetPrecision(18);
+            property.SetScale(2);
+        }
     }
 }

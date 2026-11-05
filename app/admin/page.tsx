@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import {
   getCustomerLeads,
   updateCustomerLeadStatus,
   getUserReservations,
+  fetchUserBookings,
   updateUserReservationStatus,
   getHotelsSync,
   getToursSync,
@@ -45,18 +46,33 @@ export default function AdminDashboardPage() {
 
   // Leads state
   const [leads, setLeads] = useState<CustomerEnquiryLead[]>(() =>
-    getCustomerLeads(brandKey || "travelpro")
+    getCustomerLeads(brandKey || "gujjutours")
   );
   const [searchLeadQuery, setSearchLeadQuery] = useState("");
   const [leadModuleFilter, setLeadModuleFilter] = useState<string>("ALL");
 
   // Bookings state
-  const [bookings, setBookings] = useState<UserReservation[]>(() =>
-    getUserReservations(brandKey || "travelpro")
-  );
+  const [bookings, setBookings] = useState<UserReservation[]>([]);
+  const [loadingBookings, setLoadingBookings] = useState(false);
   const [searchBookingQuery, setSearchBookingQuery] = useState("");
   const [bookingFilter, setBookingFilter] = useState<string>("ALL");
   const [selectedVoucher, setSelectedVoucher] = useState<UserReservation | null>(null);
+
+  const reloadBookings = async () => {
+    setLoadingBookings(true);
+    try {
+      const data = await fetchUserBookings("all");
+      setBookings(data);
+    } catch {
+      setBookings(getUserReservations("all"));
+    } finally {
+      setLoadingBookings(false);
+    }
+  };
+
+  useEffect(() => {
+    reloadBookings();
+  }, [brandKey]);
 
   // Inventory state
   const [inventoryModuleFilter, setInventoryModuleFilter] = useState<string>("ALL");
@@ -65,13 +81,22 @@ export default function AdminDashboardPage() {
   // Handle lead status change
   const handleLeadStatusChange = (leadId: string, newStatus: CustomerEnquiryLead["Status"]) => {
     updateCustomerLeadStatus(leadId, newStatus);
-    setLeads(getCustomerLeads(brandKey || "travelpro"));
+    setLeads(getCustomerLeads(brandKey || "gujjutours"));
   };
 
   // Handle booking status change
-  const handleBookingStatusChange = (bookingId: string, newStatus: UserReservation["status"]) => {
+  const handleBookingStatusChange = async (bookingId: string, newStatus: UserReservation["status"]) => {
     updateUserReservationStatus(bookingId, newStatus);
-    setBookings(getUserReservations(brandKey || "travelpro"));
+    try {
+      await fetch(`http://localhost:5019/api/bookings/${encodeURIComponent(bookingId)}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      await reloadBookings();
+    } catch {
+      setBookings(getUserReservations(brandKey || "gujjutours"));
+    }
     if (selectedVoucher && selectedVoucher.id === bookingId) {
       setSelectedVoucher((prev) => (prev ? { ...prev, status: newStatus } : null));
     }

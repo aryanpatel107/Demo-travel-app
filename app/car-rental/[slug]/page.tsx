@@ -5,17 +5,20 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
-import { getCarRentalById } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
+import { getCarRentalById, createRealBooking } from "@/lib/moduleDataService";
 import type { CarRentalDetail } from "@/data/detailedModuleData";
 
 const LOCATIONS = [
+  "Ahmedabad Airport (AMD)",
+  "Surat Railway Station / City Center",
+  "Vadodara Airport (BDQ)",
+  "Rajkot Junction",
+  "Dwarka & Somnath Coastal Terminal",
+  "Mumbai International Airport (BOM)",
+  "Goa Dabolim Airport (GOI)",
   "Langkawi International Airport (LGK)",
-  "Kuah Ferry Terminal Jetty",
-  "Pantai Cenang Beach Area",
-  "Kuah Town Center",
-  "Pantai Kok & Telaga Harbor",
-  "Tanjung Rhu Luxury Resorts",
-  "Kuala Lumpur International Airport (KLIA)",
 ];
 
 const TIME_SLOTS = [
@@ -31,15 +34,19 @@ export default function CarRentalDetailPage() {
   const slug = String(params?.slug || "");
 
   const { branding, primaryColor, defaultCurrency } = useAppConfig();
+  const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, currency } = useLocalization();
 
   const [car, setCar] = useState<CarRentalDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
   // Booking Widget State
-  const initialPickup = searchParams.get("pickup") || "2026-11-05";
-  const initialDropoff = searchParams.get("dropoff") || "2026-11-08";
+  const defaultPickupStr = new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0];
+  const defaultDropoffStr = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
+  const initialPickup = searchParams.get("pickup") || defaultPickupStr;
+  const initialDropoff = searchParams.get("dropoff") || defaultDropoffStr;
   const initialLocation = searchParams.get("location") || LOCATIONS[0];
 
   const [pickupLocation, setPickupLocation] = useState(initialLocation);
@@ -60,8 +67,18 @@ export default function CarRentalDetailPage() {
   const [driverEmail, setDriverEmail] = useState("");
   const [flightNumber, setFlightNumber] = useState("");
   const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [savedBookingData, setSavedBookingData] = useState<any>(null);
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  useEffect(() => {
+    if (user) {
+      if (user.name && !driverName) setDriverName(user.name);
+      if (user.email && !driverEmail) setDriverEmail(user.email);
+    }
+  }, [user]);
 
   const currencySymbol =
     typeof defaultCurrency === "object" && defaultCurrency !== null
@@ -162,13 +179,70 @@ export default function CarRentalDetailPage() {
 
   const wish = isWishlisted(id);
 
-  const handleReserve = (e: React.FormEvent) => {
+  const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!driverName.trim()) {
-      alert("Please provide the lead driver name.");
+    if (!user) {
+      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+      router.push(`/login?returnUrl=${returnUrl}`);
       return;
     }
-    setBookingSuccessModal(true);
+    if (!driverName.trim() || !driverPhone.trim()) {
+      setBookingError("Please provide the lead driver name and contact phone number.");
+      return;
+    }
+    if (!driverEmail.trim() || !driverEmail.includes("@")) {
+      setBookingError("Please provide a valid Email Address for your car rental voucher.");
+      return;
+    }
+    setIsSubmitting(true);
+    setBookingError(null);
+    try {
+      const res = await createRealBooking({
+        moduleType: "CARRENTAL",
+        itemId: car?.Id || car?.id || slug,
+        itemTitle: title,
+        itemSubtitle: `${category} • ${transmission} • ${seats} Seats`,
+        itemImage: (car?.Images || [])[0] || "",
+        brandId: "gujjutours",
+        userId: user?.id,
+        customerName: driverName.trim(),
+        customerEmail: driverEmail.trim(),
+        customerPhone: driverPhone.trim(),
+        specialRequests: `Pickup: ${pickupLocation} (${pickupTime}), Dropoff: ${dropoffLocation} (${dropoffTime}), Flight: ${flightNumber || "N/A"}`,
+        startDate: pickupDate,
+        endDate: dropoffDate,
+        optionName: `${title} (${rentalDays} Days Rental)`,
+        guestsCount: seats,
+        adultsCount: 1,
+        childrenCount: 0,
+        infantsCount: 0,
+        clientEstimatedPrice: grandTotal,
+        currency: currency || "INR",
+        bookingDetailsJson: JSON.stringify({
+          vehicle: title,
+          category,
+          pickupLocation,
+          dropoffLocation,
+          pickupDate,
+          pickupTime,
+          dropoffDate,
+          dropoffTime,
+          rentalDays,
+          flightNumber,
+          additions: {
+            childSeat: includeChildSeat,
+            extraDriver: includeExtraDriver,
+            gps: includeGps,
+          },
+        }),
+      });
+      setSavedBookingData(res);
+      setBookingSuccessModal(true);
+    } catch (err: any) {
+      setBookingError(err?.message || "Failed to confirm vehicle reservation in database.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -458,7 +532,7 @@ export default function CarRentalDetailPage() {
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                      {currencySymbol} {pricePerDay}
+                      {formatPrice(pricePerDay)}
                     </span>
                     <span className="text-xs text-slate-500">/ day</span>
                   </div>
@@ -472,6 +546,17 @@ export default function CarRentalDetailPage() {
 
               {/* Form */}
               <form onSubmit={handleReserve} className="space-y-4">
+                {!user && (
+                  <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                    <span className="text-base leading-none">🔒</span>
+                    <div>
+                      <p className="font-bold">Login Required</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Please log in to your Gujju Tours account to reserve this rental vehicle.
+                      </p>
+                    </div>
+                  </div>
+                )}
                 {/* Pickup Location */}
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
@@ -644,9 +729,9 @@ export default function CarRentalDetailPage() {
                 <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
                   <div className="flex justify-between">
                     <span>
-                      {currencySymbol} {pricePerDay} × {rentalDays} {rentalDays === 1 ? "day" : "days"}
+                      {formatPrice(pricePerDay)} × {rentalDays} {rentalDays === 1 ? "day" : "days"}
                     </span>
-                    <span className="font-bold text-slate-900">{currencySymbol} {baseRentalTotal}</span>
+                    <span className="font-bold text-slate-900">{formatPrice(baseRentalTotal)}</span>
                   </div>
                   {includeChildSeat && (
                     <div className="flex justify-between">
@@ -669,21 +754,32 @@ export default function CarRentalDetailPage() {
                   <div className="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-200">
                     <span>Grand Total:</span>
                     <span className="text-base text-[#CC6C15]">
-                      {currencySymbol} {grandTotal}
+                      {formatPrice(grandTotal)}
                     </span>
                   </div>
                 </div>
 
+                {bookingError && (
+                  <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                    ⚠️ {bookingError}
+                  </div>
+                )}
+
                 {/* Reserve CTA */}
                 <button
                   type="submit"
-                  className="w-full rounded-xl py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  disabled={isSubmitting}
+                  className="w-full rounded-xl py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  Reserve Vehicle Now
+                  {isSubmitting
+                    ? "Reserving Vehicle in Database..."
+                    : !user
+                    ? "🔒 Sign In to Book with Gujju Tours"
+                    : "Reserve Vehicle Now"}
                 </button>
                 <p className="text-center text-[10px] text-slate-400">
-                  🔒 No payment required today. Pay upon vehicle handover.
+                  🔒 Instant SQL Server Voucher • Pay upon vehicle handover
                 </p>
               </form>
             </div>
@@ -692,7 +788,7 @@ export default function CarRentalDetailPage() {
       </div>
 
       {/* Booking Confirmation Success Modal */}
-      {bookingSuccessModal && (
+      {bookingSuccessModal && savedBookingData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 text-2xl mx-auto mb-4">
@@ -702,10 +798,22 @@ export default function CarRentalDetailPage() {
               Reservation Confirmed!
             </h3>
             <p className="text-xs text-slate-600 mt-2">
-              Thank you, <strong className="text-slate-800">{driverName}</strong>. Your rental reservation for <strong className="text-slate-800">{title}</strong> has been received with reference <span className="font-mono text-[#CC6C15] font-bold">#TGA-CAR-{Math.floor(100000 + Math.random() * 900000)}</span>.
+              Thank you, <strong className="text-slate-800">{driverName}</strong>. Your rental reservation for <strong className="text-slate-800">{title}</strong> is saved in SQL Server database.
             </p>
 
             <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left text-xs space-y-1.5 text-slate-700">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Booking Reference:</span>
+                <span className="font-mono font-bold text-blue-600">{savedBookingData.bookingReference}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Voucher Number:</span>
+                <span className="font-mono font-bold text-emerald-600">{savedBookingData.voucherNumber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Status:</span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{savedBookingData.bookingStatus}</span>
+              </div>
               <div>
                 <strong>Vehicle:</strong> {title} ({category})
               </div>
@@ -715,20 +823,20 @@ export default function CarRentalDetailPage() {
               <div>
                 <strong>Return:</strong> {dropoffLocation} ({dropoffDate} at {dropoffTime})
               </div>
-              <div>
-                <strong>Estimated Total:</strong> {currencySymbol} {grandTotal} ({rentalDays} Days)
+              <div className="border-t border-slate-200 pt-1.5 font-bold flex justify-between">
+                <span>Total Amount:</span>
+                <span className="text-[#CC6C15]">{formatPrice(savedBookingData.totalPrice || grandTotal)}</span>
               </div>
             </div>
 
             <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => router.push("/my-bookings")}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-transform hover:scale-105"
+              <Link
+                href="/my-bookings"
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-transform hover:scale-105 inline-flex items-center justify-center"
                 style={{ backgroundColor: resolvedPrimary }}
               >
                 Go to My Bookings
-              </button>
+              </Link>
               <button
                 type="button"
                 onClick={() => setBookingSuccessModal(false)}

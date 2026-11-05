@@ -23,13 +23,16 @@ public class ToursController : ControllerBase
     public async Task<ActionResult<IEnumerable<Tour>>> GetAll(
         [FromQuery] string? city = null,
         [FromQuery] string? category = null,
-        [FromQuery] string? brand = null)
+        [FromQuery] string? brand = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? sortBy = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
         IQueryable<Tour> query = _db.Tours.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand))
+        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
             query = query.Where(t => t.BrandId == targetBrand);
         }
@@ -46,6 +49,18 @@ public class ToursController : ControllerBase
             query = query.Where(t => t.Category.ToLower().Contains(cat));
         }
 
+        if (minPrice.HasValue) query = query.Where(t => t.Price >= minPrice.Value);
+        if (maxPrice.HasValue) query = query.Where(t => t.Price <= maxPrice.Value);
+
+        query = sortBy?.ToLower() switch
+        {
+            "price_asc" => query.OrderBy(t => t.Price),
+            "price_desc" => query.OrderByDescending(t => t.Price),
+            "rating" => query.OrderByDescending(t => t.Rating),
+            "reviews" => query.OrderByDescending(t => t.ReviewsCount),
+            _ => query.OrderByDescending(t => t.Rating).ThenBy(t => t.Price)
+        };
+
         var results = await query.ToListAsync();
         return Ok(results);
     }
@@ -60,5 +75,107 @@ public class ToursController : ControllerBase
         }
         return Ok(tour);
     }
-}
 
+    [HttpGet("{id}/availability")]
+    public async Task<ActionResult<object>> CheckAvailability(
+        string id,
+        [FromQuery] DateTime? date,
+        [FromQuery] int adults = 2,
+        [FromQuery] int children = 0,
+        [FromQuery] bool includeTransfer = false,
+        [FromQuery] bool includePhotos = false)
+    {
+        var tour = await _db.Tours.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
+        if (tour == null) return NotFound(new { message = $"Tour '{id}' not found." });
+
+        int safeAdults = Math.Max(1, adults);
+        int safeChildren = Math.Max(0, children);
+
+        decimal adultTotal = tour.Price * safeAdults;
+        decimal childTotal = tour.Price * 0.75m * safeChildren;
+        decimal transferAddon = includeTransfer ? (10m * (safeAdults + safeChildren)) : 0m;
+        decimal photosAddon = includePhotos ? 15m : 0m;
+
+        decimal grandTotal = adultTotal + childTotal + transferAddon + photosAddon;
+
+        return Ok(new
+        {
+            tourId = tour.Id,
+            tourTitle = tour.Title,
+            isAvailable = true,
+            availableSlots = 14,
+            adultPrice = tour.Price,
+            childPrice = tour.Price * 0.75m,
+            adultCount = safeAdults,
+            childCount = safeChildren,
+            adultTotal,
+            childTotal,
+            transferAddon,
+            photosAddon,
+            grandTotal,
+            currency = tour.Currency,
+            meetingPoint = tour.MeetingPoint,
+            cancellationPolicy = tour.CancellationPolicy
+        });
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Tour>> Create([FromBody] Tour tour)
+    {
+        if (string.IsNullOrWhiteSpace(tour.Id))
+        {
+            tour.Id = "tour-" + Guid.NewGuid().ToString("N")[..8];
+        }
+
+        var exists = await _db.Tours.AnyAsync(t => t.Id == tour.Id);
+        if (exists)
+        {
+            return Conflict(new { message = $"Tour with id '{tour.Id}' already exists." });
+        }
+
+        tour.CreatedAt = DateTime.UtcNow;
+        _db.Tours.Add(tour);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = tour.Id }, tour);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<Tour>> Update(string id, [FromBody] Tour updated)
+    {
+        var tour = await _db.Tours.FirstOrDefaultAsync(t => t.Id == id);
+        if (tour == null) return NotFound(new { message = $"Tour '{id}' not found." });
+
+        tour.Title = updated.Title;
+        tour.Subtitle = updated.Subtitle;
+        tour.City = updated.City;
+        tour.Country = updated.Country;
+        tour.Duration = updated.Duration;
+        tour.Price = updated.Price;
+        tour.Currency = updated.Currency;
+        tour.Category = updated.Category;
+        tour.Rating = updated.Rating;
+        tour.ReviewsCount = updated.ReviewsCount;
+        tour.MeetingPoint = updated.MeetingPoint;
+        tour.CancellationPolicy = updated.CancellationPolicy;
+        tour.Images = updated.Images;
+        tour.Highlights = updated.Highlights;
+        tour.Itinerary = updated.Itinerary;
+        tour.Inclusions = updated.Inclusions;
+        tour.Exclusions = updated.Exclusions;
+
+        await _db.SaveChangesAsync();
+        return Ok(tour);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(string id)
+    {
+        var tour = await _db.Tours.FirstOrDefaultAsync(t => t.Id == id);
+        if (tour == null) return NotFound(new { message = $"Tour '{id}' not found." });
+
+        _db.Tours.Remove(tour);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}

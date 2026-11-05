@@ -5,7 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
-import { getTourById } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
+import { getTourById, createRealBooking } from "@/lib/moduleDataService";
 import type { TourDetail } from "@/data/detailedModuleData";
 
 export default function TourDetailPage() {
@@ -13,7 +15,9 @@ export default function TourDetailPage() {
   const router = useRouter();
   const slug = String(params?.slug || "");
   const { branding, primaryColor, secondaryColor } = useAppConfig();
+  const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, currency, t } = useLocalization();
 
   const [tour, setTour] = useState<TourDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,9 +44,19 @@ export default function TourDetailPage() {
   // Modal
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [bookingReference, setBookingReference] = useState("");
+  const [savedBookingData, setSavedBookingData] = useState<any>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
-  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#3542bd";
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#f58e83";
+
+  useEffect(() => {
+    if (user) {
+      if (user.name && !leadName) setLeadName(user.name);
+      if (user.email && !leadEmail) setLeadEmail(user.email);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!slug) return;
@@ -66,7 +80,7 @@ export default function TourDetailPage() {
     if (!tour) return [];
     if (tour.Images && tour.Images.length > 0) return tour.Images;
     return [
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
     ];
   }, [tour]);
@@ -82,14 +96,60 @@ export default function TourDetailPage() {
 
   const currencySymbol = tour?.Currency === "USD" ? "$" : tour?.Currency === "MYR" ? "RM" : "$";
 
-  const handleBookNow = () => {
-    if (!leadName || !leadPhone) {
-      alert("Please provide the Lead Traveler's Name and Contact Phone number.");
+  const handleBookNow = async () => {
+    if (!user) {
+      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+      router.push(`/login?returnUrl=${returnUrl}`);
       return;
     }
-    const ref = `TGA-TOUR-${Math.floor(100000 + Math.random() * 900000)}`;
-    setBookingReference(ref);
-    setBookingConfirmed(true);
+    if (!tour) return;
+    if (!leadName.trim() || !leadPhone.trim()) {
+      setBookingError("Please provide the Lead Traveler's Full Name and Contact Mobile Number.");
+      return;
+    }
+    if (!leadEmail.trim() || !leadEmail.includes("@")) {
+      setBookingError("Please provide a valid Email Address for your confirmation voucher.");
+      return;
+    }
+    setIsSubmitting(true);
+    setBookingError(null);
+    try {
+      const res = await createRealBooking({
+        moduleType: "TOUR",
+        itemId: tour.Id || slug,
+        itemTitle: tour.Title,
+        itemSubtitle: `${tour.City}, ${tour.Country}`,
+        itemImage: (tour.Images || [])[0] || "",
+        brandId: "gujjutours",
+        userId: user?.id,
+        customerName: leadName.trim(),
+        customerEmail: leadEmail.trim(),
+        customerPhone: leadPhone.trim(),
+        specialRequests: specialRequests || (includeHotelTransfer ? `Pickup: ${hotelPickupAddress}` : undefined),
+        startDate: tourDate,
+        optionName: `${timeSlot}${includeHotelTransfer ? " + Hotel Pickup" : ""}`,
+        guestsCount: adultCount + childCount,
+        adultsCount: adultCount,
+        childrenCount: childCount,
+        infantsCount: infantCount,
+        clientEstimatedPrice: grandTotal,
+        currency: currency || tour.Currency || "INR",
+        bookingDetailsJson: JSON.stringify({
+          city: tour.City,
+          timeSlot,
+          meetingPoint: includeHotelTransfer ? hotelPickupAddress : tour.MeetingPoint,
+          includeTransfer: includeHotelTransfer,
+          includePhotos: includePhotoPackage,
+        }),
+      });
+      setSavedBookingData(res);
+      setBookingReference(res.bookingReference);
+      setBookingConfirmed(true);
+    } catch (err: any) {
+      setBookingError(err?.message || "Failed to confirm tour booking. Please check database connection.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -452,7 +512,7 @@ export default function TourDetailPage() {
                 </span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="text-3xl font-black text-slate-900">
-                    {currencySymbol}{adultPrice}
+                    {formatPrice(adultPrice)}
                   </span>
                   <span className="text-xs font-semibold text-slate-500">/ adult ticket</span>
                 </div>
@@ -502,7 +562,7 @@ export default function TourDetailPage() {
                 <div className="flex items-center justify-between text-xs">
                   <div>
                     <span className="font-bold text-slate-800 block">Adults (Age 12+)</span>
-                    <span className="text-slate-400 text-[11px]">{currencySymbol}{adultPrice} each</span>
+                    <span className="text-slate-400 text-[11px]">{formatPrice(adultPrice)} each</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -527,7 +587,7 @@ export default function TourDetailPage() {
                 <div className="flex items-center justify-between text-xs">
                   <div>
                     <span className="font-bold text-slate-800 block">Children (Age 3-11)</span>
-                    <span className="text-slate-400 text-[11px]">{currencySymbol}{childPrice} (25% off)</span>
+                    <span className="text-slate-400 text-[11px]">{formatPrice(childPrice)} (25% off)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -649,7 +709,7 @@ export default function TourDetailPage() {
                       Total Payable
                     </span>
                     <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                      {currencySymbol}{grandTotal}
+                      {formatPrice(grandTotal)}
                     </span>
                   </div>
                   <span className="text-xs font-bold text-slate-500">
@@ -657,20 +717,45 @@ export default function TourDetailPage() {
                   </span>
                 </div>
 
+                {!user && (
+                  <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                    <span className="text-base leading-none">🔒</span>
+                    <div>
+                      <p className="font-bold">Login Required</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Please log in to your Gujju Tours account to book this tour experience.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {bookingError && (
+                  <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                    ⚠️ {bookingError}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleBookNow}
-                  className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2"
+                  disabled={isSubmitting}
+                  className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  <span>Confirm & Get Tickets</span>
+                  <span>
+                    {isSubmitting
+                      ? "Reserving with Operator..."
+                      : !user
+                      ? "🔒 Sign In to Book with Gujju Tours"
+                      : "Confirm & Get Tickets"}
+                  </span>
                   <span>→</span>
                 </button>
               </div>
 
               <div className="text-center text-[11px] text-slate-400 space-y-1">
                 <p>🔒 256-Bit SSL Instant QR Ticketing</p>
-                <p>TripGoAsia Demo Reservation • Zero charges</p>
+                <p>Real SQL Server Database Persistence</p>
               </div>
             </div>
           </div>
@@ -689,7 +774,7 @@ export default function TourDetailPage() {
                 Tour Tickets Confirmed!
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Your electronic QR voucher has been registered in the TripGoAsia system.
+                Your booking is registered in SQL Server database with real voucher number.
               </p>
             </div>
 
@@ -698,6 +783,20 @@ export default function TourDetailPage() {
                 <span className="text-slate-500">Booking Reference:</span>
                 <span className="font-mono font-bold text-slate-900 text-sm text-[#FF932C]">
                   {bookingReference}
+                </span>
+              </div>
+              {savedBookingData?.voucherNumber && (
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Voucher Number:</span>
+                  <span className="font-mono font-bold text-emerald-600">
+                    {savedBookingData.voucherNumber}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-slate-500">Status:</span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  {savedBookingData?.bookingStatus || "Confirmed"}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -723,8 +822,8 @@ export default function TourDetailPage() {
                 <span className="font-bold text-slate-800">{includeHotelTransfer ? (hotelPickupAddress || "Hotel Lobby") : tour.MeetingPoint}</span>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sm">
-                <span>Total Paid:</span>
-                <span className="text-emerald-700">{currencySymbol}{grandTotal}</span>
+                <span>Total Amount:</span>
+                <span className="text-emerald-700">{formatPrice(savedBookingData?.totalPrice || grandTotal)}</span>
               </div>
             </div>
 
@@ -733,17 +832,13 @@ export default function TourDetailPage() {
             </div>
 
             <div className="mt-6 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setBookingConfirmed(false);
-                  router.push("/tours");
-                }}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-md transition-all hover:brightness-105"
+              <Link
+                href="/my-bookings"
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-md text-center inline-flex items-center justify-center transition-all hover:brightness-105"
                 style={{ backgroundColor: resolvedPrimary }}
               >
-                Back to All Tours
-              </button>
+                View in My Bookings
+              </Link>
               <button
                 type="button"
                 onClick={() => window.print()}

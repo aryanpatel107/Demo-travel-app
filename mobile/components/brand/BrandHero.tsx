@@ -500,7 +500,7 @@ export default function BrandHero() {
               : null,
           ]}
         >
-          {activeKey !== "wanderly" && (
+          {activeKey !== "wanderly" && activeKey !== "travelpro" && (
             <View
               style={[
                 styles.badgePill,
@@ -554,7 +554,7 @@ export default function BrandHero() {
                 </Text>
               </>
             )
-          ) : (
+          ) : activeKey !== "travelpro" ? (
             <>
               <Text
                 style={[
@@ -574,8 +574,8 @@ export default function BrandHero() {
                 {content.accent}
               </Text>
             </>
-          )}
-          {activeKey !== "wanderly" && (
+          ) : null}
+          {activeKey !== "wanderly" && activeKey !== "travelpro" && (
             <Text style={[styles.heroSubtitle, isDesktop ? styles.heroSubtitleDesktop : null]}>
               {content.subtitle}
             </Text>
@@ -584,12 +584,13 @@ export default function BrandHero() {
       </View>
 
       {/* 2) Floating Overlapping Search & Booking Card */}
-      <View
-        style={[
-          styles.searchCard,
-          isDesktop ? styles.searchCardDesktop : null,
-        ]}
-      >
+      {activeKey !== "travelpro" && (
+        <View
+          style={[
+            styles.searchCard,
+            isDesktop ? styles.searchCardDesktop : null,
+          ]}
+        >
         {/* Service Module Tabs Row with Scroll Controls */}
         <View style={styles.tabsWrapperRow}>
           {activeKey === "mytravel" && (
@@ -1320,6 +1321,22 @@ export default function BrandHero() {
           </View>
         )}
       </View>
+      )}
+
+      {/* Booking Toast Feedback outside the search card */}
+      {bookingToast && (
+        <View style={[styles.toastBanner, { marginHorizontal: 16, marginTop: 12 }]}>
+          <View style={styles.toastInner}>
+            <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+            <Text style={styles.toastText} numberOfLines={2}>
+              {bookingToast}
+            </Text>
+          </View>
+          <Pressable onPress={() => setBookingToast(null)}>
+            <Ionicons name="close" size={18} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      )}
 
       {/* GujjuTours Trips Hub for Tour (outside the card) */}
       {activeKey === "wanderly" && activeTab === "TOUR" && (

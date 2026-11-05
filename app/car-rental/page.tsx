@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getCarRentals } from "@/lib/moduleDataService";
 import type { CarRentalDetail } from "@/data/detailedModuleData";
 
@@ -47,6 +48,7 @@ export default function CarRentalListingPage() {
   const router = useRouter();
   const { branding, primaryColor, brandKey, defaultCurrency } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, t } = useLocalization();
 
   const [cars, setCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -520,13 +522,13 @@ export default function CarRentalListingPage() {
                         </span>
                         <div className="flex items-baseline gap-1">
                           <span className="text-xl font-black text-slate-900">
-                            {currencySymbol} {pricePerDay}
+                            {formatPrice(pricePerDay)}
                           </span>
                           <span className="text-xs text-slate-500">/ day</span>
                         </div>
                         {rentalDays > 1 && (
                           <span className="text-[11px] text-slate-500 font-medium block">
-                            Total: <strong className="text-slate-700">{currencySymbol} {totalPrice}</strong> for {rentalDays} days
+                            Total: <strong className="text-slate-700">{formatPrice(totalPrice)}</strong> for {rentalDays} days
                           </span>
                         )}
                       </div>

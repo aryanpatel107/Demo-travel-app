@@ -22,13 +22,17 @@ public class PackagesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<HolidayPackage>>> GetAll(
         [FromQuery] string? destination = null,
-        [FromQuery] string? brand = null)
+        [FromQuery] int? durationNights = null,
+        [FromQuery] string? brand = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? sortBy = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
         IQueryable<HolidayPackage> query = _db.HolidayPackages.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand))
+        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
             query = query.Where(p => p.BrandId == targetBrand);
         }
@@ -36,8 +40,25 @@ public class PackagesController : ControllerBase
         if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var d = destination.Trim().ToLower();
-            query = query.Where(p => p.Title.ToLower().Contains(d) || p.Subtitle.ToLower().Contains(d));
+            query = query.Where(p => p.Title.ToLower().Contains(d) || p.Subtitle.ToLower().Contains(d) || p.Destinations.Any(x => x.ToLower().Contains(d)));
         }
+
+        if (durationNights.HasValue)
+        {
+            query = query.Where(p => p.DurationNights == durationNights.Value);
+        }
+
+        if (minPrice.HasValue) query = query.Where(p => p.Price >= minPrice.Value);
+        if (maxPrice.HasValue) query = query.Where(p => p.Price <= maxPrice.Value);
+
+        query = sortBy?.ToLower() switch
+        {
+            "price_asc" => query.OrderBy(p => p.Price),
+            "price_desc" => query.OrderByDescending(p => p.Price),
+            "rating" => query.OrderByDescending(p => p.Rating),
+            "reviews" => query.OrderByDescending(p => p.ReviewsCount),
+            _ => query.OrderByDescending(p => p.Rating).ThenBy(p => p.Price)
+        };
 
         var results = await query.ToListAsync();
         return Ok(results);
@@ -49,9 +70,96 @@ public class PackagesController : ControllerBase
         var pkg = await _db.HolidayPackages.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
         if (pkg == null)
         {
-            return NotFound(new { message = $"Holiday package with id '{id}' was not found." });
+            return NotFound(new { message = $"Package with id '{id}' was not found." });
         }
         return Ok(pkg);
     }
-}
 
+    [HttpGet("{id}/availability")]
+    public async Task<ActionResult<object>> CheckAvailability(
+        string id,
+        [FromQuery] string? departureDate,
+        [FromQuery] int travelers = 2)
+    {
+        var pkg = await _db.HolidayPackages.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        if (pkg == null) return NotFound(new { message = $"Package '{id}' not found." });
+
+        int safeTravelers = Math.Max(1, travelers);
+        decimal totalPrice = pkg.Price * safeTravelers;
+
+        return Ok(new
+        {
+            packageId = pkg.Id,
+            title = pkg.Title,
+            isAvailable = true,
+            availableSlots = 8,
+            pricePerPerson = pkg.Price,
+            travelers = safeTravelers,
+            totalPrice,
+            currency = pkg.Currency,
+            duration = $"{pkg.DurationDays} Days / {pkg.DurationNights} Nights",
+            departureDates = pkg.DepartureDates,
+            hotelsIncluded = pkg.HotelsIncluded
+        });
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<HolidayPackage>> Create([FromBody] HolidayPackage pkg)
+    {
+        if (string.IsNullOrWhiteSpace(pkg.Id))
+        {
+            pkg.Id = "pkg-" + Guid.NewGuid().ToString("N")[..8];
+        }
+
+        var exists = await _db.HolidayPackages.AnyAsync(p => p.Id == pkg.Id);
+        if (exists)
+        {
+            return Conflict(new { message = $"Package with id '{pkg.Id}' already exists." });
+        }
+
+        pkg.CreatedAt = DateTime.UtcNow;
+        _db.HolidayPackages.Add(pkg);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = pkg.Id }, pkg);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<HolidayPackage>> Update(string id, [FromBody] HolidayPackage updated)
+    {
+        var pkg = await _db.HolidayPackages.FirstOrDefaultAsync(p => p.Id == id);
+        if (pkg == null) return NotFound(new { message = $"Package '{id}' not found." });
+
+        pkg.Title = updated.Title;
+        pkg.Subtitle = updated.Subtitle;
+        pkg.DurationDays = updated.DurationDays;
+        pkg.DurationNights = updated.DurationNights;
+        pkg.Price = updated.Price;
+        pkg.Currency = updated.Currency;
+        pkg.Badge = updated.Badge;
+        pkg.Rating = updated.Rating;
+        pkg.ReviewsCount = updated.ReviewsCount;
+        pkg.Destinations = updated.Destinations;
+        pkg.Images = updated.Images;
+        pkg.HotelsIncluded = updated.HotelsIncluded;
+        pkg.DayWiseItinerary = updated.DayWiseItinerary;
+        pkg.Inclusions = updated.Inclusions;
+        pkg.Exclusions = updated.Exclusions;
+        pkg.DepartureDates = updated.DepartureDates;
+        pkg.Terms = updated.Terms;
+
+        await _db.SaveChangesAsync();
+        return Ok(pkg);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(string id)
+    {
+        var pkg = await _db.HolidayPackages.FirstOrDefaultAsync(p => p.Id == id);
+        if (pkg == null) return NotFound(new { message = $"Package '{id}' not found." });
+
+        _db.HolidayPackages.Remove(pkg);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}

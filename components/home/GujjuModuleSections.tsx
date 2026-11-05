@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DemoModuleItem } from "@/data/moduleDemoData";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 interface BookedTripItem {
   id: string;
@@ -38,6 +39,7 @@ export default function GujjuModuleSections({
 }: GujjuModuleSectionsProps) {
   const router = useRouter();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, language, t } = useLocalization();
 
   const handleWishlistToggle = (item: Parameters<typeof toggleItemWishlist>[0]) => {
     if (!user) {
@@ -317,7 +319,7 @@ export default function GujjuModuleSections({
                   <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       <span className="text-[9px] text-slate-400 block font-medium">From</span>
-                      <span className="text-xs font-black text-slate-900">{stay.price}</span>
+                      <span className="text-xs font-black text-slate-900">{formatPrice(stay.price)}</span>
                     </div>
                     <span className="text-[11px] font-bold text-blue-600 group-hover:underline">View →</span>
                   </div>
@@ -402,7 +404,7 @@ export default function GujjuModuleSections({
                   <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       <span className="text-[9px] text-slate-400 block font-medium">Starting from</span>
-                      <span className="text-xs sm:text-sm font-black text-slate-900">{stay.price} <span className="text-[10px] font-normal text-slate-400">/night</span></span>
+                      <span className="text-xs sm:text-sm font-black text-slate-900">{formatPrice(stay.price)} <span className="text-[10px] font-normal text-slate-400">/night</span></span>
                     </div>
                     <span className="text-xs font-bold text-blue-600 group-hover:underline">View Hotel →</span>
                   </div>
@@ -765,7 +767,7 @@ export default function GujjuModuleSections({
                     <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{tour.city}</p>
                   </div>
                   <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-sm font-extrabold text-slate-900">{tour.price}</span>
+                    <span className="text-sm font-extrabold text-slate-900">{formatPrice(tour.price)}</span>
                     <button
                       type="button"
                       onClick={() => router.push(`/tours/${tour.id}`)}
@@ -820,7 +822,7 @@ export default function GujjuModuleSections({
                     </h5>
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <p className="text-xs font-black text-slate-900">{formatPrice(spot.price)}</p>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -890,7 +892,7 @@ export default function GujjuModuleSections({
                     </h5>
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <p className="text-xs font-black text-slate-900">{formatPrice(spot.price)}</p>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -960,7 +962,7 @@ export default function GujjuModuleSections({
                     </h5>
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <p className="text-xs font-black text-slate-900">{formatPrice(spot.price)}</p>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1029,7 +1031,7 @@ export default function GujjuModuleSections({
                     </h5>
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <p className="text-xs font-black text-slate-900">{formatPrice(spot.price)}</p>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1343,7 +1345,7 @@ export default function GujjuModuleSections({
                     <span>{rt.to}</span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">{rt.time} • {rt.airline}</p>
-                  <p className="text-xs font-black text-blue-600 mt-2">{rt.price}</p>
+                  <p className="text-xs font-black text-blue-600 mt-2">{formatPrice(rt.price)}</p>
                 </div>
                 <div className="h-12 w-12 rounded-xl overflow-hidden shrink-0">
                   <img src={rt.image} alt={rt.to} className="h-full w-full object-cover group-hover:scale-110 transition-transform" />
@@ -1409,7 +1411,7 @@ export default function GujjuModuleSections({
                 <div className="relative h-36 w-full overflow-hidden bg-slate-100">
                   <img src={trf.image} alt={trf.name} className="h-full w-full object-cover group-hover:scale-105 transition-transform" />
                   <span className="absolute top-2.5 right-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-black text-slate-900 shadow">
-                    {trf.price}
+                    {formatPrice(trf.price)}
                   </span>
                   <button
                     type="button"
@@ -1544,7 +1546,7 @@ export default function GujjuModuleSections({
                     <p className="text-[10px] text-slate-500 mt-0.5">⏱️ {visa.time}</p>
                   </div>
                   <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-xs font-black text-slate-900">{visa.price}</span>
+                    <span className="text-xs font-black text-slate-900">{formatPrice(visa.price)}</span>
                     <span className="text-[11px] font-bold text-blue-600">Apply →</span>
                   </div>
                 </div>
@@ -1687,7 +1689,7 @@ export default function GujjuModuleSections({
                   <span className="text-[9px] font-bold text-amber-400 uppercase tracking-wider">{rest.tag}</span>
                   <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{rest.name}</h4>
                   <p className="text-[10px] text-slate-300">{(rest as any).area || rest.city}</p>
-                  <p className="text-[11px] font-extrabold text-amber-300 mt-1">{rest.price}</p>
+                  <p className="text-[11px] font-extrabold text-amber-300 mt-1">{formatPrice(rest.price)}</p>
                 </div>
               </div>
             ))}
@@ -1725,7 +1727,7 @@ export default function GujjuModuleSections({
             </p>
             <div className="mt-6">
               <Link
-                href="/trips/create"
+                href="/build-package"
                 className="inline-block rounded-xl px-5 py-2.5 text-xs font-black text-white shadow-lg transition-transform hover:scale-105"
                 style={{ backgroundColor: resolvedPrimary }}
               >
@@ -1769,9 +1771,9 @@ export default function GujjuModuleSections({
                     <p className="text-xs text-slate-500 mt-1 line-clamp-2">{combo.desc}</p>
                   </div>
                   <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-sm font-black text-slate-900">{combo.price}</span>
+                    <span className="text-sm font-black text-slate-900">{formatPrice(combo.price)}</span>
                     <Link
-                      href="/trips/create"
+                      href="/build-package"
                       className="px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-sm"
                       style={{ backgroundColor: resolvedPrimary }}
                     >
@@ -1784,6 +1786,117 @@ export default function GujjuModuleSections({
           </div>
         </div>
 
+      </div>
+    );
+  }
+
+  // ==========================================
+  // 10) CRUISES MODULE CONTENT
+  // ==========================================
+  if (activeTab === "CRUISE") {
+    const cruiseItems = [
+      {
+        id: "cruise-cordelia-mumbai-goa-lakshadweep",
+        title: "Cordelia Cruises: Mumbai - Goa - Lakshadweep Voyage",
+        subtitle: "The Empress • Arabian Sea Island Cruise",
+        nights: "5 Nights",
+        price: "₹38,500",
+        badge: "Pure Veg Dining",
+        rating: 4.9,
+        image: "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "cruise-genting-dream-singapore",
+        title: "Genting Dream: Singapore - Penang - Phuket Sailing",
+        subtitle: "Genting Dream • Halal & Jain Certified Galleys",
+        nights: "4 Nights",
+        price: "₹42,000",
+        badge: "Family Bestseller",
+        rating: 4.8,
+        image: "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "cruise-costa-toscana-dubai",
+        title: "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf",
+        subtitle: "Costa Toscana • Ultra Luxury Mega Ship",
+        nights: "7 Nights",
+        price: "₹65,000",
+        badge: "Luxury Ocean Cruise",
+        rating: 4.9,
+        image: "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=800&q=80",
+      },
+    ];
+
+    return (
+      <div className="space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span className="rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold px-2.5 py-0.5 uppercase tracking-wider">
+              🚢 Ocean Liner Vacations
+            </span>
+            <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+              Curated Cruise Sailings & Ocean Escapes
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              All meals, entertainment, casino lounge, and shore excursions included
+            </p>
+          </div>
+          <Link
+            href="/cruises"
+            className="rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm inline-flex items-center gap-1.5 self-start sm:self-auto"
+            style={{ backgroundColor: resolvedPrimary }}
+          >
+            <span>Explore All Cruises</span>
+            <span>→</span>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {cruiseItems.map((cr) => (
+            <div
+              key={cr.id}
+              className="group rounded-3xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+                  <img src={cr.image} alt={cr.title} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-[10px] font-bold text-white">
+                    {cr.nights}
+                  </span>
+                  <span className="absolute top-3 right-3 rounded-full bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-white">
+                    {cr.badge}
+                  </span>
+                </div>
+                <div className="p-5">
+                  <div className="text-xs font-bold text-sky-700 mb-1">{cr.subtitle}</div>
+                  <h4 className="font-extrabold text-slate-900 text-sm group-hover:text-sky-600 transition-colors">
+                    {cr.title}
+                  </h4>
+                  <div className="mt-2 flex items-center gap-1 text-xs text-amber-500 font-bold">
+                    <span>★ {cr.rating}</span>
+                    <span className="text-slate-400 font-normal">• Verified Sailing</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-5 pt-0 border-t border-slate-100 mt-2 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Starting From</span>
+                  <span className="text-lg font-black text-slate-900">{formatPrice(cr.price)}</span>
+                  <span className="text-[10px] text-slate-400 block">/ guest</span>
+                </div>
+                <Link
+                  href={`/cruises/${cr.id}`}
+                  className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-sm inline-flex items-center gap-1"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  <span>Book Cabin</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

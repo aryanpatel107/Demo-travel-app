@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
-import { getHotelById } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
+import { getHotelById, createRealBooking } from "@/lib/moduleDataService";
 import type { HotelDetail, RoomType } from "@/data/detailedModuleData";
 
 export default function HotelDetailPage() {
@@ -13,6 +15,8 @@ export default function HotelDetailPage() {
   const router = useRouter();
   const slug = String(params?.slug || "");
   const { branding, primaryColor } = useAppConfig();
+  const { user } = useAuth();
+  const { formatPrice, currency } = useLocalization();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -22,6 +26,35 @@ export default function HotelDetailPage() {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [confirmedBookingData, setConfirmedBookingData] = useState<any>(null);
+
+  // Real Hotel booking variables
+  const todayStr = new Date().toISOString().split("T")[0];
+  const defaultCheckOut = new Date(Date.now() + 86400000 * 3).toISOString().split("T")[0];
+  const [checkInDate, setCheckInDate] = useState(todayStr);
+  const [checkOutDate, setCheckOutDate] = useState(defaultCheckOut);
+  const [adultsCount, setAdultsCount] = useState(2);
+  const [childrenCount, setChildrenCount] = useState(0);
+  const [roomsCount, setRoomsCount] = useState(1);
+  const [mealPlan, setMealPlan] = useState("Room Only");
+  const [specialRequests, setSpecialRequests] = useState("");
+
+  const nights = useMemo(() => {
+    if (!checkInDate || !checkOutDate) return 1;
+    const d1 = new Date(checkInDate);
+    const d2 = new Date(checkOutDate);
+    const diff = Math.round((d2.getTime() - d1.getTime()) / (1000 * 3600 * 24));
+    return diff > 0 ? diff : 1;
+  }, [checkInDate, checkOutDate]);
+
+  useEffect(() => {
+    if (user) {
+      if (user.name && !guestName) setGuestName(user.name);
+      if (user.email && !guestEmail) setGuestEmail(user.email);
+    }
+  }, [user]);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
   const { isWishlisted, toggleItemWishlist } = useWishlist();
@@ -165,7 +198,7 @@ export default function HotelDetailPage() {
             <div className="text-right">
               <span className="text-xs text-slate-400 font-semibold block uppercase">Price from</span>
               <div className="text-2xl font-black text-slate-900">
-                {hotel.Currency || (hotel as any).currency || "₹"} {Number(hotel.PriceFrom ?? (hotel as any).priceFrom ?? 0).toLocaleString()}
+                {formatPrice(hotel.PriceFrom ?? (hotel as any).priceFrom ?? 0)}
                 <span className="text-xs font-normal text-slate-500"> / night</span>
               </div>
             </div>
@@ -306,7 +339,7 @@ export default function HotelDetailPage() {
                             </div>
                             <div className="text-right">
                               <span className="text-lg font-black text-slate-900">
-                                {room.Currency || hotel.Currency || "₹"} {Number(room.PricePerNight ?? (room as any).pricePerNight ?? 0).toLocaleString()}
+                                {formatPrice(room.PricePerNight ?? (room as any).pricePerNight ?? 0)}
                               </span>
                               <span className="text-xs text-slate-500 block">per night</span>
                             </div>
@@ -396,8 +429,7 @@ export default function HotelDetailPage() {
                   </span>
                   <div className="text-right">
                     <span className="text-2xl font-black text-slate-900">
-                      {selectedRoom?.Currency || hotel.Currency || "₹"}{" "}
-                      {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
+                      {formatPrice(selectedRoom?.PricePerNight || hotel.PriceFrom || 0)}
                     </span>
                     <span className="text-xs text-slate-400 block">/ night</span>
                   </div>
@@ -406,15 +438,189 @@ export default function HotelDetailPage() {
 
               {/* Booking Quick Form */}
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setBookingSuccessModal(true);
+                  if (!user) {
+                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+                    router.push(`/login?returnUrl=${returnUrl}`);
+                    return;
+                  }
+
+                  if (!guestName.trim() || !guestPhone.trim()) {
+                    setBookingError("Please provide your Full Name and Contact Mobile Number.");
+                    return;
+                  }
+                  if (!guestEmail.trim() || !guestEmail.includes("@")) {
+                    setBookingError("Please enter a valid Email Address for your booking confirmation voucher.");
+                    return;
+                  }
+                  if (new Date(checkOutDate) <= new Date(checkInDate)) {
+                    setBookingError("Check-out date must be strictly after check-in date.");
+                    return;
+                  }
+
+                  setIsSubmittingBooking(true);
+                  setBookingError(null);
+                  try {
+                    const nightlyRate = Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0);
+                    const basePriceCalc = nightlyRate * nights * roomsCount;
+                    const taxCalc = Math.round(basePriceCalc * 0.12);
+                    const totalCalc = basePriceCalc + taxCalc;
+
+                    const bookingPayload = {
+                      moduleType: "HOTEL",
+                      itemId: hotel.Id || slug,
+                      itemTitle: hotel.Name,
+                      itemSubtitle: `${hotel.City}, ${hotel.Country}`,
+                      itemImage: (hotel.Images || [])[0] || "",
+                      brandId: "gujjutours",
+                      userId: user?.id,
+                      customerName: guestName.trim(),
+                      customerEmail: guestEmail.trim(),
+                      customerPhone: guestPhone.trim(),
+                      specialRequests: `Rooms: ${roomsCount}, Meal: ${mealPlan}. ${specialRequests}`,
+                      optionName: `${selectedRoom?.Name || "Deluxe Room"} (${mealPlan})`,
+                      guestsCount: adultsCount + childrenCount,
+                      adultsCount: adultsCount,
+                      childrenCount: childrenCount,
+                      infantsCount: 0,
+                      clientEstimatedPrice: totalCalc,
+                      currency: currency || "INR",
+                      startDate: checkInDate,
+                      endDate: checkOutDate,
+                      bookingDetailsJson: JSON.stringify({
+                        city: hotel.City,
+                        country: hotel.Country,
+                        roomType: selectedRoom?.Name || "Standard",
+                        nights: nights,
+                        rooms: roomsCount,
+                        mealPlan: mealPlan,
+                      }),
+                    };
+                    const res = await createRealBooking(bookingPayload);
+                    setConfirmedBookingData(res);
+                    setBookingSuccessModal(true);
+                  } catch (err: any) {
+                    setBookingError(err?.message || "Failed to book hotel in database. Please try again.");
+                  } finally {
+                    setIsSubmittingBooking(false);
+                  }
                 }}
                 className="mt-5 space-y-3.5"
               >
+                {bookingError && (
+                  <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                    ⚠️ {bookingError}
+                  </div>
+                )}
+
+                {!user && (
+                  <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                    <span className="text-base leading-none">🔒</span>
+                    <div>
+                      <p className="font-bold">Login Required</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Please log in to your Gujju Tours account to confirm this reservation.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Stay Dates */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Check-In Date
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      min={todayStr}
+                      value={checkInDate}
+                      onChange={(e) => setCheckInDate(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Check-Out Date
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      min={checkInDate || todayStr}
+                      value={checkOutDate}
+                      onChange={(e) => setCheckOutDate(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Guests & Rooms */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Adults
+                    </label>
+                    <select
+                      value={adultsCount}
+                      onChange={(e) => setAdultsCount(Number(e.target.value))}
+                      className="w-full rounded-xl border border-slate-200 px-2 py-2 text-xs text-slate-800 bg-white"
+                    >
+                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                        <option key={n} value={n}>{n} {n === 1 ? "Adult" : "Adults"}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Children
+                    </label>
+                    <select
+                      value={childrenCount}
+                      onChange={(e) => setChildrenCount(Number(e.target.value))}
+                      className="w-full rounded-xl border border-slate-200 px-2 py-2 text-xs text-slate-800 bg-white"
+                    >
+                      {[0, 1, 2, 3, 4].map((n) => (
+                        <option key={n} value={n}>{n} Kids</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Rooms
+                    </label>
+                    <select
+                      value={roomsCount}
+                      onChange={(e) => setRoomsCount(Number(e.target.value))}
+                      className="w-full rounded-xl border border-slate-200 px-2 py-2 text-xs text-slate-800 bg-white"
+                    >
+                      {[1, 2, 3, 4].map((n) => (
+                        <option key={n} value={n}>{n} {n === 1 ? "Room" : "Rooms"}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Meal Plan */}
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Guest Full Name
+                    Meal Preference
+                  </label>
+                  <select
+                    value={mealPlan}
+                    onChange={(e) => setMealPlan(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white"
+                  >
+                    <option value="Room Only (EP)">Room Only (EP)</option>
+                    <option value="With Breakfast (CP)">With Daily Breakfast (CP)</option>
+                    <option value="Pure Veg & Jain Meal Package">Pure Veg & Jain Meal Plan (MAP)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    Lead Guest Full Name
                   </label>
                   <input
                     type="text"
@@ -428,12 +634,12 @@ export default function HotelDetailPage() {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Email Address
+                    Email Address (For Official Voucher)
                   </label>
                   <input
                     type="email"
                     required
-                    placeholder="booking@example.com"
+                    placeholder="e.g. aryan@example.com"
                     value={guestEmail}
                     onChange={(e) => setGuestEmail(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -442,7 +648,7 @@ export default function HotelDetailPage() {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
-                    Phone / WhatsApp Number
+                    Mobile / WhatsApp Number
                   </label>
                   <input
                     type="tel"
@@ -454,33 +660,47 @@ export default function HotelDetailPage() {
                   />
                 </div>
 
-                <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 border border-slate-100">
-                  <div className="flex justify-between py-1">
-                    <span>Base Fare (1 Night)</span>
-                    <span className="font-semibold">
-                      {selectedRoom?.Currency || hotel.Currency || "₹"}{" "}
-                      {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1 text-slate-500">
-                    <span>Taxes & Hotel Fees</span>
-                    <span className="font-semibold">Included</span>
-                  </div>
-                  <div className="mt-2 border-t border-slate-200 pt-2 flex justify-between font-bold text-slate-900 text-sm">
-                    <span>Total Due</span>
-                    <span>
-                      {selectedRoom?.Currency || hotel.Currency || "₹"}{" "}
-                      {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
+                {/* Price Breakdown Calculation */}
+                {(() => {
+                  const nightlyRate = Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0);
+                  const subTotal = nightlyRate * nights * roomsCount;
+                  const gst = Math.round(subTotal * 0.12);
+                  const total = subTotal + gst;
+                  const curr = selectedRoom?.Currency || hotel.Currency || "INR";
+
+                  return (
+                    <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600 border border-slate-200 space-y-1.5">
+                      <div className="flex justify-between">
+                        <span>Stay Duration</span>
+                        <span className="font-semibold text-slate-800">{nights} {nights === 1 ? "Night" : "Nights"} ({roomsCount} Room)</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Room Rate ({nights}N × {formatPrice(nightlyRate)})</span>
+                        <span className="font-semibold text-slate-800">{formatPrice(subTotal)}</span>
+                      </div>
+                      <div className="flex justify-between text-slate-500">
+                        <span>Hospitality GST (12%)</span>
+                        <span className="font-semibold">{formatPrice(gst)}</span>
+                      </div>
+                      <div className="mt-2 border-t border-slate-200 pt-2 flex justify-between font-bold text-slate-900 text-sm">
+                        <span>Total Due</span>
+                        <span style={{ color: resolvedPrimary }}>{formatPrice(total)}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <button
                   type="submit"
-                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] active:scale-95"
+                  disabled={isSubmittingBooking}
+                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  Book Instant Confirmation
+                  {isSubmittingBooking
+                    ? "Saving to SQL Database..."
+                    : !user
+                    ? "🔒 Sign In to Book with Gujju Tours"
+                    : "Confirm & Save Hotel Booking"}
                 </button>
               </form>
 
@@ -507,36 +727,48 @@ export default function HotelDetailPage() {
       </div>
 
       {/* Confirmation Modal */}
-      {bookingSuccessModal && (
+      {bookingSuccessModal && confirmedBookingData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
               ✓
             </div>
-            <h3 className="mt-3 text-xl font-black text-slate-900">Booking Confirmed!</h3>
+            <h3 className="mt-3 text-xl font-black text-slate-900">Hotel Booking Confirmed!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Reservation for <span className="font-bold text-slate-800">{guestName || "Guest"}</span> at{" "}
-              <span className="font-bold text-slate-800">{hotel.Name}</span> ({selectedRoom?.Name || "Standard Room"}) has been logged!
+              Your stay at <span className="font-bold text-slate-800">{hotel.Name}</span> ({selectedRoom?.Name || "Standard Room"}) is confirmed in SQL Server database.
             </p>
-            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-left text-xs text-slate-600 border border-slate-100">
-              <p><strong>Booking Ref:</strong> GT-{Math.floor(100000 + Math.random() * 900000)}</p>
-              <p><strong>Confirmation Sent to:</strong> {guestEmail || "booking@gujjutours.com"}</p>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Booking Reference:</span>
+                <span className="font-mono font-bold text-blue-600">{confirmedBookingData.bookingReference}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Official Voucher:</span>
+                <span className="font-mono font-bold text-emerald-600">{confirmedBookingData.voucherNumber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Status:</span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{confirmedBookingData.bookingStatus}</span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold">
+                <span>Total Amount:</span>
+                <span>{formatPrice(confirmedBookingData.totalPrice || 0)}</span>
+              </div>
             </div>
             <div className="mt-6 flex gap-3">
+              <Link
+                href="/my-bookings"
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm inline-flex items-center justify-center"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
+                View in My Bookings
+              </Link>
               <button
                 type="button"
                 onClick={() => setBookingSuccessModal(false)}
                 className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200"
               >
                 Close
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/hotels")}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                Browse More Hotels
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ public sealed class BrandContext
 {
     private static readonly HashSet<string> AllowedBrandIds = new(StringComparer.OrdinalIgnoreCase)
     {
+        "gujjutours",
         "wanderly",
         "travelpro",
         "mytravel",
@@ -79,6 +80,13 @@ public sealed class BrandContext
         if (normalized.Equals("2", StringComparison.OrdinalIgnoreCase))
         {
             return "techno-b2b";
+        }
+
+        if (normalized.Equals("gujjutours", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("wanderly", StringComparison.OrdinalIgnoreCase) ||
+            normalized.IndexOf("gujju", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return "gujjutours";
         }
 
         return AllowedBrandIds.Contains(normalized)

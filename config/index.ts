@@ -285,9 +285,9 @@ export function getDefaultHostname(): SupportedHostname {
   const envVal =
     (typeof process !== "undefined" &&
       (process.env.NEXT_PUBLIC_HOSTNAME || process.env.HOSTNAME)) ||
-    "www.tripgoasia.com";
+    "www.gujjutours.com";
 
-  return validateSupportedHostname(envVal) || "www.tripgoasia.com";
+  return validateSupportedHostname(envVal) || "www.gujjutours.com";
 }
 
 /**
@@ -353,7 +353,7 @@ export function resolveRemoteBrandKey(
 export function resolveActiveWebsite(
   identifier: string | null | undefined
 ): ActiveWebsiteIdentity {
-  const brandKey = resolveRemoteBrandKey(identifier) || "mytravel";
+  const brandKey = resolveRemoteBrandKey(identifier) || "wanderly";
   return ACTIVE_WEBSITES[brandKey];
 }
 

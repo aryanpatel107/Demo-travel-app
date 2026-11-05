@@ -4,12 +4,14 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getPackages } from "@/lib/moduleDataService";
 import type { PackageDetail } from "@/data/detailedModuleData";
 
 export default function PackagesListingPage() {
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, t } = useLocalization();
   const [packages, setPackages] = useState<PackageDetail[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -219,7 +221,7 @@ export default function PackagesListingPage() {
                     <div>
                       <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Total Package</span>
                       <span className="text-lg font-black text-slate-900">
-                        {pkg.Currency || (pkg as any).currency || "₹"} {Number(pkg.Price ?? (pkg as any).price ?? 0).toLocaleString()}
+                        {formatPrice(pkg.Price ?? (pkg as any).price ?? 0)}
                       </span>
                       <span className="text-xs text-slate-500"> / person</span>
                     </div>

@@ -29,7 +29,7 @@ public class RestaurantsController : ControllerBase
 
         IQueryable<RestaurantItem> query = _db.RestaurantItems.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand))
+        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
             query = query.Where(r => r.BrandId == targetBrand);
         }
@@ -42,23 +42,78 @@ public class RestaurantsController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(cuisine) && !cuisine.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var cuis = cuisine.Trim().ToLower();
-            query = query.Where(r => r.Cuisine.ToLower().Contains(cuis));
+            var cu = cuisine.Trim().ToLower();
+            query = query.Where(r => r.Cuisine.ToLower().Contains(cu));
         }
 
-        var results = await query.ToListAsync();
+        var results = await query.OrderByDescending(r => r.Rating).ToListAsync();
         return Ok(results);
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<RestaurantItem>> GetById(string id)
     {
-        var restaurant = await _db.RestaurantItems.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
-        if (restaurant == null)
+        var rest = await _db.RestaurantItems.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
+        if (rest == null)
         {
             return NotFound(new { message = $"Restaurant with id '{id}' was not found." });
         }
-        return Ok(restaurant);
+        return Ok(rest);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<RestaurantItem>> Create([FromBody] RestaurantItem rest)
+    {
+        if (string.IsNullOrWhiteSpace(rest.Id))
+        {
+            rest.Id = "rest-" + Guid.NewGuid().ToString("N")[..8];
+        }
+
+        var exists = await _db.RestaurantItems.AnyAsync(r => r.Id == rest.Id);
+        if (exists)
+        {
+            return Conflict(new { message = $"Restaurant with id '{rest.Id}' already exists." });
+        }
+
+        rest.CreatedAt = DateTime.UtcNow;
+        _db.RestaurantItems.Add(rest);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = rest.Id }, rest);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<RestaurantItem>> Update(string id, [FromBody] RestaurantItem updated)
+    {
+        var rest = await _db.RestaurantItems.FirstOrDefaultAsync(r => r.Id == id);
+        if (rest == null) return NotFound(new { message = $"Restaurant '{id}' not found." });
+
+        rest.Name = updated.Name;
+        rest.Cuisine = updated.Cuisine;
+        rest.City = updated.City;
+        rest.Country = updated.Country;
+        rest.PriceLevel = updated.PriceLevel;
+        rest.Address = updated.Address;
+        rest.OpeningHours = updated.OpeningHours;
+        rest.Phone = updated.Phone;
+        rest.Rating = updated.Rating;
+        rest.ReviewsCount = updated.ReviewsCount;
+        rest.Images = updated.Images;
+        rest.MenuHighlights = updated.MenuHighlights;
+        rest.Features = updated.Features;
+
+        await _db.SaveChangesAsync();
+        return Ok(rest);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(string id)
+    {
+        var rest = await _db.RestaurantItems.FirstOrDefaultAsync(r => r.Id == id);
+        if (rest == null) return NotFound(new { message = $"Restaurant '{id}' not found." });
+
+        _db.RestaurantItems.Remove(rest);
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
 }
-

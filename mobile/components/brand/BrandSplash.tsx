@@ -20,19 +20,22 @@ export default function BrandSplash() {
   const primary = primaryColor || theme.colors.teal;
 
   useEffect(() => {
-    if (hasShownStartupSplash) return;
-    if (!isBrandResolved) return;
+    if (hasShownStartupSplash) {
+      setIsDone(true);
+      return;
+    }
 
+    const delay = isBrandResolved ? 600 : 950;
     const timer = setTimeout(() => {
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 500,
+        duration: 400,
         useNativeDriver: Platform.OS !== "web",
       }).start(() => {
         hasShownStartupSplash = true;
         setIsDone(true);
       });
-    }, 1500);
+    }, delay);
 
     return () => clearTimeout(timer);
   }, [isBrandResolved, fadeAnim]);

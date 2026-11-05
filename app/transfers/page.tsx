@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getTransfers } from "@/lib/moduleDataService";
 import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
 
@@ -22,6 +23,7 @@ const POPULAR_AIRPORTS = [
 export default function TransfersListingPage() {
   const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice, t } = useLocalization();
 
   const [transfers, setTransfers] = useState<TransferDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -575,7 +577,7 @@ export default function TransfersListingPage() {
                         </span>
                         <div className="flex items-baseline gap-1">
                           <span className="text-xl font-black text-slate-900">
-                            {currencySymbol}{lowestPrice}
+                            {formatPrice(lowestPrice)}
                           </span>
                           <span className="text-[11px] text-slate-500 font-medium">/ vehicle</span>
                         </div>

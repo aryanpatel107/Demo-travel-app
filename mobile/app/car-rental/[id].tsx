@@ -325,8 +325,8 @@ export default function MobileCarRentalDetailScreen() {
                 {/* Price Breakdown */}
                 <View style={styles.summaryBox}>
                   <View style={styles.sumRow}>
-                    <Text style={styles.sumLabel}>${car.PricePerDay} x {rentalDays} Days</Text>
-                    <Text style={styles.sumVal}>${car.PricePerDay * rentalDays}</Text>
+                    <Text style={styles.sumLabel}>${car.PricePerDay || car.DailyPrice || 0} x {rentalDays} Days</Text>
+                    <Text style={styles.sumVal}>${(car.PricePerDay || car.DailyPrice || 0) * rentalDays}</Text>
                   </View>
                   <View style={styles.sumRow}>
                     <Text style={styles.sumLabel}>CDW Insurance & Taxes</Text>

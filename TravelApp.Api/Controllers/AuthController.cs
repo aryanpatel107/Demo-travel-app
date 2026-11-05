@@ -55,9 +55,10 @@ public class AuthController : ControllerBase
 
         if (normalized.Equals(
                 "wanderly",
+                StringComparison.OrdinalIgnoreCase) || normalized.Equals("gujjutours", StringComparison.OrdinalIgnoreCase) || normalized.Contains("gujju",
                 StringComparison.OrdinalIgnoreCase))
         {
-            return "travelapp_auth_wanderly";
+            return "travelapp_auth_gujjutours";
         }
 
         if (normalized.Equals(
@@ -105,6 +106,7 @@ public class AuthController : ControllerBase
 
         if (normalized.Equals(
                 "wanderly",
+                StringComparison.OrdinalIgnoreCase) || normalized.Equals("gujjutours", StringComparison.OrdinalIgnoreCase) || normalized.Contains("gujju",
                 StringComparison.OrdinalIgnoreCase))
         {
             return "wanderly";

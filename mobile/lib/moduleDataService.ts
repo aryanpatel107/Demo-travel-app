@@ -14,6 +14,19 @@ import {
   type RestaurantDetail,
   type CarRentalDetail,
 } from "@/data/detailedModuleData";
+import {
+  TRIPGO_DETAILED_TOURS,
+  TRIPGO_DETAILED_CARS,
+  TRIPGO_DETAILED_TRANSFERS,
+  TRIPGO_DETAILED_HOTELS,
+  TRIPGO_DETAILED_PACKAGES,
+} from "@/data/tripgoDetailedItems";
+
+const ALL_DETAILED_HOTELS: HotelDetail[] = [...TRIPGO_DETAILED_HOTELS, ...DETAILED_HOTELS];
+const ALL_DETAILED_TOURS: TourDetail[] = [...TRIPGO_DETAILED_TOURS, ...DETAILED_TOURS];
+const ALL_DETAILED_PACKAGES: PackageDetail[] = [...TRIPGO_DETAILED_PACKAGES, ...DETAILED_PACKAGES];
+const ALL_DETAILED_TRANSFERS: TransferDetail[] = [...TRIPGO_DETAILED_TRANSFERS, ...DETAILED_TRANSFERS];
+const ALL_DETAILED_CAR_RENTALS: CarRentalDetail[] = [...TRIPGO_DETAILED_CARS, ...DETAILED_CAR_RENTALS];
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5019";
 
@@ -643,39 +656,59 @@ export async function getHotels(brand?: string): Promise<HotelDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeHotel);
     }
   } catch {}
-  return DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
+  return ALL_DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
 }
 
-function findBestMatch<T extends { Id?: string; id?: string; Slug?: string; slug?: string; City?: string; Name?: string; Title?: string }>(
+function findBestMatch<T extends { Id?: string; id?: string; Slug?: string; slug?: string; City?: string; Name?: string; Title?: string; BrandId?: string; brandId?: string }>(
   items: T[],
-  id: string
+  id: string,
+  preferredBrand?: string
 ): T | undefined {
   if (!id) return items[0];
   const normId = id.toLowerCase().trim();
+
+  // 1. Exact match on Id or Slug
   const exact = items.find(
     (item) => (item.Id || item.id || item.Slug || item.slug || "").toLowerCase() === normId
   );
   if (exact) return exact;
 
+  // 2. Substring match
   const sub = items.find((item) => {
     const itemId = (item.Id || item.id || item.Slug || item.slug || "").toLowerCase();
-    return itemId.includes(normId) || normId.includes(itemId);
+    return itemId === normId || (itemId.length > 5 && (itemId.includes(normId) || normId.includes(itemId)));
   });
   if (sub) return sub;
 
-  const words = normId.split(/[-_\s]+/).filter((w) => w.length > 2);
+  // 3. Significant word match
+  const words = normId.split(/[-_\s]+/).filter((w) => w.length > 2 && !["act", "car", "hotel", "pkg", "trf", "transfer", "tour", "day"].includes(w));
   if (words.length > 0) {
-    const wordMatch = items.find((item) => {
+    const multiWordMatch = items.find((item) => {
       const text = `${item.Id || ""} ${item.Name || ""} ${item.Title || ""} ${item.City || ""}`.toLowerCase();
-      return words.filter((w) => text.includes(w)).length >= Math.min(2, words.length);
+      const matchCount = words.filter((w) => text.includes(w)).length;
+      return matchCount >= Math.min(2, words.length);
     });
-    if (wordMatch) return wordMatch;
+    if (multiWordMatch) return multiWordMatch;
+
+    const singleWordMatch = items.find((item) => {
+      const text = `${item.Id || ""} ${item.Name || ""} ${item.Title || ""} ${item.City || ""}`.toLowerCase();
+      return words.some((w) => text.includes(w));
+    });
+    if (singleWordMatch) return singleWordMatch;
   }
 
+  // 4. City match
   const cityMatch = items.find(
     (item) => item.City && normId.includes(item.City.toLowerCase())
   );
   if (cityMatch) return cityMatch;
+
+  // 5. Brand-aware fallback: NEVER return wrong brand's item if TripGo was requested
+  const isTripGoId = normId.includes("langkawi") || normId.includes("act-") || normId.includes("tripgo") || normId.includes("malaysia") || normId.includes("thailand") || normId.includes("phuket") || normId.includes("bangkok") || normId.includes("genting") || normId.includes("alza") || normId.includes("innova") || normId.includes("veloz") || normId.includes("nbox") || normId.includes("bezza");
+  if (preferredBrand === "travelpro" || isTripGoId) {
+    const tpFallback = items.find((item) => String(item.BrandId || item.brandId || "").toLowerCase() === "travelpro");
+    if (tpFallback) return tpFallback;
+  }
 
   return items[0];
 }
@@ -688,7 +721,7 @@ export async function getHotelById(id: string): Promise<HotelDetail | null> {
       if (data && (data.Id || data.id)) return normalizeHotel(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_HOTELS, id);
+  const match = findBestMatch(ALL_DETAILED_HOTELS, id, "travelpro");
   return match ? normalizeHotel(match) : null;
 }
 
@@ -707,7 +740,7 @@ export async function getTours(brand?: string): Promise<TourDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeTour);
     }
   } catch {}
-  return DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
+  return ALL_DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
 }
 
 export async function getTourById(id: string): Promise<TourDetail | null> {
@@ -718,7 +751,7 @@ export async function getTourById(id: string): Promise<TourDetail | null> {
       if (data && (data.Id || data.id)) return normalizeTour(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_TOURS, id);
+  const match = findBestMatch(ALL_DETAILED_TOURS, id, "travelpro");
   return match ? normalizeTour(match) : null;
 }
 
@@ -737,7 +770,7 @@ export async function getPackages(brand?: string): Promise<PackageDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizePackage);
     }
   } catch {}
-  return DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
+  return ALL_DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
 }
 
 export async function getPackageById(id: string): Promise<PackageDetail | null> {
@@ -748,7 +781,7 @@ export async function getPackageById(id: string): Promise<PackageDetail | null> 
       if (data && (data.Id || data.id)) return normalizePackage(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_PACKAGES, id);
+  const match = findBestMatch(ALL_DETAILED_PACKAGES, id, "travelpro");
   return match ? normalizePackage(match) : null;
 }
 
@@ -767,7 +800,7 @@ export async function getTransfers(brand?: string): Promise<TransferDetail[]> {
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeTransfer);
     }
   } catch {}
-  return DETAILED_TRANSFERS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
+  return ALL_DETAILED_TRANSFERS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
 }
 
 export async function getTransferById(id: string): Promise<TransferDetail | null> {
@@ -778,7 +811,7 @@ export async function getTransferById(id: string): Promise<TransferDetail | null
       if (data && (data.Id || data.id)) return normalizeTransfer(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_TRANSFERS, id);
+  const match = findBestMatch(ALL_DETAILED_TRANSFERS, id, "travelpro");
   return match ? normalizeTransfer(match) : null;
 }
 
@@ -833,9 +866,9 @@ export async function getCarRentals(brand?: string, category?: string, city?: st
       if (Array.isArray(data) && data.length > 0) return data.map(normalizeCarRental);
     }
   } catch {}
-  let items = DETAILED_CAR_RENTALS.filter((c) => c.BrandId.toLowerCase() === brandKey || c.brandId?.toLowerCase() === brandKey);
+  let items = ALL_DETAILED_CAR_RENTALS.filter((c) => c.BrandId.toLowerCase() === brandKey || c.brandId?.toLowerCase() === brandKey);
   if (!items.length) {
-    items = DETAILED_CAR_RENTALS;
+    items = ALL_DETAILED_CAR_RENTALS;
   }
   if (category && category.toLowerCase() !== "all") {
     items = items.filter(c => c.Category.toLowerCase() === category.toLowerCase() || c.category?.toLowerCase() === category.toLowerCase());
@@ -855,7 +888,7 @@ export async function getCarRentalById(id: string): Promise<CarRentalDetail | nu
     }
   } catch {}
   const norm = id.toLowerCase().trim();
-  const direct = DETAILED_CAR_RENTALS.find(c => {
+  const direct = ALL_DETAILED_CAR_RENTALS.find(c => {
     const cid = (c.Id || c.id || "").toLowerCase();
     return cid === norm || cid.includes(norm) || norm.includes(cid) ||
       (norm.includes("alza") && cid.includes("alza")) ||
@@ -867,10 +900,12 @@ export async function getCarRentalById(id: string): Promise<CarRentalDetail | nu
       (norm.includes("bezza") && cid.includes("bezza")) ||
       (norm.includes("vios") && cid.includes("vios")) ||
       (norm.includes("alphard") && cid.includes("alphard")) ||
+      (norm.includes("serena") && cid.includes("serena")) ||
+      (norm.includes("avanza") && cid.includes("avanza")) ||
       (norm.includes("hilux") && cid.includes("hilux"));
   });
   if (direct) return normalizeCarRental(direct);
-  const match = findBestMatch(DETAILED_CAR_RENTALS, id);
+  const match = findBestMatch(ALL_DETAILED_CAR_RENTALS, id, "travelpro");
   return match ? normalizeCarRental(match) : null;
 }
 

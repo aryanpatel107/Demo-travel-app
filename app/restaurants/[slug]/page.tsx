@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
-import { getRestaurantById } from "@/lib/moduleDataService";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { getRestaurantById, createRealBooking } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 
 export default function RestaurantDetailPage() {
@@ -13,17 +14,31 @@ export default function RestaurantDetailPage() {
   const router = useRouter();
   const slug = String(params?.slug || "");
   const { branding, primaryColor } = useAppConfig();
+  const { user } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [diningDate, setDiningDate] = useState("2026-11-02");
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const [diningDate, setDiningDate] = useState(todayStr);
   const [diningTime, setDiningTime] = useState("8:00 PM");
   const [guestsCount, setGuestsCount] = useState(4);
   const [specialCare, setSpecialCare] = useState("Strict Jain (No Root Veg)");
   const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [reservationModal, setReservationModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [savedBookingData, setSavedBookingData] = useState<any>(null);
+
+  useEffect(() => {
+    if (user) {
+      if (user.name && !guestName) setGuestName(user.name);
+      if (user.email && !guestEmail) setGuestEmail(user.email);
+    }
+  }, [user]);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
   const { isWishlisted, toggleItemWishlist } = useWishlist();
@@ -246,12 +261,85 @@ export default function RestaurantDetailPage() {
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setReservationModal(true);
+                  if (!user) {
+                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+                    router.push(`/login?returnUrl=${returnUrl}`);
+                    return;
+                  }
+
+                  if (!guestName.trim() || !guestPhone.trim()) {
+                    setBookingError("Please provide Guest Name and Contact Mobile Number.");
+                    return;
+                  }
+                  if (!guestEmail.trim() || !guestEmail.includes("@")) {
+                    setBookingError("Please provide a valid Email Address for table confirmation.");
+                    return;
+                  }
+                  setIsSubmitting(true);
+                  setBookingError(null);
+                  try {
+                    const priceForTwo = Number((restaurant as any).PriceForTwo ?? (restaurant as any).priceForTwo ?? 1000);
+                    const pricePerPerson = Math.round(priceForTwo / 2);
+                    const totalEstimate = pricePerPerson * guestsCount;
+                    const res = await createRealBooking({
+                      moduleType: "RESTAURANT",
+                      itemId: restaurant.Id || slug,
+                      itemTitle: restaurant.Name,
+                      itemSubtitle: `${restaurant.Cuisine} • ${restaurant.City}`,
+                      itemImage: ((restaurant as any).Images || [])[0] || "",
+                      brandId: "gujjutours",
+                      userId: user?.id,
+                      customerName: guestName.trim(),
+                      customerEmail: guestEmail.trim(),
+                      customerPhone: guestPhone.trim(),
+                      specialRequests: `Dietary: ${specialCare}, Time: ${diningTime}`,
+                      startDate: diningDate,
+                      optionName: `Table for ${guestsCount} Guests (${diningTime})`,
+                      guestsCount: guestsCount,
+                      adultsCount: guestsCount,
+                      childrenCount: 0,
+                      infantsCount: 0,
+                      clientEstimatedPrice: 0,
+                      currency: (restaurant as any).Currency || "INR",
+                      bookingDetailsJson: JSON.stringify({
+                        restaurantName: restaurant.Name,
+                        city: restaurant.City,
+                        diningDate,
+                        diningTime,
+                        specialCare,
+                        guestsCount,
+                        estimatedSpend: totalEstimate,
+                      }),
+                    });
+                    setSavedBookingData(res);
+                    setReservationModal(true);
+                  } catch (err: any) {
+                    setBookingError(err?.message || "Failed to reserve table in database.");
+                  } finally {
+                    setIsSubmitting(false);
+                  }
                 }}
                 className="mt-4 space-y-3.5"
               >
+                {!user && (
+                  <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
+                    <span className="text-base leading-none">🔒</span>
+                    <div>
+                      <p className="font-bold">Login Required</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Please log in to your Gujju Tours account to reserve a table.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {bookingError && (
+                  <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
+                    ⚠️ {bookingError}
+                  </div>
+                )}
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Date</label>
                   <input
@@ -326,6 +414,18 @@ export default function RestaurantDetailPage() {
                 </div>
 
                 <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. guest@example.com"
+                    value={guestEmail}
+                    onChange={(e) => setGuestEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">WhatsApp Phone</label>
                   <input
                     type="tel"
@@ -339,10 +439,15 @@ export default function RestaurantDetailPage() {
 
                 <button
                   type="submit"
-                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02]"
+                  disabled={isSubmitting}
+                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02] disabled:opacity-50"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  Reserve Table Now
+                  {isSubmitting
+                    ? "Confirming Table..."
+                    : !user
+                    ? "🔒 Sign In to Reserve with Gujju Tours"
+                    : "Reserve Table Now"}
                 </button>
               </form>
             </div>
@@ -362,7 +467,7 @@ export default function RestaurantDetailPage() {
         </div>
       </div>
 
-      {reservationModal && (
+      {reservationModal && savedBookingData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
@@ -370,23 +475,36 @@ export default function RestaurantDetailPage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Table Reserved!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Table for {guestsCount} guests at <span className="font-bold text-slate-800">{restaurant.Name}</span> on {diningDate} at {diningTime} has been reserved for {guestName || "Guest"}! Dietary note: <strong className="text-emerald-700">{specialCare}</strong> forwarded to head chef.
+              Table for {guestsCount} guests at <span className="font-bold text-slate-800">{restaurant.Name}</span> on {diningDate} at {diningTime} has been registered in SQL Server for {guestName}! Dietary note: <strong className="text-emerald-700">{specialCare}</strong> forwarded to head chef.
             </p>
+            <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Booking Reference:</span>
+                <span className="font-mono font-bold text-blue-600">{savedBookingData.bookingReference}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Voucher / Table Slip:</span>
+                <span className="font-mono font-bold text-emerald-600">{savedBookingData.voucherNumber}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Status:</span>
+                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{savedBookingData.bookingStatus}</span>
+              </div>
+            </div>
             <div className="mt-6 flex gap-3">
+              <Link
+                href="/my-bookings"
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm inline-flex items-center justify-center"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
+                View in My Bookings
+              </Link>
               <button
                 type="button"
                 onClick={() => setReservationModal(false)}
                 className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700"
               >
                 Close
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/restaurants")}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                Browse Restaurants
               </button>
             </div>
           </div>

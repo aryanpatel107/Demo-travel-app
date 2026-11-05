@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_HOSTNAME:
       process.env.NEXT_PUBLIC_HOSTNAME ||
       process.env.HOSTNAME ||
-      "www.tripgoasia.com",
+      "www.gujjutours.com",
   },
   images: {
     remotePatterns: [

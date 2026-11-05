@@ -18,6 +18,7 @@ import {
   resolveBrandFromConfig,
 } from "@/lib/apiClient";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { triggerToast } from "@/components/ui/Toast";
 
 export type AuthUser = {
   id: string;
@@ -170,6 +171,10 @@ export function AuthProvider({
         setUser(nextUser);
       }
       setLoading(false);
+      triggerToast(
+        `Welcome back, ${nextUser.name || "Traveler"}! Successfully logged in.`,
+        "success"
+      );
     },
     [activeBrand]
   );
@@ -232,6 +237,7 @@ export function AuthProvider({
     setUser(null);
     persistBrandUser(null, activeBrand);
     setLoading(false);
+    triggerToast("You have been successfully logged out.", "info");
   }, [activeBrand]);
 
   useEffect(() => {

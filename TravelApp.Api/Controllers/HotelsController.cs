@@ -24,13 +24,16 @@ public class HotelsController : ControllerBase
         [FromQuery] string? city = null,
         [FromQuery] string? starRating = null,
         [FromQuery] string? category = null,
-        [FromQuery] string? brand = null)
+        [FromQuery] string? brand = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? sortBy = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
         IQueryable<Hotel> query = _db.Hotels.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand))
+        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
             query = query.Where(h => h.BrandId == targetBrand);
         }
@@ -52,6 +55,18 @@ public class HotelsController : ControllerBase
             query = query.Where(h => h.PropertyCategory.ToLower().Contains(cat));
         }
 
+        if (minPrice.HasValue) query = query.Where(h => h.PriceFrom >= minPrice.Value);
+        if (maxPrice.HasValue) query = query.Where(h => h.PriceFrom <= maxPrice.Value);
+
+        query = sortBy?.ToLower() switch
+        {
+            "price_asc" => query.OrderBy(h => h.PriceFrom),
+            "price_desc" => query.OrderByDescending(h => h.PriceFrom),
+            "rating" => query.OrderByDescending(h => h.Rating),
+            "reviews" => query.OrderByDescending(h => h.ReviewsCount),
+            _ => query.OrderByDescending(h => h.Rating).ThenBy(h => h.PriceFrom)
+        };
+
         var results = await query.ToListAsync();
         return Ok(results);
     }
@@ -66,5 +81,105 @@ public class HotelsController : ControllerBase
         }
         return Ok(hotel);
     }
-}
 
+    [HttpGet("{id}/availability")]
+    public async Task<ActionResult<object>> CheckAvailability(
+        string id,
+        [FromQuery] DateTime? checkIn,
+        [FromQuery] DateTime? checkOut,
+        [FromQuery] string? roomTypeId,
+        [FromQuery] int adults = 2)
+    {
+        var hotel = await _db.Hotels.AsNoTracking().FirstOrDefaultAsync(h => h.Id == id);
+        if (hotel == null) return NotFound(new { message = $"Hotel '{id}' not found." });
+
+        int nights = 1;
+        if (checkIn.HasValue && checkOut.HasValue && checkOut > checkIn)
+        {
+            nights = Math.Max(1, (int)(checkOut.Value - checkIn.Value).TotalDays);
+        }
+
+        var room = hotel.RoomTypes.FirstOrDefault(r => r.Id == roomTypeId || r.Name.Equals(roomTypeId, StringComparison.OrdinalIgnoreCase))
+                   ?? hotel.RoomTypes.FirstOrDefault();
+
+        decimal pricePerNight = room?.PricePerNight ?? hotel.PriceFrom;
+        decimal totalPrice = pricePerNight * nights;
+
+        return Ok(new
+        {
+            hotelId = hotel.Id,
+            hotelName = hotel.Name,
+            isAvailable = true,
+            availableRooms = 5,
+            nights,
+            selectedRoom = room?.Name ?? "Standard Room",
+            pricePerNight,
+            totalPrice,
+            currency = hotel.Currency,
+            cancellationPolicy = room?.CancellationRule ?? "Free cancellation up to 48 hours prior to check-in."
+        });
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<Hotel>> Create([FromBody] Hotel hotel)
+    {
+        if (string.IsNullOrWhiteSpace(hotel.Id))
+        {
+            hotel.Id = "hotel-" + Guid.NewGuid().ToString("N")[..8];
+        }
+
+        var exists = await _db.Hotels.AnyAsync(h => h.Id == hotel.Id);
+        if (exists)
+        {
+            return Conflict(new { message = $"Hotel with id '{hotel.Id}' already exists." });
+        }
+
+        hotel.CreatedAt = DateTime.UtcNow;
+        _db.Hotels.Add(hotel);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetById), new { id = hotel.Id }, hotel);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<Hotel>> Update(string id, [FromBody] Hotel updated)
+    {
+        var hotel = await _db.Hotels.FirstOrDefaultAsync(h => h.Id == id);
+        if (hotel == null) return NotFound(new { message = $"Hotel '{id}' not found." });
+
+        hotel.Name = updated.Name;
+        hotel.City = updated.City;
+        hotel.Country = updated.Country;
+        hotel.StarRating = updated.StarRating;
+        hotel.PropertyCategory = updated.PropertyCategory;
+        hotel.Description = updated.Description;
+        hotel.Address = updated.Address;
+        hotel.Latitude = updated.Latitude;
+        hotel.Longitude = updated.Longitude;
+        hotel.CheckInTime = updated.CheckInTime;
+        hotel.CheckOutTime = updated.CheckOutTime;
+        hotel.PriceFrom = updated.PriceFrom;
+        hotel.Currency = updated.Currency;
+        hotel.Rating = updated.Rating;
+        hotel.ReviewsCount = updated.ReviewsCount;
+        hotel.Badge = updated.Badge;
+        hotel.Images = updated.Images;
+        hotel.Amenities = updated.Amenities;
+        hotel.Policies = updated.Policies;
+        hotel.RoomTypes = updated.RoomTypes;
+
+        await _db.SaveChangesAsync();
+        return Ok(hotel);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<ActionResult> Delete(string id)
+    {
+        var hotel = await _db.Hotels.FirstOrDefaultAsync(h => h.Id == id);
+        if (hotel == null) return NotFound(new { message = $"Hotel '{id}' not found." });
+
+        _db.Hotels.Remove(hotel);
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+}

@@ -98,8 +98,8 @@ export interface DayItinerary {
   Day: number;
   Title: string;
   Description: string;
-  Meals: string;
-  Hotel: string;
+  Meals?: string;
+  Hotel?: string;
 }
 
 export interface PackageDetail {
@@ -110,17 +110,23 @@ export interface PackageDetail {
   IsDemo: boolean;
   Title: string;
   Subtitle: string;
+  Duration?: string;
   DurationDays: number;
   DurationNights: number;
   Price: number;
   Currency: string;
   Badge: string;
+  Theme?: string;
   Rating: number;
   ReviewsCount: number;
   Destinations: string[];
   Images: string[];
+  Highlights?: string[];
   HotelsIncluded: string[];
+  HotelCategory?: string;
+  MealPlan?: string;
   DayWiseItinerary: DayItinerary[];
+  Itinerary?: DayItinerary[] | any[];
   Inclusions: string[];
   Exclusions: string[];
   DepartureDates: string[];
@@ -130,29 +136,43 @@ export interface PackageDetail {
 
 export interface TransferVehicle {
   Id?: string;
-  VehicleModel: string;
+  VehicleModel?: string;
+  VehicleType?: string;
+  Name?: string;
+  name?: string;
   Category: string;
-  MaxPax: number;
-  MaxBags: number;
+  MaxPax?: number;
+  MaxBags?: number;
+  Capacity?: string | number;
+  Luggage?: string | number;
   Price: number;
   Currency: string;
   ImageUrl: string;
-  Features: string[];
+  Features?: string[];
 }
 
 export interface TransferDetail {
   Id: string;
+  Slug?: string;
   BrandId: string;
   IsDemo: boolean;
   Title: string;
+  Subtitle?: string;
   Route: string;
+  Origin?: string;
+  Destination?: string;
+  Duration?: string;
   City: string;
   Country: string;
+  Badge?: string;
   LuggageRules: string;
   CancellationPolicy: string;
   Rating: number;
   ReviewsCount: number;
   Images: string[];
+  Highlights?: string[];
+  Inclusions?: string[];
+  Exclusions?: string[];
   VehicleTypes: TransferVehicle[];
   Reviews: ModuleReview[];
 }
@@ -196,34 +216,39 @@ export interface CarRentalDetail {
   isDemo?: boolean;
   Title: string;
   title?: string;
+  Name?: string;
+  name?: string;
   Subtitle?: string;
   subtitle?: string;
-  Category: string; // "Economy" | "Compact" | "Sedan" | "SUV" | "MPV" | "Luxury"
+  Category: string;
   category?: string;
   City: string;
   city?: string;
   Country: string;
   country?: string;
-  Location: string;
+  Location?: string;
   location?: string;
   Seats: number;
   seats?: number;
   Doors: number;
   doors?: number;
-  LargeBags: number;
+  LargeBags?: number;
   largeBags?: number;
-  SmallBags: number;
+  SmallBags?: number;
   smallBags?: number;
-  Transmission: string; // "Automatic" | "Manual"
+  LuggageCapacity?: string;
+  Transmission: string;
   transmission?: string;
   FuelType: string;
   fuelType?: string;
-  HasAirConditioning: boolean;
+  HasAirConditioning?: boolean;
   hasAirConditioning?: boolean;
-  Mileage: string;
+  AirConditioned?: boolean;
+  Mileage?: string;
   mileage?: string;
-  PricePerDay: number;
+  PricePerDay?: number;
   pricePerDay?: number;
+  DailyPrice?: number;
   Currency: string;
   currency?: string;
   Rating: number;
@@ -232,11 +257,12 @@ export interface CarRentalDetail {
   reviewsCount?: number;
   Badge?: string;
   badge?: string;
-  CancellationPolicy: string;
+  PickupLocations?: string[];
+  CancellationPolicy?: string;
   cancellationPolicy?: string;
-  SecurityDeposit: number;
+  SecurityDeposit?: number;
   securityDeposit?: number;
-  MinimumAge: number;
+  MinimumAge?: number;
   minimumAge?: number;
   Images: string[];
   images?: string[];
@@ -244,7 +270,10 @@ export interface CarRentalDetail {
   features?: string[];
   Inclusions: string[];
   inclusions?: string[];
-  Requirements: string[];
+  IncludedInsurance?: string[];
+  OptionalExtras?: { Name: string; PricePerDay: number }[];
+  RentalTerms?: string[];
+  Requirements?: string[];
   requirements?: string[];
   Reviews: ModuleReview[];
   reviews?: ModuleReview[];
