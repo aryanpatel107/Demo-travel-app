@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { getVisaById } from "@/lib/moduleDataService";
 import type { VisaDetail, VisaTypeDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
@@ -23,6 +24,7 @@ export default function MobileVisaDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,6 +96,28 @@ export default function MobileVisaDetailScreen() {
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          <Pressable
+            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+            onPress={() => {
+              toggleItemWishlist({
+                id: visa.Id,
+                type: "visa",
+                title: visa.Title,
+                subtitle: `${visa.Country} • ${selectedType?.Name || "Visa"}`,
+                image: visa.HeroImage || "",
+                price: selectedType?.Fees,
+                rating: 4.9,
+                link: `/visas/${visa.Id}`,
+                location: visa.Country,
+              });
+            }}
+          >
+            <Ionicons
+              name={isWishlisted(visa.Id) ? "heart" : "heart-outline"}
+              size={22}
+              color={isWishlisted(visa.Id) ? "#ef4444" : "#fff"}
+            />
+          </Pressable>
           <View style={styles.heroBadgeRow}>
             <View style={styles.approvalBadge}>
               <Text style={styles.approvalBadgeText}>✓ {visa.SuccessRate}% Approval Rate</Text>
@@ -123,7 +147,7 @@ export default function MobileVisaDetailScreen() {
                   <Text style={styles.vtName}>{vt.Name}</Text>
                   <Text style={styles.vtMeta}>⏱ {vt.ProcessingTime} • Stay: {vt.StayDuration}</Text>
                 </View>
-                <Text style={styles.vtFee}>{vt.Currency} {vt.Fees.toLocaleString()}</Text>
+                <Text style={styles.vtFee}>{vt.Currency || "₹"} {Number(vt.Fees ?? (vt as any).fees ?? 0).toLocaleString()}</Text>
               </Pressable>
             );
           })}
@@ -174,7 +198,7 @@ export default function MobileVisaDetailScreen() {
         <View>
           <Text style={styles.bottomBarLabel}>{selectedType?.Name}</Text>
           <Text style={styles.bottomBarPrice}>
-            {selectedType?.Currency || "₹"} {selectedType?.Fees.toLocaleString()}
+            {selectedType?.Currency || "₹"} {Number(selectedType?.Fees ?? (selectedType as any)?.fees ?? 0).toLocaleString()}
           </Text>
         </View>
         <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleApply}>
@@ -203,6 +227,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  wishlistIconBtn: {
+    position: "absolute",
+    right: 16,
+    height: 40,
+    width: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
   heroBadgeRow: { position: "absolute", bottom: 12, left: 16 },
   approvalBadge: { backgroundColor: "#10b981", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

@@ -6,32 +6,14 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { config as staticAppConfig } from "@/config";
 
-interface NavItem {
-  href: string;
-  label: string;
-}
-
-const navByBrand: Record<string, NavItem[]> = {
-  wanderly: [
-    { href: "/", label: "Home" },
-    { href: "/destinations", label: "Destinations" },
-    { href: "/my-bookings", label: "My Bookings" },
-    { href: "/admin", label: "Admin" },
-  ],
-  travelpro: [
-    { href: "/", label: "Home" },
-    { href: "/destinations", label: "Destinations" },
-    { href: "/my-bookings", label: "My Bookings" },
-    { href: "/admin", label: "Admin" },
-  ],
-  mytravel: [
-    { href: "/", label: "Home" },
-    { href: "/destinations", label: "Discover" },
-    { href: "/my-bookings", label: "My Trips" },
-    { href: "/admin", label: "Admin" },
-  ],
-};
+const LANGUAGES = [
+  { code: "EN", label: "English", flag: "🇬🇧" },
+  { code: "MS", label: "Bahasa Melayu", flag: "🇲🇾" },
+  { code: "HI", label: "हिन्दी", flag: "🇮🇳" },
+  { code: "AR", label: "العربية", flag: "🇦🇪" },
+];
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -39,23 +21,46 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const {
     brandKey,
-    config,
-    remoteConfig,
     branding,
+    remoteConfig,
     contacts,
     primaryColor,
   } = useAppConfig();
+  const website = (remoteConfig?.website as Record<string, unknown> | undefined) || {};
   const { wishlistCount } = useWishlist();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [selectedLang, setSelectedLang] = useState("EN");
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const currencyRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
+
+  const isTripGo =
+    brandKey === "travelpro" ||
+    branding.name?.toLowerCase().includes("tripgo") ||
+    String(website?.name || "").toLowerCase().includes("tripgo") ||
+    String(website?.fullName || "").toLowerCase().includes("tripgo") ||
+    (typeof window !== "undefined" && window.location?.hostname?.includes("tripgo"));
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== "undefined") {
+      const savedTheme = window.localStorage.getItem("theme");
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
+        setIsDarkMode(true);
+        document.documentElement.classList.add("dark");
+      }
+      const savedLang = window.localStorage.getItem("theme_lang");
+      if (savedLang) {
+        setSelectedLang(savedLang);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -63,91 +68,103 @@ export default function Navbar() {
       if (currencyRef.current && !currencyRef.current.contains(e.target as Node)) {
         setCurrencyOpen(false);
       }
+      if (langRef.current && !langRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || config.colors?.primary || "#2882c5";
+  const toggleDarkMode = () => {
+    const next = !isDarkMode;
+    setIsDarkMode(next);
+    if (next) {
+      document.documentElement.classList.add("dark");
+      window.localStorage.setItem("theme", "dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+      window.localStorage.setItem("theme", "light");
+    }
+  };
 
-  // Base CDN path for assets
-  const website = (remoteConfig?.website || {}) as Record<string, unknown>;
+  const resolvedPrimary =
+    primaryColor ||
+    branding.primaryColor ||
+    (isTripGo ? "#FF932C" : staticAppConfig.colors?.primary || "#2882c5");
+
   const base =
     (typeof website.staticPath === "string" && website.staticPath.trim()) ||
     (typeof website.serviceImageCdnPath === "string" && website.serviceImageCdnPath.trim()) ||
-    "https://d3bfv5x1dw8ekm.cloudfront.net/uploads/";
+    "https://d21bqxhdty55n7.cloudfront.net/uploads/";
 
-  // Contacts from websiteContact / config
-  const contactData = remoteConfig?.websiteContact as
-    | {
-        contact?: Array<{ value?: string; phone?: string } | string>;
-        email?: Array<{ value?: string; email?: string } | string>;
-        phones?: Array<{ value?: string } | string>;
-        emails?: Array<{ value?: string } | string>;
-      }
-    | undefined;
+  // Contact Info
+  const defaultPhone = isTripGo ? "+6017 496 9786" : "+91 99988 87766";
+  const contactPhone = contacts?.phones?.[0]?.value;
+  const rawPhone =
+    (typeof website.phoneNo === "string" && website.phoneNo) ||
+    contactPhone ||
+    defaultPhone;
 
-  const getContactVal = (
-    item: { value?: string; phone?: string; email?: string } | string | undefined
-  ): string | undefined => {
-    if (!item) return undefined;
-    if (typeof item === "string") return item.trim();
-    return (item.value || item.phone || item.email)?.trim();
-  };
+  // Clean formatted phone display
+  const displayPhone =
+    isTripGo && rawPhone.includes("496")
+      ? "+6017 496 9786"
+      : rawPhone;
 
-  const phoneNumber =
-    getContactVal(contactData?.contact?.[0]) ||
-    getContactVal(contactData?.phones?.[0]) ||
-    contacts.phones[0]?.value ||
-    branding.phone ||
-    "";
+  const phoneLink = `tel:${displayPhone.replace(/[\s\-()]/g, "")}`;
 
-  const emailAddress =
-    getContactVal(contactData?.email?.[0]) ||
-    getContactVal(contactData?.emails?.[0]) ||
-    contacts.emails[0]?.value ||
-    branding.email ||
-    "";
+  const defaultEmail = isTripGo ? "support@tripgoasia.com" : "care@gujjutours.com";
+  const contactEmail = contacts?.emails?.[0]?.value;
+  const displayEmail =
+    (typeof website.email === "string" && website.email) ||
+    contactEmail ||
+    defaultEmail;
+  const emailLink = `mailto:${displayEmail}`;
 
-  // Currency from websiteConfiguration.currency
-  const configObj = (remoteConfig?.websiteConfiguration || {}) as Record<string, unknown>;
-  const currencyObj = configObj?.currency as Record<string, unknown> | string | undefined;
-  const initialCurrency =
-    (typeof currencyObj === "string"
-      ? currencyObj.trim()
-      : (currencyObj?.code as string) || (currencyObj?.currencyCode as string) || (currencyObj?.value as string)) ||
-    (typeof branding.currency === "string" ? branding.currency.trim() : "INR");
+  // Currency
+  const initialCurrency = isTripGo ? "USD" : "INR";
+  const [currentCurrency, setCurrentCurrency] = useState(initialCurrency);
 
-  const [currentCurrency, setCurrentCurrency] = useState(initialCurrency.trim());
-
-  useEffect(() => {
-    if (initialCurrency) {
-      setCurrentCurrency(initialCurrency.trim());
-    }
-  }, [initialCurrency]);
-
-  const dynamicCurrencies = Array.isArray(remoteConfig?.websiteCurrency) && remoteConfig.websiteCurrency.length > 0
-    ? (remoteConfig.websiteCurrency as Array<Record<string, unknown> | string>)
-        .map((c) => (typeof c === "string" ? c.trim() : String(c?.code || c?.currencyCode || c?.value || "").trim()))
-        .filter(Boolean)
+  const defaultCurrencyList = isTripGo
+    ? ["USD", "MYR", "INR", "EUR", "GBP"]
     : ["INR", "USD", "EUR", "AED"];
+
+  const dynamicCurrencies =
+    Array.isArray(remoteConfig?.websiteCurrency) && remoteConfig.websiteCurrency.length > 0
+      ? (remoteConfig.websiteCurrency as Array<Record<string, unknown> | string>)
+          .map((c) =>
+            typeof c === "string" ? c.trim() : String(c?.code || c?.currencyCode || c?.value || "").trim()
+          )
+          .filter(Boolean)
+      : defaultCurrencyList;
+
   const currencyOptions = Array.from(new Set([initialCurrency, ...dynamicCurrencies]));
 
-  // Logo: website.icon or website.faviconImagePath (full CDN URL if relative)
-  const rawLogo =
-    (typeof website.icon === "string" && website.icon.trim()) ||
-    (typeof website.faviconImagePath === "string" && website.faviconImagePath.trim()) ||
-    (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
-    branding.logoUrl ||
-    branding.logo ||
-    config.logo;
+  // Logo: Authentic TripGoAsia SVG logo
+  const officialTripGoLogo = "/tripgoasia-logo.svg";
+  const remoteTripGoLogo =
+    "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/WebsiteMaster/iconId/388648ed-fca5-4b63-95c8-9d3386ad8e4c_logo.svg";
 
-  const isImagePath = Boolean(rawLogo && (rawLogo.includes("/") || rawLogo.includes(".") || rawLogo.startsWith("http")));
+  const rawLogo = isTripGo
+    ? officialTripGoLogo
+    : (typeof website.icon === "string" && website.icon.trim()) ||
+      (typeof website.faviconImagePath === "string" && website.faviconImagePath.trim()) ||
+      (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
+      branding.logoUrl ||
+      branding.logo ||
+      staticAppConfig.logo;
 
-  const logoUrl = rawLogo && isImagePath
-    ? (/^(https?:|\/\/|data:)/i.test(rawLogo)
-        ? rawLogo
-        : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`)
+  const isImagePath = Boolean(
+    rawLogo && (rawLogo.includes("/") || rawLogo.includes(".") || rawLogo.startsWith("http"))
+  );
+
+  const logoUrl = isTripGo
+    ? officialTripGoLogo
+    : rawLogo && isImagePath
+    ? /^(https?:|\/\/|data:)/i.test(rawLogo)
+      ? rawLogo
+      : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`
     : null;
 
   useEffect(() => {
@@ -155,103 +172,133 @@ export default function Navbar() {
   }, [logoUrl]);
 
   // Brand Name
-  const brandName =
-    (typeof website?.name === "string" && website.name.trim()) ||
-    (typeof website?.fullName === "string" && website.fullName.trim()) ||
-    branding.name?.trim() ||
-    config.name?.trim() ||
-    "GujjuTours";
-
-  const normalizedBrand = brandName.toLowerCase().replace(/[\s\-_]+/g, "");
-
-  const activeNavKey =
-    brandKey ||
-    (normalizedBrand.includes("techno") ? "mytravel" : normalizedBrand.includes("tripgo") ? "travelpro" : "wanderly");
-
-  // Gujjutours check: Gujjutours uses the streamlined live header (logo | currency | cart | login)
-  const isGujju =
-    normalizedBrand.includes("gujju") ||
-    brandKey === "wanderly" ||
-    activeNavKey === "wanderly" ||
-    String(website?.name || "").toLowerCase().includes("gujju") ||
-    String(website?.fullName || "").toLowerCase().includes("gujju");
-
-  const brandNavItems = navByBrand[activeNavKey] || navByBrand.wanderly;
+  const brandName = isTripGo
+    ? "Tripgoasia"
+    : (typeof website?.name === "string" && website.name.trim()) ||
+      (typeof website?.fullName === "string" && website.fullName.trim()) ||
+      branding.name?.trim() ||
+      "GujjuTours";
 
   const isActiveLink = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const hasTopBar = Boolean(phoneNumber || emailAddress);
-
   return (
     <header className="sticky top-0 z-50 w-full font-body shadow-sm">
       {/* ========================================================
-          1) TOP CONTACT BAR (Dynamic Phone + Email from config)
+          1) TOP CONTACT & UTILITY BAR (Phone, Email, Language, Dark Mode)
           ======================================================== */}
-      {hasTopBar && (
-        <div
-          className="w-full text-white text-xs font-medium"
-          style={{ backgroundColor: resolvedPrimary }}
-        >
-          <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 sm:px-6 lg:px-8">
-            {/* Phone & Email */}
-            <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-              {phoneNumber && (
-                <a
-                  href={`tel:${phoneNumber.replace(/[^\d+]/g, "")}`}
-                  className="flex shrink-0 items-center gap-1.5 transition-opacity hover:opacity-90 text-[11px] sm:text-xs"
-                  title="Call Us"
-                >
-                  <svg
-                    className="h-3.5 w-3.5 fill-current shrink-0"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.24 1.02l-2.21 2.2z" />
-                  </svg>
-                  <span className="truncate max-w-[200px] sm:max-w-none">{phoneNumber}</span>
-                </a>
-              )}
+      <div
+        className="w-full text-white text-xs font-medium"
+        style={{ backgroundColor: resolvedPrimary }}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-1.5">
+          {/* Left: Phone & Email */}
+          <div className="flex items-center gap-3 sm:gap-6">
+            <a
+              href={phoneLink}
+              className="flex items-center gap-1.5 hover:underline transition-opacity hover:opacity-90 tracking-wide text-[11px] sm:text-xs"
+              title="Call customer support"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-3.5 w-3.5 shrink-0 opacity-90"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M1.5 4.5a3 3 0 0 1 3-3h1.372c.86 0 1.61.586 1.819 1.42l1.105 4.423a1.875 1.875 0 0 1-.694 1.955l-1.293.97c-.135.101-.164.249-.126.352a11.285 11.285 0 0 0 6.697 6.697c.103.038.25.009.352-.126l.97-1.293a1.875 1.875 0 0 1 1.955-.694l4.423 1.105c.834.209 1.42.959 1.42 1.82V19.5a3 3 0 0 1-3 3h-2.25C8.552 22.5 1.5 15.448 1.5 6.75V4.5Z"
+                  clipRule="evenodd"
+                />
+              </svg>
+              <span>{displayPhone}</span>
+            </a>
 
-              {phoneNumber && emailAddress && (
-                <span className="hidden opacity-60 sm:inline">|</span>
-              )}
+            <span className="opacity-40 hidden sm:inline">|</span>
 
-              {emailAddress && (
-                <a
-                  href={`mailto:${emailAddress}`}
-                  className="hidden items-center gap-1.5 transition-opacity hover:opacity-90 sm:flex text-xs"
-                  title="Email Us"
-                >
-                  <svg
-                    className="h-3.5 w-3.5 fill-current shrink-0"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
-                  </svg>
-                  <span className="truncate">{emailAddress}</span>
-                </a>
+            <a
+              href={emailLink}
+              className="hidden sm:flex items-center gap-1.5 hover:underline transition-opacity hover:opacity-90 text-[11px] sm:text-xs"
+              title="Email customer support"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-3.5 w-3.5 shrink-0 opacity-90"
+              >
+                <path d="M1.5 8.67v8.58a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3V8.67l-8.928 5.493a3 3 0 0 1-3.144 0L1.5 8.67Z" />
+                <path d="M22.5 6.908V6.75a3 3 0 0 0-3-3h-15a3 3 0 0 0-3 3v.158l9.714 5.978a1.5 1.5 0 0 0 1.572 0L22.5 6.908Z" />
+              </svg>
+              <span>{displayEmail}</span>
+            </a>
+          </div>
+
+          {/* Right: Language Selector & Dark Mode Toggle */}
+          <div className="flex items-center gap-2 sm:gap-4">
+            {/* Language Dropdown */}
+            <div className="relative" ref={langRef}>
+              <button
+                type="button"
+                onClick={() => setLangOpen(!langOpen)}
+                className="flex items-center gap-1.5 rounded-full bg-white/20 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] font-semibold hover:bg-white/30 transition-colors"
+                aria-expanded={langOpen}
+              >
+                <span>🌐</span>
+                <span>{selectedLang}</span>
+                <span className="text-[9px] opacity-75">▼</span>
+              </button>
+
+              {langOpen && (
+                <div className="absolute right-0 mt-1 w-36 rounded-xl border border-slate-100 bg-white py-1 text-slate-800 shadow-xl ring-1 ring-black/5 z-50">
+                  {LANGUAGES.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => {
+                        setSelectedLang(l.code);
+                        if (typeof window !== "undefined") {
+                          window.localStorage.setItem("theme_lang", l.code);
+                        }
+                        setLangOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-slate-50 ${
+                        selectedLang === l.code ? "text-orange-600 font-bold bg-orange-50/60" : ""
+                      }`}
+                    >
+                      <span>{l.flag}</span>
+                      <span>{l.label}</span>
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
 
-            {/* Right: Guarantee or Currency Indicator */}
-            <div className="flex items-center gap-3">
-              <span className="hidden text-[11px] opacity-80 sm:inline">
-                Best Rates Guaranteed
-              </span>
-            </div>
+            {/* Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors"
+              title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              aria-label="Toggle dark mode"
+            >
+              {isDarkMode ? (
+                <span className="text-sm">🌙</span>
+              ) : (
+                <span className="text-sm">☼</span>
+              )}
+            </button>
           </div>
         </div>
-      )}
+      </div>
 
       {/* ========================================================
-          2) MAIN NAVBAR
+          2) MAIN NAVBAR (Logo, Currency, Cart, Wishlist, Login)
           ======================================================== */}
       <div className="border-b border-slate-100 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 gap-4">
           {/* Left: Branded Logo */}
           <Link
             href="/"
@@ -262,8 +309,21 @@ export default function Navbar() {
               <img
                 src={logoUrl}
                 alt={`${brandName} Logo`}
-                className="h-8 w-auto max-h-8 shrink-0 object-contain sm:h-10 sm:max-h-10 max-w-[130px] sm:max-w-none"
-                onError={() => setImageError(true)}
+                className="h-8 w-auto max-h-8 shrink-0 object-contain sm:h-10 sm:max-h-10 max-w-[140px] sm:max-w-[200px]"
+                onError={() => {
+                  if (isTripGo && logoUrl === officialTripGoLogo) {
+                    // Try fallback remote SVG
+                    setImageError(false);
+                  } else {
+                    setImageError(true);
+                  }
+                }}
+              />
+            ) : isTripGo ? (
+              <img
+                src={remoteTripGoLogo}
+                alt="Tripgoasia Logo"
+                className="h-8 w-auto max-h-8 shrink-0 object-contain sm:h-10 sm:max-h-10 max-w-[140px] sm:max-w-[200px]"
               />
             ) : (
               <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -280,46 +340,23 @@ export default function Navbar() {
             )}
           </Link>
 
-          {/* Center: Working navigation links per brand (Hidden for GujjuTours as requested) */}
-          {!isGujju && (
-            <nav className="hidden items-center gap-1 md:flex lg:gap-2" aria-label="Main Navigation">
-              {brandNavItems.map((item) => {
-                const active = isActiveLink(item.href);
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition-all duration-150 ${
-                      active
-                        ? "font-bold text-slate-900"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                    }`}
-                    style={active ? { color: resolvedPrimary } : undefined}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-
-          {/* Right: Currency | Cart | Login / Logout */}
-          <div className="flex items-center gap-2 sm:gap-4 md:gap-5">
+          {/* Right: Currency | Cart | Wishlist | Login */}
+          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0">
             {/* Currency Selector */}
             <div className="relative" ref={currencyRef}>
               <button
                 type="button"
                 onClick={() => setCurrencyOpen(!currencyOpen)}
-                className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 px-2 py-1.5 sm:px-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 hover:border-slate-300"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2 py-1.5 sm:px-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 hover:border-slate-300"
                 aria-expanded={currencyOpen}
               >
+                <span className="text-[11px] opacity-70">💵</span>
                 <span>{currentCurrency}</span>
                 <span className="text-[9px] text-slate-400">▼</span>
               </button>
 
               {currencyOpen && (
-                <div className="absolute right-0 mt-1.5 w-24 rounded-xl border border-slate-100 bg-white py-1 shadow-lg ring-1 ring-black/5 z-50">
+                <div className="absolute right-0 mt-1.5 w-24 rounded-xl border border-slate-100 bg-white py-1 shadow-xl ring-1 ring-black/5 z-50">
                   {currencyOptions.map((cur) => (
                     <button
                       key={`cur-${cur}`}
@@ -330,7 +367,7 @@ export default function Navbar() {
                       }}
                       className={`block w-full px-3 py-1.5 text-left text-xs font-semibold ${
                         currentCurrency === cur
-                          ? "bg-blue-50 text-[#2882c5]"
+                          ? "bg-orange-50 text-[#FF932C]"
                           : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -344,38 +381,33 @@ export default function Navbar() {
             {/* Cart Icon */}
             <Link
               href="/cart"
-              className="relative flex items-center justify-center p-1.5 sm:p-2 text-slate-700 transition-colors hover:text-[#2882c5]"
-              title="Shopping Cart"
-              aria-label="Shopping Cart"
+              className="relative flex items-center justify-center h-9 w-9 rounded-full text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+              title="View Cart"
             >
               <svg
-                className="h-5 w-5"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                strokeWidth="1.8"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
               <span
-                className="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-sm"
+                className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white shadow-sm"
                 style={{ backgroundColor: resolvedPrimary }}
               >
                 0
               </span>
             </Link>
 
-            {/* Wishlist Link with count badge (when logged in) */}
+            {/* Wishlist Link (ONLY visible when logged in) */}
             {mounted && user && (
               <Link
                 href="/wishlist"
                 id="navbar-wishlist-link"
-                className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                className={`relative flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                   isActiveLink("/wishlist")
                     ? "bg-slate-100 text-slate-900"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
@@ -386,20 +418,19 @@ export default function Navbar() {
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   className="h-4 w-4"
-                  fill={wishlistCount > 0 ? resolvedPrimary : "none"}
-                  stroke={wishlistCount > 0 ? resolvedPrimary : "currentColor"}
+                  fill={wishlistCount > 0 ? "#e11d48" : "none"}
+                  stroke={wishlistCount > 0 ? "#e11d48" : "currentColor"}
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
                   <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                 </svg>
-                <span className="hidden sm:inline">Wishlist</span>
+                <span className="hidden md:inline">Wishlist</span>
                 {wishlistCount > 0 && (
                   <span
                     id="wishlist-badge-count"
-                    className="flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                    style={{ backgroundColor: resolvedPrimary }}
+                    className="flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white bg-rose-600"
                   >
                     {wishlistCount}
                   </span>
@@ -407,196 +438,43 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* Login / Auth Button (Desktop: visible md+) */}
-            <div className="hidden md:flex items-center">
+            {/* Login / Auth Button */}
+            <div className="flex items-center">
               {!mounted ? (
-                <Link
-                  href="/login"
-                  className="rounded-full border px-5 py-1.5 text-sm font-semibold transition-all duration-200"
-                  style={{
-                    borderColor: resolvedPrimary,
-                    color: resolvedPrimary,
-                  }}
-                >
-                  Login
-                </Link>
+                <div className="h-9 w-20 rounded-full bg-slate-100 animate-pulse" />
               ) : user ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium text-slate-700">
-                    Hi, {user.name.split(" ")[0]}
-                  </span>
+                <div className="flex items-center gap-2">
+                  <div className="hidden sm:flex flex-col text-right">
+                    <span className="text-xs font-bold text-slate-900 leading-tight">
+                      {user.name.split(" ")[0]}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      Member
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={async () => {
                       await logout();
                       router.push("/login");
                     }}
-                    className="rounded-full border border-slate-300 px-4 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+                    className="flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition-all hover:bg-red-50 hover:border-red-200 hover:text-red-600"
                   >
-                    Logout
+                    <span>Logout</span>
                   </button>
                 </div>
               ) : (
                 <Link
                   href="/login"
-                  className="rounded-full border px-5 py-1.5 text-sm font-semibold transition-all duration-200"
-                  style={{
-                    borderColor: resolvedPrimary,
-                    color: resolvedPrimary,
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = resolvedPrimary;
-                    e.currentTarget.style.color = "#ffffff";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "transparent";
-                    e.currentTarget.style.color = resolvedPrimary;
-                  }}
+                  className="flex h-9 items-center justify-center rounded-full border-2 border-[#FF932C] bg-white px-4 sm:px-5 text-xs sm:text-sm font-bold text-[#FF932C] shadow-sm transition-all hover:bg-[#FF932C] hover:text-white"
                 >
                   Login
                 </Link>
               )}
             </div>
-
-            {/* Other brands keep CTA button on md+ */}
-            {!isGujju && (
-              <Link
-                href="/trips/create"
-                className="hidden rounded-full px-5 py-2 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:shadow-md hover:scale-[1.02] md:inline-block"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                Plan a Trip
-              </Link>
-            )}
-
-            {/* Mobile Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 md:hidden"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileOpen}
-            >
-              {mobileOpen ? (
-                <span className="text-lg sm:text-xl leading-none">✕</span>
-              ) : (
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
-            </button>
           </div>
         </div>
       </div>
-
-      {/* ========================================================
-          3) MOBILE DRAWER
-          ======================================================== */}
-      {mobileOpen && (
-        <div className="border-b border-slate-200 bg-white p-4 shadow-lg md:hidden">
-          <div className="flex flex-col gap-1.5">
-            {brandNavItems.map((item) => {
-              const active = isActiveLink(item.href);
-              return (
-                <Link
-                  key={`${item.label}-mobile`}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex min-h-11 items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-                    active ? "bg-slate-100 font-bold" : "text-slate-700 hover:bg-slate-50"
-                  }`}
-                  style={active ? { color: resolvedPrimary } : undefined}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-
-            {/* Auth Section in Drawer (Hydration Safe) */}
-            <div className="border-t border-slate-100 pt-3 mt-1 flex flex-col gap-2">
-              {!mounted ? (
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"
-                >
-                  Login
-                </Link>
-              ) : user ? (
-                <div className="flex flex-col gap-2">
-                  <div className="px-3 py-1 text-xs text-slate-500 font-medium">
-                    Signed in as <span className="font-bold text-slate-800">{user.name}</span>
-                  </div>
-                  <Link
-                    href="/wishlist"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    <span className="flex items-center gap-2">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        className="h-4 w-4"
-                        fill={wishlistCount > 0 ? resolvedPrimary : "none"}
-                        stroke={wishlistCount > 0 ? resolvedPrimary : "currentColor"}
-                        strokeWidth="2"
-                      >
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                      </svg>
-                      My Wishlist
-                    </span>
-                    {wishlistCount > 0 && (
-                      <span
-                        className="flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-xs font-bold text-white"
-                        style={{ backgroundColor: resolvedPrimary }}
-                      >
-                        {wishlistCount}
-                      </span>
-                    )}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setMobileOpen(false);
-                      await logout();
-                      router.push("/login");
-                    }}
-                    className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
-                  >
-                    Logout
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    href="/register"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-11 items-center justify-center rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    Register
-                  </Link>
-                </div>
-              )}
-
-              <Link
-                href="/trips/create"
-                onClick={() => setMobileOpen(false)}
-                className="flex min-h-11 w-full items-center justify-center rounded-xl py-2.5 text-center text-sm font-bold text-white shadow-sm"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                Plan a Trip
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

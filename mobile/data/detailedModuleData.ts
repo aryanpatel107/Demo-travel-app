@@ -34,6 +34,8 @@ export interface RoomType {
 
 export interface HotelDetail {
   Id: string;
+  Slug?: string;
+  id?: string;
   BrandId: string;
   IsDemo: boolean;
   Name: string;
@@ -67,6 +69,8 @@ export interface TourItineraryItem {
 
 export interface TourDetail {
   Id: string;
+  Slug?: string;
+  id?: string;
   BrandId: string;
   IsDemo: boolean;
   Title: string;
@@ -86,6 +90,7 @@ export interface TourDetail {
   Itinerary: TourItineraryItem[];
   Inclusions: string[];
   Exclusions: string[];
+  Faqs?: FaqItem[];
   Reviews: ModuleReview[];
 }
 
@@ -99,6 +104,8 @@ export interface DayItinerary {
 
 export interface PackageDetail {
   Id: string;
+  Slug?: string;
+  id?: string;
   BrandId: string;
   IsDemo: boolean;
   Title: string;
@@ -163,6 +170,8 @@ export interface VisaTypeDetail {
 
 export interface VisaDetail {
   Id: string;
+  Slug?: string;
+  id?: string;
   BrandId: string;
   IsDemo: boolean;
   Country: string;
@@ -176,8 +185,75 @@ export interface VisaDetail {
   Faqs: FaqItem[];
 }
 
+
+export interface CarRentalDetail {
+  Id: string;
+  Slug?: string;
+  id?: string;
+  BrandId: string;
+  brandId?: string;
+  IsDemo: boolean;
+  isDemo?: boolean;
+  Title: string;
+  title?: string;
+  Subtitle?: string;
+  subtitle?: string;
+  Category: string; // "Economy" | "Compact" | "Sedan" | "SUV" | "MPV" | "Luxury"
+  category?: string;
+  City: string;
+  city?: string;
+  Country: string;
+  country?: string;
+  Location: string;
+  location?: string;
+  Seats: number;
+  seats?: number;
+  Doors: number;
+  doors?: number;
+  LargeBags: number;
+  largeBags?: number;
+  SmallBags: number;
+  smallBags?: number;
+  Transmission: string; // "Automatic" | "Manual"
+  transmission?: string;
+  FuelType: string;
+  fuelType?: string;
+  HasAirConditioning: boolean;
+  hasAirConditioning?: boolean;
+  Mileage: string;
+  mileage?: string;
+  PricePerDay: number;
+  pricePerDay?: number;
+  Currency: string;
+  currency?: string;
+  Rating: number;
+  rating?: number;
+  ReviewsCount: number;
+  reviewsCount?: number;
+  Badge?: string;
+  badge?: string;
+  CancellationPolicy: string;
+  cancellationPolicy?: string;
+  SecurityDeposit: number;
+  securityDeposit?: number;
+  MinimumAge: number;
+  minimumAge?: number;
+  Images: string[];
+  images?: string[];
+  Features: string[];
+  features?: string[];
+  Inclusions: string[];
+  inclusions?: string[];
+  Requirements: string[];
+  requirements?: string[];
+  Reviews: ModuleReview[];
+  reviews?: ModuleReview[];
+}
+
 export interface RestaurantDetail {
   Id: string;
+  Slug?: string;
+  id?: string;
   BrandId: string;
   IsDemo: boolean;
   Name: string;
@@ -2675,7 +2751,543 @@ export const DETAILED_TOURS: TourDetail[] = [
       "Date": "2026-04-18"
     }
   ]
-}
+  },
+  {
+    "Id": "act-langkawi-mangrove",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Mangrove Tour Langkawi - Explore Kilim Geoforest Park by Boat",
+    "Subtitle": "UNESCO Geopark cave discoveries, eagle watching & bat sanctuary",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "Duration": "4 Hours",
+    "Price": 35,
+    "Currency": "USD",
+    "Category": "Nature & Wildlife",
+    "Rating": 4.9,
+    "ReviewsCount": 520,
+    "MeetingPoint": "Kilim River Tourism Jetty or Hotel Lobby Pickup",
+    "CancellationPolicy": "Free cancellation up to 24 hours prior to departure.",
+    "Images": [
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "Scenic cruise through ancient limestone canals of Kilim Karst Geoforest",
+      "Watch wild Brahminy kites and white-bellied sea eagles diving for food",
+      "Explore Gua Kelawar (Bat Cave) and walk along the elevated wooden boardwalk",
+      "Visit a floating fish farm with stingray feeding and lunch"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "09:00 AM",
+        "Title": "Hotel Departure & Kilim Jetty Embarkation",
+        "Description": "Board your covered speedboat at the Kilim River Jetty and enter the mangrove estuary."
+      },
+      {
+        "TimeSlot": "10:00 AM",
+        "Title": "Bat Cave & Crocodile Cave Exploration",
+        "Description": "Walk with flashlights through millions-year-old stalactites and slumbering fruit bats."
+      },
+      {
+        "TimeSlot": "11:15 AM",
+        "Title": "Eagle Watching & Open Sea Canal",
+        "Description": "Spectacular views of eagles swooping over the calm emerald waters."
+      },
+      {
+        "TimeSlot": "12:30 PM",
+        "Title": "Floating Fish Farm & Return Transfer",
+        "Description": "Hands-on marine life experience followed by scenic cruise back to jetty."
+      }
+    ],
+    "Inclusions": [
+      "Experienced local licensed boatman and guide",
+      "Life jackets and safety equipment",
+      "Bat cave flashlight usage and entrance fee",
+      "Bottled drinking water"
+    ],
+    "Exclusions": [
+      "Gratuities for boat crew",
+      "Personal meals & snacks at floating restaurant"
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Liam O'Connor",
+        "AuthorLocation": "Dublin, Ireland",
+        "Rating": 5,
+        "Title": "Highlight of Langkawi!",
+        "Comment": "Seeing dozens of eagles swoop right over the boat was unforgettable. Very professional.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "act-langkawi-atv",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "ATV Adventure Ride Langkawi - Jungle & Waterfall Trails",
+    "Subtitle": "Exciting off-road ride across rainforests, paddy fields & hidden streams",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "Duration": "2 Hours",
+    "Price": 52,
+    "Currency": "USD",
+    "Category": "Adventure",
+    "Rating": 4.8,
+    "ReviewsCount": 340,
+    "MeetingPoint": "Langkawi Adventure Park Basecamp",
+    "CancellationPolicy": "Free cancellation up to 12 hours before ride.",
+    "Images": [
+      "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "High-torque 4x4 automatic quad bike suitable for beginners and experts",
+      "Cross shallow river streams, dense jungle dirt trails, and rubber plantations",
+      "Refreshing swim stop at a private jungle waterfall pool",
+      "Safety briefing and helmet gear included"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "Slot 1: 10:00 AM / Slot 2: 02:30 PM",
+        "Title": "Safety Briefing & Test Circuit",
+        "Description": "Get fitted with helmet, goggles, and learn throttle / brake control on practice track."
+      },
+      {
+        "TimeSlot": "Track Ride",
+        "Title": "Rainforest Ascent & Water Crossing",
+        "Description": "Follow your guide through muddy turns, paddy fields, and mountain foothills."
+      }
+    ],
+    "Inclusions": [
+      "ATV 4x4 automatic rental & fuel",
+      "Safety helmet and eye protection",
+      "Experienced marshal escort",
+      "Cold bottled water"
+    ],
+    "Exclusions": [
+      "Hotel roundtrip transfers (available for small surcharge)",
+      "Bandana / mud mask (available for purchase)"
+    ],
+    "Reviews": []
+  },
+  {
+    "Id": "act-kl-bird-park",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "KL Bird Park Admission Ticket with One Way Transfer",
+    "Subtitle": "World's largest free-flight walk-in aviary in Lake Gardens",
+    "City": "Kuala Lumpur",
+    "Country": "Malaysia",
+    "Duration": "3 Hours",
+    "Price": 25,
+    "Currency": "USD",
+    "Category": "Family & Nature",
+    "Rating": 4.7,
+    "ReviewsCount": 410,
+    "MeetingPoint": "Hotel Lobby Pickup in KLCC or Bukit Bintang",
+    "CancellationPolicy": "Non-refundable e-ticket once issued.",
+    "Images": [
+      "https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "Over 20 acres of lush free-flight netting enclosing 3,000 birds",
+      "Flamingos, peacocks, hornbills, and macaws roaming freely along walking paths",
+      "Daily bird educational shows at the amphitheater",
+      "Convenient one-way morning transfer included"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "09:30 AM",
+        "Title": "Hotel Pickup",
+        "Description": "Air-conditioned transfer from your downtown Kuala Lumpur hotel to the Lake Gardens entrance."
+      },
+      {
+        "TimeSlot": "10:00 AM - 01:00 PM",
+        "Title": "Self-Guided Walk-In Aviary Exploration",
+        "Description": "Walk through Zone 1 to Zone 4, feed the lories at World of Parrots, and watch the 12:30 PM Bird Show."
+      }
+    ],
+    "Inclusions": [
+      "Direct entry skip-the-line e-ticket",
+      "One-way hotel pickup in city center"
+    ],
+    "Exclusions": [
+      "Return transfer",
+      "Bird food packets for interactive feeding"
+    ],
+    "Reviews": []
+  },
+  {
+    "Id": "act-genting-snow-world",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Snow World Theme Park Ticket in Genting Highlands",
+    "Subtitle": "Sub-zero winter wonderland at 6,000 ft above sea level",
+    "City": "Genting Highlands",
+    "Country": "Malaysia",
+    "Duration": "2 Hours",
+    "Price": 20,
+    "Currency": "USD",
+    "Category": "Theme Park",
+    "Rating": 4.7,
+    "ReviewsCount": 290,
+    "MeetingPoint": "Level 2, SkyAvenue Mall, Resorts World Genting",
+    "CancellationPolicy": "Free reschedule up to 24 hours prior.",
+    "Images": [
+      "https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "-5°C sub-zero indoor European alpine village",
+      "Exciting toboggan snow slide and snow play castle",
+      "Winter jacket and boots included free of charge with every ticket",
+      "Located inside the vibrant SkyAvenue shopping & dining hub"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "Session Entry",
+        "Title": "Thermal Gearing & Entry",
+        "Description": "Collect your sanitized winter jacket and snow boots at the locker area before entering the airlock."
+      },
+      {
+        "TimeSlot": "Alpine Village Play",
+        "Title": "Toboggan Rides & Photo Village",
+        "Description": "Experience authentic falling snow, ice slide runs, and European chalets."
+      }
+    ],
+    "Inclusions": [
+      "Admission ticket for designated session",
+      "Rental of warm jacket and snow boots"
+    ],
+    "Exclusions": [
+      "Gloves & beanie (available at retail counter)",
+      "Locker rental"
+    ],
+    "Reviews": []
+  },
+{
+    "Id": "act-langkawi-cable-car",
+    "Slug": "act-langkawi-cable-car",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Langkawi SkyCab Cable Car & SkyBridge VIP Express",
+    "Subtitle": "Ride the steepest cable car in the world up Mt. Machinchang with SkyDome, SkyRex & 3D Art Museum",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "Duration": "4 Hours",
+    "Price": 22,
+    "Currency": "USD",
+    "Category": "Sightseeing & Observation",
+    "Rating": 4.9,
+    "ReviewsCount": 680,
+    "MeetingPoint": "Panorama Langkawi, Teluk Burau, Langkawi",
+    "CancellationPolicy": "Free cancellation up to 24 hours in advance for a full refund.",
+    "Images": [
+      "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "Ascend 708 meters above sea level to the Top Station of Mount Machinchang",
+      "Walk the curved curved pedestrian cable-stayed SkyBridge over ancient jungle canopies",
+      "Includes entry to SkyDome 360-degree cinema, SkyRex 4D simulator & 3D Interactive Art Museum",
+      "Breathtaking 360° views across the Andaman Sea and Southern Thailand islands"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "09:30 AM",
+        "Title": "Arrival at Oriental Village & Fast-Track Ticket Check",
+        "Description": "Present your TripGoAsia mobile voucher at the VIP counter at Oriental Village."
+      },
+      {
+        "TimeSlot": "10:00 AM",
+        "Title": "SkyCab Gondola Ascent to Middle & Top Stations",
+        "Description": "Soar over 550-million-year-old rainforest trees on the world's steepest gradient cable car."
+      },
+      {
+        "TimeSlot": "11:00 AM",
+        "Title": "SkyBridge Walk & Panoramic Observation Decks",
+        "Description": "Walk on the suspension bridge suspended between two mountain peaks with glass viewing portals."
+      },
+      {
+        "TimeSlot": "12:30 PM",
+        "Title": "SkyDome, SkyRex & 3D Art Gallery Exploration",
+        "Description": "Immerse in interactive photo illusions and 4D dinosaur ride before returning down."
+      }
+    ],
+    "Inclusions": [
+      "Standard SkyCab Gondola return ticket",
+      "SkyBridge entry ticket",
+      "SkyDome admission",
+      "SkyRex 4D simulator experience",
+      "3D Interactive Art Museum admission",
+      "All government and local tourist taxes"
+    ],
+    "Exclusions": [
+      "Glass Bottom or VIP Gondola surcharge (optional upgrade on site)",
+      "Hotel roundtrip transfers (can be added as add-on)",
+      "Food and beverage"
+    ],
+    "Faqs": [
+      {
+        "Question": "What is the best time of day to ride the SkyCab?",
+        "Answer": "Morning (9:30 AM to 11:30 AM) offers the clearest weather and visibility across to Thailand before afternoon tropical clouds form."
+      },
+      {
+        "Question": "Is the SkyBridge suitable for children and seniors?",
+        "Answer": "Yes, access via the SkyGlide inclined elevator makes reaching the bridge accessible for all age groups."
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Darren Teo",
+        "AuthorLocation": "Singapore",
+        "Rating": 5,
+        "Title": "Unbeatable views and zero queue with voucher",
+        "Comment": "Redeeming our TripGoAsia tickets was completely painless. The view from the SkyBridge was breathtaking.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "act-langkawi-sunset-cruise",
+    "Slug": "act-langkawi-sunset-cruise",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Langkawi Sunset Dinner Cruise with Saltwater Jacuzzi Net",
+    "Subtitle": "Sail into the Andaman sunset with open-bar drinks, BBQ seafood buffet, music & seawater spa netting",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "Duration": "3.5 Hours",
+    "Price": 48,
+    "Currency": "USD",
+    "Category": "Sunset Cruise & Dining",
+    "Rating": 4.9,
+    "ReviewsCount": 510,
+    "MeetingPoint": "Resorts World Langkawi Marina, Tanjung Malie",
+    "CancellationPolicy": "Free cancellation up to 24 hours prior to departure.",
+    "Images": [
+      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "Romantic 3.5-hour sunset sail past Langkawi's 99 limestone islands",
+      "Soak in the famous Saltwater Jacuzzi Net trailing gently behind the catamaran",
+      "Sumptuous BBQ dinner buffet featuring fresh satay, grilled prawns, fish & tropical fruit",
+      "Complimentary free-flow beer, wine, cocktails, juices and soft drinks throughout the cruise"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "04:30 PM",
+        "Title": "Marina Boarding & Welcome Tropical Cocktail",
+        "Description": "Embark at Resorts World Marina with safety briefing and welcome cocktail."
+      },
+      {
+        "TimeSlot": "05:15 PM",
+        "Title": "Island Cruising & Saltwater Jacuzzi Net Session",
+        "Description": "Jump into the ocean spa net with a cold drink as the yacht glides through the calm sea."
+      },
+      {
+        "TimeSlot": "06:30 PM",
+        "Title": "Sunset BBQ Seafood Buffet & Music",
+        "Description": "Feast on gourmet BBQ dishes as the sun sets over the Andaman horizon."
+      },
+      {
+        "TimeSlot": "08:00 PM",
+        "Title": "Return Docking at Marina",
+        "Description": "Disembark under the starry night sky with unforgettable memories."
+      }
+    ],
+    "Inclusions": [
+      "3.5-hour catamaran yacht cruise",
+      "Barbecue dinner buffet (halal and vegetarian options)",
+      "Free-flow open bar (beer, wine, cocktails, juices, soft drinks)",
+      "Saltwater Jacuzzi Net experience & life vests",
+      "Onboard music and sound system",
+      "Hotel pickup/dropoff in Cenang & Tengah areas"
+    ],
+    "Exclusions": [
+      "Towels (please bring your own beach towel)",
+      "Transfers outside Cenang/Kuah zones"
+    ],
+    "Faqs": [
+      {
+        "Question": "What should I wear?",
+        "Answer": "Swimwear under light casual clothes, flip-flops, and bring a change of dry clothes and sunglasses."
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Chloe & Sam",
+        "AuthorLocation": "London, UK",
+        "Rating": 5,
+        "Title": "The highlight of our Malaysia holiday",
+        "Comment": "Floating in the jacuzzi net with a drink watching the orange sun dip behind the islands was pure magic.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "act-langkawi-island-hopping",
+    "Slug": "act-langkawi-island-hopping",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Langkawi Island Hopping Speedboat Tour & Pregnant Maiden Lake",
+    "Subtitle": "Speedboat adventure to Dayang Bunting Marble Lake, Singa Besar wild eagle watching & Beras Basah beach",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "Duration": "4 Hours",
+    "Price": 16,
+    "Currency": "USD",
+    "Category": "Island Tour & Boat Safari",
+    "Rating": 4.8,
+    "ReviewsCount": 740,
+    "MeetingPoint": "Teluk Baru Jetty, Pantai Tengah, Langkawi",
+    "CancellationPolicy": "Free cancellation up to 24 hours before tour start.",
+    "Images": [
+      "https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "Speedboat cruise across the turquoise southern archipelago of Langkawi",
+      "Swim in the mythical freshwater lake on Pulau Dayang Bunting (Lake of the Pregnant Maiden)",
+      "Witness majestic Brahminy Kite and White-Bellied Sea Eagles swooping for food at Singa Besar",
+      "Relax on the powdery white sand and snorkel at Pulau Beras Basah"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "09:00 AM",
+        "Title": "Jetty Departure & Island Speedboat Ride",
+        "Description": "Board your motorized speedboat at Teluk Baru Jetty."
+      },
+      {
+        "TimeSlot": "09:30 AM",
+        "Title": "Pulau Dayang Bunting (Lake of the Pregnant Maiden)",
+        "Description": "Walk through the rainforest boardwalk to swim and paddle boat in the scenic freshwater lake."
+      },
+      {
+        "TimeSlot": "11:00 AM",
+        "Title": "Pulau Singa Besar Eagle Watching",
+        "Description": "Watch dozens of wild eagles dive and feast alongside your boat."
+      },
+      {
+        "TimeSlot": "11:45 AM",
+        "Title": "Pulau Beras Basah Beach Relaxation",
+        "Description": "Swim in crystal clear shallow waters and unwind under shaded palm trees."
+      },
+      {
+        "TimeSlot": "01:00 PM",
+        "Title": "Return to Teluk Baru Jetty",
+        "Description": "Speedboat ride back to mainland Langkawi."
+      }
+    ],
+    "Inclusions": [
+      "Roundtrip speedboat transfers",
+      "Life jackets for all passengers",
+      "English-speaking boat captain",
+      "Eagle feeding boat stop",
+      "Pulau Beras Basah beach stop"
+    ],
+    "Exclusions": [
+      "Dayang Bunting Geoforest Park conservation fee (RM 5 locals / RM 10 foreigners)",
+      "Paddle boat and solar boat rentals at the lake",
+      "Meals and refreshments"
+    ],
+    "Faqs": [
+      {
+        "Question": "Are there monkeys on the islands?",
+        "Answer": "Yes, macaque monkeys live on Dayang Bunting. Please keep all snacks and food items inside zipped backpacks."
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Faris Harun",
+        "AuthorLocation": "Penang, Malaysia",
+        "Rating": 5,
+        "Title": "Incredible value and beautiful islands",
+        "Comment": "Eagle watching was spectacular! The lake is super peaceful and the water refreshing.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "act-langkawi-underwater-world",
+    "Slug": "act-langkawi-underwater-world",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Underwater World Langkawi & Marine Life Sanctuary",
+    "Subtitle": "Walk through a 15-meter giant glass tunnel surrounded by sharks, stingrays, giant turtles & Rockhopper penguins",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "Duration": "2.5 Hours",
+    "Price": 14,
+    "Currency": "USD",
+    "Category": "Aquarium & Marine Life",
+    "Rating": 4.7,
+    "ReviewsCount": 420,
+    "MeetingPoint": "Pantai Cenang, Mukim Kedawang, Langkawi",
+    "CancellationPolicy": "Instant booking. Free cancellation up to 24 hours before visit.",
+    "Images": [
+      "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582967788606-a171c1080cb0?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "Highlights": [
+      "One of the largest marine and freshwater aquaria in Southeast Asia spanning 6 acres",
+      "Walk beneath giant sharks and giant groupers in the 15-meter oceanarium glass tunnel",
+      "Watch playful Rockhopper & African penguins swim and dive during daily feeding sessions",
+      "Explore Tropical Rainforest, Temperate, and Sub-Antarctic ecosystems under one roof"
+    ],
+    "Itinerary": [
+      {
+        "TimeSlot": "Anytime (10:00 AM - 06:00 PM)",
+        "Title": "Direct Turnstile Entry with TripGoAsia QR Voucher",
+        "Description": "Skip ticket lines and proceed directly into the main exhibition hall."
+      },
+      {
+        "TimeSlot": "11:15 AM / 02:45 PM",
+        "Title": "Penguin & Marine Life Feeding Presentation",
+        "Description": "Watch marine biologists feed the colony of adorable Rockhopper penguins."
+      },
+      {
+        "TimeSlot": "Flexible",
+        "Title": "Tunnel Oceanarium & Coral Reef Exploration",
+        "Description": "Marvel at 4,000+ aquatic creatures from across the world."
+      }
+    ],
+    "Inclusions": [
+      "Full day admission ticket to Underwater World Langkawi",
+      "Access to all exhibits (Sub-Antarctic, Temperate, Tropical Rainforest)",
+      "Daily feeding session presentations",
+      "All service charges and entrance taxes"
+    ],
+    "Exclusions": [
+      "Hotel transfers (located right along Pantai Cenang main road, easy walking)",
+      "Souvenirs and cafe purchases"
+    ],
+    "Faqs": [
+      {
+        "Question": "Is it indoor and air-conditioned?",
+        "Answer": "Yes, 100% fully air-conditioned and ideal for rainy days or escaping midday heat."
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Nadia Al-Mansoor",
+        "AuthorLocation": "Dubai, UAE",
+        "Rating": 5,
+        "Title": "Kids loved the penguins!",
+        "Comment": "Super convenient location right in Pantai Cenang. The tunnel walk is fantastic and penguin feeding was so fun.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  }
 ];
 
 export const DETAILED_PACKAGES: PackageDetail[] = [
@@ -3872,7 +4484,7 @@ export const DETAILED_PACKAGES: PackageDetail[] = [
 ];
 
 export const DETAILED_TRANSFERS: TransferDetail[] = [
-  {
+{
     "Id": "trf-dubai-airport-downtown",
     "BrandId": "wanderly",
     "IsDemo": true,
@@ -4214,6 +4826,431 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
       }
     ]
   },
+{
+    "Id": "trf-langkawi-airport-cenang",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Langkawi Airport (LGK) to Pantai Cenang / Pantai Tengah",
+    "Route": "Langkawi International Airport (LGK) ⇄ Pantai Cenang & Pantai Tengah Beach Resorts",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "LuggageRules": "1 Standard suitcase (up to 28 inches) + 1 cabin carry-on bag per passenger.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before scheduled flight landing.",
+    "Rating": 4.9,
+    "ReviewsCount": 420,
+    "Images": [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "sedan-vios-lgk",
+        "VehicleModel": "Toyota Vios / Nissan Almera Sedan",
+        "Category": "Standard Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 18,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Chilled Air Conditioning",
+          "Flight Tracking",
+          "Meet & Greet Signboard",
+          "Airport Tolls Included"
+        ]
+      },
+      {
+        "Id": "mpv-veloz-lgk",
+        "VehicleModel": "Toyota Veloz / Perodua Alza 7-Seater",
+        "Category": "Family MPV",
+        "MaxPax": 6,
+        "MaxBags": 4,
+        "Price": 26,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Extra Luggage Room",
+          "USB Fast Chargers",
+          "English-Speaking Driver",
+          "Bottled Water"
+        ]
+      },
+      {
+        "Id": "van-hiace-lgk",
+        "VehicleModel": "Toyota HiAce High Roof Executive Van",
+        "Category": "Executive Van",
+        "MaxPax": 10,
+        "MaxBags": 10,
+        "Price": 42,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "High-Roof Standing Cabin",
+          "Full Luggage Trunk",
+          "Group Friendly",
+          "Direct Hotel Drop"
+        ]
+      },
+      {
+        "Id": "vip-alphard-lgk",
+        "VehicleModel": "Toyota Alphard VIP Executive Lounge",
+        "Category": "VIP Luxury Van",
+        "MaxPax": 4,
+        "MaxBags": 4,
+        "Price": 68,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Reclining Pilot Seats",
+          "Privacy Curtains",
+          "VIP Chauffeur Service",
+          "Welcome Refreshments"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "David Miller",
+        "AuthorLocation": "Melbourne, Australia",
+        "Rating": 5,
+        "Title": "Driver was waiting at arrivals with my name card",
+        "Comment": "Flight was delayed 40 minutes, but the driver tracked our flight and greeted us with cold bottled water and cold towels.",
+        "Date": "October 2026",
+        "IsVerified": true
+      },
+      {
+        "AuthorName": "Ahmad Razak",
+        "AuthorLocation": "Kuala Lumpur, Malaysia",
+        "Rating": 5,
+        "Title": "Pristine MPV and very polite driver",
+        "Comment": "Direct transfer to Pelangi Beach Resort in under 15 minutes. Best transfer service in Langkawi.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-langkawi-airport-kuah-jetty",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Langkawi Airport (LGK) to Kuah Town & Ferry Terminal",
+    "Route": "Langkawi International Airport (LGK) ⇄ Kuah Town, Eagle Square & Kuah Ferry Pier",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "LuggageRules": "1 Checked suitcase + 1 carry-on per passenger. Extra space for duty-free goods.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before scheduled pickup.",
+    "Rating": 4.8,
+    "ReviewsCount": 310,
+    "Images": [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "sedan-vios-kuah",
+        "VehicleModel": "Toyota Vios Sedan",
+        "Category": "Standard Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 20,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Air Conditioned",
+          "Meet & Greet",
+          "Fixed Price Guarantee"
+        ]
+      },
+      {
+        "Id": "mpv-innova-kuah",
+        "VehicleModel": "Toyota Innova Crysta MPV",
+        "Category": "Family MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 30,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Captain Seats",
+          "Generous Luggage Boot",
+          "Free 60 min Wait Time"
+        ]
+      },
+      {
+        "Id": "van-hiace-kuah",
+        "VehicleModel": "Toyota HiAce Executive Van",
+        "Category": "Executive Van",
+        "MaxPax": 10,
+        "MaxBags": 10,
+        "Price": 48,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "High Roof",
+          "Full Ferry Port Coordination",
+          "Duty-Free Friendly"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Sarah Jenkins",
+        "AuthorLocation": "London, UK",
+        "Rating": 5,
+        "Title": "Smooth connection from flight to ferry",
+        "Comment": "Driver brought us straight from LGK airport to the Kuah Jetty for our Koh Lipe ferry. On-time and stress free.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-langkawi-airport-datai-tanjung-rhu",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Langkawi Airport (LGK) to The Datai & Tanjung Rhu Luxury Resorts",
+    "Route": "Langkawi International Airport (LGK) ⇄ Datai Bay, Tanjung Rhu & Teluk Datai Rainforest Resorts",
+    "City": "Langkawi",
+    "Country": "Malaysia",
+    "LuggageRules": "Premium luggage handling, 2 large suitcases + 1 carry-on per passenger.",
+    "CancellationPolicy": "Free cancellation up to 12 hours before arrival.",
+    "Rating": 5,
+    "ReviewsCount": 265,
+    "Images": [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "sedan-camry-datai",
+        "VehicleModel": "Toyota Camry Executive Sedan",
+        "Category": "Executive Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 38,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Plush Leather Seats",
+          "Quiet Rainforest Drive",
+          "Bottled Mineral Water",
+          "High-Speed Wi-Fi"
+        ]
+      },
+      {
+        "Id": "mpv-innova-datai",
+        "VehicleModel": "Toyota Innova Crysta Premium",
+        "Category": "Family MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 48,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Spacious Luxury Cabin",
+          "Hill Road Mastery",
+          "Luggage Porterage Included"
+        ]
+      },
+      {
+        "Id": "vip-alphard-datai",
+        "VehicleModel": "Toyota Alphard VIP Lounge",
+        "Category": "VIP Luxury Van",
+        "MaxPax": 4,
+        "MaxBags": 4,
+        "Price": 85,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Ottoman Reclining Seats",
+          "Premium Cold Towels",
+          "Dedicated Concierge Chauffeur"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Julian Fischer",
+        "AuthorLocation": "Zurich, Switzerland",
+        "Rating": 5,
+        "Title": "Exceptional service to The Datai",
+        "Comment": "Scenic 40-minute drive through ancient rainforest. The Alphard was spotless and driver knowledgeable.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-klia-kuala-lumpur-city",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Kuala Lumpur Airport (KLIA / KLIA2) to KLCC & Bukit Bintang",
+    "Route": "Kuala Lumpur International Airport (KLIA / KLIA2) ⇄ Kuala Lumpur City Centre, Bukit Bintang & Bangsar",
+    "City": "Kuala Lumpur",
+    "Country": "Malaysia",
+    "LuggageRules": "1 Large suitcase (up to 30kg) + 1 cabin trolley per person. Highway toll charges 100% included.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before flight touchdown.",
+    "Rating": 4.9,
+    "ReviewsCount": 540,
+    "Images": [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "sedan-vios-klia",
+        "VehicleModel": "Toyota Vios / Honda City Sedan",
+        "Category": "Standard Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 35,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "All Highway Tolls Included",
+          "60 Mins Airport Waiting",
+          "Flight Delay Protection"
+        ]
+      },
+      {
+        "Id": "mpv-innova-klia",
+        "VehicleModel": "Toyota Innova Crysta MPV",
+        "Category": "Family MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 49,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Spacious Family Seating",
+          "Rear Dual Aircon",
+          "Luggage Handling Included"
+        ]
+      },
+      {
+        "Id": "van-hiace-klia",
+        "VehicleModel": "Toyota HiAce 10-Seater Commuter",
+        "Category": "Executive Van",
+        "MaxPax": 10,
+        "MaxBags": 10,
+        "Price": 72,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "High Ceiling",
+          "Ample Baggage Bay",
+          "Corporate & Group Friendly"
+        ]
+      },
+      {
+        "Id": "vip-alphard-klia",
+        "VehicleModel": "Toyota Alphard VIP Executive",
+        "Category": "VIP Luxury Van",
+        "MaxPax": 4,
+        "MaxBags": 4,
+        "Price": 110,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "First-Class Reclining Seats",
+          "Complimentary Wi-Fi",
+          "Professional Chauffeur in Suit"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Liam Gallagher",
+        "AuthorLocation": "Manchester, UK",
+        "Rating": 5,
+        "Title": "Avoided all KL taxi queues after 14 hr flight",
+        "Comment": "Driver waited right at arrivals column with our name. Seamless highway cruise to Mandarin Oriental KL.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-penang-airport-georgetown",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Penang Airport (PEN) to George Town Heritage & Batu Ferringhi",
+    "Route": "Penang International Airport (PEN) ⇄ George Town UNESCO Zone & Batu Ferringhi Beach Resorts",
+    "City": "Penang",
+    "Country": "Malaysia",
+    "LuggageRules": "Standard 1 check-in bag + 1 handbag per traveler.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before pickup.",
+    "Rating": 4.8,
+    "ReviewsCount": 380,
+    "Images": [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "sedan-vios-penang",
+        "VehicleModel": "Toyota Vios Sedan",
+        "Category": "Standard Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 24,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "AC Comfort",
+          "Meet & Greet Gate Exit",
+          "Toll Included"
+        ]
+      },
+      {
+        "Id": "mpv-innova-penang",
+        "VehicleModel": "Toyota Innova Crysta MPV",
+        "Category": "Family MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 36,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Spacious Luggage Boot",
+          "Batu Ferringhi Coastal Drop",
+          "Cold Drinks"
+        ]
+      },
+      {
+        "Id": "van-hiace-penang",
+        "VehicleModel": "Toyota HiAce Executive Van",
+        "Category": "Executive Van",
+        "MaxPax": 10,
+        "MaxBags": 10,
+        "Price": 58,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Group Luggage Support",
+          "High Ceiling",
+          "Heritage Guide Driver"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Emily Zhao",
+        "AuthorLocation": "Singapore",
+        "Rating": 5,
+        "Title": "Direct to Shangri-La Rasa Sayang",
+        "Comment": "Driver was friendly, helped load our suitcases, and provided tips for George Town food stalls.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
   {
     "Id": "trf-bali-airport-seminyak",
     "BrandId": "travelpro",
@@ -4222,55 +5259,145 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Route": "Denpasar Airport (DPS) ⇄ Kuta / Seminyak / Canggu / Sanur",
     "City": "Bali",
     "Country": "Indonesia",
-    "LuggageRules": "1 Large suitcase + 1 backpack per traveler.",
-    "CancellationPolicy": "Free cancellation up to 4 hours before flight touchdown.",
+    "LuggageRules": "1 Suitcase + 1 carry-on per passenger. Surfboard rack available on request.",
+    "CancellationPolicy": "Free cancellation up to 4 hours before scheduled flight arrival.",
     "Rating": 4.9,
-    "ReviewsCount": 420,
+    "ReviewsCount": 510,
     "Images": [
-      "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
         "Id": "toyota-avanza-mpv",
         "VehicleModel": "Toyota Avanza MPV",
-        "Category": "Standard MPV",
+        "Category": "Family MPV",
         "MaxPax": 4,
-        "MaxBags": 3,
-        "Price": 24,
+        "MaxBags": 4,
+        "Price": 18,
         "Currency": "USD",
         "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
         "Features": [
-          "Cold AC",
-          "Sim Card Setup Assistance",
-          "Airport Parking Fee Included"
+          "Chilled Air Conditioning",
+          "Flight Delay Monitoring",
+          "English-Speaking Balinese Driver"
+        ]
+      },
+      {
+        "Id": "toyota-innova-bali",
+        "VehicleModel": "Toyota Innova Reborn",
+        "Category": "Premium MPV",
+        "MaxPax": 5,
+        "MaxBags": 5,
+        "Price": 26,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Captain Seats",
+          "Smooth Suspension",
+          "Airport Parking Toll Included"
         ]
       },
       {
         "Id": "toyota-hiace-luxury-van",
-        "VehicleModel": "Toyota HiAce Luxury Van",
-        "Category": "Large Van",
+        "VehicleModel": "Toyota HiAce Commuter Van",
+        "Category": "Executive Van",
         "MaxPax": 10,
-        "MaxBags": 8,
-        "Price": 48,
+        "MaxBags": 10,
+        "Price": 45,
         "Currency": "USD",
-        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
         "Features": [
-          "Ideal for Groups & Surfers",
-          "High Roof Interior",
+          "High Roof Standing Cabin",
+          "Luggage Trailer on Request",
           "Cold Towels & Water"
         ]
       }
     ],
     "Reviews": [
       {
-        "AuthorName": "Liam Thorne",
+        "AuthorName": "Samantha Lee",
         "AuthorLocation": "Sydney, Australia",
         "Rating": 5,
         "Title": "Easiest airport arrival in Bali",
-        "Comment": "Driver Ketut met us right past customs with a cold towel and cold water.",
+        "Comment": "Bali airport arrivals can be chaotic with taxi touts. Having our TripGoAsia driver waiting with our name was a lifesaver.",
+        "Date": "October 2026",
+        "IsVerified": true
+      }
+    ]
+  },
+  {
+    "Id": "trf-bali-airport-ubud",
+    "BrandId": "travelpro",
+    "IsDemo": true,
+    "Title": "Bali Ngurah Rai Airport (DPS) to Ubud Cultural Valley",
+    "Route": "Denpasar Airport (DPS) ⇄ Ubud Town Centre, Sayan Ridge & Tegallalang Jungle Resorts",
+    "City": "Bali",
+    "Country": "Indonesia",
+    "LuggageRules": "1 Large suitcase + 1 hand luggage per passenger.",
+    "CancellationPolicy": "Free cancellation up to 6 hours before arrival.",
+    "Rating": 4.9,
+    "ReviewsCount": 340,
+    "Images": [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "VehicleTypes": [
+      {
+        "Id": "avanza-ubud",
+        "VehicleModel": "Toyota Avanza MPV",
+        "Category": "Family MPV",
+        "MaxPax": 4,
+        "MaxBags": 4,
+        "Price": 24,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Chilled AC",
+          "Flight Tracking",
+          "Bottled Water"
+        ]
+      },
+      {
+        "Id": "innova-ubud",
+        "VehicleModel": "Toyota Innova Crysta MPV",
+        "Category": "Premium MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 34,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Plush Reclining Seats",
+          "Jungle Hill Suspension",
+          "Meet & Greet Gate"
+        ]
+      },
+      {
+        "Id": "hiace-ubud",
+        "VehicleModel": "Toyota HiAce Executive Van",
+        "Category": "Executive Van",
+        "MaxPax": 10,
+        "MaxBags": 10,
+        "Price": 55,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Full Group Capacity",
+          "Luggage Porting",
+          "Toll Road Included"
+        ]
+      }
+    ],
+    "Reviews": [
+      {
+        "AuthorName": "Markus Weber",
+        "AuthorLocation": "Munich, Germany",
+        "Rating": 5,
+        "Title": "Smooth ride through Bali traffic to Ubud",
+        "Comment": "Driver took the Mandara toll road and navigated directly to our secluded jungle resort.",
         "Date": "October 2026",
         "IsVerified": true
       }
@@ -4280,24 +5407,23 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Id": "trf-bangkok-airport-sukhumvit",
     "BrandId": "travelpro",
     "IsDemo": true,
-    "Title": "Bangkok Suvarnabhumi Airport (BKK) to Downtown Sukhumvit",
-    "Route": "Suvarnabhumi Airport (BKK) ⇄ Sukhumvit / Silom / Siam / Sathorn",
+    "Title": "Bangkok Suvarnabhumi Airport (BKK) to Downtown Sukhumvit & Siam",
+    "Route": "Suvarnabhumi Airport (BKK) ⇄ Sukhumvit / Silom / Siam / Sathorn / Riverside",
     "City": "Bangkok",
     "Country": "Thailand",
-    "LuggageRules": "Standard luggage space.",
+    "LuggageRules": "Standard luggage allowance. Toll expressway included.",
     "CancellationPolicy": "Free cancellation up to 4 hours before landing.",
     "Rating": 4.8,
     "ReviewsCount": 360,
     "Images": [
-      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
         "Id": "toyota-camry-executive",
-        "VehicleModel": "Toyota Camry Executive",
+        "VehicleModel": "Toyota Camry Executive Sedan",
         "Category": "Executive Sedan",
         "MaxPax": 3,
         "MaxBags": 3,
@@ -4305,9 +5431,39 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
         "Currency": "USD",
         "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
         "Features": [
-          "Expressway Tolls Included",
+          "Elevated Toll Expressway Included",
           "Leather Interior",
-          "Fast English Dispatch"
+          "English Dispatch"
+        ]
+      },
+      {
+        "Id": "innova-bkk",
+        "VehicleModel": "Toyota Innova Crysta MPV",
+        "Category": "Family MPV",
+        "MaxPax": 6,
+        "MaxBags": 5,
+        "Price": 42,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Captain Seats",
+          "Generous Trunk",
+          "Flight Tracker"
+        ]
+      },
+      {
+        "Id": "commuter-bkk",
+        "VehicleModel": "Toyota Commuter Van 10-Seater",
+        "Category": "Executive Van",
+        "MaxPax": 10,
+        "MaxBags": 10,
+        "Price": 58,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "High Roof",
+          "Group Luggage Storage",
+          "Arrival Hall Signboard"
         ]
       }
     ],
@@ -4315,7 +5471,7 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
       {
         "AuthorName": "Oliver Chen",
         "AuthorLocation": "Hong Kong",
-        "Rating": 4.9,
+        "Rating": 5,
         "Title": "Fast and comfortable",
         "Comment": "Bypassed city traffic via elevated expressway directly to hotel.",
         "Date": "October 2026",
@@ -4327,24 +5483,23 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Id": "trf-singapore-airport-marina",
     "BrandId": "travelpro",
     "IsDemo": true,
-    "Title": "Singapore Changi Airport (SIN) to Marina Bay / Orchard Road",
+    "Title": "Singapore Changi Airport (SIN) to Marina Bay & Orchard Road",
     "Route": "Changi Airport (Terminals 1-4) ⇄ Marina Bay / Orchard / Sentosa Island",
     "City": "Singapore",
     "Country": "Singapore",
-    "LuggageRules": "1 Suitcase + 1 bag per person.",
+    "LuggageRules": "1 Large suitcase + 1 cabin bag per passenger.",
     "CancellationPolicy": "Free cancellation up to 2 hours before scheduled arrival.",
     "Rating": 4.9,
     "ReviewsCount": 490,
     "Images": [
       "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
         "Id": "mercedes-e-class-sedan",
-        "VehicleModel": "Mercedes E-Class Sedan",
+        "VehicleModel": "Mercedes E-Class Executive Sedan",
         "Category": "Luxury Sedan",
         "MaxPax": 3,
         "MaxBags": 3,
@@ -4355,6 +5510,21 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
           "Immaculate Mercedes Comfort",
           "Flight Tracker Included",
           "Meet & Greet at Belt Exit"
+        ]
+      },
+      {
+        "Id": "maxi-cab-sin",
+        "VehicleModel": "Toyota Vellfire 7-Seater Maxi Cab",
+        "Category": "VIP Luxury Van",
+        "MaxPax": 6,
+        "MaxBags": 6,
+        "Price": 62,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Plush Reclining Captain Chairs",
+          "Direct Marina Bay Sands Access",
+          "Luggage Handling"
         ]
       }
     ],
@@ -4374,26 +5544,25 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Id": "trf-tokyo-airport-shinjuku",
     "BrandId": "travelpro",
     "IsDemo": true,
-    "Title": "Tokyo Haneda Airport (HND) to Shinjuku / Shibuya Private Van",
+    "Title": "Tokyo Haneda Airport (HND) to Shinjuku & Shibuya Private Chauffeur",
     "Route": "Haneda Airport (HND) ⇄ Shinjuku / Shibuya / Ginza / Roppongi",
     "City": "Tokyo",
     "Country": "Japan",
-    "LuggageRules": "Generous space for oversized winter bags.",
+    "LuggageRules": "Generous space for oversized winter bags and ski gear.",
     "CancellationPolicy": "Free cancellation up to 6 hours before arrival.",
     "Rating": 4.9,
     "ReviewsCount": 380,
     "Images": [
       "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
         "Id": "toyota-alphard-vip-van",
-        "VehicleModel": "Toyota Alphard VIP Van",
-        "Category": "VIP Van",
-        "MaxPax": 5,
+        "VehicleModel": "Toyota Alphard VIP Lounge",
+        "Category": "VIP Luxury Van",
+        "MaxPax": 4,
         "MaxBags": 5,
         "Price": 75,
         "Currency": "USD",
@@ -4402,6 +5571,21 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
           "Executive Reclining Captain Seats",
           "Automatic Sliding Doors",
           "Bilingual Chauffeur"
+        ]
+      },
+      {
+        "Id": "hiace-grand-cabin-hnd",
+        "VehicleModel": "Toyota HiAce Grand Cabin 9-Seater",
+        "Category": "Executive Van",
+        "MaxPax": 9,
+        "MaxBags": 9,
+        "Price": 98,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Oversized Luggage Trunk",
+          "Metropolitan Expressway Tolls Included",
+          "Door to Door Service"
         ]
       }
     ],
@@ -4421,7 +5605,7 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Id": "trf-phuket-airport-patong",
     "BrandId": "travelpro",
     "IsDemo": true,
-    "Title": "Phuket International Airport (HKT) to Patong Beach / Kata",
+    "Title": "Phuket International Airport (HKT) to Patong Beach & Kata",
     "Route": "Phuket Airport (HKT) ⇄ Patong / Kata / Karon / Bang Tao",
     "City": "Phuket",
     "Country": "Thailand",
@@ -4432,17 +5616,31 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Images": [
       "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
+        "Id": "sedan-vios-hkt",
+        "VehicleModel": "Toyota Vios Sedan",
+        "Category": "Standard Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 22,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Chilled AC",
+          "Gate 2 Pickup",
+          "Bottled Water"
+        ]
+      },
+      {
         "Id": "toyota-commuter-van",
-        "VehicleModel": "Toyota Commuter Van",
-        "Category": "Minibus",
+        "VehicleModel": "Toyota Commuter Van 10-Seater",
+        "Category": "Executive Van",
         "MaxPax": 9,
         "MaxBags": 8,
-        "Price": 28,
+        "Price": 32,
         "Currency": "USD",
         "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
         "Features": [
@@ -4468,28 +5666,42 @@ export const DETAILED_TRANSFERS: TransferDetail[] = [
     "Id": "trf-danang-airport-hoian",
     "BrandId": "travelpro",
     "IsDemo": true,
-    "Title": "Da Nang Airport (DAD) to Hoi An Ancient Town Private Transfer",
+    "Title": "Da Nang Airport (DAD) to Hoi An Ancient Town & Beach Resorts",
     "Route": "Da Nang Airport (DAD) ⇄ Hoi An Old Town / An Bang Beach Resorts",
     "City": "Da Nang",
     "Country": "Vietnam",
-    "LuggageRules": "1 Bag per person.",
+    "LuggageRules": "1 Suitcase + 1 backpack per passenger.",
     "CancellationPolicy": "Free cancellation up to 3 hours before arrival.",
     "Rating": 4.9,
     "ReviewsCount": 240,
     "Images": [
       "https://images.unsplash.com/photo-1506015391300-4802dc74de2e?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80"
     ],
     "VehicleTypes": [
       {
+        "Id": "sedan-vios-dad",
+        "VehicleModel": "Toyota Vios Sedan",
+        "Category": "Standard Sedan",
+        "MaxPax": 3,
+        "MaxBags": 3,
+        "Price": 18,
+        "Currency": "USD",
+        "ImageUrl": "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
+        "Features": [
+          "Chilled AC",
+          "Arrival Gate Meet & Greet",
+          "Fixed Fare"
+        ]
+      },
+      {
         "Id": "hyundai-starex-ac-van",
-        "VehicleModel": "Hyundai Starex AC Van",
-        "Category": "Minivan",
-        "MaxPax": 5,
-        "MaxBags": 5,
-        "Price": 22,
+        "VehicleModel": "Hyundai Starex / Ford Transit Van",
+        "Category": "Executive Van",
+        "MaxPax": 6,
+        "MaxBags": 6,
+        "Price": 25,
         "Currency": "USD",
         "ImageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
         "Features": [
@@ -5489,5 +6701,1057 @@ export const DETAILED_RESTAURANTS: RestaurantDetail[] = [
         "IsVerified": true
       }
     ]
+  }
+];
+
+
+export const DETAILED_CAR_RENTALS: CarRentalDetail[] = [
+  {
+    Id: "car-perodua-axia-langkawi",
+    id: "car-perodua-axia-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Perodua Axia 1.0 G (A)",
+    title: "Perodua Axia 1.0 G (A)",
+    Subtitle: "Ultra-compact fuel efficient island runabout with easy parking",
+    subtitle: "Ultra-compact fuel efficient island runabout with easy parking",
+    Category: "Economy",
+    category: "Economy",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi International Airport (LGK) / Pantai Cenang / Kuah Jetty",
+    location: "Langkawi International Airport (LGK) / Pantai Cenang / Kuah Jetty",
+    Seats: 4,
+    seats: 4,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 1,
+    largeBags: 1,
+    SmallBags: 2,
+    smallBags: 2,
+    Transmission: "Automatic",
+    transmission: "Automatic",
+    FuelType: "Petrol (22.5 km/L)",
+    fuelType: "Petrol (22.5 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 25,
+    pricePerDay: 25,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.8,
+    rating: 4.8,
+    ReviewsCount: 168,
+    reviewsCount: 168,
+    Badge: "Best Budget Deal",
+    badge: "Best Budget Deal",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 40,
+    securityDeposit: 40,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "Automatic Transmission",
+      "High Fuel Efficiency (22.5 km/L)",
+      "Electric Power Steering",
+      "Dual Front Airbags",
+      "Bluetooth & USB Audio",
+      "Cold Air Conditioning"
+    ],
+    features: [
+      "Automatic Transmission",
+      "High Fuel Efficiency (22.5 km/L)",
+      "Electric Power Steering",
+      "Dual Front Airbags",
+      "Bluetooth & USB Audio",
+      "Cold Air Conditioning"
+    ],
+    Inclusions: [
+      "Collision Damage Waiver (CDW)",
+      "Third Party Liability Insurance",
+      "Unlimited Mileage across Langkawi",
+      "Free Airport Meet & Greet",
+      "24/7 Roadside Assistance",
+      "Zero Credit Card Surcharge"
+    ],
+    inclusions: [
+      "Collision Damage Waiver (CDW)",
+      "Third Party Liability Insurance",
+      "Unlimited Mileage across Langkawi",
+      "Free Airport Meet & Greet",
+      "24/7 Roadside Assistance",
+      "Zero Credit Card Surcharge"
+    ],
+    Requirements: [
+      "Valid Driving License (English / International permit)",
+      "Minimum Driver Age: 21 years old",
+      "Passport copy for verification",
+      "Refundable security deposit ($40 / RM150)"
+    ],
+    requirements: [
+      "Valid Driving License (English / International permit)",
+      "Minimum Driver Age: 21 years old",
+      "Passport copy for verification",
+      "Refundable security deposit ($40 / RM150)"
+    ],
+    Reviews: [
+      {
+        AuthorName: "Marcus Vance",
+        AuthorLocation: "Melbourne, Australia",
+        Rating: 5,
+        Title: "Super easy car rental in Langkawi",
+        Comment: "The Axia is easy to park everywhere in Cenang. Clean car, ice cold A/C, and very friendly agent handed over keys right outside arrivals.",
+        Date: "October 2026",
+        IsVerified: true
+      }
+    ],
+    reviews: [
+      {
+        AuthorName: "Marcus Vance",
+        AuthorLocation: "Melbourne, Australia",
+        Rating: 5,
+        Title: "Super easy car rental in Langkawi",
+        Comment: "The Axia is easy to park everywhere in Cenang. Clean car, ice cold A/C, and very friendly agent handed over keys right outside arrivals.",
+        Date: "October 2026",
+        IsVerified: true
+      }
+    ]
+  },
+  {
+    Id: "car-perodua-myvi-langkawi",
+    id: "car-perodua-myvi-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Perodua Myvi 1.5 H (A)",
+    title: "Perodua Myvi 1.5 H (A)",
+    Subtitle: "Malaysia's favorite compact hatchback with smart drive assist",
+    subtitle: "Malaysia's favorite compact hatchback with smart drive assist",
+    Category: "Compact",
+    category: "Compact",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi International Airport (LGK) / Kuah Town / Resort Delivery",
+    location: "Langkawi International Airport (LGK) / Kuah Town / Resort Delivery",
+    Seats: 5,
+    seats: 5,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 2,
+    largeBags: 2,
+    SmallBags: 2,
+    smallBags: 2,
+    Transmission: "Automatic",
+    transmission: "Automatic",
+    FuelType: "Petrol (21.1 km/L)",
+    fuelType: "Petrol (21.1 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 32,
+    pricePerDay: 32,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.9,
+    rating: 4.9,
+    ReviewsCount: 224,
+    reviewsCount: 224,
+    Badge: "Top Popular Choice",
+    badge: "Top Popular Choice",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 50,
+    securityDeposit: 50,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "1.5L Dual VVT-i Engine",
+      "Touchscreen Multimedia System",
+      "Keyless Push Start",
+      "LED Headlamps & Fog Lights",
+      "Digital Climate Control",
+      "Advanced Safety Assist (A.S.A)"
+    ],
+    features: [
+      "1.5L Dual VVT-i Engine",
+      "Touchscreen Multimedia System",
+      "Keyless Push Start",
+      "LED Headlamps & Fog Lights",
+      "Digital Climate Control",
+      "Advanced Safety Assist (A.S.A)"
+    ],
+    Inclusions: [
+      "Comprehensive Collision Damage Waiver",
+      "Theft Protection",
+      "Free Islandwide Delivery in Langkawi",
+      "Unlimited Mileage",
+      "24/7 Roadside Assistance"
+    ],
+    inclusions: [
+      "Comprehensive Collision Damage Waiver",
+      "Theft Protection",
+      "Free Islandwide Delivery in Langkawi",
+      "Unlimited Mileage",
+      "24/7 Roadside Assistance"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old",
+      "Passport identification",
+      "Security Deposit ($50 / RM200)"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old",
+      "Passport identification",
+      "Security Deposit ($50 / RM200)"
+    ],
+    Reviews: [
+      {
+        AuthorName: "Chloe Lim",
+        AuthorLocation: "Singapore",
+        Rating: 5,
+        Title: "Smooth rental experience",
+        Comment: "Myvi was very responsive for climbing Gunung Raya. Fuel lasted our whole 4 days on one tank.",
+        Date: "October 2026",
+        IsVerified: true
+      }
+    ],
+    reviews: [
+      {
+        AuthorName: "Chloe Lim",
+        AuthorLocation: "Singapore",
+        Rating: 5,
+        Title: "Smooth rental experience",
+        Comment: "Myvi was very responsive for climbing Gunung Raya. Fuel lasted our whole 4 days on one tank.",
+        Date: "October 2026",
+        IsVerified: true
+      }
+    ]
+  },
+  {
+    Id: "car-perodua-bezza-langkawi",
+    id: "car-perodua-bezza-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Perodua Bezza 1.3 Premium X (A)",
+    title: "Perodua Bezza 1.3 Premium X (A)",
+    Subtitle: "Fuel-saving sedan with cavernous 508L luggage boot",
+    subtitle: "Fuel-saving sedan with cavernous 508L luggage boot",
+    Category: "Sedan",
+    category: "Sedan",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi International Airport (LGK) / Jetty / Hotel Delivery",
+    location: "Langkawi International Airport (LGK) / Jetty / Hotel Delivery",
+    Seats: 5,
+    seats: 5,
+    Doors: 4,
+    doors: 4,
+    LargeBags: 3,
+    largeBags: 3,
+    SmallBags: 2,
+    smallBags: 2,
+    Transmission: "Automatic",
+    transmission: "Automatic",
+    FuelType: "Petrol (21.3 km/L)",
+    fuelType: "Petrol (21.3 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 35,
+    pricePerDay: 35,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.8,
+    rating: 4.8,
+    ReviewsCount: 195,
+    reviewsCount: 195,
+    Badge: "Spacious Trunk",
+    badge: "Spacious Trunk",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 50,
+    securityDeposit: 50,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "Huge 508-litre luggage capacity",
+      "Push Start Button & Smart Key",
+      "Front Corner & Reverse Parking Sensors",
+      "Bluetooth Handsfree Audio",
+      "Split Folding Rear Seats"
+    ],
+    features: [
+      "Huge 508-litre luggage capacity",
+      "Push Start Button & Smart Key",
+      "Front Corner & Reverse Parking Sensors",
+      "Bluetooth Handsfree Audio",
+      "Split Folding Rear Seats"
+    ],
+    Inclusions: [
+      "Collision Damage Waiver (CDW)",
+      "Third Party Liability Insurance",
+      "Unlimited Mileage",
+      "Free Airport Meet & Greet Service"
+    ],
+    inclusions: [
+      "Collision Damage Waiver (CDW)",
+      "Third Party Liability Insurance",
+      "Unlimited Mileage",
+      "Free Airport Meet & Greet Service"
+    ],
+    Requirements: [
+      "Valid Driver License",
+      "Minimum Driver Age: 21 years old",
+      "Passport Identification"
+    ],
+    requirements: [
+      "Valid Driver License",
+      "Minimum Driver Age: 21 years old",
+      "Passport Identification"
+    ],
+    Reviews: [],
+    reviews: []
+  },
+  {
+    Id: "car-toyota-vios-langkawi",
+    id: "car-toyota-vios-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Toyota Vios 1.5 G (A)",
+    title: "Toyota Vios 1.5 G (A)",
+    Subtitle: "Refined Japanese sedan with quiet cabin & Apple CarPlay",
+    subtitle: "Refined Japanese sedan with quiet cabin & Apple CarPlay",
+    Category: "Sedan",
+    category: "Sedan",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi International Airport (LGK) / Hotel Delivery",
+    location: "Langkawi International Airport (LGK) / Hotel Delivery",
+    Seats: 5,
+    seats: 5,
+    Doors: 4,
+    doors: 4,
+    LargeBags: 3,
+    largeBags: 3,
+    SmallBags: 2,
+    smallBags: 2,
+    Transmission: "Automatic (CVT)",
+    transmission: "Automatic (CVT)",
+    FuelType: "Petrol (19.2 km/L)",
+    fuelType: "Petrol (19.2 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 42,
+    pricePerDay: 42,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.9,
+    rating: 4.9,
+    ReviewsCount: 178,
+    reviewsCount: 178,
+    Badge: "Executive Sedan",
+    badge: "Executive Sedan",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 60,
+    securityDeposit: 60,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "9-inch Touchscreen with Apple CarPlay & Android Auto",
+      "Paddle Shifters & 7-Speed Sport Sequential Mode",
+      "360-Degree Panoramic View Monitor",
+      "Blind Spot Monitor & Rear Cross Traffic Alert",
+      "Leather Upholstery with Ambient Lighting"
+    ],
+    features: [
+      "9-inch Touchscreen with Apple CarPlay & Android Auto",
+      "Paddle Shifters & 7-Speed Sport Sequential Mode",
+      "360-Degree Panoramic View Monitor",
+      "Blind Spot Monitor & Rear Cross Traffic Alert",
+      "Leather Upholstery with Ambient Lighting"
+    ],
+    Inclusions: [
+      "Full Collision Damage Waiver",
+      "Theft Protection",
+      "Unlimited Island Mileage",
+      "Free Airport Meet & Greet"
+    ],
+    inclusions: [
+      "Full Collision Damage Waiver",
+      "Theft Protection",
+      "Unlimited Island Mileage",
+      "Free Airport Meet & Greet"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    Reviews: [],
+    reviews: []
+  },
+  {
+    Id: "car-toyota-veloz-langkawi",
+    id: "car-toyota-veloz-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Toyota Veloz 1.5 (A)",
+    title: "Toyota Veloz 1.5 (A)",
+    Subtitle: "Modern 7-seater crossover MPV with Toyota Safety Sense",
+    subtitle: "Modern 7-seater crossover MPV with Toyota Safety Sense",
+    Category: "SUV",
+    category: "SUV",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi Airport (LGK) / Islandwide Delivery",
+    location: "Langkawi Airport (LGK) / Islandwide Delivery",
+    Seats: 7,
+    seats: 7,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 3,
+    largeBags: 3,
+    SmallBags: 3,
+    smallBags: 3,
+    Transmission: "Automatic (CVT)",
+    transmission: "Automatic (CVT)",
+    FuelType: "Petrol (18.5 km/L)",
+    fuelType: "Petrol (18.5 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 56,
+    pricePerDay: 56,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.8,
+    rating: 4.8,
+    ReviewsCount: 120,
+    reviewsCount: 120,
+    Badge: "7-Seater Crossover",
+    badge: "7-Seater Crossover",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 60,
+    securityDeposit: 60,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "7 Versatile Flexible Seats with Long Sofa Mode",
+      "Wireless Apple CarPlay & Android Auto",
+      "Wireless Smartphone Charger",
+      "Toyota Safety Sense (TSS) with Pre-Collision System",
+      "Automatic Rear Blower A/C"
+    ],
+    features: [
+      "7 Versatile Flexible Seats with Long Sofa Mode",
+      "Wireless Apple CarPlay & Android Auto",
+      "Wireless Smartphone Charger",
+      "Toyota Safety Sense (TSS) with Pre-Collision System",
+      "Automatic Rear Blower A/C"
+    ],
+    Inclusions: [
+      "Collision Damage Waiver",
+      "Theft Protection",
+      "Third Party Liability",
+      "Unlimited Mileage",
+      "24/7 Roadside Assistance"
+    ],
+    inclusions: [
+      "Collision Damage Waiver",
+      "Theft Protection",
+      "Third Party Liability",
+      "Unlimited Mileage",
+      "24/7 Roadside Assistance"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    Reviews: [],
+    reviews: []
+  },
+  {
+    Id: "car-perodua-alza-langkawi",
+    id: "car-perodua-alza-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Perodua Alza New Variant 1.5 (A)",
+    title: "Perodua Alza New Variant 1.5 (A)",
+    Subtitle: "Compact 7-Seater MPV for Island Family Trips",
+    subtitle: "Compact 7-Seater MPV for Island Family Trips",
+    Category: "MPV",
+    category: "MPV",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi Airport (LGK) / Kuah Jetty / Islandwide Self-Drive",
+    location: "Langkawi Airport (LGK) / Kuah Jetty / Islandwide Self-Drive",
+    Seats: 7,
+    seats: 7,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 4,
+    largeBags: 4,
+    SmallBags: 3,
+    smallBags: 3,
+    Transmission: "Automatic (D-CVT)",
+    transmission: "Automatic (D-CVT)",
+    FuelType: "Petrol (22.0 km/L)",
+    fuelType: "Petrol (22.0 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 64,
+    pricePerDay: 64,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.9,
+    rating: 4.9,
+    ReviewsCount: 185,
+    reviewsCount: 185,
+    Badge: "Family Favorite MPV",
+    badge: "Family Favorite MPV",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 50,
+    securityDeposit: 50,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "7 Comfortable Seats with 360-View Panoramic Monitor",
+      "Individual Rear Air Conditioning Controls",
+      "Electronic Parking Brake with Auto Hold",
+      "LED Headlamps with Sequential Turn Signals",
+      "Apple CarPlay & Android Auto"
+    ],
+    features: [
+      "7 Comfortable Seats with 360-View Panoramic Monitor",
+      "Individual Rear Air Conditioning Controls",
+      "Electronic Parking Brake with Auto Hold",
+      "LED Headlamps with Sequential Turn Signals",
+      "Apple CarPlay & Android Auto"
+    ],
+    Inclusions: [
+      "Full Collision Damage Waiver (CDW)",
+      "Theft Protection",
+      "Unlimited Mileage across Langkawi Island",
+      "Free Airport Meet & Greet",
+      "24/7 Roadside Assistance"
+    ],
+    inclusions: [
+      "Full Collision Damage Waiver (CDW)",
+      "Theft Protection",
+      "Unlimited Mileage across Langkawi Island",
+      "Free Airport Meet & Greet",
+      "24/7 Roadside Assistance"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    Reviews: [
+      {
+        AuthorName: "Tan Wei Ming",
+        AuthorLocation: "Kuala Lumpur, Malaysia",
+        Rating: 5,
+        Title: "Smooth pickup at airport",
+        Comment: "Vehicle was spotless and handover took less than 3 minutes. Great mileage for a 7-seater.",
+        Date: "October 2026",
+        IsVerified: true
+      }
+    ],
+    reviews: [
+      {
+        AuthorName: "Tan Wei Ming",
+        AuthorLocation: "Kuala Lumpur, Malaysia",
+        Rating: 5,
+        Title: "Smooth pickup at airport",
+        Comment: "Vehicle was spotless and handover took less than 3 minutes. Great mileage for a 7-seater.",
+        Date: "October 2026",
+        IsVerified: true
+      }
+    ]
+  },
+  {
+    Id: "car-toyota-innova-langkawi",
+    id: "car-toyota-innova-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Toyota Innova Crysta 2.0 (A)",
+    title: "Toyota Innova Crysta 2.0 (A)",
+    Subtitle: "Spacious Premium Executive MPV for Families & Groups",
+    subtitle: "Spacious Premium Executive MPV for Families & Groups",
+    Category: "MPV",
+    category: "MPV",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi Airport / Kuah Town / Island Delivery",
+    location: "Langkawi Airport / Kuah Town / Island Delivery",
+    Seats: 8,
+    seats: 8,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 5,
+    largeBags: 5,
+    SmallBags: 3,
+    smallBags: 3,
+    Transmission: "Automatic",
+    transmission: "Automatic",
+    FuelType: "Petrol (14.5 km/L)",
+    fuelType: "Petrol (14.5 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 51,
+    pricePerDay: 51,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.8,
+    rating: 4.8,
+    ReviewsCount: 240,
+    reviewsCount: 240,
+    Badge: "Executive 8-Seater",
+    badge: "Executive 8-Seater",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 60,
+    securityDeposit: 60,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "8-Passenger Seating Capacity with Plush Cushions",
+      "Dual Automatic Climate Control with Ceiling Air Vents",
+      "Rear Reclining Captain Seats",
+      "Power Door Locks & Remote Keyless Entry",
+      "Touchscreen Navigation System"
+    ],
+    features: [
+      "8-Passenger Seating Capacity with Plush Cushions",
+      "Dual Automatic Climate Control with Ceiling Air Vents",
+      "Rear Reclining Captain Seats",
+      "Power Door Locks & Remote Keyless Entry",
+      "Touchscreen Navigation System"
+    ],
+    Inclusions: [
+      "Collision Damage Waiver",
+      "Theft Protection",
+      "Unlimited Island Mileage",
+      "24/7 Roadside Assistance",
+      "Free Airport Pickup & Return"
+    ],
+    inclusions: [
+      "Collision Damage Waiver",
+      "Theft Protection",
+      "Unlimited Island Mileage",
+      "24/7 Roadside Assistance",
+      "Free Airport Pickup & Return"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    Reviews: [],
+    reviews: []
+  },
+  {
+    Id: "car-honda-nbox-langkawi",
+    id: "car-honda-nbox-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Honda N-Box Custom 0.7 Turbo (A)",
+    title: "Honda N-Box Custom 0.7 Turbo (A)",
+    Subtitle: "Chic & Compact Island Cruiser with Electric Sliding Doors",
+    subtitle: "Chic & Compact Island Cruiser with Electric Sliding Doors",
+    Category: "Compact",
+    category: "Compact",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi Beach Hopping / Cenang / Airport",
+    location: "Langkawi Beach Hopping / Cenang / Airport",
+    Seats: 4,
+    seats: 4,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 2,
+    largeBags: 2,
+    SmallBags: 2,
+    smallBags: 2,
+    Transmission: "Automatic (CVT)",
+    transmission: "Automatic (CVT)",
+    FuelType: "Petrol (24.0 km/L)",
+    fuelType: "Petrol (24.0 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 48,
+    pricePerDay: 48,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.7,
+    rating: 4.7,
+    ReviewsCount: 95,
+    reviewsCount: 95,
+    Badge: "Trending Japanese Style",
+    badge: "Trending Japanese Style",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 50,
+    securityDeposit: 50,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "Dual Power Sliding Doors with Remote Opening",
+      "Ultra High Headroom with Panoramic Window View",
+      "Honda SENSING Active Safety Suite",
+      "9-inch HD Infotainment Screen",
+      "Superb Fuel Economy (24 km/L)"
+    ],
+    features: [
+      "Dual Power Sliding Doors with Remote Opening",
+      "Ultra High Headroom with Panoramic Window View",
+      "Honda SENSING Active Safety Suite",
+      "9-inch HD Infotainment Screen",
+      "Superb Fuel Economy (24 km/L)"
+    ],
+    Inclusions: [
+      "Collision Damage Waiver",
+      "Unlimited Mileage",
+      "Third Party Liability",
+      "24/7 Islandwide Emergency Help"
+    ],
+    inclusions: [
+      "Collision Damage Waiver",
+      "Unlimited Mileage",
+      "Third Party Liability",
+      "24/7 Islandwide Emergency Help"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    Reviews: [],
+    reviews: []
+  },
+  {
+    Id: "car-toyota-alphard-langkawi",
+    id: "car-toyota-alphard-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Toyota Alphard Executive Lounge 2.5 (A)",
+    title: "Toyota Alphard Executive Lounge 2.5 (A)",
+    Subtitle: "First-Class VIP Cabin with Ottoman Leather Recliners & Sunroof",
+    subtitle: "First-Class VIP Cabin with Ottoman Leather Recliners & Sunroof",
+    Category: "Luxury",
+    category: "Luxury",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi VIP Airport Terminal / 5-Star Luxury Resorts",
+    location: "Langkawi VIP Airport Terminal / 5-Star Luxury Resorts",
+    Seats: 7,
+    seats: 7,
+    Doors: 5,
+    doors: 5,
+    LargeBags: 5,
+    largeBags: 5,
+    SmallBags: 4,
+    smallBags: 4,
+    Transmission: "Automatic",
+    transmission: "Automatic",
+    FuelType: "Petrol (12.5 km/L)",
+    fuelType: "Petrol (12.5 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 120,
+    pricePerDay: 120,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 5.0,
+    rating: 5.0,
+    ReviewsCount: 88,
+    reviewsCount: 88,
+    Badge: "VIP Luxury",
+    badge: "VIP Luxury",
+    CancellationPolicy: "Free cancellation up to 72 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 72 hours before pickup.",
+    SecurityDeposit: 150,
+    securityDeposit: 150,
+    MinimumAge: 25,
+    minimumAge: 25,
+    Images: [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "Electric Pilot Ottoman Recliner Chairs with Heating & Ventilation",
+      "JBL Premium Surround Sound System with 17 Speakers",
+      "Dual Power Panoramic Moonroof",
+      "Nanoe-X Air Purification Climate Control",
+      "Ambient 16-Color Ceiling LED Lighting"
+    ],
+    features: [
+      "Electric Pilot Ottoman Recliner Chairs with Heating & Ventilation",
+      "JBL Premium Surround Sound System with 17 Speakers",
+      "Dual Power Panoramic Moonroof",
+      "Nanoe-X Air Purification Climate Control",
+      "Ambient 16-Color Ceiling LED Lighting"
+    ],
+    Inclusions: [
+      "Comprehensive Zero-Excess Insurance",
+      "VIP Fast-Track Airport Handover",
+      "Full Concierge Support",
+      "Unlimited Island Mileage"
+    ],
+    inclusions: [
+      "Comprehensive Zero-Excess Insurance",
+      "VIP Fast-Track Airport Handover",
+      "Full Concierge Support",
+      "Unlimited Island Mileage"
+    ],
+    Requirements: [
+      "Valid International / Malaysian Driver License",
+      "Minimum Driver Age: 25 years old",
+      "Security Deposit ($150 / RM650)"
+    ],
+    requirements: [
+      "Valid International / Malaysian Driver License",
+      "Minimum Driver Age: 25 years old",
+      "Security Deposit ($150 / RM650)"
+    ],
+    Reviews: [],
+    reviews: []
+  },
+  {
+    Id: "car-toyota-hilux-langkawi",
+    id: "car-toyota-hilux-langkawi",
+    BrandId: "travelpro",
+    brandId: "travelpro",
+    IsDemo: true,
+    isDemo: true,
+    Title: "Toyota Hilux 4x4 Double Cab 2.4 (A)",
+    title: "Toyota Hilux 4x4 Double Cab 2.4 (A)",
+    Subtitle: "Rugged All-Terrain 4WD Pickup for Island Adventures & Cargo",
+    subtitle: "Rugged All-Terrain 4WD Pickup for Island Adventures & Cargo",
+    Category: "SUV",
+    category: "SUV",
+    City: "Langkawi",
+    city: "Langkawi",
+    Country: "Malaysia",
+    country: "Malaysia",
+    Location: "Langkawi International Airport (LGK) / Kuah Town",
+    location: "Langkawi International Airport (LGK) / Kuah Town",
+    Seats: 5,
+    seats: 5,
+    Doors: 4,
+    doors: 4,
+    LargeBags: 6,
+    largeBags: 6,
+    SmallBags: 4,
+    smallBags: 4,
+    Transmission: "Automatic 4x4",
+    transmission: "Automatic 4x4",
+    FuelType: "Diesel (13.8 km/L)",
+    fuelType: "Diesel (13.8 km/L)",
+    HasAirConditioning: true,
+    hasAirConditioning: true,
+    Mileage: "Unlimited Mileage",
+    mileage: "Unlimited Mileage",
+    PricePerDay: 75,
+    pricePerDay: 75,
+    Currency: "USD",
+    currency: "USD",
+    Rating: 4.8,
+    rating: 4.8,
+    ReviewsCount: 112,
+    reviewsCount: 112,
+    Badge: "All-Terrain 4x4",
+    badge: "All-Terrain 4x4",
+    CancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    cancellationPolicy: "Free cancellation up to 48 hours before pickup.",
+    SecurityDeposit: 80,
+    securityDeposit: 80,
+    MinimumAge: 21,
+    minimumAge: 21,
+    Images: [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80"
+    ],
+    images: [
+      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80"
+    ],
+    Features: [
+      "Selectable 4WD (4H, 4L, 2H) with Rear Differential Lock",
+      "Robust Canopy Cargo Bed for Diving Equipment & Luggage",
+      "Heavy-Duty Suspension & High Ground Clearance",
+      "Touchscreen Display with Bluetooth",
+      "Cruise Control & Reversing Camera"
+    ],
+    features: [
+      "Selectable 4WD (4H, 4L, 2H) with Rear Differential Lock",
+      "Robust Canopy Cargo Bed for Diving Equipment & Luggage",
+      "Heavy-Duty Suspension & High Ground Clearance",
+      "Touchscreen Display with Bluetooth",
+      "Cruise Control & Reversing Camera"
+    ],
+    Inclusions: [
+      "Full Collision Damage Waiver",
+      "Theft Protection",
+      "Unlimited Mileage",
+      "Free Airport Meet & Greet"
+    ],
+    inclusions: [
+      "Full Collision Damage Waiver",
+      "Theft Protection",
+      "Unlimited Mileage",
+      "Free Airport Meet & Greet"
+    ],
+    Requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    requirements: [
+      "Valid Driving License",
+      "Minimum Driver Age: 21 years old"
+    ],
+    Reviews: [],
+    reviews: []
   }
 ];

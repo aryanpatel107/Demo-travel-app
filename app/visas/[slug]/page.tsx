@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { getVisaById } from "@/lib/moduleDataService";
 import type { VisaDetail, VisaTypeDetail } from "@/data/detailedModuleData";
 
@@ -24,6 +25,7 @@ export default function VisaDetailPage() {
   const [successModal, setSuccessModal] = useState(false);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   useEffect(() => {
     if (!slug) return;
@@ -71,21 +73,64 @@ export default function VisaDetailPage() {
     );
   }
 
+  const wishlisted = isWishlisted(visa.Id || slug);
+  const lowestPrice = visa.VisaTypes && visa.VisaTypes.length > 0
+    ? Math.min(...visa.VisaTypes.map((v) => Number(v.Fees || 0)))
+    : 0;
+
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      {/* Top Breadcrumb */}
+      {/* Top Breadcrumb with dedicated Back button */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Link href="/" className="hover:text-slate-800">Home</Link>
-            <span>/</span>
-            <Link href="/visas" className="hover:text-slate-800">Visas</Link>
-            <span>/</span>
-            <span className="text-slate-900 font-semibold truncate max-w-xs">{visa.Country}</span>
-          </nav>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-            {visa.SuccessRate}% Visa Approval Guarantee
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/visas")}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
+              title="Back to Visas"
+            >
+              <span>←</span>
+              <span>Back to Visas</span>
+            </button>
+            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+              <Link href="/" className="hover:text-slate-800">Home</Link>
+              <span>/</span>
+              <Link href="/visas" className="hover:text-slate-800">Visas</Link>
+              <span>/</span>
+              <span className="text-slate-900 font-semibold truncate max-w-xs">{visa.Country}</span>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                toggleItemWishlist({
+                  id: visa.Id || slug,
+                  type: "visa",
+                  title: `${visa.Country} Tourist eVisa`,
+                  subtitle: `${selectedType?.ProcessingTime || "Fast Track"} • ${visa.SuccessRate}% Success`,
+                  image: visa.HeroImage || "https://images.unsplash.com/photo-1546412414-e1885259563a?auto=format&fit=crop&w=800&q=80",
+                  price: `${selectedType?.Currency || "₹"} ${lowestPrice.toLocaleString()}`,
+                  rating: 4.9,
+                  link: `/visas/${slug}`,
+                  badge: "eVisa Assistance",
+                  location: visa.Country,
+                })
+              }
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
+                wishlisted
+                  ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <span>{wishlisted ? "❤️" : "🤍"}</span>
+              <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
+            </button>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              {visa.SuccessRate || (visa as any).successRate || "99.4%"} Visa Approval Guarantee
+            </span>
+          </div>
         </div>
       </div>
 
@@ -139,7 +184,7 @@ export default function VisaDetailPage() {
                         </div>
                         <div className="text-right">
                           <span className="text-lg font-black text-slate-900">
-                            {vt.Currency} {vt.Fees.toLocaleString()}
+                            {vt.Currency || "₹"} {Number(vt.Fees ?? (vt as any).fees ?? 0).toLocaleString()}
                           </span>
                           <span className="text-xs text-slate-400 block">Govt + Service Fee</span>
                         </div>
@@ -200,7 +245,7 @@ export default function VisaDetailPage() {
               <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
                 <span className="text-sm font-extrabold text-slate-800">{selectedType?.Name}</span>
                 <span className="text-2xl font-black text-slate-900">
-                  {selectedType?.Currency || "₹"} {selectedType?.Fees.toLocaleString()}
+                  {selectedType?.Currency || "₹"} {Number(selectedType?.Fees ?? (selectedType as any)?.fees ?? 0).toLocaleString()}
                 </span>
               </div>
 
@@ -260,7 +305,7 @@ export default function VisaDetailPage() {
 
                 <div className="rounded-xl bg-slate-50 p-3 text-xs border border-slate-100 flex justify-between font-bold text-slate-900">
                   <span>Total Application Fee</span>
-                  <span>{selectedType?.Currency || "₹"} {selectedType?.Fees.toLocaleString()}</span>
+                  <span>{selectedType?.Currency || "₹"} {Number(selectedType?.Fees ?? (selectedType as any)?.fees ?? 0).toLocaleString()}</span>
                 </div>
 
                 <button
@@ -274,6 +319,18 @@ export default function VisaDetailPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Bottom Back Navigation Button */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-12 text-center">
+        <button
+          type="button"
+          onClick={() => router.push("/visas")}
+          className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition hover:scale-105 active:scale-95"
+        >
+          <span>←</span>
+          <span>Back to All Tourist Visas</span>
+        </button>
       </div>
 
       {successModal && (

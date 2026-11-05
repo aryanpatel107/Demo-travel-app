@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { getHotelById } from "@/lib/moduleDataService";
 import type { HotelDetail, RoomType } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
@@ -23,6 +24,7 @@ export default function MobileHotelDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,13 +104,35 @@ export default function MobileHotelDetailScreen() {
           >
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          <Pressable
+            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+            onPress={() => {
+              toggleItemWishlist({
+                id: hotel.Id,
+                type: "hotel",
+                title: hotel.Name,
+                subtitle: `${hotel.PropertyCategory} in ${hotel.City}`,
+                image: hotel.Images[0] || "",
+                price: hotel.PriceFrom,
+                rating: hotel.Rating,
+                link: `/hotels/${hotel.Id}`,
+                location: `${hotel.City}, ${hotel.Country}`,
+              });
+            }}
+          >
+            <Ionicons
+              name={isWishlisted(hotel.Id) ? "heart" : "heart-outline"}
+              size={22}
+              color={isWishlisted(hotel.Id) ? "#ef4444" : "#fff"}
+            />
+          </Pressable>
           <View style={styles.heroBadgeRow}>
             <View style={styles.starBadge}>
               <Text style={styles.starBadgeText}>{hotel.StarRating}</Text>
             </View>
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={14} color="#f59e0b" />
-              <Text style={styles.ratingText}>{hotel.Rating.toFixed(1)} ({hotel.ReviewsCount})</Text>
+              <Text style={styles.ratingText}>{Number(hotel.Rating ?? (hotel as any).rating ?? 4.8).toFixed(1)} ({hotel.ReviewsCount ?? (hotel as any).reviewsCount ?? 0})</Text>
             </View>
           </View>
         </View>
@@ -126,7 +150,7 @@ export default function MobileHotelDetailScreen() {
             <View>
               <Text style={styles.priceLabel}>Price from</Text>
               <Text style={styles.priceValue}>
-                {hotel.Currency} {hotel.PriceFrom.toLocaleString()}
+                {hotel.Currency || (hotel as any).currency || "₹"} {Number(hotel.PriceFrom ?? (hotel as any).priceFrom ?? 0).toLocaleString()}
                 <Text style={styles.priceUnit}> / night</Text>
               </Text>
             </View>
@@ -169,7 +193,7 @@ export default function MobileHotelDetailScreen() {
                   <Text style={styles.roomTitle}>{room.Name}</Text>
                   <Text style={styles.roomSub}>{room.Occupancy} • {room.Bedding}</Text>
                   <Text style={styles.roomPrice}>
-                    {room.Currency} {room.PricePerNight.toLocaleString()}{" "}
+                    {room.Currency || hotel.Currency || "₹"} {Number(room.PricePerNight ?? (room as any).pricePerNight ?? 0).toLocaleString()}{" "}
                     <Text style={styles.priceUnit}>/ night</Text>
                   </Text>
                   <Text style={styles.cancellationText}>✓ {room.CancellationRule}</Text>
@@ -228,7 +252,7 @@ export default function MobileHotelDetailScreen() {
         <View>
           <Text style={styles.bottomBarLabel}>{selectedRoom?.Name || "Standard"}</Text>
           <Text style={styles.bottomBarPrice}>
-            {selectedRoom?.Currency || hotel.Currency} {(selectedRoom?.PricePerNight || hotel.PriceFrom).toLocaleString()}
+            {selectedRoom?.Currency || hotel.Currency || "₹"} {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
           </Text>
         </View>
         <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleBook}>
@@ -257,6 +281,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  wishlistIconBtn: {
+    position: "absolute",
+    right: 16,
+    height: 40,
+    width: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
   heroBadgeRow: { position: "absolute", bottom: 12, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   starBadge: { backgroundColor: "rgba(0,0,0,0.75)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

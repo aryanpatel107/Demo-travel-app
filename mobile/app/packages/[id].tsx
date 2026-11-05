@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { getPackageById } from "@/lib/moduleDataService";
 import type { PackageDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
@@ -23,6 +24,7 @@ export default function MobilePackageDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ export default function MobilePackageDetailScreen() {
     );
   }
 
-  const totalPrice = pkg.Price * paxCount;
+  const totalPrice = Number(pkg.Price ?? (pkg as any).price ?? 0) * paxCount;
 
   return (
     <View style={styles.container}>
@@ -92,13 +94,35 @@ export default function MobilePackageDetailScreen() {
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          <Pressable
+            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+            onPress={() => {
+              toggleItemWishlist({
+                id: pkg.Id,
+                type: "package",
+                title: pkg.Title,
+                subtitle: `${pkg.DurationDays}D/${pkg.DurationNights}N - ${pkg.Destinations.join(", ")}`,
+                image: pkg.Images[0] || "",
+                price: pkg.Price,
+                rating: pkg.Rating,
+                link: `/packages/${pkg.Id}`,
+                location: pkg.Destinations.join(", "),
+              });
+            }}
+          >
+            <Ionicons
+              name={isWishlisted(pkg.Id) ? "heart" : "heart-outline"}
+              size={22}
+              color={isWishlisted(pkg.Id) ? "#ef4444" : "#fff"}
+            />
+          </Pressable>
           <View style={styles.heroBadgeRow}>
             <View style={styles.durationBadge}>
               <Text style={styles.durationBadgeText}>{pkg.DurationDays}D / {pkg.DurationNights}N</Text>
             </View>
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={14} color="#f59e0b" />
-              <Text style={styles.ratingText}>{pkg.Rating.toFixed(1)} ({pkg.ReviewsCount})</Text>
+              <Text style={styles.ratingText}>{Number(pkg.Rating ?? (pkg as any).rating ?? 4.9).toFixed(1)} ({pkg.ReviewsCount ?? (pkg as any).reviewsCount ?? 0})</Text>
             </View>
           </View>
         </View>
@@ -112,7 +136,7 @@ export default function MobilePackageDetailScreen() {
           <View style={styles.priceCard}>
             <View>
               <Text style={styles.priceLabel}>All-Inclusive Per Person</Text>
-              <Text style={styles.priceValue}>{pkg.Currency} {pkg.Price.toLocaleString()}</Text>
+              <Text style={styles.priceValue}>{pkg.Currency || (pkg as any).currency || "₹"} {Number(pkg.Price ?? (pkg as any).price ?? 0).toLocaleString()}</Text>
             </View>
             <View style={styles.paxCounter}>
               <Pressable style={styles.paxBtn} onPress={() => setPaxCount(Math.max(1, paxCount - 1))}>
@@ -185,7 +209,7 @@ export default function MobilePackageDetailScreen() {
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         <View>
           <Text style={styles.bottomBarLabel}>Total Package ({paxCount} Pax)</Text>
-          <Text style={styles.bottomBarPrice}>{pkg.Currency} {totalPrice.toLocaleString()}</Text>
+          <Text style={styles.bottomBarPrice}>{pkg.Currency || (pkg as any).currency || "₹"} {Number(totalPrice ?? 0).toLocaleString()}</Text>
         </View>
         <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleBook}>
           <Text style={styles.bottomBarBtnText}>Book Package</Text>
@@ -213,6 +237,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  wishlistIconBtn: {
+    position: "absolute",
+    right: 16,
+    height: 40,
+    width: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
   heroBadgeRow: { position: "absolute", bottom: 12, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   durationBadge: { backgroundColor: "rgba(0,0,0,0.75)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

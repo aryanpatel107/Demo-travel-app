@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { getHotelById } from "@/lib/moduleDataService";
 import type { HotelDetail, RoomType } from "@/data/detailedModuleData";
 
@@ -23,6 +24,7 @@ export default function HotelDetailPage() {
   const [guestPhone, setGuestPhone] = useState("");
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   useEffect(() => {
     if (!slug) return;
@@ -31,8 +33,9 @@ export default function HotelDetailPage() {
       .then((data) => {
         if (isMounted) {
           setHotel(data);
-          if (data && data.RoomTypes.length > 0) {
-            setSelectedRoom(data.RoomTypes[0]);
+          const rooms = data?.RoomTypes || (data as any)?.roomTypes || [];
+          if (rooms.length > 0) {
+            setSelectedRoom(rooms[0]);
           }
           setLoading(false);
         }
@@ -78,21 +81,61 @@ export default function HotelDetailPage() {
     );
   }
 
+  const wishlisted = isWishlisted(hotel.Id || slug);
+
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      {/* Top Breadcrumb Nav */}
+      {/* Top Breadcrumb Nav with dedicated Back button */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Link href="/" className="hover:text-slate-800 transition-colors">Home</Link>
-            <span>/</span>
-            <Link href="/hotels" className="hover:text-slate-800 transition-colors">Hotels</Link>
-            <span>/</span>
-            <span className="text-slate-900 font-semibold truncate max-w-xs">{hotel.Name}</span>
-          </nav>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-            {hotel.PropertyCategory} • {hotel.StarRating}
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/hotels")}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
+              title="Back to Hotels"
+            >
+              <span>←</span>
+              <span>Back to Hotels</span>
+            </button>
+            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+              <Link href="/" className="hover:text-slate-800 transition-colors">Home</Link>
+              <span>/</span>
+              <Link href="/hotels" className="hover:text-slate-800 transition-colors">Hotels</Link>
+              <span>/</span>
+              <span className="text-slate-900 font-semibold truncate max-w-xs">{hotel.Name}</span>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                toggleItemWishlist({
+                  id: hotel.Id || slug,
+                  type: "hotel",
+                  title: hotel.Name,
+                  subtitle: `${hotel.City}, ${hotel.Country}`,
+                  image: (hotel.Images || [])[0] || "",
+                  price: `${hotel.Currency || "₹"} ${Number(hotel.PriceFrom || 0).toLocaleString()}`,
+                  rating: hotel.Rating,
+                  link: `/hotels/${slug}`,
+                  badge: hotel.Badge || hotel.StarRating,
+                  location: `${hotel.City}, ${hotel.Country}`,
+                })
+              }
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
+                wishlisted
+                  ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <span>{wishlisted ? "❤️" : "🤍"}</span>
+              <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
+            </button>
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+              {hotel.PropertyCategory} • {hotel.StarRating}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -122,7 +165,7 @@ export default function HotelDetailPage() {
             <div className="text-right">
               <span className="text-xs text-slate-400 font-semibold block uppercase">Price from</span>
               <div className="text-2xl font-black text-slate-900">
-                {hotel.Currency} {hotel.PriceFrom.toLocaleString()}
+                {hotel.Currency || (hotel as any).currency || "₹"} {Number(hotel.PriceFrom ?? (hotel as any).priceFrom ?? 0).toLocaleString()}
                 <span className="text-xs font-normal text-slate-500"> / night</span>
               </div>
             </div>
@@ -213,7 +256,7 @@ export default function HotelDetailPage() {
             <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
               <h2 className="text-lg font-bold text-slate-900">Property Amenities</h2>
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {hotel.Amenities.map((amenity, idx) => (
+                {(hotel.Amenities || (hotel as any).amenities || []).map((amenity: string, idx: number) => (
                   <div
                     key={idx}
                     className="flex items-center gap-2 rounded-xl bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 border border-slate-100"
@@ -230,12 +273,12 @@ export default function HotelDetailPage() {
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-slate-900">Available Room Types</h2>
                 <span className="text-xs font-semibold text-slate-400">
-                  {hotel.RoomTypes.length} types available
+                  {(hotel.RoomTypes || (hotel as any).roomTypes || []).length} types available
                 </span>
               </div>
 
               <div className="space-y-4">
-                {hotel.RoomTypes.map((room) => {
+                {(hotel.RoomTypes || (hotel as any).roomTypes || []).map((room) => {
                   const isSelected = selectedRoom?.Name === room.Name;
                   return (
                     <div
@@ -263,7 +306,7 @@ export default function HotelDetailPage() {
                             </div>
                             <div className="text-right">
                               <span className="text-lg font-black text-slate-900">
-                                {room.Currency} {room.PricePerNight.toLocaleString()}
+                                {room.Currency || hotel.Currency || "₹"} {Number(room.PricePerNight ?? (room as any).pricePerNight ?? 0).toLocaleString()}
                               </span>
                               <span className="text-xs text-slate-500 block">per night</span>
                             </div>
@@ -292,7 +335,7 @@ export default function HotelDetailPage() {
             <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
               <h2 className="text-lg font-bold text-slate-900">Hotel Policies & Guidelines</h2>
               <ul className="mt-3 space-y-2 text-sm text-slate-600">
-                {hotel.Policies.map((p, idx) => (
+                {(hotel.Policies || (hotel as any).policies || []).map((p: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="text-blue-500 font-bold">•</span>
                     <span>{p}</span>
@@ -307,13 +350,13 @@ export default function HotelDetailPage() {
                 <h2 className="text-lg font-bold text-slate-900">Guest Reviews & Ratings</h2>
                 <div className="flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1 text-sm font-bold text-amber-800">
                   <span>★</span>
-                  <span>{hotel.Rating.toFixed(1)} / 5.0</span>
-                  <span className="text-slate-400 font-normal">({hotel.ReviewsCount} reviews)</span>
+                  <span>{Number(hotel.Rating ?? (hotel as any).rating ?? 4.8).toFixed(1)} / 5.0</span>
+                  <span className="text-slate-400 font-normal">({hotel.ReviewsCount ?? (hotel as any).reviewsCount ?? 0} reviews)</span>
                 </div>
               </div>
 
               <div className="space-y-4 mt-6">
-                {hotel.Reviews.map((rev, idx) => (
+                {(hotel.Reviews || (hotel as any).reviews || []).map((rev: any, idx: number) => (
                   <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-100">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -353,8 +396,8 @@ export default function HotelDetailPage() {
                   </span>
                   <div className="text-right">
                     <span className="text-2xl font-black text-slate-900">
-                      {selectedRoom?.Currency || hotel.Currency}{" "}
-                      {(selectedRoom?.PricePerNight || hotel.PriceFrom).toLocaleString()}
+                      {selectedRoom?.Currency || hotel.Currency || "₹"}{" "}
+                      {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
                     </span>
                     <span className="text-xs text-slate-400 block">/ night</span>
                   </div>
@@ -415,8 +458,8 @@ export default function HotelDetailPage() {
                   <div className="flex justify-between py-1">
                     <span>Base Fare (1 Night)</span>
                     <span className="font-semibold">
-                      {selectedRoom?.Currency || hotel.Currency}{" "}
-                      {(selectedRoom?.PricePerNight || hotel.PriceFrom).toLocaleString()}
+                      {selectedRoom?.Currency || hotel.Currency || "₹"}{" "}
+                      {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between py-1 text-slate-500">
@@ -426,8 +469,8 @@ export default function HotelDetailPage() {
                   <div className="mt-2 border-t border-slate-200 pt-2 flex justify-between font-bold text-slate-900 text-sm">
                     <span>Total Due</span>
                     <span>
-                      {selectedRoom?.Currency || hotel.Currency}{" "}
-                      {(selectedRoom?.PricePerNight || hotel.PriceFrom).toLocaleString()}
+                      {selectedRoom?.Currency || hotel.Currency || "₹"}{" "}
+                      {Number(selectedRoom?.PricePerNight || hotel.PriceFrom || 0).toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -449,6 +492,18 @@ export default function HotelDetailPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Bottom Back Navigation Button */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-12 text-center">
+        <button
+          type="button"
+          onClick={() => router.push("/hotels")}
+          className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition hover:scale-105 active:scale-95"
+        >
+          <span>←</span>
+          <span>Back to All Hotels & Stays</span>
+        </button>
       </div>
 
       {/* Confirmation Modal */}

@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { getTourById } from "@/lib/moduleDataService";
 import type { TourDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
@@ -23,6 +24,7 @@ export default function MobileTourDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [tour, setTour] = useState<TourDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ export default function MobileTourDetailScreen() {
     );
   }
 
-  const totalPrice = tour.Price * paxCount;
+  const totalPrice = Number(tour.Price ?? (tour as any).price ?? 0) * paxCount;
 
   return (
     <View style={styles.container}>
@@ -92,13 +94,35 @@ export default function MobileTourDetailScreen() {
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          <Pressable
+            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+            onPress={() => {
+              toggleItemWishlist({
+                id: tour.Id,
+                type: "tour",
+                title: tour.Title,
+                subtitle: tour.Subtitle,
+                image: tour.Images[0] || "",
+                price: tour.Price,
+                rating: tour.Rating,
+                link: `/tours/${tour.Id}`,
+                location: `${tour.City}, ${tour.Country}`,
+              });
+            }}
+          >
+            <Ionicons
+              name={isWishlisted(tour.Id) ? "heart" : "heart-outline"}
+              size={22}
+              color={isWishlisted(tour.Id) ? "#ef4444" : "#fff"}
+            />
+          </Pressable>
           <View style={styles.heroBadgeRow}>
             <View style={styles.durationBadge}>
               <Text style={styles.durationBadgeText}>⏱ {tour.Duration}</Text>
             </View>
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={14} color="#f59e0b" />
-              <Text style={styles.ratingText}>{tour.Rating.toFixed(1)} ({tour.ReviewsCount})</Text>
+              <Text style={styles.ratingText}>{Number(tour.Rating ?? (tour as any).rating ?? 4.9).toFixed(1)} ({tour.ReviewsCount ?? (tour as any).reviewsCount ?? 0})</Text>
             </View>
           </View>
         </View>
@@ -112,7 +136,7 @@ export default function MobileTourDetailScreen() {
           <View style={styles.priceCard}>
             <View>
               <Text style={styles.priceLabel}>Price per person</Text>
-              <Text style={styles.priceValue}>{tour.Currency} {tour.Price.toLocaleString()}</Text>
+              <Text style={styles.priceValue}>{tour.Currency || (tour as any).currency || "₹"} {Number(tour.Price ?? (tour as any).price ?? 0).toLocaleString()}</Text>
             </View>
             <View style={styles.paxCounter}>
               <Pressable
@@ -199,7 +223,7 @@ export default function MobileTourDetailScreen() {
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         <View>
           <Text style={styles.bottomBarLabel}>Total ({paxCount} Pax)</Text>
-          <Text style={styles.bottomBarPrice}>{tour.Currency} {totalPrice.toLocaleString()}</Text>
+          <Text style={styles.bottomBarPrice}>{tour.Currency || (tour as any).currency || "₹"} {Number(totalPrice ?? 0).toLocaleString()}</Text>
         </View>
         <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleBook}>
           <Text style={styles.bottomBarBtnText}>Book Now</Text>
@@ -227,6 +251,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  wishlistIconBtn: {
+    position: "absolute",
+    right: 16,
+    height: 40,
+    width: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
   heroBadgeRow: { position: "absolute", bottom: 12, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   durationBadge: { backgroundColor: "rgba(0,0,0,0.75)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

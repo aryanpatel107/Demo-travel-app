@@ -35,7 +35,7 @@ export const ACTIVE_WEBSITES: Record<BrandName, ActiveWebsiteIdentity> = {
     tagline: "Curated Journeys Across Asia",
     defaultHostname: "www.tripgoasia.com",
     defaultPrimaryColor: "#FF932C",
-    defaultAccentColor: "#3F3F69",
+    defaultAccentColor: "#3542bd",
   },
   wanderly: {
     brandKey: "wanderly",
@@ -248,23 +248,31 @@ export function getDefaultHostname(): SupportedHostname {
       const fs = require("fs");
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const path = require("path");
-      const envPath = path.resolve(process.cwd(), ".env");
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, "utf-8");
-        const lines = content.split(/\r?\n/);
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("#") && trimmed.includes("=")) {
-            const [k, ...v] = trimmed.split("=");
-            const key = k.trim();
-            const val = v.join("=").trim().replace(/^['"]|['"]$/g, "");
-            if ((key === "HOSTNAME" || key === "NEXT_PUBLIC_HOSTNAME" || key === "SITE_ID") && val) {
-              if (key === "SITE_ID") {
-                if (val.includes("wanderly") || val.includes("gujju")) return "www.gujjutours.com";
-                if (val.includes("travelpro") || val.includes("tripgo")) return "www.tripgoasia.com";
+      const candidatePaths = [
+        path.resolve(process.cwd(), ".env"),
+        path.resolve(process.cwd(), "travel-app", ".env"),
+        path.resolve(__dirname, "../../.env"),
+        path.resolve(__dirname, "../.env"),
+        path.resolve(__dirname, ".env"),
+      ];
+      for (const envPath of candidatePaths) {
+        if (fs.existsSync(envPath)) {
+          const content = fs.readFileSync(envPath, "utf-8");
+          const lines = content.split(/\r?\n/);
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("#") && trimmed.includes("=")) {
+              const [k, ...v] = trimmed.split("=");
+              const key = k.trim();
+              const val = v.join("=").trim().replace(/^['"]|['"]$/g, "");
+              if ((key === "HOSTNAME" || key === "NEXT_PUBLIC_HOSTNAME" || key === "SITE_ID") && val) {
+                if (key === "SITE_ID") {
+                  if (val.includes("wanderly") || val.includes("gujju")) return "www.gujjutours.com";
+                  if (val.includes("travelpro") || val.includes("tripgo")) return "www.tripgoasia.com";
+                }
+                const validated = validateSupportedHostname(val);
+                if (validated) return validated;
               }
-              const validated = validateSupportedHostname(val);
-              if (validated) return validated;
             }
           }
         }
@@ -277,9 +285,9 @@ export function getDefaultHostname(): SupportedHostname {
   const envVal =
     (typeof process !== "undefined" &&
       (process.env.NEXT_PUBLIC_HOSTNAME || process.env.HOSTNAME)) ||
-    "www.gujjutours.com";
+    "www.tripgoasia.com";
 
-  return validateSupportedHostname(envVal) || "www.gujjutours.com";
+  return validateSupportedHostname(envVal) || "www.tripgoasia.com";
 }
 
 /**

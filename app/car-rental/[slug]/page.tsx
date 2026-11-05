@@ -1,0 +1,746 @@
+"use client";
+
+import { useEffect, useState, useMemo } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { useWishlist } from "@/components/wishlist/WishlistProvider";
+import { getCarRentalById } from "@/lib/moduleDataService";
+import type { CarRentalDetail } from "@/data/detailedModuleData";
+
+const LOCATIONS = [
+  "Langkawi International Airport (LGK)",
+  "Kuah Ferry Terminal Jetty",
+  "Pantai Cenang Beach Area",
+  "Kuah Town Center",
+  "Pantai Kok & Telaga Harbor",
+  "Tanjung Rhu Luxury Resorts",
+  "Kuala Lumpur International Airport (KLIA)",
+];
+
+const TIME_SLOTS = [
+  "08:00 AM", "09:00 AM", "10:00 AM", "11:00 AM", "12:00 PM",
+  "01:00 PM", "02:00 PM", "03:00 PM", "04:00 PM", "05:00 PM",
+  "06:00 PM", "07:00 PM", "08:00 PM", "09:00 PM", "10:00 PM",
+];
+
+export default function CarRentalDetailPage() {
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const slug = String(params?.slug || "");
+
+  const { branding, primaryColor, defaultCurrency } = useAppConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
+
+  const [car, setCar] = useState<CarRentalDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+
+  // Booking Widget State
+  const initialPickup = searchParams.get("pickup") || "2026-11-05";
+  const initialDropoff = searchParams.get("dropoff") || "2026-11-08";
+  const initialLocation = searchParams.get("location") || LOCATIONS[0];
+
+  const [pickupLocation, setPickupLocation] = useState(initialLocation);
+  const [dropoffLocation, setDropoffLocation] = useState(initialLocation);
+  const [pickupDate, setPickupDate] = useState(initialPickup);
+  const [dropoffDate, setDropoffDate] = useState(initialDropoff);
+  const [pickupTime, setPickupTime] = useState("10:00 AM");
+  const [dropoffTime, setDropoffTime] = useState("10:00 AM");
+
+  // Optional Add-ons
+  const [includeChildSeat, setIncludeChildSeat] = useState(false);
+  const [includeExtraDriver, setIncludeExtraDriver] = useState(false);
+  const [includeGps, setIncludeGps] = useState(false);
+
+  // Guest Info & Modal
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [driverEmail, setDriverEmail] = useState("");
+  const [flightNumber, setFlightNumber] = useState("");
+  const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
+
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
+
+  const currencySymbol =
+    typeof defaultCurrency === "object" && defaultCurrency !== null
+      ? defaultCurrency.symbol || "$"
+      : "$";
+
+  useEffect(() => {
+    if (!slug) return;
+    let isMounted = true;
+    getCarRentalById(slug)
+      .then((data) => {
+        if (isMounted) {
+          setCar(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [slug]);
+
+  // Calculate rental duration in days
+  const rentalDays = useMemo(() => {
+    try {
+      const p = new Date(pickupDate).getTime();
+      const d = new Date(dropoffDate).getTime();
+      const diff = Math.ceil((d - p) / (1000 * 60 * 60 * 24));
+      return diff > 0 ? diff : 1;
+    } catch {
+      return 3;
+    }
+  }, [pickupDate, dropoffDate]);
+
+  // Price calculations
+  const pricePerDay = Number(car?.PricePerDay ?? car?.pricePerDay ?? 35);
+  const baseRentalTotal = pricePerDay * rentalDays;
+  const childSeatCost = includeChildSeat ? 5 * rentalDays : 0;
+  const extraDriverCost = includeExtraDriver ? 10 : 0;
+  const gpsCost = includeGps ? 4 * rentalDays : 0;
+  const grandTotal = baseRentalTotal + childSeatCost + extraDriverCost + gpsCost;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto font-body">
+        <div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" />
+        <div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse mb-8" />
+      </div>
+    );
+  }
+
+  if (!car) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-24 text-center px-4 font-body">
+        <span className="text-5xl">🚘</span>
+        <h2 className="mt-4 text-2xl font-bold text-slate-800">Vehicle Not Found</h2>
+        <p className="mt-2 text-xs text-slate-500">
+          The requested car rental model could not be found or has been reserved.
+        </p>
+        <Link
+          href="/car-rental"
+          className="mt-6 inline-block rounded-xl px-5 py-2.5 text-xs font-bold text-white shadow-sm"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          ← Back to Car Rentals
+        </Link>
+      </div>
+    );
+  }
+
+  const id = car.Id || car.id || slug;
+  const title = car.Title || car.title || "Rental Vehicle";
+  const subtitle = car.Subtitle || car.subtitle || "";
+  const category = car.Category || car.category || "Economy";
+  const seats = car.Seats ?? car.seats ?? 5;
+  const doors = car.Doors ?? car.doors ?? 4;
+  const largeBags = car.LargeBags ?? car.largeBags ?? 2;
+  const smallBags = car.SmallBags ?? car.smallBags ?? 2;
+  const transmission = car.Transmission || car.transmission || "Automatic";
+  const fuel = car.FuelType || car.fuelType || "Petrol";
+  const mileage = car.Mileage || car.mileage || "Unlimited Mileage";
+  const rating = Number(car.Rating ?? car.rating ?? 4.8);
+  const reviewsCount = Number(car.ReviewsCount ?? car.reviewsCount ?? 0);
+  const deposit = Number(car.SecurityDeposit ?? car.securityDeposit ?? 50);
+  const minAge = Number(car.MinimumAge ?? car.minimumAge ?? 21);
+  const cancellation = car.CancellationPolicy || car.cancellationPolicy || "Free cancellation up to 48 hours before pickup.";
+
+  const images = car.Images || car.images || [
+    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+  ];
+
+  const features = car.Features || car.features || [];
+  const inclusions = car.Inclusions || car.inclusions || [];
+  const requirements = car.Requirements || car.requirements || [];
+  const reviews = car.Reviews || car.reviews || [];
+
+  const wish = isWishlisted(id);
+
+  const handleReserve = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!driverName.trim()) {
+      alert("Please provide the lead driver name.");
+      return;
+    }
+    setBookingSuccessModal(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-body pb-24">
+      {/* Top Breadcrumb Bar */}
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/car-rental")}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
+              title="Back to Car Rentals"
+            >
+              <span>←</span>
+              <span>Back to Car Rentals</span>
+            </button>
+            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+              <Link href="/" className="hover:text-slate-800">
+                Home
+              </Link>
+              <span>/</span>
+              <Link href="/car-rental" className="hover:text-slate-800">
+                Car Rental
+              </Link>
+              <span>/</span>
+              <span className="font-semibold text-slate-900 truncate max-w-xs">{title}</span>
+            </nav>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              toggleItemWishlist({
+                id,
+                type: "carrental",
+                title,
+                subtitle,
+                image: images[0],
+                price: `${currencySymbol} ${pricePerDay}/day`,
+                rating,
+                link: `/car-rental/${id}`,
+                location: "Langkawi, Malaysia",
+              });
+            }}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition-all ${
+              wish
+                ? "bg-rose-50 text-rose-600 border border-rose-200 font-bold"
+                : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <span className={wish ? "text-rose-500" : "text-slate-400"}>❤️</span>
+            <span>{wish ? "Saved to Wishlist" : "Save Vehicle"}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-6">
+        {/* Title Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                {category}
+              </span>
+              <span className="text-xs text-slate-500 font-medium">
+                📍 Langkawi, Malaysia
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              {title}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              {subtitle}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="rounded-2xl bg-white border border-slate-200 px-3 py-2 text-right shadow-sm">
+              <div className="flex items-center gap-1 justify-end">
+                <span className="text-amber-500 text-sm">★</span>
+                <span className="text-sm font-extrabold text-slate-900">{rating.toFixed(1)}</span>
+                <span className="text-xs text-slate-400">({reviewsCount} reviews)</span>
+              </div>
+              <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider block">
+                ✓ Verified Fleet
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main 2-Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* ========================================================
+              LEFT COLUMN (2/3 width): Photos, Specs, Inclusions, Reviews
+              ======================================================== */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Gallery Card */}
+            <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+              <div className="relative h-72 sm:h-96 w-full bg-slate-100">
+                <img
+                  src={images[activeImageIdx] || images[0]}
+                  alt={title}
+                  className="h-full w-full object-cover transition-all duration-300"
+                />
+                <div className="absolute top-4 left-4 rounded-full bg-slate-900/80 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
+                  Photo {activeImageIdx + 1} of {images.length}
+                </div>
+              </div>
+
+              {/* Thumbnails */}
+              {images.length > 1 && (
+                <div className="flex items-center gap-3 p-3 bg-slate-50 border-t border-slate-100 overflow-x-auto">
+                  {images.map((img, idx) => (
+                    <button
+                      key={img + idx}
+                      type="button"
+                      onClick={() => setActiveImageIdx(idx)}
+                      className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                        activeImageIdx === idx
+                          ? "border-[#FF932C] scale-105 shadow-md"
+                          : "border-transparent opacity-70 hover:opacity-100"
+                      }`}
+                    >
+                      <img src={img} alt={`Thumb ${idx + 1}`} className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Vehicle Specs Grid */}
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <span>🚘</span> Vehicle Technical Specifications
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Seating</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    👥 {seats} Passengers
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Luggage Capacity</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    🧳 {largeBags} Big + {smallBags} Small
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Transmission</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    ⚙️ {transmission}
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Air Conditioning</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    ❄️ Cold Climate A/C
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Fuel Type</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    ⛽ {fuel}
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Mileage Allowance</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    🛣️ {mileage}
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Driver Age</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    🎂 Min {minAge} Years Old
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-slate-50 p-3.5 border border-slate-100">
+                  <span className="text-slate-400 block text-[11px] mb-1">Deposit (Refundable)</span>
+                  <span className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    💵 {currencySymbol} {deposit}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Features & Equipment */}
+            {features.length > 0 && (
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <span>✨</span> Vehicle Features & Equipment
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
+                  {features.map((feat, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <span className="text-[#FF932C] font-bold">✓</span>
+                      <span>{feat}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Free Inclusions & Insurance Coverage */}
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+              <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <span>🛡️</span> Inclusions & Insurance Protection
+              </h3>
+              <div className="space-y-3 text-xs sm:text-sm text-slate-700">
+                {inclusions.map((inc, idx) => (
+                  <div key={idx} className="flex items-start gap-2.5">
+                    <span className="text-emerald-500 font-bold text-base leading-none">✓</span>
+                    <span>{inc}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 rounded-2xl bg-orange-50 border border-orange-100 p-4 text-xs text-slate-700">
+                <span className="font-bold text-[#CC6C15] block mb-1">Cancellation Policy:</span>
+                <p>{cancellation}</p>
+              </div>
+            </div>
+
+            {/* Rental Requirements */}
+            {requirements.length > 0 && (
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <span>📋</span> Driver Requirements & Pickup Instructions
+                </h3>
+                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 list-disc list-inside">
+                  {requirements.map((req, idx) => (
+                    <li key={idx}>{req}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Reviews Section */}
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">Customer Reviews</h3>
+                  <p className="text-xs text-slate-500">Verified rental customers in Langkawi</p>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 border border-amber-200">
+                  <span className="text-amber-500 text-base">★</span>
+                  <span className="text-sm font-black text-slate-900">{rating.toFixed(1)}</span>
+                  <span className="text-xs text-slate-500">/ 5.0</span>
+                </div>
+              </div>
+
+              {reviews.length === 0 ? (
+                <p className="text-xs text-slate-500 italic">
+                  Be the first to review this {title} after your upcoming trip!
+                </p>
+              ) : (
+                <div className="space-y-4 divide-y divide-slate-100">
+                  {reviews.map((rv, idx) => (
+                    <div key={idx} className="pt-4 first:pt-0">
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="font-bold text-slate-800">{rv.AuthorName}</span>
+                        <span className="text-slate-400">{rv.Date}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-amber-500 text-xs mb-1">
+                        {"★".repeat(Math.round(rv.Rating))}
+                      </div>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-900">{rv.Title}</p>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">{rv.Comment}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ========================================================
+              RIGHT COLUMN (1/3 width): Interactive Booking Widget
+              ======================================================== */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 rounded-3xl bg-white border border-slate-200 p-6 shadow-xl space-y-6">
+              {/* Price Banner */}
+              <div className="pb-4 border-b border-slate-100 flex items-baseline justify-between">
+                <div>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                    Daily Rate
+                  </span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                      {currencySymbol} {pricePerDay}
+                    </span>
+                    <span className="text-xs text-slate-500">/ day</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-1 text-xs font-bold">
+                    Instant Confirm
+                  </span>
+                </div>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleReserve} className="space-y-4">
+                {/* Pickup Location */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Pickup Location
+                  </label>
+                  <select
+                    value={pickupLocation}
+                    onChange={(e) => setPickupLocation(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
+                  >
+                    {LOCATIONS.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Return Location */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Return Location
+                  </label>
+                  <select
+                    value={dropoffLocation}
+                    onChange={(e) => setDropoffLocation(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
+                  >
+                    {LOCATIONS.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Dates & Times */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Pickup Date
+                    </label>
+                    <input
+                      type="date"
+                      value={pickupDate}
+                      onChange={(e) => setPickupDate(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Pickup Time
+                    </label>
+                    <select
+                      value={pickupTime}
+                      onChange={(e) => setPickupTime(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none"
+                    >
+                      {TIME_SLOTS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Return Date
+                    </label>
+                    <input
+                      type="date"
+                      value={dropoffDate}
+                      onChange={(e) => setDropoffDate(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                      Return Time
+                    </label>
+                    <select
+                      value={dropoffTime}
+                      onChange={(e) => setDropoffTime(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none"
+                    >
+                      {TIME_SLOTS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Optional Add-Ons */}
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Optional Add-ons
+                  </span>
+                  <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={includeChildSeat}
+                        onChange={(e) => setIncludeChildSeat(e.target.checked)}
+                        className="rounded text-[#FF932C]"
+                      />
+                      <span>Child Safety Seat</span>
+                    </span>
+                    <span className="font-bold text-slate-900">+{currencySymbol} 5/day</span>
+                  </label>
+                  <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={includeExtraDriver}
+                        onChange={(e) => setIncludeExtraDriver(e.target.checked)}
+                        className="rounded text-[#FF932C]"
+                      />
+                      <span>Additional Driver</span>
+                    </span>
+                    <span className="font-bold text-slate-900">+{currencySymbol} 10 flat</span>
+                  </label>
+                  <label className="flex items-center justify-between text-xs text-slate-700 cursor-pointer">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={includeGps}
+                        onChange={(e) => setIncludeGps(e.target.checked)}
+                        className="rounded text-[#FF932C]"
+                      />
+                      <span>GPS Navigation Unit</span>
+                    </span>
+                    <span className="font-bold text-slate-900">+{currencySymbol} 4/day</span>
+                  </label>
+                </div>
+
+                {/* Driver Details */}
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Lead Driver Information
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Full Name (as per Passport / License)"
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="tel"
+                      required
+                      placeholder="WhatsApp / Phone"
+                      value={driverPhone}
+                      onChange={(e) => setDriverPhone(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Flight No. (Optional)"
+                      value={flightNumber}
+                      onChange={(e) => setFlightNumber(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Price Breakdown Calculation */}
+                <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                  <div className="flex justify-between">
+                    <span>
+                      {currencySymbol} {pricePerDay} × {rentalDays} {rentalDays === 1 ? "day" : "days"}
+                    </span>
+                    <span className="font-bold text-slate-900">{currencySymbol} {baseRentalTotal}</span>
+                  </div>
+                  {includeChildSeat && (
+                    <div className="flex justify-between">
+                      <span>Child Safety Seat</span>
+                      <span>+{currencySymbol} {childSeatCost}</span>
+                    </div>
+                  )}
+                  {includeExtraDriver && (
+                    <div className="flex justify-between">
+                      <span>Additional Driver</span>
+                      <span>+{currencySymbol} {extraDriverCost}</span>
+                    </div>
+                  )}
+                  {includeGps && (
+                    <div className="flex justify-between">
+                      <span>GPS Navigation</span>
+                      <span>+{currencySymbol} {gpsCost}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                    <span>Grand Total:</span>
+                    <span className="text-base text-[#CC6C15]">
+                      {currencySymbol} {grandTotal}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Reserve CTA */}
+                <button
+                  type="submit"
+                  className="w-full rounded-xl py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  Reserve Vehicle Now
+                </button>
+                <p className="text-center text-[10px] text-slate-400">
+                  🔒 No payment required today. Pay upon vehicle handover.
+                </p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Booking Confirmation Success Modal */}
+      {bookingSuccessModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 text-2xl mx-auto mb-4">
+              ✓
+            </span>
+            <h3 className="text-xl font-extrabold text-slate-900">
+              Reservation Confirmed!
+            </h3>
+            <p className="text-xs text-slate-600 mt-2">
+              Thank you, <strong className="text-slate-800">{driverName}</strong>. Your rental reservation for <strong className="text-slate-800">{title}</strong> has been received with reference <span className="font-mono text-[#CC6C15] font-bold">#TGA-CAR-{Math.floor(100000 + Math.random() * 900000)}</span>.
+            </p>
+
+            <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left text-xs space-y-1.5 text-slate-700">
+              <div>
+                <strong>Vehicle:</strong> {title} ({category})
+              </div>
+              <div>
+                <strong>Pickup:</strong> {pickupLocation} ({pickupDate} at {pickupTime})
+              </div>
+              <div>
+                <strong>Return:</strong> {dropoffLocation} ({dropoffDate} at {dropoffTime})
+              </div>
+              <div>
+                <strong>Estimated Total:</strong> {currencySymbol} {grandTotal} ({rentalDays} Days)
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => router.push("/my-bookings")}
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition-transform hover:scale-105"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
+                Go to My Bookings
+              </button>
+              <button
+                type="button"
+                onClick={() => setBookingSuccessModal(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

@@ -42,15 +42,15 @@ export default function MobileFlightEnquiryScreen() {
     await submitFlightEnquiry({
       BrandId: brandKey || "wanderly",
       PassengerName: name,
+      Email: "guest@gujjutours.com",
       Phone: phone,
       Origin: origin,
       Destination: destination,
       DepartureDate: departDate,
       ReturnDate: tripType === "round" ? returnDate : undefined,
       Travelers: travelers,
+      CabinClass: "Economy",
       Notes: notes,
-      Status: "New",
-      CreatedAt: new Date().toISOString(),
     });
     setSubmitting(false);
 

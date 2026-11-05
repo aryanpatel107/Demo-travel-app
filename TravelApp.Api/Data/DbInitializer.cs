@@ -1501,7 +1501,7 @@ public static class DbInitializer
 
     private static void SeedTransfers(AppDbContext db)
     {
-        if (db.TransferServices.Count() >= 12) return;
+        if (db.TransferServices.Count() >= 17) return;
         db.TransferServices.RemoveRange(db.TransferServices);
 
         var transfers = new List<TransferService>
@@ -1648,7 +1648,134 @@ public static class DbInitializer
                     new ModuleReview { AuthorName = "Paresh Patel", AuthorLocation = "Surat, India", Rating = 5, Title = "Smooth highway drive to Agra", Comment = "Driver was very responsible, drove safely on Yamuna Expressway.", Date = "October 2026" }
                 }
             },
+                        new TransferService
+            {
+                Id = "trf-langkawi-airport-cenang",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi Airport (LGK) to Pantai Cenang / Pantai Tengah",
+                Route = "Langkawi International Airport (LGK) ⇄ Pantai Cenang & Pantai Tengah Beach Resorts",
+                City = "Langkawi",
+                Country = "Malaysia",
+                LuggageRules = "1 Standard suitcase (up to 28 inches) + 1 cabin carry-on bag per passenger.",
+                CancellationPolicy = "Free cancellation up to 6 hours before scheduled flight landing.",
+                Rating = 4.9,
+                ReviewsCount = 420,
+                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "sedan-vios-lgk", VehicleModel = "Toyota Vios / Nissan Almera Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 18m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled Air Conditioning", "Flight Tracking", "Meet & Greet Signboard", "Airport Tolls Included" } },
+                    new TransferVehicle { Id = "mpv-veloz-lgk", VehicleModel = "Toyota Veloz / Perodua Alza 7-Seater", Category = "Family MPV", MaxPax = 6, MaxBags = 4, Price = 26m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Extra Luggage Room", "USB Fast Chargers", "English-Speaking Driver", "Bottled Water" } },
+                    new TransferVehicle { Id = "van-hiace-lgk", VehicleModel = "Toyota HiAce High Roof Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 42m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High-Roof Standing Cabin", "Full Luggage Trunk", "Group Friendly", "Direct Hotel Drop" } },
+                    new TransferVehicle { Id = "vip-alphard-lgk", VehicleModel = "Toyota Alphard VIP Executive Lounge", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 68m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Reclining Pilot Seats", "Privacy Curtains", "VIP Chauffeur Service", "Welcome Refreshments" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "David Miller", AuthorLocation = "Melbourne, Australia", Rating = 5, Title = "Driver was waiting at arrivals with my name card", Comment = "Flight was delayed 40 minutes, but the driver tracked our flight and greeted us with cold bottled water.", Date = "October 2026" }
+                }
+            },
             new TransferService
+            {
+                Id = "trf-langkawi-airport-kuah-jetty",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi Airport (LGK) to Kuah Town & Ferry Terminal",
+                Route = "Langkawi International Airport (LGK) ⇄ Kuah Town, Eagle Square & Kuah Ferry Pier",
+                City = "Langkawi",
+                Country = "Malaysia",
+                LuggageRules = "1 Checked suitcase + 1 carry-on per passenger. Extra space for duty-free goods.",
+                CancellationPolicy = "Free cancellation up to 6 hours before scheduled pickup.",
+                Rating = 4.8,
+                ReviewsCount = 310,
+                Images = new List<string> { "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80" },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "sedan-vios-kuah", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 20m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Air Conditioned", "Meet & Greet", "Fixed Price Guarantee" } },
+                    new TransferVehicle { Id = "mpv-innova-kuah", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 30m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Captain Seats", "Generous Luggage Boot", "Free 60 min Wait Time" } },
+                    new TransferVehicle { Id = "van-hiace-kuah", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof", "Full Ferry Port Coordination", "Duty-Free Friendly" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Sarah Jenkins", AuthorLocation = "London, UK", Rating = 5, Title = "Smooth connection from flight to ferry", Comment = "Driver brought us straight from LGK airport to the Kuah Jetty for our Koh Lipe ferry. On-time and stress free.", Date = "October 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "trf-langkawi-airport-datai-tanjung-rhu",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi Airport (LGK) to The Datai & Tanjung Rhu Luxury Resorts",
+                Route = "Langkawi International Airport (LGK) ⇄ Datai Bay, Tanjung Rhu & Teluk Datai Rainforest Resorts",
+                City = "Langkawi",
+                Country = "Malaysia",
+                LuggageRules = "Premium luggage handling, 2 large suitcases + 1 carry-on per passenger.",
+                CancellationPolicy = "Free cancellation up to 12 hours before arrival.",
+                Rating = 5.0,
+                ReviewsCount = 265,
+                Images = new List<string> { "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80" },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "sedan-camry-datai", VehicleModel = "Toyota Camry Executive Sedan", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 38m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Plush Leather Seats", "Quiet Rainforest Drive", "Bottled Mineral Water", "High-Speed Wi-Fi" } },
+                    new TransferVehicle { Id = "mpv-innova-datai", VehicleModel = "Toyota Innova Crysta Premium", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luxury Cabin", "Hill Road Mastery", "Luggage Porterage Included" } },
+                    new TransferVehicle { Id = "vip-alphard-datai", VehicleModel = "Toyota Alphard VIP Lounge", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 85m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Ottoman Reclining Seats", "Premium Cold Towels", "Dedicated Concierge Chauffeur" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Julian Fischer", AuthorLocation = "Zurich, Switzerland", Rating = 5, Title = "Exceptional service to The Datai", Comment = "Scenic 40-minute drive through ancient rainforest. The Alphard was spotless and driver knowledgeable.", Date = "October 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "trf-klia-kuala-lumpur-city",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Kuala Lumpur Airport (KLIA / KLIA2) to KLCC & Bukit Bintang",
+                Route = "Kuala Lumpur International Airport (KLIA / KLIA2) ⇄ Kuala Lumpur City Centre, Bukit Bintang & Bangsar",
+                City = "Kuala Lumpur",
+                Country = "Malaysia",
+                LuggageRules = "1 Large suitcase (up to 30kg) + 1 cabin trolley per person. Highway toll charges 100% included.",
+                CancellationPolicy = "Free cancellation up to 4 hours before flight touchdown.",
+                Rating = 4.9,
+                ReviewsCount = 540,
+                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "sedan-vios-klia", VehicleModel = "Toyota Vios / Honda City Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 35m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "All Highway Tolls Included", "60 Mins Airport Waiting", "Flight Delay Protection" } },
+                    new TransferVehicle { Id = "mpv-innova-klia", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 49m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Family Seating", "Rear Dual Aircon", "Luggage Handling Included" } },
+                    new TransferVehicle { Id = "van-hiace-klia", VehicleModel = "Toyota HiAce 10-Seater Commuter", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 72m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Ceiling", "Ample Baggage Bay", "Corporate & Group Friendly" } },
+                    new TransferVehicle { Id = "vip-alphard-klia", VehicleModel = "Toyota Alphard VIP Executive", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 110m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "First-Class Reclining Seats", "Complimentary Wi-Fi", "Professional Chauffeur in Suit" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Liam Gallagher", AuthorLocation = "Manchester, UK", Rating = 5, Title = "Avoided all KL taxi queues after 14 hr flight", Comment = "Driver waited right at arrivals column with our name. Seamless highway cruise to Mandarin Oriental KL.", Date = "October 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "trf-penang-airport-georgetown",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Penang Airport (PEN) to George Town Heritage & Batu Ferringhi",
+                Route = "Penang International Airport (PEN) ⇄ George Town UNESCO Zone & Batu Ferringhi Beach Resorts",
+                City = "Penang",
+                Country = "Malaysia",
+                LuggageRules = "Standard 1 check-in bag + 1 handbag per traveler.",
+                CancellationPolicy = "Free cancellation up to 4 hours before pickup.",
+                Rating = 4.8,
+                ReviewsCount = 380,
+                Images = new List<string> { "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80" },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "sedan-vios-penang", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Meet & Greet Gate Exit", "Toll Included" } },
+                    new TransferVehicle { Id = "mpv-innova-penang", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 36m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luggage Boot", "Batu Ferringhi Coastal Drop", "Cold Drinks" } },
+                    new TransferVehicle { Id = "van-hiace-penang", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 58m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Group Luggage Support", "High Ceiling", "Heritage Guide Driver" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Emily Zhao", AuthorLocation = "Singapore", Rating = 5, Title = "Direct to Shangri-La Rasa Sayang", Comment = "Driver was friendly, helped load our suitcases, and provided tips for George Town food stalls.", Date = "October 2026" }
+                }
+            },
+new TransferService
             {
                 Id = "trf-bali-airport-seminyak",
                 BrandId = "travelpro",

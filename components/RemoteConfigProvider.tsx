@@ -1464,6 +1464,12 @@ export function RemoteConfigProvider({
         `"${family}", var(--font-body), system-ui, sans-serif`
       );
 
+      // Support GT Eesti Pro Display for TripGoAsia
+      if (family.toLowerCase().includes("gt eesti") || brandKey === "travelpro") {
+        root.style.setProperty("--font-body", '"GT Eesti Pro Display", system-ui, -apple-system, sans-serif');
+        root.style.setProperty("--font-display", '"GT Eesti Pro Display", system-ui, -apple-system, sans-serif');
+      }
+
       // Inject Poppins stylesheet if requested
       if (family.toLowerCase().includes("poppins")) {
         root.style.setProperty("--font-body", '"Poppins", system-ui, sans-serif');

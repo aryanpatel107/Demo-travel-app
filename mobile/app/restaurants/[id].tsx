@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { getRestaurantById } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
@@ -23,6 +24,7 @@ export default function MobileRestaurantDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,13 +92,35 @@ export default function MobileRestaurantDetailScreen() {
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          <Pressable
+            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+            onPress={() => {
+              toggleItemWishlist({
+                id: restaurant.Id,
+                type: "restaurant",
+                title: restaurant.Name,
+                subtitle: `${restaurant.Cuisine} • ${restaurant.City}`,
+                image: restaurant.Images[0] || "",
+                price: restaurant.PriceLevel,
+                rating: restaurant.Rating,
+                link: `/restaurants/${restaurant.Id}`,
+                location: `${restaurant.City}, ${restaurant.Country}`,
+              });
+            }}
+          >
+            <Ionicons
+              name={isWishlisted(restaurant.Id) ? "heart" : "heart-outline"}
+              size={22}
+              color={isWishlisted(restaurant.Id) ? "#ef4444" : "#fff"}
+            />
+          </Pressable>
           <View style={styles.heroBadgeRow}>
             <View style={styles.vegBadge}>
               <Text style={styles.vegBadgeText}>🌱 100% Pure Veg & Jain</Text>
             </View>
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={14} color="#f59e0b" />
-              <Text style={styles.ratingText}>{restaurant.Rating.toFixed(1)} ({restaurant.ReviewsCount})</Text>
+              <Text style={styles.ratingText}>{Number(restaurant.Rating ?? (restaurant as any).rating ?? 4.8).toFixed(1)} ({restaurant.ReviewsCount ?? (restaurant as any).reviewsCount ?? 0})</Text>
             </View>
           </View>
         </View>
@@ -189,6 +213,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  wishlistIconBtn: {
+    position: "absolute",
+    right: 16,
+    height: 40,
+    width: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
   heroBadgeRow: { position: "absolute", bottom: 12, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   vegBadge: { backgroundColor: "#10b981", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

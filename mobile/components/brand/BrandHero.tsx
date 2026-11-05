@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getTripsApi, type TripItem } from "@/lib/apiClient";
 import { MODULE_DEMO_ITEMS, TRAVEL_HERO_VIDEOS, type DemoModuleItem, type TravelHeroVideo } from "@/data/moduleDemoData";
 import GujjuModuleSections from "@/components/brand/GujjuModuleSections";
+import TripGoModuleSections from "@/components/brand/TripGoModuleSections";
 
 interface ServiceTab {
   code: string;
@@ -36,12 +37,11 @@ const BRAND_TABS: Record<string, ServiceTab[]> = {
     { code: "BUILDPACKAGE", name: "Build Package", icon: "suitcase-rolling" },
   ],
   travelpro: [
-    { code: "PACKAGE", name: "Asian Packages", icon: "box" },
-    { code: "HOTEL", name: "Hotels & Resorts", icon: "hotel" },
-    { code: "TOUR", name: "Activities", icon: "hiking" },
-    { code: "TRANSFER", name: "Transfers", icon: "car" },
-    { code: "FLIGHT", name: "Flights", icon: "plane" },
-    { code: "VISA", name: "Visa Services", icon: "passport" },
+    { code: "TOUR", name: "Attractions", icon: "compass" },
+    { code: "HOTEL", name: "Hotels", icon: "hotel" },
+    { code: "TRANSFER", name: "Airport Transfer", icon: "car" },
+    { code: "PACKAGE", name: "Holidays", icon: "umbrella-beach" },
+    { code: "CARRENTAL", name: "Car Rental", icon: "car-side" },
   ],
   mytravel: [
     { code: "HOTEL", name: "Hotel", icon: "hotel" },
@@ -66,7 +66,7 @@ const TECHNO_CATEGORIES = [
 ];
 
 const GUJJU_MODULE_HERO_SCENES: Record<string, {
-  videoUrl: string;
+  videoUrl?: string;
   underlayImage: string;
   title: string;
   accent: string;
@@ -78,49 +78,41 @@ const GUJJU_MODULE_HERO_SCENES: Record<string, {
     accent: "Travel With Confidence",
   },
   TOUR: {
-    videoUrl: "/videos/desert-safari.mp4",
     underlayImage: "/banners/activities-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   PACKAGE: {
-    videoUrl: "/videos/gujju-hero-clip.mp4",
     underlayImage: "/banners/packages-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   ACTIVITY: {
-    videoUrl: "/videos/desert-safari.mp4",
     underlayImage: "/banners/activities-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   FLIGHT: {
-    videoUrl: "/videos/cappadocia-balloons.mp4",
     underlayImage: "/banners/flight-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   TRANSFER: {
-    videoUrl: "/videos/dubai-skyline.mp4",
     underlayImage: "/banners/transfer-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   VISA: {
-    videoUrl: "/videos/world-landmarks.mp4",
     underlayImage: "/banners/visa-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   RESTAURANT: {
-    videoUrl: "/videos/dubai-skyline.mp4",
     underlayImage: "/banners/restaurant-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
   },
   BUILDPACKAGE: {
-    videoUrl: "/videos/gujju-hero-clip.mp4",
     underlayImage: "/banners/mice-packages.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
@@ -167,17 +159,17 @@ export default function BrandHero() {
       contextOptions: ["India (IN)", "UAE (AE)", "United States (US)", "United Kingdom (UK)", "Singapore (SG)"],
     },
     travelpro: {
-      badge: "CURATED JOURNEYS ACROSS ASIA",
-      title: "Explore Asia with Confidence.",
-      accent: "Authentic Asian Escapes",
+      badge: "TOP RATED ATTRACTIONS",
+      title: "Activities & Things to Do in Malaysia",
+      accent: "Sightseeing Tours & Must-Visit Attractions",
       subtitle:
-        "Curated itineraries across Thailand, Bali, Japan, Vietnam, and Singapore with local insider guides and complete booking flexibility.",
+        "Kilim Geoforest mangrove cruises, sunset yacht dinners, theme parks & duty-free escapes across Malaysia and Southeast Asia.",
       bgImage:
-        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80",
-      searchPlaceholder: "Search Bali, Bangkok, Tokyo...",
-      accentColor: "#FFB067",
-      contextLabel: "DEPARTURE CITY",
-      contextOptions: ["Surat, IN", "Mumbai, IN", "Delhi, IN", "Bangkok, TH", "Singapore, SG", "Bali, ID"],
+        "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/8e0fab44-3b0e-4a21-a78a-43cab786b481_bannnner_langkawiiiii_R.webp",
+      searchPlaceholder: "Maldives",
+      accentColor: "#FF932C",
+      contextLabel: "DESTINATION / ATTRACTION",
+      contextOptions: ["Maldives", "Langkawi, Malaysia", "Kuala Lumpur, Malaysia", "Genting Highlands", "Bangkok, Thailand", "Phuket, Thailand"],
     },
     mytravel: {
       badge: "GLOBAL B2B TRAVEL PLATFORM & TECHNOLOGY",
@@ -349,8 +341,36 @@ export default function BrandHero() {
   }, [filteredDemoItems, activeKey, featuredIds]);
 
   const handleSearchAction = () => {
-    if (activeKey === "wanderly" && activeTab.includes("FLIGHT")) {
-      router.push("/flights/enquiry" as any);
+    if (activeKey === "wanderly") {
+      if (activeTab.includes("FLIGHT")) {
+        router.push("/flights/enquiry" as any);
+        return;
+      }
+      if (activeTab.includes("PACKAGE")) {
+        router.push("/packages" as any);
+        return;
+      }
+      if (activeTab.includes("TOUR") || activeTab.includes("ACTIVITY")) {
+        router.push("/tours" as any);
+        return;
+      }
+      if (activeTab.includes("TRANSFER")) {
+        router.push("/transfers" as any);
+        return;
+      }
+      if (activeTab.includes("VISA")) {
+        router.push("/visas" as any);
+        return;
+      }
+      if (activeTab.includes("RESTAURANT")) {
+        router.push("/restaurants" as any);
+        return;
+      }
+      if (activeTab.includes("BUILDPACKAGE")) {
+        router.push("/(tabs)/trips" as any);
+        return;
+      }
+      router.push("/hotels" as any);
       return;
     }
     setBookingToast(
@@ -358,105 +378,20 @@ export default function BrandHero() {
     );
   };
 
-  // Running Multi-Destination World Travel Video Hero for GujjuTours (Continuous cross-dissolving playback)
-  const [videoSlotIndex, setVideoSlotIndex] = useState(0);
-  const [activeSlot, setActiveSlot] = useState<"A" | "B">("A");
-  const [slotASrc, setSlotASrc] = useState(TRAVEL_HERO_VIDEOS[0]?.videoUrl || "/videos/sea-island.mp4");
-  const [slotBSrc, setSlotBSrc] = useState(TRAVEL_HERO_VIDEOS[1]?.videoUrl || "/videos/dubai-skyline.mp4");
-  const [isSlotAPlaying, setIsSlotAPlaying] = useState(false);
-  const [isSlotBPlaying, setIsSlotBPlaying] = useState(false);
-  const videoRefA = useRef<any>(null);
-  const videoRefB = useRef<any>(null);
-
-  useEffect(() => {
-    if (activeKey !== "wanderly" || Platform.OS !== "web") return;
-
-    const currentVid = activeSlot === "A" ? videoRefA.current : videoRefB.current;
-    if (currentVid) {
-      currentVid.muted = true;
-      currentVid.defaultMuted = true;
-      currentVid.playsInline = true;
-      const p = currentVid.play();
-      if (p !== undefined) p.catch(() => {});
-    }
-
-    const timer = setTimeout(() => {
-      const nextIndex = (videoSlotIndex + 1) % TRAVEL_HERO_VIDEOS.length;
-      if (activeSlot === "A") {
-        const nextVid = videoRefB.current;
-        if (nextVid) {
-          nextVid.muted = true;
-          nextVid.defaultMuted = true;
-          nextVid.playsInline = true;
-          const p = nextVid.play();
-          if (p !== undefined) p.catch(() => {});
-        }
-        setActiveSlot("B");
-        setVideoSlotIndex(nextIndex);
-        setTimeout(() => {
-          const subsequentIndex = (nextIndex + 1) % TRAVEL_HERO_VIDEOS.length;
-          setSlotASrc(TRAVEL_HERO_VIDEOS[subsequentIndex].videoUrl);
-        }, 1200);
-      } else {
-        const nextVid = videoRefA.current;
-        if (nextVid) {
-          nextVid.muted = true;
-          nextVid.defaultMuted = true;
-          nextVid.playsInline = true;
-          const p = nextVid.play();
-          if (p !== undefined) p.catch(() => {});
-        }
-        setActiveSlot("A");
-        setVideoSlotIndex(nextIndex);
-        setTimeout(() => {
-          const subsequentIndex = (nextIndex + 1) % TRAVEL_HERO_VIDEOS.length;
-          setSlotBSrc(TRAVEL_HERO_VIDEOS[subsequentIndex].videoUrl);
-        }, 1200);
-      }
-    }, 12000);
-
-    return () => clearTimeout(timer);
-  }, [activeKey, activeSlot, videoSlotIndex]);
-
   // Current active module scene for GujjuTours
   const currentModuleScene = useMemo(() => {
     return GUJJU_MODULE_HERO_SCENES[activeTab.toUpperCase()] || GUJJU_MODULE_HERO_SCENES.HOTEL;
   }, [activeTab]);
 
-  // Immediate module background switch when user clicks ANY module tab
-  useEffect(() => {
-    if (activeKey !== "wanderly" || Platform.OS !== "web") return;
-    const scene = GUJJU_MODULE_HERO_SCENES[activeTab.toUpperCase()] || GUJJU_MODULE_HERO_SCENES.HOTEL;
-    if (activeSlot === "A") {
-      setSlotBSrc(scene.videoUrl);
-      const timer = setTimeout(() => {
-        const nextVid = videoRefB.current;
-        if (nextVid) {
-          nextVid.muted = true;
-          nextVid.defaultMuted = true;
-          nextVid.playsInline = true;
-          const p = nextVid.play();
-          if (p !== undefined) p.catch(() => {});
-        }
-        setActiveSlot("B");
-      }, 50);
-      return () => clearTimeout(timer);
-    } else {
-      setSlotASrc(scene.videoUrl);
-      const timer = setTimeout(() => {
-        const nextVid = videoRefA.current;
-        if (nextVid) {
-          nextVid.muted = true;
-          nextVid.defaultMuted = true;
-          nextVid.playsInline = true;
-          const p = nextVid.play();
-          if (p !== undefined) p.catch(() => {});
-        }
-        setActiveSlot("A");
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [activeTab, activeKey]);
+  // Responsive object-position for HOTEL live video clip:
+  // - Desktop (>= 860px): 'center 30%' preserves the panoramic landscape & skyline framing
+  // - Tablets (500px - 859px): 'center center' perfectly centers the scene
+  // - Phones (< 500px): '20% center' guarantees the left text ("Explore more. Worry less.") has ample breathing room from the edge and is never cropped
+  const videoObjectPosition = useMemo(() => {
+    if (isDesktop) return "center 30%";
+    if (width < 500) return "20% center";
+    return "center center";
+  }, [isDesktop, width]);
 
   return (
     <View style={styles.container}>
@@ -465,31 +400,41 @@ export default function BrandHero() {
         style={[
           styles.heroBackgroundContainer,
           isDesktop ? styles.heroBackgroundDesktop : null,
-          activeKey === "wanderly"
+          // For HOTEL video tab on mobile/tablets: set container height = exact 16:9 ratio of screen width
+          // This ensures objectFit:"cover" fills the container with zero black bars on any phone or tablet model
+          activeKey === "wanderly" && activeTab.toUpperCase() === "HOTEL" && !isDesktop
             ? {
+                height: Math.round((width * 9) / 16),
+                minHeight: Math.round((width * 9) / 16),
+                maxHeight: Math.round((width * 9) / 16),
+                paddingTop: 0,
+                paddingBottom: 0,
                 alignItems: "flex-start",
                 justifyContent: "flex-end",
-                paddingBottom: isDesktop ? 100 : 70,
-                paddingHorizontal: isDesktop ? 40 : 20,
+                paddingHorizontal: 20,
               }
-            : null,
+            : activeKey === "wanderly"
+              ? {
+                  alignItems: "flex-start",
+                  justifyContent: "flex-end",
+                  paddingBottom: isDesktop ? 100 : 70,
+                  paddingHorizontal: isDesktop ? 40 : 20,
+                }
+              : null,
         ]}
       >
         {activeKey === "wanderly" ? (
-          Platform.OS === "web" ? (
-            <>
-              <Image
-                source={{ uri: currentModuleScene.underlayImage }}
-                style={styles.heroBackgroundImage}
-                contentFit="cover"
-              />
-              {React.createElement("video", {
-                key: `mob-vid-${currentModuleScene.videoUrl}`,
-                src: currentModuleScene.videoUrl,
+          activeTab.toUpperCase() === "HOTEL" ? (
+            Platform.OS === "web" ? (
+              React.createElement("video", {
+                key: "mob-hotel-vid",
+                src: "/videos/gujju-hero-clip.mp4",
                 autoPlay: true,
                 muted: true,
                 loop: true,
                 playsInline: true,
+                // @ts-ignore
+                "webkit-playsinline": "true",
                 preload: "auto",
                 onCanPlay: (e: any) => {
                   e.currentTarget.muted = true;
@@ -505,18 +450,24 @@ export default function BrandHero() {
                   width: "100%",
                   height: "100%",
                   objectFit: "cover",
-                  opacity: 0.95,
-                  zIndex: 2,
+                  objectPosition: videoObjectPosition,
+                  zIndex: 1,
                   pointerEvents: "none",
                 },
-              })}
-            </>
+              })
+            ) : (
+              <Image
+                source={{ uri: "/banners/hotel-search.webp" }}
+                style={styles.heroBackgroundImage}
+                contentFit="cover"
+              />
+            )
           ) : (
             <Image
-              source={{ uri: TRAVEL_HERO_VIDEOS[videoSlotIndex]?.posterUrl || "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80" }}
+              key={`mob-bg-${activeTab}`}
+              source={{ uri: currentModuleScene.underlayImage }}
               style={styles.heroBackgroundImage}
               contentFit="cover"
-              transition={300}
             />
           )
         ) : (
@@ -531,7 +482,7 @@ export default function BrandHero() {
           style={[
             styles.heroOverlay,
             activeKey === "wanderly"
-              ? { backgroundColor: "rgba(10, 15, 30, 0.38)" }
+              ? { backgroundColor: "rgba(10, 15, 30, 0.35)", zIndex: 2 }
               : null,
           ]}
         />
@@ -570,38 +521,60 @@ export default function BrandHero() {
             </View>
           )}
 
-          <Text
-            style={[
-              styles.heroTitle,
-              isDesktop ? styles.heroTitleDesktop : null,
-              activeKey === "wanderly"
-                ? {
-                    textAlign: "left",
-                    fontSize: isDesktop ? 26 : 20,
-                    lineHeight: isDesktop ? 32 : 25,
-                  }
-                : null,
-            ]}
-          >
-            {activeKey === "wanderly" ? currentModuleScene.title : content.title}
-          </Text>
-          <Text
-            style={[
-              styles.heroAccent,
-              { color: content.accentColor },
-              isDesktop ? styles.heroAccentDesktop : null,
-              activeKey === "wanderly"
-                ? {
-                    textAlign: "left",
-                    fontSize: isDesktop ? 22 : 17,
-                    lineHeight: isDesktop ? 28 : 22,
-                    marginTop: 2,
-                  }
-                : null,
-            ]}
-          >
-            {activeKey === "wanderly" ? currentModuleScene.accent : content.accent}
-          </Text>
+          {activeKey === "wanderly" ? (
+            activeTab.toUpperCase() !== "HOTEL" && (
+              <>
+                <Text
+                  style={[
+                    styles.heroTitle,
+                    isDesktop ? styles.heroTitleDesktop : null,
+                    {
+                      textAlign: "left",
+                      fontSize: isDesktop ? 26 : 20,
+                      lineHeight: isDesktop ? 32 : 25,
+                    },
+                  ]}
+                >
+                  Explore more. Worry less.
+                </Text>
+                <Text
+                  style={[
+                    styles.heroAccent,
+                    { color: "#f59e0b" },
+                    isDesktop ? styles.heroAccentDesktop : null,
+                    {
+                      textAlign: "left",
+                      fontSize: isDesktop ? 22 : 17,
+                      lineHeight: isDesktop ? 28 : 22,
+                      marginTop: 2,
+                    },
+                  ]}
+                >
+                  Travel With Confidence
+                </Text>
+              </>
+            )
+          ) : (
+            <>
+              <Text
+                style={[
+                  styles.heroTitle,
+                  isDesktop ? styles.heroTitleDesktop : null,
+                ]}
+              >
+                {content.title}
+              </Text>
+              <Text
+                style={[
+                  styles.heroAccent,
+                  { color: content.accentColor },
+                  isDesktop ? styles.heroAccentDesktop : null,
+                ]}
+              >
+                {content.accent}
+              </Text>
+            </>
+          )}
           {activeKey !== "wanderly" && (
             <Text style={[styles.heroSubtitle, isDesktop ? styles.heroSubtitleDesktop : null]}>
               {content.subtitle}
@@ -1466,148 +1439,21 @@ export default function BrandHero() {
         </View>
       )}
 
-      {/* Live Available Results Section: Only shown for non-wanderly brands */}
-      {activeKey !== "wanderly" && (
-        <View style={[styles.liveResultsSection, { marginHorizontal: 16, marginTop: 16 }]}>
-          <View style={styles.liveResultsHeader}>
-            <View style={styles.liveIndicatorRow}>
-              <View style={styles.liveIndicatorDotOuter}>
-                <View style={styles.liveIndicatorDotInner} />
-              </View>
-              <Text style={styles.liveResultsTitle}>
-                {destinationQuery.trim() ? `SEARCH RESULTS FOR "${destinationQuery.toUpperCase()}"` : `LIVE AVAILABLE ${activeTab} INVENTORY`}
-              </Text>
-            </View>
-            <View style={styles.resultsBadge}>
-              <Text style={styles.resultsBadgeText}>
-                Found {displayInventory.length} matching options
-              </Text>
-            </View>
-          </View>
-
-          {displayInventory.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Ionicons name="search-outline" size={32} color="#94A3B8" />
-              <Text style={styles.emptyTitle}>
-                No inventory found for your current search criteria.
-              </Text>
-              <Text style={styles.emptySubtitle}>
-                Try clearing your search query or choosing a different tab.
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setDestinationQuery("");
-                  setToCity("");
-                  setSelectedRating("All");
-                  setSelectedCategory("All");
-                }}
-                style={[styles.resetButton, { backgroundColor: resolvedPrimary }]}
-              >
-                <Text style={styles.resetButtonText}>Reset All Filters</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <View
-              style={[
-                styles.cardsContainer,
-                isDesktop || isTablet ? styles.cardsContainerGrid : null,
-              ]}
-            >
-              {displayInventory.map((item) => (
-                <View
-                  key={item.id}
-                  style={[
-                    styles.cardWrapper,
-                    isDesktop
-                      ? styles.cardWrapperDesktop
-                      : isTablet
-                        ? styles.cardWrapperTablet
-                        : null,
-                  ]}
-                >
-                  <View style={styles.cardImageContainer}>
-                    <Image
-                      source={{ uri: item.image }}
-                      style={styles.cardImage}
-                      contentFit="cover"
-                      transition={300}
-                    />
-                    {item.badge ? (
-                      <View
-                        style={[
-                          styles.cardBadgePill,
-                          { backgroundColor: resolvedPrimary },
-                        ]}
-                      >
-                        <Text style={styles.cardBadgeText}>{item.badge}</Text>
-                      </View>
-                    ) : null}
-                    <View style={styles.ratingBadge}>
-                      <Ionicons name="star" size={11} color="#D97706" />
-                      <Text style={styles.ratingBadgeText}>{item.rating}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.cardBody}>
-                    <View style={styles.cardLocationRow}>
-                      <Ionicons name="location-sharp" size={12} color="#0284C7" />
-                      <Text style={styles.cardLocationText} numberOfLines={1}>
-                        {item.location}
-                      </Text>
-                    </View>
-                    <Text style={styles.cardTitle} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    <Text style={styles.cardSubtitle} numberOfLines={1}>
-                      {item.subtitle}
-                    </Text>
-
-                    <View style={styles.featuresRow}>
-                      {item.features.slice(0, 2).map((feat, fIdx) => (
-                        <View key={fIdx} style={styles.featurePill}>
-                          <Text style={styles.featurePillText} numberOfLines={1}>
-                            ✓ {feat}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-
-                    <View style={styles.cardFooter}>
-                      <View>
-                        <Text style={styles.pricePrefix}>Starting from</Text>
-                        <Text style={styles.priceValue}>{item.price} <Text style={styles.priceUnit}>/ {item.unit}</Text></Text>
-                      </View>
-                      <Pressable
-                        onPress={() => {
-                          if (activeTab.includes("TOUR") || activeTab.includes("ACTIVITY")) {
-                            router.push(`/tours/${item.id}` as any);
-                          } else if (activeTab.includes("PACKAGE")) {
-                            router.push(`/packages/${item.id}` as any);
-                          } else if (activeTab.includes("TRANSFER")) {
-                            router.push(`/transfers/${item.id}` as any);
-                          } else if (activeTab.includes("VISA")) {
-                            router.push(`/visas/${item.id}` as any);
-                          } else if (activeTab.includes("RESTAURANT")) {
-                            router.push(`/restaurants/${item.id}` as any);
-                          } else {
-                            router.push(`/hotels/${item.id}` as any);
-                          }
-                        }}
-                        style={[
-                          styles.bookNowButton,
-                          { backgroundColor: resolvedPrimary },
-                        ]}
-                      >
-                        <Text style={styles.bookNowText}>
-                          View Details →
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
+      {/* TripGoAsia Themed Landing Content (outside search card) */}
+      {activeKey === "travelpro" && (
+        <View style={{ marginHorizontal: 16, marginTop: 16 }}>
+          <TripGoModuleSections
+            activeTab={activeTab}
+            resolvedPrimary={resolvedPrimary}
+            demoItems={MODULE_DEMO_ITEMS}
+            onSelectCityFilter={(city) => {
+              setDestinationQuery(city);
+            }}
+            onBookNow={(item) => {
+              setBookingToast(`✓ Selected ${item.title} (${item.price} / ${item.unit})! Added to your booking session.`);
+              setTimeout(() => setBookingToast(null), 4000);
+            }}
+          />
         </View>
       )}
     </View>
@@ -1622,18 +1468,19 @@ const styles = StyleSheet.create({
   heroBackgroundContainer: {
     position: "relative",
     width: "100%",
-    minHeight: 340,
+    minHeight: 380,
+    overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 40,
-    paddingBottom: 70,
+    paddingBottom: 76,
     backgroundColor: "#0A0F1D",
   },
   heroBackgroundDesktop: {
-    minHeight: 460,
+    minHeight: 480,
     paddingTop: 60,
-    paddingBottom: 100,
+    paddingBottom: 110,
   },
   heroBackgroundImage: {
     position: "absolute",
@@ -1707,7 +1554,7 @@ const styles = StyleSheet.create({
     maxWidth: 680,
   },
   searchCard: {
-    marginTop: -44,
+    marginTop: -20,
     marginHorizontal: 14,
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
@@ -1726,7 +1573,7 @@ const styles = StyleSheet.create({
     maxWidth: 1180,
     width: "94%",
     marginHorizontal: "auto",
-    marginTop: -65,
+    marginTop: -32,
     padding: 22,
     borderRadius: 24,
   },

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DemoModuleItem } from "@/data/moduleDemoData";
+import { useWishlist } from "@/components/wishlist/WishlistProvider";
 
 interface BookedTripItem {
   id: string;
@@ -36,6 +37,15 @@ export default function GujjuModuleSections({
   onBookNow,
 }: GujjuModuleSectionsProps) {
   const router = useRouter();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
+
+  const handleWishlistToggle = (item: Parameters<typeof toggleItemWishlist>[0]) => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    toggleItemWishlist(item);
+  };
 
   // Filter states
   const [selectedTourCountry, setSelectedTourCountry] = useState("All");
@@ -60,7 +70,7 @@ export default function GujjuModuleSections({
         price: "₹6,800",
         rating: 4.8,
         stars: "4★",
-        image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
       },
       {
         id: "hotel-intercon-marina",
@@ -70,7 +80,7 @@ export default function GujjuModuleSections({
         rating: 4.8,
         reviews: 290,
         badge: "Luxury Waterfront",
-        image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80",
       },
       {
         id: "hotel-nh-palm",
@@ -80,7 +90,7 @@ export default function GujjuModuleSections({
         price: "₹22,000",
         rating: 4.9,
         stars: "5★",
-        image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
       },
       {
         id: "hotel-millennium-mirdif",
@@ -90,7 +100,7 @@ export default function GujjuModuleSections({
         rating: 4.6,
         reviews: 180,
         badge: "Family Suite",
-        image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80",
       },
       {
         id: "hotel-millennium-marina",
@@ -100,7 +110,7 @@ export default function GujjuModuleSections({
         rating: 4.7,
         reviews: 240,
         badge: "Marina Walk",
-        image: "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80",
       },
     ];
 
@@ -113,7 +123,7 @@ export default function GujjuModuleSections({
         price: "₹28,000",
         rating: 4.9,
         stars: "5★ Palace",
-        image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=1200&q=80",
       },
       {
         id: "hotel-taj-maldives",
@@ -123,7 +133,7 @@ export default function GujjuModuleSections({
         rating: 5.0,
         reviews: 310,
         badge: "Overwater Villa",
-        image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1200&q=80",
       },
       {
         id: "hotel-leela-goa",
@@ -133,7 +143,7 @@ export default function GujjuModuleSections({
         rating: 4.9,
         reviews: 340,
         badge: "Beachfront Luxury",
-        image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80",
+        image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80",
       },
     ];
 
@@ -268,6 +278,33 @@ export default function GujjuModuleSections({
                   <span className="absolute top-2 left-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10px] font-black text-amber-600 shadow">
                     ★ {stay.rating} ({stay.stars})
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleWishlistToggle({
+                        id: stay.id,
+                        type: "hotel",
+                        title: stay.title,
+                        subtitle: stay.subtitle,
+                        image: stay.image,
+                        price: stay.price,
+                        rating: stay.rating,
+                        link: `/hotels/${stay.id}`,
+                        location: stay.location,
+                      });
+                    }}
+                    className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                      isWishlisted(stay.id)
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                    }`}
+                    title={isWishlisted(stay.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(stay.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                  </button>
                 </div>
                 <div className="p-3 flex-1 flex flex-col justify-between">
                   <div>
@@ -326,6 +363,33 @@ export default function GujjuModuleSections({
                   <span className="absolute top-2 left-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10px] font-black text-amber-600 shadow">
                     ★ {stay.rating} ({stay.stars})
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleWishlistToggle({
+                        id: stay.id,
+                        type: "hotel",
+                        title: stay.title,
+                        subtitle: stay.subtitle,
+                        image: stay.image,
+                        price: stay.price,
+                        rating: stay.rating,
+                        link: `/hotels/${stay.id}`,
+                        location: stay.location,
+                      });
+                    }}
+                    className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                      isWishlisted(stay.id)
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                    }`}
+                    title={isWishlisted(stay.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(stay.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                  </button>
                 </div>
                 <div className="p-3.5 flex-1 flex flex-col justify-between">
                   <div>
@@ -415,7 +479,7 @@ export default function GujjuModuleSections({
             {topCities.map((city) => (
               <div
                 key={city.name}
-                onClick={() => router.push("/hotels")}
+                onClick={() => router.push(`/hotels?destination=${encodeURIComponent(city.name)}`)}
                 className="group relative h-40 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <img
@@ -544,30 +608,30 @@ export default function GujjuModuleSections({
 
     // Dubai Spotlights (100% unique items)
     const dubaiSpotlights = [
-      { id: "act-dubai-desert-safari", title: "Dubai Red Dune Safari with BBQ Dinner", price: "₹2,999", tag: "Desert Safari", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-burj-khalifa", title: "Burj Khalifa 124th Level Observation Deck", price: "₹4,890", tag: "Landmarks", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
-      { id: "tour-dubai-marina-dhow-cruise", title: "Dubai Marina Luxury Glass Dhow Cruise", price: "₹2,660", tag: "Dinner Cruise", image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-dubai-desert-safari", title: "Dubai Red Dune Safari with BBQ Dinner", price: "₹2,999", tag: "Desert Safari", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80" },
+      { id: "act-burj-khalifa", title: "Burj Khalifa 124th Level Observation Deck", price: "₹4,890", tag: "Landmarks", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80" },
+      { id: "tour-dubai-marina-dhow-cruise", title: "Dubai Marina Luxury Glass Dhow Cruise", price: "₹2,660", tag: "Dinner Cruise", image: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=80" },
     ];
 
     // Singapore Spotlights (100% unique Singapore items)
     const singaporeSpotlights = [
-      { id: "act-singapore-night-safari", title: "Singapore Night Safari Tram Adventure", price: "₹3,450", tag: "Night Wildlife", image: "https://images.unsplash.com/photo-1534567153574-2b12153a87f0?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-singapore-night-safari", title: "Singapore Night Safari Tram Adventure", price: "₹3,450", tag: "Night Wildlife", image: "https://images.unsplash.com/photo-1534188753412-3e26d0d618d6?auto=format&fit=crop&w=1200&q=80" },
       { id: "act-singapore-gardens", title: "Gardens by the Bay & Flower Dome", price: "₹1,850", tag: "Botanical Domes", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
       { id: "act-singapore-sentosa", title: "Sentosa Cable Car & Universal Studios Pass", price: "₹4,200", tag: "Theme Park", image: "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=600&q=80" },
     ];
 
     // Bali Spotlights (100% unique Bali items)
     const baliSpotlights = [
-      { id: "act-bali-nusa-penida", title: "Nusa Penida Island Tour & Kelingking Cliff", price: "₹3,499", tag: "Island Tour", image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-bali-nusa-penida", title: "Nusa Penida Island Tour & Kelingking Cliff", price: "₹3,499", tag: "Island Tour", image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80" },
       { id: "act-bali-ubud-swing", title: "Ubud Jungle Swing & Rice Terraces", price: "₹1,650", tag: "Scenic Adventure", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
       { id: "act-bali-water-sports", title: "Tanjung Benoa Watersports & Parasailing", price: "₹2,200", tag: "Watersports", image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80" },
     ];
 
     // India Spotlights (100% unique domestic items)
     const indiaSpotlights = [
-      { id: "act-goa-catamaran", title: "Luxury Catamaran Cruise & Dolphin Safari", price: "₹2,879", tag: "Goa Cruise", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-udaipur-boat", title: "Lake Pichola Private Boat Tour & Island", price: "₹1,850", tag: "Heritage Boat", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=600&q=80" },
-      { id: "tour-kerala-alleppey-houseboat", title: "Alleppey Backwaters Private Houseboat Cruise", price: "₹4,200", tag: "Houseboat", image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80" },
+      { id: "act-goa-catamaran", title: "Luxury Catamaran Cruise & Dolphin Safari", price: "₹2,879", tag: "Goa Cruise", image: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80" },
+      { id: "act-udaipur-boat", title: "Lake Pichola Private Boat Tour & Island", price: "₹1,850", tag: "Heritage Boat", image: "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=1200&q=80" },
+      { id: "tour-kerala-alleppey-houseboat", title: "Alleppey Backwaters Private Houseboat Cruise", price: "₹4,200", tag: "Houseboat", image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1200&q=80" },
     ];
 
     return (
@@ -646,7 +710,8 @@ export default function GujjuModuleSections({
             {topWorldwideTours.map((tour) => (
               <div
                 key={tour.id}
-                className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
+                onClick={() => router.push(`/tours/${tour.id}`)}
+                className="group rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-sm hover:shadow-lg cursor-pointer transition-all duration-300 flex flex-col justify-between"
               >
                 <div className="relative h-40 w-full overflow-hidden bg-slate-100">
                   <img
@@ -663,6 +728,33 @@ export default function GujjuModuleSections({
                   <span className="absolute top-2.5 right-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-black text-amber-600 shadow">
                     ★ {tour.rating}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleWishlistToggle({
+                        id: tour.id,
+                        type: "tour",
+                        title: tour.title,
+                        subtitle: tour.city,
+                        image: tour.image,
+                        price: tour.price,
+                        rating: tour.rating,
+                        link: `/tours/${tour.id}`,
+                        location: tour.city,
+                      });
+                    }}
+                    className={`absolute bottom-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                      isWishlisted(tour.id)
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                    }`}
+                    title={isWishlisted(tour.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill={isWishlisted(tour.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                  </button>
                 </div>
 
                 <div className="p-3.5 flex-1 flex flex-col justify-between">
@@ -727,7 +819,32 @@ export default function GujjuModuleSections({
                       {spot.title}
                     </h5>
                   </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                  <div className="flex items-center justify-between mt-1">
+                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleWishlistToggle({
+                          id: spot.id,
+                          type: "tour",
+                          title: spot.title,
+                          subtitle: spot.tag,
+                          image: spot.image,
+                          price: spot.price,
+                          link: `/tours/${spot.id}`,
+                        });
+                      }}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full transition-all ${
+                        isWishlisted(spot.id) ? "text-rose-600 bg-rose-50" : "text-slate-400 hover:text-rose-500 hover:bg-slate-100"
+                      }`}
+                      title={isWishlisted(spot.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(spot.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -772,7 +889,32 @@ export default function GujjuModuleSections({
                       {spot.title}
                     </h5>
                   </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                  <div className="flex items-center justify-between mt-1">
+                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleWishlistToggle({
+                          id: spot.id,
+                          type: "tour",
+                          title: spot.title,
+                          subtitle: spot.tag,
+                          image: spot.image,
+                          price: spot.price,
+                          link: `/tours/${spot.id}`,
+                        });
+                      }}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full transition-all ${
+                        isWishlisted(spot.id) ? "text-rose-600 bg-rose-50" : "text-slate-400 hover:text-rose-500 hover:bg-slate-100"
+                      }`}
+                      title={isWishlisted(spot.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(spot.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -817,7 +959,32 @@ export default function GujjuModuleSections({
                       {spot.title}
                     </h5>
                   </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                  <div className="flex items-center justify-between mt-1">
+                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleWishlistToggle({
+                          id: spot.id,
+                          type: "tour",
+                          title: spot.title,
+                          subtitle: spot.tag,
+                          image: spot.image,
+                          price: spot.price,
+                          link: `/tours/${spot.id}`,
+                        });
+                      }}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full transition-all ${
+                        isWishlisted(spot.id) ? "text-rose-600 bg-rose-50" : "text-slate-400 hover:text-rose-500 hover:bg-slate-100"
+                      }`}
+                      title={isWishlisted(spot.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(spot.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -861,7 +1028,32 @@ export default function GujjuModuleSections({
                       {spot.title}
                     </h5>
                   </div>
-                  <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                  <div className="flex items-center justify-between mt-1">
+                    <p className="text-xs font-black text-slate-900">{spot.price}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleWishlistToggle({
+                          id: spot.id,
+                          type: "tour",
+                          title: spot.title,
+                          subtitle: spot.tag,
+                          image: spot.image,
+                          price: spot.price,
+                          link: `/tours/${spot.id}`,
+                        });
+                      }}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full transition-all ${
+                        isWishlisted(spot.id) ? "text-rose-600 bg-rose-50" : "text-slate-400 hover:text-rose-500 hover:bg-slate-100"
+                      }`}
+                      title={isWishlisted(spot.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(spot.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -900,7 +1092,7 @@ export default function GujjuModuleSections({
       { pkgId: "pkg-thailand-twin-cities", name: "Thailand", image: "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=600&q=80" },
       { pkgId: "pkg-bali-tropical-jain", name: "Bali", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
       { pkgId: "pkg-maldives-overwater-retreat", name: "Maldives", image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80" },
-      { pkgId: "pkg-singapore-malaysia-twin", name: "Singapore", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d15c2?auto=format&fit=crop&w=600&q=80" },
+      { pkgId: "pkg-singapore-sentosa-luxury", name: "Singapore", image: "https://images.unsplash.com/photo-1506351421178-63b52a2d15c2?auto=format&fit=crop&w=600&q=80" },
       { pkgId: "pkg-vietnam-wonders", name: "Vietnam", image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=600&q=80" },
     ];
 
@@ -967,6 +1159,28 @@ export default function GujjuModuleSections({
                   alt={esc.name}
                   className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
                 />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleWishlistToggle({
+                      id: esc.pkgId,
+                      type: "package",
+                      title: `${esc.name} Holiday Package`,
+                      subtitle: esc.subtitle,
+                      image: esc.image,
+                      link: `/packages/${esc.pkgId}`,
+                    });
+                  }}
+                  className={`absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                    isWishlisted(esc.pkgId) ? "bg-rose-500 text-white" : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                  }`}
+                  title={isWishlisted(esc.pkgId) ? "Remove from Wishlist" : "Add to Wishlist"}
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(esc.pkgId) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                </button>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-end text-white">
                   <h4 className="font-extrabold text-sm">{esc.name}</h4>
                   <p className="text-[10px] text-slate-300 font-medium">{esc.subtitle}</p>
@@ -994,7 +1208,7 @@ export default function GujjuModuleSections({
             {spiritualEscapes.map((sp) => (
               <div
                 key={sp.name}
-                onClick={() => router.push(`/packages/${sp.pkgId}`)}
+                onClick={() => router.push(`/packages?destination=${encodeURIComponent(sp.name)}`)}
                 className="group relative h-48 rounded-2xl overflow-hidden cursor-pointer shadow-sm border border-slate-200/80 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <img
@@ -1036,6 +1250,28 @@ export default function GujjuModuleSections({
                   alt={vf.name}
                   className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
                 />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleWishlistToggle({
+                      id: vf.pkgId,
+                      type: "package",
+                      title: `${vf.name} Visa-Free Vacation`,
+                      subtitle: "Visa-Free Entry",
+                      image: vf.image,
+                      link: `/packages/${vf.pkgId}`,
+                    });
+                  }}
+                  className={`absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                    isWishlisted(vf.pkgId) ? "bg-rose-500 text-white" : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                  }`}
+                  title={isWishlisted(vf.pkgId) ? "Remove from Wishlist" : "Add to Wishlist"}
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(vf.pkgId) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                </button>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3.5 flex flex-col justify-end text-white">
                   <h4 className="font-extrabold text-sm">{vf.name}</h4>
                   <p className="text-[10px] text-emerald-400 font-bold">Visa-Free Entry</p>
@@ -1126,10 +1362,10 @@ export default function GujjuModuleSections({
   // ==========================================
   if (activeTab === "TRANSFER") {
     const airportTransfers = [
-      { id: "trf-dubai-airport-downtown", name: "Dubai DXB Airport ➔ City Hotels", vehicle: "Mercedes E-Class / Innova", price: "₹2,400", image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "trf-goa-airport-resorts", name: "Goa Airport ➔ Beach Resorts", vehicle: "Private AC SUV (1-5 Pax)", price: "₹1,800", image: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80", city: "Goa" },
-      { id: "trf-mumbai-airport-city", name: "Mumbai BOM Airport ➔ City & Suburbs", vehicle: "Executive AC Sedan (1-4 Pax)", price: "₹1,500", image: "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=600&q=80", city: "Mumbai" },
-      { id: "trf-cochin-airport-munnar", name: "Cochin Airport ➔ Munnar Hill Cab", vehicle: "Mountain AC Cab (1-4 Pax)", price: "₹3,200", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=600&q=80", city: "Kerala" },
+      { id: "trf-dubai-airport-downtown", name: "Dubai DXB Airport ➔ City Hotels", vehicle: "Mercedes E-Class / Innova", price: "₹2,400", image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", city: "Dubai" },
+      { id: "trf-goa-airport-resorts", name: "Goa Airport ➔ Beach Resorts", vehicle: "Private AC SUV (1-5 Pax)", price: "₹1,800", image: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80", city: "Goa" },
+      { id: "trf-mumbai-airport-city", name: "Mumbai BOM Airport ➔ City & Suburbs", vehicle: "Executive AC Sedan (1-4 Pax)", price: "₹1,500", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80", city: "Mumbai" },
+      { id: "trf-cochin-airport-munnar", name: "Cochin Airport ➔ Munnar Hill Cab", vehicle: "Mountain AC Cab (1-4 Pax)", price: "₹3,200", image: "https://images.unsplash.com/photo-1506015391300-4802dc74de2e?auto=format&fit=crop&w=1200&q=80", city: "Kerala" },
     ];
 
     return (
@@ -1175,6 +1411,30 @@ export default function GujjuModuleSections({
                   <span className="absolute top-2.5 right-2.5 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-black text-slate-900 shadow">
                     {trf.price}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleWishlistToggle({
+                        id: trf.id,
+                        type: "transfer",
+                        title: trf.name,
+                        subtitle: trf.vehicle,
+                        image: trf.image,
+                        price: trf.price,
+                        link: `/transfers/${trf.id}`,
+                        location: trf.city,
+                      });
+                    }}
+                    className={`absolute bottom-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                      isWishlisted(trf.id) ? "bg-rose-500 text-white" : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                    }`}
+                    title={isWishlisted(trf.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(trf.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                  </button>
                 </div>
                 <div className="p-3.5 flex-1 flex flex-col justify-between">
                   <div>
@@ -1201,11 +1461,11 @@ export default function GujjuModuleSections({
   // ==========================================
   if (activeTab === "VISA") {
     const visaCountries = [
-      { id: "visa-uae-dubai", name: "Dubai (UAE) 30-Day Express", time: "24-48 Hours", price: "₹7,200", badge: "Express Approval", image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "visa-singapore-tourist", name: "Singapore 30-Day e-Visa", time: "3 Working Days", price: "₹2,900", badge: "Official E-Visa", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80", city: "Singapore" },
-      { id: "visa-thailand-evisa", name: "Thailand Tourist eVisa & VIP", time: "Instant VIP Track", price: "₹2,500", badge: "VIP Fast Track", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80", city: "Bangkok" },
-      { id: "visa-malaysia-evisa", name: "Malaysia Tourist eVisa", time: "48 Hours", price: "₹3,400", badge: "Quick Process", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80", city: "Malaysia" },
-      { id: "visa-vietnam-evisa", name: "Vietnam 30-Day eVisa", time: "3 Working Days", price: "₹2,800", badge: "99% Success Rate", image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=600&q=80", city: "Vietnam" },
+      { id: "visa-uae-dubai", name: "Dubai (UAE) 30-Day Express", time: "24-48 Hours", price: "₹7,200", badge: "Express Approval", image: "https://images.unsplash.com/photo-1546412414-e1885259563a?auto=format&fit=crop&w=1200&q=80", city: "Dubai" },
+      { id: "visa-singapore-tourist", name: "Singapore 30-Day e-Visa", time: "3 Working Days", price: "₹2,900", badge: "Official E-Visa", image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1200&q=80", city: "Singapore" },
+      { id: "visa-thailand-evisa", name: "Thailand Tourist eVisa & VIP", time: "Instant VIP Track", price: "₹2,500", badge: "VIP Fast Track", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", city: "Bangkok" },
+      { id: "visa-malaysia-evisa", name: "Malaysia Tourist eVisa", time: "48 Hours", price: "₹3,400", badge: "Quick Process", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80", city: "Malaysia" },
+      { id: "visa-vietnam-evisa", name: "Vietnam 30-Day eVisa", time: "3 Working Days", price: "₹2,800", badge: "99% Success Rate", image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80", city: "Vietnam" },
     ];
 
     return (
@@ -1251,6 +1511,30 @@ export default function GujjuModuleSections({
                   <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[9px] font-black text-white shadow" style={{ backgroundColor: resolvedPrimary }}>
                     {visa.badge}
                   </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleWishlistToggle({
+                        id: visa.id,
+                        type: "visa",
+                        title: visa.name,
+                        subtitle: visa.time,
+                        image: visa.image,
+                        price: visa.price,
+                        link: `/visas/${visa.id}`,
+                        location: visa.city,
+                      });
+                    }}
+                    className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                      isWishlisted(visa.id) ? "bg-rose-500 text-white" : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                    }`}
+                    title={isWishlisted(visa.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                  >
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(visa.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                  </button>
                 </div>
                 <div className="p-3 flex-1 flex flex-col justify-between">
                   <div>
@@ -1288,7 +1572,7 @@ export default function GujjuModuleSections({
         badge: "Pure Veg & Jain",
         city: "Dubai, UAE",
         price: "₹1,800 for two",
-        image: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&q=80", tag: "Royal Thali" },
+        image: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=1200&q=80", tag: "Royal Thali" },
       {
         id: "rest-maharaja-bhog-dubai",
         name: "Maharaja Bhog Premium Thali",
@@ -1298,7 +1582,7 @@ export default function GujjuModuleSections({
         badge: "Bronze Thali Spread",
         city: "Dubai, UAE",
         price: "₹2,100 for two",
-        image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=600&q=80", tag: "Bronze Platter" },
+        image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", tag: "Bronze Platter" },
       {
         id: "rest-kailash-parbat-dubai",
         name: "Kailash Parbat Indian Dining",
@@ -1308,7 +1592,7 @@ export default function GujjuModuleSections({
         badge: "Mumbai Chaat & Jain",
         city: "Dubai, UAE",
         price: "₹1,600 for two",
-        image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80", tag: "Gujju Favorite" },
+        image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=1200&q=80", tag: "Gujju Favorite" },
       {
         id: "rest-govindas-bangkok",
         name: "Govinda's Vegetarian Restaurant",
@@ -1318,7 +1602,7 @@ export default function GujjuModuleSections({
         badge: "Pure Sattvic",
         city: "Bangkok, Thailand",
         price: "₹1,400 for two",
-        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", tag: "Satvik Dining" },
+        image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=80", tag: "Satvik Dining" },
       {
         id: "rest-shiv-sagar-dubai",
         name: "Shiv Sagar South & North Indian",
@@ -1328,7 +1612,7 @@ export default function GujjuModuleSections({
         badge: "Pocket Friendly",
         city: "Dubai, UAE",
         price: "₹1,200 for two",
-        image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80", tag: "Pure Veg & Jain" },
+        image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=1200&q=80", tag: "Pure Veg & Jain" },
     ];
 
     return (
@@ -1374,6 +1658,31 @@ export default function GujjuModuleSections({
                   alt={rest.name}
                   className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-[0.85]"
                 />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleWishlistToggle({
+                      id: rest.id,
+                      type: "restaurant",
+                      title: rest.name,
+                      subtitle: rest.cuisine,
+                      image: rest.image,
+                      price: rest.price,
+                      rating: rest.rating,
+                      link: `/restaurants/${rest.id}`,
+                      location: (rest as any).area || rest.city,
+                    });
+                  }}
+                  className={`absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full shadow-md backdrop-blur-sm transition-all ${
+                    isWishlisted(rest.id) ? "bg-rose-500 text-white" : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                  }`}
+                  title={isWishlisted(rest.id) ? "Remove from Wishlist" : "Add to Wishlist"}
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill={isWishlisted(rest.id) ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                </button>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-3 flex flex-col justify-end text-white">
                   <span className="text-[9px] font-bold text-amber-400 uppercase tracking-wider">{rest.tag}</span>
                   <h4 className="font-extrabold text-xs sm:text-sm leading-tight">{rest.name}</h4>

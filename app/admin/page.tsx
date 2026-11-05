@@ -4,192 +4,316 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import {
-  getFlightEnquiries,
-  updateFlightEnquiryStatus,
+  getCustomerLeads,
+  updateCustomerLeadStatus,
   getUserReservations,
-  type FlightEnquiryLead,
-  type UserReservation,
+  updateUserReservationStatus,
   getHotelsSync,
   getToursSync,
   getPackagesSync,
   getTransfersSync,
-  getVisasSync,
-  getRestaurantsSync,
+  getCarRentalsSync,
+  type CustomerEnquiryLead,
+  type UserReservation,
 } from "@/lib/moduleDataService";
-import { destinations } from "@/data/destinations";
+import type {
+  HotelDetail,
+  TourDetail,
+  PackageDetail,
+  TransferDetail,
+  CarRentalDetail,
+} from "@/data/detailedModuleData";
+
+interface UnifiedInventoryItem {
+  id: string;
+  module: "CARRENTAL" | "TRANSFER" | "TOUR" | "HOTEL" | "PACKAGE";
+  title: string;
+  location: string;
+  priceDisplay: string;
+  specs?: string;
+  slug: string;
+  isDemo: boolean;
+  image?: string;
+}
 
 export default function AdminDashboardPage() {
   const { branding, primaryColor, brandKey } = useAppConfig();
-  const [activeTab, setActiveTab] = useState<"leads" | "bookings" | "demo">("leads");
+  const [activeTab, setActiveTab] = useState<"leads" | "bookings" | "inventory">("leads");
 
-  // Flight leads state
-  const [leads, setLeads] = useState<FlightEnquiryLead[]>(() => getFlightEnquiries(brandKey || undefined));
+  const isTripGo = brandKey === "travelpro" || branding.name?.toLowerCase().includes("tripgo");
+  const resolvedPrimary = isTripGo ? "#FF932C" : primaryColor || branding.primaryColor || "#2882c5";
+
+  // Leads state
+  const [leads, setLeads] = useState<CustomerEnquiryLead[]>(() =>
+    getCustomerLeads(brandKey || "travelpro")
+  );
   const [searchLeadQuery, setSearchLeadQuery] = useState("");
+  const [leadModuleFilter, setLeadModuleFilter] = useState<string>("ALL");
 
   // Bookings state
-  const [bookings] = useState<UserReservation[]>(() => getUserReservations(brandKey || undefined));
+  const [bookings, setBookings] = useState<UserReservation[]>(() =>
+    getUserReservations(brandKey || "travelpro")
+  );
+  const [searchBookingQuery, setSearchBookingQuery] = useState("");
   const [bookingFilter, setBookingFilter] = useState<string>("ALL");
+  const [selectedVoucher, setSelectedVoucher] = useState<UserReservation | null>(null);
 
-  // Demo records state
-  const [demoModuleFilter, setDemoModuleFilter] = useState<string>("ALL");
+  // Inventory state
+  const [inventoryModuleFilter, setInventoryModuleFilter] = useState<string>("ALL");
+  const [searchInventoryQuery, setSearchInventoryQuery] = useState("");
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
-
-  const handleStatusChange = (leadId: string, newStatus: FlightEnquiryLead["Status"]) => {
-    updateFlightEnquiryStatus(leadId, newStatus);
-    setLeads(getFlightEnquiries(brandKey || undefined));
+  // Handle lead status change
+  const handleLeadStatusChange = (leadId: string, newStatus: CustomerEnquiryLead["Status"]) => {
+    updateCustomerLeadStatus(leadId, newStatus);
+    setLeads(getCustomerLeads(brandKey || "travelpro"));
   };
 
+  // Handle booking status change
+  const handleBookingStatusChange = (bookingId: string, newStatus: UserReservation["status"]) => {
+    updateUserReservationStatus(bookingId, newStatus);
+    setBookings(getUserReservations(brandKey || "travelpro"));
+    if (selectedVoucher && selectedVoucher.id === bookingId) {
+      setSelectedVoucher((prev) => (prev ? { ...prev, status: newStatus } : null));
+    }
+  };
+
+  // Filtered Leads
   const filteredLeads = useMemo(() => {
+    let result = leads;
+    if (leadModuleFilter !== "ALL") {
+      result = result.filter((l) => l.ModuleType === leadModuleFilter);
+    }
     const q = searchLeadQuery.toLowerCase().trim();
-    if (!q) return leads;
-    return leads.filter(
-      (l) =>
-        l.PassengerName.toLowerCase().includes(q) ||
-        l.Email.toLowerCase().includes(q) ||
-        l.Origin.toLowerCase().includes(q) ||
-        l.Destination.toLowerCase().includes(q) ||
-        l.id.toLowerCase().includes(q)
-    );
-  }, [leads, searchLeadQuery]);
+    if (q) {
+      result = result.filter(
+        (l) =>
+          l.CustomerName.toLowerCase().includes(q) ||
+          l.Email.toLowerCase().includes(q) ||
+          l.Destination.toLowerCase().includes(q) ||
+          l.Title.toLowerCase().includes(q) ||
+          l.id.toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [leads, leadModuleFilter, searchLeadQuery]);
 
+  // Filtered Bookings
   const filteredBookings = useMemo(() => {
-    if (bookingFilter === "ALL") return bookings;
-    return bookings.filter((b) => b.moduleType === bookingFilter);
-  }, [bookings, bookingFilter]);
+    let result = bookings;
+    if (bookingFilter !== "ALL") {
+      result = result.filter((b) => b.moduleType === bookingFilter);
+    }
+    const q = searchBookingQuery.toLowerCase().trim();
+    if (q) {
+      result = result.filter(
+        (b) =>
+          b.referenceNumber.toLowerCase().includes(q) ||
+          b.guestName.toLowerCase().includes(q) ||
+          b.itemName.toLowerCase().includes(q) ||
+          b.city.toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [bookings, bookingFilter, searchBookingQuery]);
 
-  // Aggregate all demo records across modules
-  const allDemoRecords = useMemo(() => {
-    const hotels = getHotelsSync(brandKey || undefined).map((h) => ({
-      module: "HOTEL",
-      title: h.Name,
-      location: `${h.City}, ${h.Country}`,
-      price: `${h.Currency} ${h.PriceFrom.toLocaleString()}`,
-      slug: `/hotels/${h.Id}`,
-      isDemo: h.IsDemo,
-    }));
+  // Aggregate all 5 TripGoAsia modules into unified inventory
+  const allInventoryItems = useMemo<UnifiedInventoryItem[]>(() => {
+    const effectiveBrand = brandKey || "travelpro";
 
-    const tours = getToursSync(brandKey || undefined).map((t) => ({
+    const carRentals: UnifiedInventoryItem[] = getCarRentalsSync(effectiveBrand).map(
+      (c: CarRentalDetail) => ({
+        id: c.Id,
+        module: "CARRENTAL",
+        title: c.Title,
+        location: `${c.City}, ${c.Country}`,
+        priceDisplay: `${c.Currency || "USD"} ${c.PricePerDay}/day`,
+        specs: `${c.Seats} Seats • ${c.Transmission} • ${c.Category}`,
+        slug: `/car-rental/${c.Slug || c.Id}`,
+        isDemo: Boolean(c.IsDemo),
+        image: c.Images?.[0],
+      })
+    );
+
+    const tours: UnifiedInventoryItem[] = getToursSync(effectiveBrand).map((t: TourDetail) => ({
+      id: t.Id,
       module: "TOUR",
       title: t.Title,
       location: `${t.City}, ${t.Country}`,
-      price: `${t.Currency} ${t.Price.toLocaleString()}`,
+      priceDisplay: `${t.Currency || "USD"} ${t.Price}`,
+      specs: `${t.Duration || "Day Tour"} • ${t.Category || "Sightseeing"}`,
       slug: `/tours/${t.Id}`,
-      isDemo: t.IsDemo,
+      isDemo: Boolean(t.IsDemo),
+      image: t.Images?.[0],
     }));
 
-    const packages = getPackagesSync(brandKey || undefined).map((p) => ({
-      module: "PACKAGE",
-      title: p.Title,
-      location: p.Destinations.join(", "),
-      price: `${p.Currency} ${p.Price.toLocaleString()}`,
-      slug: `/packages/${p.Id}`,
-      isDemo: p.IsDemo,
+    const hotels: UnifiedInventoryItem[] = getHotelsSync(effectiveBrand).map((h: HotelDetail) => ({
+      id: h.Id,
+      module: "HOTEL",
+      title: h.Name,
+      location: `${h.City}, ${h.Country}`,
+      priceDisplay: `${h.Currency || "USD"} ${h.PriceFrom}/night`,
+      specs: `${h.StarRating ? `${h.StarRating}-Star` : "Luxury"} • ${h.PropertyCategory || "Resort"}`,
+      slug: `/hotels/${h.Id}`,
+      isDemo: Boolean(h.IsDemo),
+      image: h.Images?.[0],
     }));
 
-    const transfers = getTransfersSync(brandKey || undefined).map((tr) => ({
-      module: "TRANSFER",
-      title: tr.Route,
-      location: `${tr.City}, ${tr.Country}`,
-      price: `${tr.VehicleTypes[0]?.Currency || "INR"} ${(tr.VehicleTypes[0]?.Price || 0).toLocaleString()}`,
-      slug: `/transfers/${tr.Id}`,
-      isDemo: tr.IsDemo,
-    }));
+    const transfers: UnifiedInventoryItem[] = getTransfersSync(effectiveBrand).map(
+      (tr: TransferDetail) => ({
+        id: tr.Id,
+        module: "TRANSFER",
+        title: tr.Route,
+        location: `${tr.City}, ${tr.Country}`,
+        priceDisplay: `${tr.VehicleTypes?.[0]?.Currency || "USD"} ${tr.VehicleTypes?.[0]?.Price || 35}`,
+        specs: `${tr.VehicleTypes?.[0]?.VehicleModel || "Private MPV"} • Chauffeur Driven`,
+        slug: `/transfers/${tr.Id}`,
+        isDemo: Boolean(tr.IsDemo),
+        image: tr.VehicleTypes?.[0]?.ImageUrl || tr.Images?.[0],
+      })
+    );
 
-    const visas = getVisasSync().map((v) => ({
-      module: "VISA",
-      title: `${v.Country} Tourist & Business Visa`,
-      location: v.Country,
-      price: `${v.VisaTypes[0]?.Currency || "INR"} ${(v.VisaTypes[0]?.Fees || 0).toLocaleString()}`,
-      slug: `/visas/${v.Id}`,
-      isDemo: v.IsDemo,
-    }));
+    const packages: UnifiedInventoryItem[] = getPackagesSync(effectiveBrand).map(
+      (p: PackageDetail) => ({
+        id: p.Id,
+        module: "PACKAGE",
+        title: p.Title,
+        location: Array.isArray(p.Destinations) ? p.Destinations.join(", ") : "Malaysia",
+        priceDisplay: `${p.Currency || "USD"} ${p.Price}`,
+        specs: `${p.DurationDays}D/${p.DurationNights}N • All-Inclusive Holiday`,
+        slug: `/packages/${p.Id}`,
+        isDemo: Boolean(p.IsDemo),
+        image: p.Images?.[0],
+      })
+    );
 
-    const restaurants = getRestaurantsSync(brandKey || undefined).map((r) => ({
-      module: "RESTAURANT",
-      title: r.Name,
-      location: `${r.City}, ${r.Country}`,
-      price: r.PriceLevel,
-      slug: `/restaurants/${r.Id}`,
-      isDemo: r.IsDemo,
-    }));
+    const combined = [...carRentals, ...tours, ...hotels, ...transfers, ...packages];
 
-    const dests = destinations.map((d) => ({
-      module: "DESTINATION",
-      title: d.name,
-      location: d.country,
-      price: `${d.currencySymbol || "₹"} ${d.price.toLocaleString()}`,
-      slug: `/destinations/${d.id}`,
-      isDemo: Boolean(d.isDemo),
-    }));
+    let filtered = combined;
+    if (inventoryModuleFilter !== "ALL") {
+      filtered = filtered.filter((i) => i.module === inventoryModuleFilter);
+    }
+    const q = searchInventoryQuery.toLowerCase().trim();
+    if (q) {
+      filtered = filtered.filter(
+        (i) =>
+          i.title.toLowerCase().includes(q) ||
+          i.location.toLowerCase().includes(q) ||
+          i.module.toLowerCase().includes(q)
+      );
+    }
+    return filtered;
+  }, [brandKey, inventoryModuleFilter, searchInventoryQuery]);
 
-    const combined = [
-      ...hotels,
-      ...tours,
-      ...packages,
-      ...transfers,
-      ...visas,
-      ...restaurants,
-      ...dests,
-    ];
-
-    if (demoModuleFilter === "ALL") return combined;
-    return combined.filter((item) => item.module === demoModuleFilter);
-  }, [brandKey, demoModuleFilter]);
+  // Total GMV calculation
+  const totalGMV = useMemo(() => {
+    return bookings.reduce((sum, b) => sum + (Number(b.totalPrice) || 0), 0);
+  }, [bookings]);
 
   return (
     <div className="min-h-screen bg-slate-50 font-body text-slate-900 pb-20">
-      {/* Header Bar */}
+      {/* ========================================================
+          1) HEADER BAR
+          ======================================================== */}
       <div className="bg-slate-900 text-white px-4 py-8 sm:px-6 lg:px-8 border-b border-slate-800">
-        <div className="mx-auto max-w-7xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <span className="rounded-lg bg-blue-600/30 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-300 border border-blue-500/40">
+              <span
+                className="rounded-lg px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm"
+                style={{ backgroundColor: resolvedPrimary }}
+              >
                 Staff & Operator Portal
               </span>
               <span className="text-xs text-slate-400">
-                Brand: <strong className="text-white">{branding.name || "GujjuTours"}</strong> ({brandKey || "wanderly"})
+                Brand: <strong className="text-white">Tripgoasia</strong> (travelpro)
               </span>
             </div>
             <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Admin Control Center
+              TripGoAsia Operations Dashboard
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Manage flight enquiry leads, reservations, and inspect module demo records
+              Manage inventory across Attractions, Car Rental, Transfers, Hotels, and Holidays
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/"
               className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
             >
-              ← Back to Website
+              ← Back to Storefront
             </Link>
             <Link
               href="/my-bookings"
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all"
+              className="rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:opacity-90"
               style={{ backgroundColor: resolvedPrimary }}
             >
-              View Customer Bookings →
+              Customer Bookings Portal →
             </Link>
           </div>
         </div>
 
+        {/* Live Metric Summary Cards */}
+        <div className="mx-auto max-w-7xl mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-800 bg-slate-800/60 p-3.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Total Reservations
+            </span>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-xl sm:text-2xl font-black text-white">{bookings.length}</span>
+              <span className="text-xs text-emerald-400 font-bold">100% Confirmed</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-800/60 p-3.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Total GMV Value
+            </span>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-xl sm:text-2xl font-black text-emerald-400">
+                ${totalGMV.toLocaleString()}
+              </span>
+              <span className="text-xs text-slate-400">USD</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-800/60 p-3.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Customer Leads
+            </span>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-xl sm:text-2xl font-black text-amber-400">{leads.length}</span>
+              <span className="text-xs text-amber-300">Action Pending</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-800/60 p-3.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Active Inventory Fleet
+            </span>
+            <div className="mt-1 flex items-baseline justify-between">
+              <span className="text-xl sm:text-2xl font-black text-sky-400">
+                {allInventoryItems.length}
+              </span>
+              <span className="text-xs text-sky-300">5 Modules</span>
+            </div>
+          </div>
+        </div>
+
         {/* Dashboard Navigation Tabs */}
-        <div className="mx-auto max-w-7xl mt-6 flex gap-2 border-b border-slate-800">
+        <div className="mx-auto max-w-7xl mt-6 flex gap-2 border-b border-slate-800 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => setActiveTab("leads")}
-            className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
+            className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === "leads"
-                ? "border-blue-500 text-white"
+                ? "border-[#FF932C] text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <span>📩</span>
-            <span>Flight Enquiry Leads</span>
-            <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] text-blue-300 font-extrabold">
+            <span>Customer Inquiries & Leads</span>
+            <span className="rounded-full bg-orange-500/20 px-2 py-0.5 text-[10px] text-orange-300 font-extrabold">
               {leads.length}
             </span>
           </button>
@@ -197,14 +321,14 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("bookings")}
-            className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
+            className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === "bookings"
                 ? "border-emerald-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <span>📑</span>
-            <span>Reservations & Vouchers</span>
+            <span>Bookings & Vouchers</span>
             <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300 font-extrabold">
               {bookings.length}
             </span>
@@ -212,45 +336,64 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("demo")}
-            className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${
-              activeTab === "demo"
-                ? "border-amber-500 text-white"
+            onClick={() => setActiveTab("inventory")}
+            className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
+              activeTab === "inventory"
+                ? "border-sky-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <span>🗃️</span>
-            <span>Demo Records Inventory</span>
-            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300 font-extrabold">
-              {allDemoRecords.length}
+            <span>Product Inventory (All 5 Modules)</span>
+            <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] text-sky-300 font-extrabold">
+              {allInventoryItems.length}
             </span>
           </button>
         </div>
       </div>
 
-      {/* Main Content Area */}
+      {/* ========================================================
+          2) MAIN CONTENT AREA
+          ======================================================== */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-8">
         {/* ========================================================
-            TAB 1: FLIGHT ENQUIRY LEADS INBOX
+            TAB 1: CUSTOMER INQUIRIES & LEADS INBOX
             ======================================================== */}
         {activeTab === "leads" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">
-                  Flight Inquiries Inbox
+                  Customer Enquiries & Custom Trip Requests
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Leads generated from the Flight Booking Enquiry Form (no fake airline inventory)
+                  Leads generated from Car Rental, Transfers, Tours, Hotels, and Holiday inquiries
                 </p>
               </div>
-              <div className="relative w-full sm:w-72">
+
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Module Filter Pills */}
+                {["ALL", "CARRENTAL", "TRANSFER", "TOUR", "HOTEL", "PACKAGE"].map((mod) => (
+                  <button
+                    key={mod}
+                    type="button"
+                    onClick={() => setLeadModuleFilter(mod)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                      leadModuleFilter === mod
+                        ? "bg-slate-900 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {mod}
+                  </button>
+                ))}
+
                 <input
                   type="text"
-                  placeholder="Search passenger or route..."
+                  placeholder="Search lead, customer or destination..."
                   value={searchLeadQuery}
                   onChange={(e) => setSearchLeadQuery(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-orange-500 focus:outline-none w-full sm:w-56"
                 />
               </div>
             </div>
@@ -259,41 +402,50 @@ export default function AdminDashboardPage() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-100 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
-                    <th className="p-3.5">Lead Ref</th>
-                    <th className="p-3.5">Passenger</th>
-                    <th className="p-3.5">Route</th>
+                    <th className="p-3.5">Lead Ref & Module</th>
+                    <th className="p-3.5">Customer Details</th>
+                    <th className="p-3.5">Service Requested</th>
                     <th className="p-3.5">Dates & Travelers</th>
-                    <th className="p-3.5">Class / Notes</th>
+                    <th className="p-3.5">Requirements / Notes</th>
                     <th className="p-3.5">Status</th>
-                    <th className="p-3.5 text-right">Actions</th>
+                    <th className="p-3.5 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredLeads.map((lead) => (
                     <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-3.5 font-mono font-bold text-blue-600">
-                        {lead.id}
+                      <td className="p-3.5">
+                        <span className="font-mono font-bold text-orange-600 block">
+                          {lead.id}
+                        </span>
+                        <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 mt-1">
+                          {lead.ModuleType}
+                        </span>
                       </td>
                       <td className="p-3.5">
-                        <div className="font-bold text-slate-900">{lead.PassengerName}</div>
+                        <div className="font-bold text-slate-900">{lead.CustomerName}</div>
                         <div className="text-slate-500 text-[11px]">{lead.Email}</div>
-                        <div className="text-slate-500 text-[11px]">{lead.Phone}</div>
+                        <div className="text-slate-500 text-[11px] font-mono">{lead.Phone}</div>
                       </td>
                       <td className="p-3.5">
-                        <div className="font-semibold text-slate-900">
-                          {lead.Origin} → {lead.Destination}
+                        <div className="font-semibold text-slate-900 line-clamp-1">{lead.Title}</div>
+                        <div className="text-slate-500 text-[11px]">📍 {lead.Destination}</div>
+                      </td>
+                      <td className="p-3.5">
+                        <div>
+                          📅 {lead.TravelDate}{" "}
+                          {lead.ReturnDate ? `to ${lead.ReturnDate}` : "(Single Day)"}
                         </div>
-                      </td>
-                      <td className="p-3.5">
-                        <div>📅 {lead.DepartureDate} {lead.ReturnDate ? `to ${lead.ReturnDate}` : "(One Way)"}</div>
                         <div className="text-slate-500 text-[11px]">👥 {lead.Travelers}</div>
                       </td>
                       <td className="p-3.5 max-w-xs">
-                        <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                          {lead.CabinClass}
-                        </span>
+                        {lead.ClassOrVehicle && (
+                          <span className="inline-block rounded bg-orange-50 text-orange-800 border border-orange-200 px-1.5 py-0.5 text-[10px] font-bold mb-1">
+                            {lead.ClassOrVehicle}
+                          </span>
+                        )}
                         {lead.Notes && (
-                          <div className="text-[11px] text-slate-500 italic mt-1 line-clamp-1">
+                          <div className="text-[11px] text-slate-600 italic line-clamp-2">
                             &ldquo;{lead.Notes}&rdquo;
                           </div>
                         )}
@@ -304,10 +456,10 @@ export default function AdminDashboardPage() {
                             lead.Status === "New"
                               ? "bg-blue-100 text-blue-700"
                               : lead.Status === "Contacted"
-                                ? "bg-amber-100 text-amber-700"
-                                : lead.Status === "Quoted"
-                                  ? "bg-purple-100 text-purple-700"
-                                  : "bg-emerald-100 text-emerald-700"
+                              ? "bg-amber-100 text-amber-700"
+                              : lead.Status === "Quoted"
+                              ? "bg-purple-100 text-purple-700"
+                              : "bg-emerald-100 text-emerald-700"
                           }`}
                         >
                           {lead.Status}
@@ -317,9 +469,12 @@ export default function AdminDashboardPage() {
                         <select
                           value={lead.Status}
                           onChange={(e) =>
-                            handleStatusChange(lead.id, e.target.value as FlightEnquiryLead["Status"])
+                            handleLeadStatusChange(
+                              lead.id,
+                              e.target.value as CustomerEnquiryLead["Status"]
+                            )
                           }
-                          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-blue-500"
+                          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-orange-500"
                         >
                           <option value="New">Mark: New</option>
                           <option value="Contacted">Mark: Contacted</option>
@@ -332,7 +487,7 @@ export default function AdminDashboardPage() {
                   {filteredLeads.length === 0 && (
                     <tr>
                       <td colSpan={7} className="p-8 text-center text-slate-400">
-                        No flight enquiry leads match your search query.
+                        No customer enquiries match your search filter.
                       </td>
                     </tr>
                   )}
@@ -343,64 +498,43 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ========================================================
-            TAB 2: BOOKINGS & RESERVATIONS
+            TAB 2: BOOKINGS & VOUCHERS
             ======================================================== */}
         {activeTab === "bookings" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">
-                  Confirmed Customer Bookings
+                  Confirmed Customer Reservations
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Manage reservations, check status, and generate printable vouchers
+                  Manage reservations across all 5 modules, track status, and view vouchers
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setBookingFilter("ALL")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                    bookingFilter === "ALL"
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  All ({bookings.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookingFilter("HOTEL")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                    bookingFilter === "HOTEL"
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  Hotels
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookingFilter("TOUR")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                    bookingFilter === "TOUR"
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  Tours
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookingFilter("PACKAGE")}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                    bookingFilter === "PACKAGE"
-                      ? "bg-slate-900 text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  Packages
-                </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {["ALL", "CARRENTAL", "TOUR", "HOTEL", "TRANSFER", "PACKAGE"].map((mod) => (
+                  <button
+                    key={mod}
+                    type="button"
+                    onClick={() => setBookingFilter(mod)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                      bookingFilter === mod
+                        ? "bg-slate-900 text-white"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {mod}
+                  </button>
+                ))}
+
+                <input
+                  type="text"
+                  placeholder="Search ref, guest or item..."
+                  value={searchBookingQuery}
+                  onChange={(e) => setSearchBookingQuery(e.target.value)}
+                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-emerald-500 focus:outline-none w-full sm:w-56"
+                />
               </div>
             </div>
 
@@ -413,15 +547,20 @@ export default function AdminDashboardPage() {
                     <th className="p-3.5">Lead Guest</th>
                     <th className="p-3.5">Dates & Travelers</th>
                     <th className="p-3.5">Total Paid</th>
-                    <th className="p-3.5">Voucher Status</th>
-                    <th className="p-3.5 text-right">Customer Voucher</th>
+                    <th className="p-3.5">Status Update</th>
+                    <th className="p-3.5 text-right">Voucher Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredBookings.map((b) => (
                     <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-3.5 font-mono font-bold text-emerald-600">
-                        {b.referenceNumber}
+                      <td className="p-3.5">
+                        <span className="font-mono font-bold text-emerald-600 block">
+                          {b.referenceNumber}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          {new Date(b.issuedAt).toLocaleDateString()}
+                        </span>
                       </td>
                       <td className="p-3.5">
                         <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 mb-1">
@@ -433,29 +572,52 @@ export default function AdminDashboardPage() {
                       <td className="p-3.5">
                         <div className="font-bold text-slate-900">{b.guestName}</div>
                         <div className="text-slate-500 text-[11px]">{b.guestEmail}</div>
+                        <div className="text-slate-500 text-[11px] font-mono">{b.guestPhone}</div>
                       </td>
                       <td className="p-3.5">
-                        <div>📅 {b.travelDate} {b.returnDate ? `to ${b.returnDate}` : ""}</div>
+                        <div>
+                          📅 {b.travelDate} {b.returnDate ? `to ${b.returnDate}` : ""}
+                        </div>
                         <div className="text-slate-500 text-[11px]">👥 {b.travelers}</div>
                       </td>
                       <td className="p-3.5 font-bold text-slate-900">
-                        {b.currency} {b.totalPrice.toLocaleString()}
+                        {b.currency} {Number(b.totalPrice ?? 0).toLocaleString()}
                       </td>
                       <td className="p-3.5">
-                        <span className="inline-block rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
-                          {b.status}
-                        </span>
+                        <select
+                          value={b.status}
+                          onChange={(e) =>
+                            handleBookingStatusChange(
+                              b.id,
+                              e.target.value as UserReservation["status"]
+                            )
+                          }
+                          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"
+                        >
+                          <option value="Confirmed">Confirmed</option>
+                          <option value="Voucher Issued">Voucher Issued</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </select>
                       </td>
                       <td className="p-3.5 text-right">
-                        <Link
-                          href="/my-bookings"
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVoucher(b)}
                           className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
                         >
-                          View Voucher
-                        </Link>
+                          📄 View Voucher
+                        </button>
                       </td>
                     </tr>
                   ))}
+                  {filteredBookings.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-slate-400">
+                        No customer bookings match your search query.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -463,42 +625,33 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ========================================================
-            TAB 3: DEMO RECORDS INVENTORY FILTER (isDemo: true)
+            TAB 3: PRODUCT INVENTORY (All 5 Modules)
             ======================================================== */}
-        {activeTab === "demo" && (
+        {activeTab === "inventory" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-extrabold text-slate-900 text-base sm:text-lg">
-                    Demo Records Inventory
+                    Product Fleet & Inventory Master
                   </h3>
-                  <span className="rounded-full bg-amber-100 text-amber-800 px-2.5 py-0.5 text-[10px] font-bold">
-                    isDemo: true verified
+                  <span className="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">
+                    ✓ isDemo: true verified
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Small, high-quality demo dataset curated per module according to demo policy
+                  Live inventory across Attractions, Car Rental, Transfers, Hotels, and Holidays
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  "ALL",
-                  "HOTEL",
-                  "TOUR",
-                  "PACKAGE",
-                  "TRANSFER",
-                  "VISA",
-                  "RESTAURANT",
-                  "DESTINATION",
-                ].map((mod) => (
+              <div className="flex flex-wrap items-center gap-2">
+                {["ALL", "CARRENTAL", "TOUR", "HOTEL", "TRANSFER", "PACKAGE"].map((mod) => (
                   <button
                     key={mod}
                     type="button"
-                    onClick={() => setDemoModuleFilter(mod)}
+                    onClick={() => setInventoryModuleFilter(mod)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                      demoModuleFilter === mod
+                      inventoryModuleFilter === mod
                         ? "bg-slate-900 text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
@@ -506,6 +659,14 @@ export default function AdminDashboardPage() {
                     {mod}
                   </button>
                 ))}
+
+                <input
+                  type="text"
+                  placeholder="Search inventory title or city..."
+                  value={searchInventoryQuery}
+                  onChange={(e) => setSearchInventoryQuery(e.target.value)}
+                  className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-sky-500 focus:outline-none w-full sm:w-56"
+                />
               </div>
             </div>
 
@@ -514,33 +675,52 @@ export default function AdminDashboardPage() {
                 <thead>
                   <tr className="bg-slate-100 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
                     <th className="p-3.5">Module</th>
-                    <th className="p-3.5">Title / Record Name</th>
+                    <th className="p-3.5">Item Title</th>
                     <th className="p-3.5">Location</th>
-                    <th className="p-3.5">Pricing</th>
-                    <th className="p-3.5">Demo Policy Badge</th>
-                    <th className="p-3.5 text-right">Detail Page Verification</th>
+                    <th className="p-3.5">Key Specifications</th>
+                    <th className="p-3.5">Starting Rate</th>
+                    <th className="p-3.5">Inventory Status</th>
+                    <th className="p-3.5 text-right">Storefront Link</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {allDemoRecords.map((item, idx) => (
-                    <tr key={`${item.module}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
+                  {allInventoryItems.map((item) => (
+                    <tr key={`${item.module}-${item.id}`} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-3.5">
-                        <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                        <span
+                          className={`inline-block rounded px-2 py-0.5 text-[10px] font-bold ${
+                            item.module === "CARRENTAL"
+                              ? "bg-amber-100 text-amber-800"
+                              : item.module === "TOUR"
+                              ? "bg-orange-100 text-orange-800"
+                              : item.module === "HOTEL"
+                              ? "bg-blue-100 text-blue-800"
+                              : item.module === "TRANSFER"
+                              ? "bg-purple-100 text-purple-800"
+                              : "bg-emerald-100 text-emerald-800"
+                          }`}
+                        >
                           {item.module}
                         </span>
                       </td>
-                      <td className="p-3.5 font-bold text-slate-900">
-                        {item.title}
+                      <td className="p-3.5">
+                        <div className="flex items-center gap-2.5">
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              className="h-9 w-12 rounded-lg object-cover shrink-0 border border-slate-200"
+                            />
+                          )}
+                          <div className="font-bold text-slate-900 line-clamp-1">{item.title}</div>
+                        </div>
                       </td>
-                      <td className="p-3.5 text-slate-500">
-                        📍 {item.location}
-                      </td>
-                      <td className="p-3.5 font-semibold text-slate-900">
-                        {item.price}
-                      </td>
+                      <td className="p-3.5 text-slate-500">📍 {item.location}</td>
+                      <td className="p-3.5 text-slate-600">{item.specs || "Standard"}</td>
+                      <td className="p-3.5 font-bold text-slate-900">{item.priceDisplay}</td>
                       <td className="p-3.5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">
-                          ✓ isDemo: true
+                          ✓ Available
                         </span>
                       </td>
                       <td className="p-3.5 text-right">
@@ -549,17 +729,162 @@ export default function AdminDashboardPage() {
                           className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-90 transition-opacity"
                           style={{ backgroundColor: resolvedPrimary }}
                         >
-                          Open Detail Page →
+                          Open Page →
                         </Link>
                       </td>
                     </tr>
                   ))}
+                  {allInventoryItems.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-slate-400">
+                        No inventory records match your criteria.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
         )}
       </div>
+
+      {/* ========================================================
+          3) PRINTABLE OFFICIAL TRIPGOASIA VOUCHER MODAL
+          ======================================================== */}
+      {selectedVoucher && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <span className="rounded-md bg-emerald-50 text-emerald-700 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider border border-emerald-200">
+                Official TripGoAsia Voucher
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="rounded-lg bg-slate-900 text-white px-3 py-1.5 text-xs font-bold hover:bg-slate-800 transition-colors"
+                >
+                  🖨️ Print / Save PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedVoucher(null)}
+                  className="rounded-lg bg-slate-100 p-1.5 text-slate-500 hover:bg-slate-200 transition-colors"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div id="admin-printable-voucher" className="mt-6 space-y-6 text-slate-900">
+              <div className="flex items-start justify-between">
+                <div>
+                  <img
+                    src="/tripgoasia-logo.svg"
+                    alt="TripGoAsia"
+                    className="h-8 w-auto object-contain"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1 font-medium">
+                    T23 Kuala Melaka Inn, Lot 1922 Jalan Kuala Muda, 07100 Langkawi, Malaysia
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-400 uppercase tracking-widest block font-bold">
+                    Voucher Number
+                  </span>
+                  <span className="font-mono text-sm font-black text-slate-900">
+                    {selectedVoucher.voucherNumber}
+                  </span>
+                  <span className="text-[10px] text-slate-500 block mt-0.5">
+                    Ref: {selectedVoucher.referenceNumber}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">
+                    Lead Customer
+                  </span>
+                  <p className="font-extrabold text-slate-900 mt-0.5">{selectedVoucher.guestName}</p>
+                  <p className="text-[11px] text-slate-500">{selectedVoucher.guestPhone}</p>
+                  <p className="text-[11px] text-slate-500">{selectedVoucher.guestEmail}</p>
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">
+                    Travel Dates
+                  </span>
+                  <p className="font-extrabold text-slate-900 mt-0.5">📅 {selectedVoucher.travelDate}</p>
+                  {selectedVoucher.returnDate && (
+                    <p className="text-[11px] text-slate-500">Return: {selectedVoucher.returnDate}</p>
+                  )}
+                </div>
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">
+                    Party Size & Status
+                  </span>
+                  <p className="font-extrabold text-slate-900 mt-0.5">👥 {selectedVoucher.travelers}</p>
+                  <p className="text-[11px] text-emerald-600 font-bold uppercase">
+                    {selectedVoucher.status}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 p-4">
+                <span className="rounded bg-orange-50 text-orange-700 px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                  {selectedVoucher.moduleType} Confirmation
+                </span>
+                <h3 className="mt-2 text-base font-extrabold text-slate-900">
+                  {selectedVoucher.itemName}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">📍 Location: {selectedVoucher.city}</p>
+
+                {selectedVoucher.roomOrOption && (
+                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span className="text-slate-600">Reserved Category:</span>
+                    <span className="font-bold text-slate-900">{selectedVoucher.roomOrOption}</span>
+                  </div>
+                )}
+
+                {selectedVoucher.specialRequests && (
+                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span className="text-slate-600">Special Instructions:</span>
+                    <span className="font-medium text-emerald-700 italic">
+                      &ldquo;{selectedVoucher.specialRequests}&rdquo;
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-600 font-bold">Total Paid:</span>
+                  <span className="text-base font-black text-slate-900">
+                    {selectedVoucher.currency} {Number(selectedVoucher.totalPrice).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-dashed border-slate-300 p-4 bg-orange-50/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+                <div>
+                  <h4 className="font-bold text-orange-950">
+                    24/7 TripGoAsia Support & On-Site Assistance
+                  </h4>
+                  <p className="text-[11px] text-orange-900 mt-0.5">
+                    WhatsApp / Hotline: <strong>+6017 496 9786</strong> • Email:{" "}
+                    <strong>support@tripgoasia.com</strong>
+                  </p>
+                </div>
+                <div className="text-right sm:shrink-0 font-mono text-[10px] text-slate-400">
+                  QR Verified
+                  <div className="h-10 w-10 border border-slate-300 bg-white flex items-center justify-center font-mono text-[8px] text-slate-500 mt-1 rounded-lg">
+                    [TGA-QR]
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

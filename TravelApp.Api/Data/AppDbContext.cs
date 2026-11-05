@@ -33,6 +33,7 @@ public class AppDbContext : DbContext
     public DbSet<VisaService> VisaServices => Set<VisaService>();
     public DbSet<RestaurantItem> RestaurantItems => Set<RestaurantItem>();
     public DbSet<FlightEnquiry> FlightEnquiries => Set<FlightEnquiry>();
+    public DbSet<CarRental> CarRentals => Set<CarRental>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -1068,6 +1069,36 @@ public class AppDbContext : DbContext
             entity.HasKey(f => f.Id);
             entity.HasIndex(f => f.BrandId);
             entity.HasIndex(f => f.Status);
+        });
+
+        // ============================================================
+        // CAR RENTAL
+        // ============================================================
+        modelBuilder.Entity<CarRental>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.HasIndex(c => c.BrandId);
+            entity.HasIndex(c => c.Category);
+            entity.Property(c => c.Images).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.Features).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.Inclusions).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.Requirements).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(c => c.Reviews).HasConversion(
+                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
         });
 
     }

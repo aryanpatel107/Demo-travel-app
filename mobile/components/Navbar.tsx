@@ -28,6 +28,46 @@ export default function Navbar() {
   const { user, isAuthenticated, logout, loading: authLoading } = useAuth();
   const { wishlistCount } = useWishlist();
 
+  const [selectedLang, setSelectedLang] = React.useState("EN");
+  const [isDarkMode, setIsDarkMode] = React.useState(false);
+  const [langMenuOpen, setLangMenuOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      const savedTheme = window.localStorage.getItem("theme");
+      if (savedTheme === "dark") {
+        setIsDarkMode(true);
+        document.documentElement.classList.add("dark");
+      }
+      const savedLang = window.localStorage.getItem("theme_lang");
+      if (savedLang) {
+        setSelectedLang(savedLang);
+      }
+    }
+  }, []);
+
+  const toggleDarkMode = () => {
+    const next = !isDarkMode;
+    setIsDarkMode(next);
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      if (next) {
+        document.documentElement.classList.add("dark");
+        window.localStorage.setItem("theme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        window.localStorage.setItem("theme", "light");
+      }
+    }
+  };
+
+  const handleSelectLang = (code: string) => {
+    setSelectedLang(code);
+    setLangMenuOpen(false);
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.localStorage.setItem("theme_lang", code);
+    }
+  };
+
   const primaryColor = branding.primaryColor || "#2882c5";
   const brandName = branding.name || "GujjuTours";
   const phone = branding.phone || "+91 9875095616";
@@ -82,9 +122,9 @@ export default function Navbar() {
               </Pressable>
             ) : null}
 
-            {phone && email ? <Text style={styles.topBarDivider}>|</Text> : null}
+            {isDesktop && phone && email ? <Text style={styles.topBarDivider}>|</Text> : null}
 
-            {email ? (
+            {isDesktop && email ? (
               <Pressable onPress={handleEmail} style={styles.contactItem}>
                 <Ionicons name="mail" size={11} color="#FFFFFF" />
                 <Text style={styles.contactText} numberOfLines={1}>
@@ -95,13 +135,61 @@ export default function Navbar() {
           </View>
 
           <View style={styles.topBarRight}>
-            <Text style={styles.guaranteeText}>Best Rates Guaranteed</Text>
+            {/* Language Selector */}
+            <Pressable
+              onPress={() => setLangMenuOpen(!langMenuOpen)}
+              style={styles.langBtn}
+              accessibilityLabel="Select Language"
+            >
+              <Text style={styles.langGlobe}>🌐</Text>
+              <Text style={styles.langText}>{selectedLang}</Text>
+              <Ionicons name="chevron-down" size={10} color="#FFFFFF" />
+            </Pressable>
+
+            {/* Dark Mode Toggle */}
+            <Pressable
+              onPress={toggleDarkMode}
+              style={styles.themeToggleBtn}
+              accessibilityLabel="Toggle Dark Mode"
+            >
+              <Text style={styles.themeIcon}>{isDarkMode ? "🌙" : "☀️"}</Text>
+            </Pressable>
           </View>
         </View>
+
+        {/* Language Dropdown Popover */}
+        {langMenuOpen && (
+          <View style={styles.langDropdown}>
+            {[
+              { code: "EN", label: "English 🇬🇧" },
+              { code: "AR", label: "العربية 🇦🇪" },
+              { code: "GU", label: "ગુજરાતી 🇮🇳" },
+              { code: "HI", label: "हिन्दी 🇮🇳" },
+            ].map((item) => (
+              <Pressable
+                key={item.code}
+                onPress={() => handleSelectLang(item.code)}
+                style={[
+                  styles.langOption,
+                  selectedLang === item.code && { backgroundColor: `${primaryColor}15` },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.langOptionText,
+                    selectedLang === item.code && { color: primaryColor, fontWeight: "800" },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
 
       {/* 2) Main Navbar Row */}
-      <View style={styles.mainNav}>
+      <View style={[styles.mainNav, !isDesktop && { paddingHorizontal: 12, paddingVertical: 8 }]}>
         <View style={styles.mainNavContainer}>
           {/* Brand Logo */}
           <Pressable
@@ -114,7 +202,8 @@ export default function Navbar() {
               brandKey={brandKey}
               primaryColor={primaryColor}
               secondaryColor={branding.secondaryColor}
-              height={34}
+              height={isDesktop ? 34 : 26}
+              width={isDesktop ? 120 : 96}
             />
           </Pressable>
 
@@ -152,51 +241,55 @@ export default function Navbar() {
           ) : null}
 
           {/* Right Action Tools: Currency + Wishlist + Auth */}
-          <View style={styles.actionRow}>
+          <View style={[styles.actionRow, !isDesktop && { gap: 6 }]}>
             {/* Currency Pill */}
-            <View style={styles.currencyBadge}>
-              <Text style={styles.currencyText}>{currency}</Text>
+            <View style={[styles.currencyBadge, !isDesktop && { paddingHorizontal: 6, paddingVertical: 4 }]}>
+              <Text style={[styles.currencyText, !isDesktop && { fontSize: 11 }]}>{currency}</Text>
               <Ionicons name="chevron-down" size={10} color="#64748B" />
             </View>
 
-            {/* Wishlist Button with live counter */}
-            <Pressable
-              onPress={() => navigateSafely("/(tabs)/wishlist")}
-              style={({ pressed }) => [
-                styles.wishlistNavBtn,
-                pressed && styles.pressed,
-              ]}
-              accessibilityLabel="Wishlist"
-            >
-              <FontAwesome5 name="heart" size={15} color={primaryColor} />
-              {wishlistCount > 0 ? (
-                <View
-                  style={[
-                    styles.navBadge,
-                    { backgroundColor: primaryColor },
-                  ]}
-                >
-                  <Text style={styles.navBadgeText}>{wishlistCount}</Text>
-                </View>
-              ) : null}
-            </Pressable>
+            {/* Wishlist Button with live counter (Only visible when user is logged in) */}
+            {isAuthenticated ? (
+              <Pressable
+                onPress={() => navigateSafely("/(tabs)/wishlist")}
+                style={({ pressed }) => [
+                  styles.wishlistNavBtn,
+                  !isDesktop && { padding: 5 },
+                  pressed && styles.pressed,
+                ]}
+                accessibilityLabel="Wishlist"
+              >
+                <FontAwesome5 name="heart" size={isDesktop ? 15 : 13} color={primaryColor} />
+                {wishlistCount > 0 ? (
+                  <View
+                    style={[
+                      styles.navBadge,
+                      { backgroundColor: primaryColor },
+                    ]}
+                  >
+                    <Text style={styles.navBadgeText}>{wishlistCount}</Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ) : null}
 
             {/* Auth Status */}
             {authLoading ? (
               <ActivityIndicator size="small" color={primaryColor} />
             ) : isAuthenticated && user ? (
-              <View style={styles.userContainer}>
-                <Text style={styles.userGreeting} numberOfLines={1}>
+              <View style={[styles.userContainer, !isDesktop && { gap: 4 }]}>
+                <Text style={[styles.userGreeting, !isDesktop && { fontSize: 11, maxWidth: 58 }]} numberOfLines={1}>
                   Hi, {user?.name?.trim() ? user.name.trim().split(" ")[0] : "User"}
                 </Text>
                 <Pressable
                   onPress={handleLogout}
                   style={({ pressed }) => [
                     styles.logoutBtn,
+                    !isDesktop && { paddingHorizontal: 6, paddingVertical: 3.5 },
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Text style={styles.logoutBtnText}>Logout</Text>
+                  <Text style={[styles.logoutBtnText, !isDesktop && { fontSize: 10 }]}>Logout</Text>
                 </Pressable>
               </View>
             ) : (
@@ -205,10 +298,11 @@ export default function Navbar() {
                 style={({ pressed }) => [
                   styles.loginBtn,
                   { borderColor: primaryColor },
+                  !isDesktop && { paddingHorizontal: 12, paddingVertical: 4.5 },
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={[styles.loginBtnText, { color: primaryColor }]}>Login</Text>
+                <Text style={[styles.loginBtnText, { color: primaryColor }, !isDesktop && { fontSize: 11 }]}>Login</Text>
               </Pressable>
             )}
           </View>
@@ -247,13 +341,16 @@ const styles = StyleSheet.create({
   topBarLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     flexShrink: 1,
+    minWidth: 0,
+    overflow: "hidden",
   },
   contactItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
+    flexShrink: 1,
   },
   contactText: {
     color: "#FFFFFF",
@@ -264,18 +361,68 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     opacity: 0.6,
     fontSize: 11,
+    marginHorizontal: 2,
   },
   topBarRight: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+    flexShrink: 0,
   },
-  guaranteeText: {
-    color: "#FFFFFF",
-    fontSize: 10,
+  langBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  langGlobe: {
+    fontSize: 12,
+  },
+  langText: {
+    fontSize: 11,
     fontWeight: "700",
-    opacity: 0.9,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    color: "#FFFFFF",
+  },
+  themeToggleBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.12)",
+  },
+  themeIcon: {
+    fontSize: 12,
+  },
+  langDropdown: {
+    position: "absolute",
+    top: 30,
+    right: 16,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    padding: 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 8,
+    zIndex: 999,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    minWidth: 130,
+  },
+  langOption: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 6,
+  },
+  langOptionText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#0F172A",
   },
   mainNav: {
     width: "100%",

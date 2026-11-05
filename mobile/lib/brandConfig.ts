@@ -33,13 +33,14 @@ export const DEFAULT_ICONS: Record<string, string> = {
   BUILDPACKAGE: "🧳",
   MICE: "💼",
   ACTIVITY: "🧗",
+  CARRENTAL: "🚘",
 };
 
 export const BRAND_DEFAULT_MODULES: Record<BrandKey, MobileModule[]> = {
   wanderly: [
     { id: "1", code: "HOTEL", title: "Hotels", emoji: "🏨", slug: "hotel" },
     { id: "2", code: "PACKAGE", title: "Packages", emoji: "📦", slug: "package" },
-    { id: "3", code: "TOUR", title: "Activities", emoji: "🏄", slug: "tour" },
+    { id: "3", code: "TOUR", title: "Tours", emoji: "🧭", slug: "tour" },
     { id: "4", code: "FLIGHT", title: "Flight", emoji: "✈️", slug: "flight" },
     { id: "5", code: "TRANSFER", title: "Transfer", emoji: "🚗", slug: "transfer" },
     { id: "6", code: "VISA", title: "Visa", emoji: "🛂", slug: "visa" },
@@ -47,12 +48,11 @@ export const BRAND_DEFAULT_MODULES: Record<BrandKey, MobileModule[]> = {
     { id: "8", code: "BUILDPACKAGE", title: "Build Package", emoji: "🧳", slug: "buildpackage" },
   ],
   travelpro: [
-    { id: "1", code: "PACKAGE", title: "Asian Packages", emoji: "📦", slug: "package" },
-    { id: "2", code: "HOTEL", title: "Hotels & Resorts", emoji: "🏨", slug: "hotel" },
-    { id: "3", code: "TOUR", title: "Activities", emoji: "🏄", slug: "tour" },
-    { id: "4", code: "TRANSFER", title: "Transfers", emoji: "🚗", slug: "transfer" },
-    { id: "5", code: "FLIGHT", title: "Flights", emoji: "✈️", slug: "flight" },
-    { id: "6", code: "VISA", title: "Visa Services", emoji: "🛂", slug: "visa" },
+    { id: "1", code: "TOUR", title: "Attractions", emoji: "🎡", slug: "tour" },
+    { id: "2", code: "CARRENTAL", title: "Car Rental", emoji: "🚘", slug: "car-rental" },
+    { id: "3", code: "TRANSFER", title: "Airport Transfer", emoji: "🚐", slug: "transfer" },
+    { id: "4", code: "HOTEL", title: "Hotels", emoji: "🏨", slug: "hotel" },
+    { id: "5", code: "PACKAGE", title: "Holidays", emoji: "🌴", slug: "package" },
   ],
   mytravel: [
     { id: "1", code: "HOTEL", title: "Hotels Wholesale", emoji: "🏨", slug: "hotel" },

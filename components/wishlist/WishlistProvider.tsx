@@ -18,31 +18,91 @@ import {
   type WishlistItem,
 } from "@/lib/apiClient";
 
+export interface UniversalWishlistItem {
+  id: string;
+  type: "destination" | "hotel" | "tour" | "package" | "transfer" | "visa" | "restaurant" | "flight" | "carrental";
+  title: string;
+  subtitle?: string;
+  image: string;
+  price?: string | number;
+  rating?: number;
+  link: string;
+  badge?: string;
+  location?: string;
+  createdAt?: string;
+}
+
 interface WishlistContextType {
   wishlist: WishlistItem[];
+  universalItems: UniversalWishlistItem[];
   wishlistIds: Set<string>;
   wishlistCount: number;
-  isWishlisted: (destinationId: string) => boolean;
+  isWishlisted: (id: string) => boolean;
   toggleWishlist: (destinationId: string) => Promise<boolean>;
+  toggleItemWishlist: (item: UniversalWishlistItem) => boolean;
+  removeItem: (id: string) => void;
   loading: boolean;
   refreshWishlist: () => Promise<void>;
 }
 
 const WishlistContext = createContext<WishlistContextType | null>(null);
 
+const STORAGE_KEY = "wanderly_universal_wishlist_v1";
+
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
+
+  // Legacy / backend destinations wishlist
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
+  // Universal items (hotels, tours, packages, transfers, visas, restaurants)
+  const [universalItems, setUniversalItems] = useState<UniversalWishlistItem[]>([]);
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
 
-  // Fetch wishlist when user logs in or brand changes
+  // Load universal items from localStorage on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed: UniversalWishlistItem[] = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setUniversalItems(parsed);
+          setWishlistIds((prev) => {
+            const next = new Set(prev);
+            parsed.forEach((item) => next.add(item.id));
+            return next;
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to read universal wishlist:", e);
+    }
+  }, []);
+
+  // Save universal items to localStorage whenever updated
+  const saveUniversalItems = useCallback((items: UniversalWishlistItem[]) => {
+    setUniversalItems(items);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        console.warn("Failed to persist universal wishlist:", e);
+      }
+    }
+  }, []);
+
+  // Fetch destination wishlist when user logs in
   const refreshWishlist = useCallback(async () => {
     if (!user) {
       setWishlist([]);
-      setWishlistIds(new Set());
+      setWishlistIds(() => {
+        const next = new Set<string>();
+        universalItems.forEach((item) => next.add(item.id));
+        return next;
+      });
       return;
     }
 
@@ -50,47 +110,89 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       setLoading(true);
       const items = await getWishlist();
       setWishlist(items);
-      setWishlistIds(new Set(items.map((i) => i.destinationId)));
+      setWishlistIds(() => {
+        const next = new Set<string>();
+        items.forEach((i) => next.add(i.destinationId));
+        universalItems.forEach((item) => next.add(item.id));
+        return next;
+      });
     } catch (err) {
-      console.error("Failed to load wishlist:", err);
+      console.warn("Failed to load backend destination wishlist:", err);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, universalItems]);
 
   useEffect(() => {
     refreshWishlist();
-  }, [refreshWishlist]);
-
-  // Handle pending wishlist save after login
-  useEffect(() => {
-    if (!user) return;
-
-    const pendingId =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem("pending_wishlist_destination")
-        : null;
-
-    if (pendingId) {
-      window.localStorage.removeItem("pending_wishlist_destination");
-      addToWishlist(pendingId)
-        .then(() => {
-          showToast("Saved to your wishlist!", "success");
-          refreshWishlist();
-        })
-        .catch((err) => {
-          console.error("Failed to auto-save wishlist item:", err);
-        });
-    }
-  }, [user, showToast, refreshWishlist]);
+  }, [user]);
 
   const isWishlisted = useCallback(
-    (destinationId: string) => {
-      return wishlistIds.has(destinationId);
+    (id: string) => {
+      if (!user) return false;
+      return wishlistIds.has(id);
     },
-    [wishlistIds]
+    [user, wishlistIds]
   );
 
+  // Toggle ANY item (hotel, tour, package, transfer, visa, restaurant, destination)
+  const toggleItemWishlist = useCallback(
+    (item: UniversalWishlistItem): boolean => {
+      if (!user) {
+        showToast("Please log in to add items to your wishlist", "info");
+        const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+        router.push(`/login?returnUrl=${returnUrl}`);
+        return false;
+      }
+
+      const exists = wishlistIds.has(item.id);
+
+      if (exists) {
+        // Remove item
+        const updated = universalItems.filter((i) => i.id !== item.id);
+        saveUniversalItems(updated);
+        setWishlistIds((prev) => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+        showToast(`Removed "${item.title}" from wishlist`, "info");
+        return false;
+      } else {
+        // Add item
+        const newItem: UniversalWishlistItem = {
+          ...item,
+          createdAt: new Date().toISOString(),
+        };
+        const updated = [newItem, ...universalItems.filter((i) => i.id !== item.id)];
+        saveUniversalItems(updated);
+        setWishlistIds((prev) => {
+          const next = new Set(prev);
+          next.add(item.id);
+          return next;
+        });
+        showToast(`Saved "${item.title}" to wishlist! ❤️`, "success");
+        return true;
+      }
+    },
+    [user, wishlistIds, universalItems, saveUniversalItems, showToast, router]
+  );
+
+  const removeItem = useCallback(
+    (id: string) => {
+      const updated = universalItems.filter((i) => i.id !== id);
+      saveUniversalItems(updated);
+      setWishlistIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      showToast("Item removed from wishlist", "info");
+    },
+    [universalItems, saveUniversalItems, showToast]
+  );
+
+  // Legacy Destination toggle
   const toggleWishlist = useCallback(
     async (destinationId: string): Promise<boolean> => {
       if (!user) {
@@ -149,17 +251,34 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     [user, wishlistIds, showToast, router, refreshWishlist]
   );
 
+  const emptySet = useMemo(() => new Set<string>(), []);
+
   const value = useMemo(
     () => ({
-      wishlist,
-      wishlistIds,
-      wishlistCount: wishlistIds.size,
+      wishlist: user ? wishlist : [],
+      universalItems: user ? universalItems : [],
+      wishlistIds: user ? wishlistIds : emptySet,
+      wishlistCount: user ? wishlistIds.size : 0,
       isWishlisted,
       toggleWishlist,
+      toggleItemWishlist,
+      removeItem,
       loading,
       refreshWishlist,
     }),
-    [wishlist, wishlistIds, isWishlisted, toggleWishlist, loading, refreshWishlist]
+    [
+      user,
+      wishlist,
+      universalItems,
+      wishlistIds,
+      emptySet,
+      isWishlisted,
+      toggleWishlist,
+      toggleItemWishlist,
+      removeItem,
+      loading,
+      refreshWishlist,
+    ]
   );
 
   return (

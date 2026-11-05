@@ -240,3 +240,40 @@ public class FlightEnquiry
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+public class CarRental
+{
+    [Key]
+    public string Id { get; set; } = string.Empty; // Slug (e.g. car-perodua-myvi-langkawi)
+    public string BrandId { get; set; } = "travelpro";
+    public bool IsDemo { get; set; } = true;
+    public string Title { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public string Category { get; set; } = "Compact"; // Economy, Compact, Sedan, SUV, MPV, Luxury
+    public string City { get; set; } = "Langkawi";
+    public string Country { get; set; } = "Malaysia";
+    public string Location { get; set; } = "Langkawi International Airport (LGK) / Islandwide Delivery";
+    public int Seats { get; set; } = 5;
+    public int Doors { get; set; } = 4;
+    public int LargeBags { get; set; } = 2;
+    public int SmallBags { get; set; } = 2;
+    public string Transmission { get; set; } = "Automatic"; // Automatic / Manual
+    public string FuelType { get; set; } = "Petrol"; // Petrol / Diesel / Hybrid / Electric
+    public bool HasAirConditioning { get; set; } = true;
+    public string Mileage { get; set; } = "Unlimited Mileage";
+    public decimal PricePerDay { get; set; } = 32m;
+    public string Currency { get; set; } = "USD";
+    public double Rating { get; set; } = 4.9;
+    public int ReviewsCount { get; set; } = 142;
+    public string Badge { get; set; } = "Popular Choice";
+    public string CancellationPolicy { get; set; } = "Free cancellation up to 48 hours before pickup";
+    public decimal SecurityDeposit { get; set; } = 50m;
+    public int MinimumAge { get; set; } = 21;
+    public List<string> Images { get; set; } = new();
+    public List<string> Features { get; set; } = new();
+    public List<string> Inclusions { get; set; } = new();
+    public List<string> Requirements { get; set; } = new();
+    public List<ModuleReview> Reviews { get; set; } = new();
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+

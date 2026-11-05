@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { getRestaurantById } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 
@@ -25,6 +26,7 @@ export default function RestaurantDetailPage() {
   const [reservationModal, setReservationModal] = useState(false);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   useEffect(() => {
     if (!slug) return;
@@ -69,21 +71,61 @@ export default function RestaurantDetailPage() {
     );
   }
 
+  const wishlisted = isWishlisted(restaurant.Id || slug);
+
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      {/* Top Breadcrumbs */}
+      {/* Top Breadcrumbs with dedicated Back button */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Link href="/" className="hover:text-slate-800">Home</Link>
-            <span>/</span>
-            <Link href="/restaurants" className="hover:text-slate-800">Restaurants</Link>
-            <span>/</span>
-            <span className="text-slate-900 font-semibold truncate max-w-xs">{restaurant.Name}</span>
-          </nav>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-            {restaurant.PriceLevel} • {restaurant.Cuisine}
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/restaurants")}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
+              title="Back to Restaurants"
+            >
+              <span>←</span>
+              <span>Back to Restaurants</span>
+            </button>
+            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+              <Link href="/" className="hover:text-slate-800">Home</Link>
+              <span>/</span>
+              <Link href="/restaurants" className="hover:text-slate-800">Restaurants</Link>
+              <span>/</span>
+              <span className="text-slate-900 font-semibold truncate max-w-xs">{restaurant.Name}</span>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                toggleItemWishlist({
+                  id: restaurant.Id || slug,
+                  type: "restaurant",
+                  title: restaurant.Name,
+                  subtitle: `${restaurant.Cuisine} • ${restaurant.City}`,
+                  image: (restaurant.Images || (restaurant as any).images || [])[0] || "",
+                  price: restaurant.PriceLevel,
+                  rating: restaurant.Rating,
+                  link: `/restaurants/${slug}`,
+                  badge: "Pure Veg & Jain",
+                  location: restaurant.City,
+                })
+              }
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
+                wishlisted
+                  ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <span>{wishlisted ? "❤️" : "🤍"}</span>
+              <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
+            </button>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              {restaurant.PriceLevel} • {restaurant.Cuisine}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -96,7 +138,7 @@ export default function RestaurantDetailPage() {
                 {restaurant.PriceLevel}
               </span>
               <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                ★ {restaurant.Rating.toFixed(1)} ({restaurant.ReviewsCount} diners)
+                ★ {Number(restaurant.Rating ?? (restaurant as any).rating ?? 4.8).toFixed(1)} ({restaurant.ReviewsCount ?? (restaurant as any).reviewsCount ?? 0} diners)
               </span>
             </div>
             <h1 className="mt-2 text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -305,6 +347,18 @@ export default function RestaurantDetailPage() {
               </form>
             </div>
           </div>
+        </div>
+
+        {/* Bottom Return to Listings */}
+        <div className="mt-12 text-center pt-8 border-t border-slate-200">
+          <button
+            type="button"
+            onClick={() => router.push("/restaurants")}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 transition-all"
+          >
+            <span>←</span>
+            <span>Back to All Indian Dining & Restaurants</span>
+          </button>
         </div>
       </div>
 

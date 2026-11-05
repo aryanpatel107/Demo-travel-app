@@ -59,7 +59,7 @@ export const ACTIVE_WEBSITES: Record<BrandName, ActiveWebsiteIdentity> = {
     defaultAccentColor: "#3F3F69",
     primaryColor: "#FF932C",
     secondaryColor: "#3F3F69",
-    phone: "+60 3 1234 5678",
+    phone: "+6017 496 9786",
     email: "support@tripgoasia.com",
     defaultCurrency: "USD",
     monogram: "T",

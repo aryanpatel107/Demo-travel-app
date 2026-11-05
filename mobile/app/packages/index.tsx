@@ -1,0 +1,253 @@
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  TextInput,
+  ActivityIndicator,
+} from "react-native";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { getPackages } from "@/lib/moduleDataService";
+import type { PackageDetail } from "@/data/detailedModuleData";
+import { theme } from "@/constants/theme";
+
+export default function MobilePackagesListingScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
+
+  const [packages, setPackages] = useState<PackageDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const primary = primaryColor || theme.colors.teal;
+
+  useEffect(() => {
+    let isMounted = true;
+    getPackages(brandKey || undefined)
+      .then((data) => {
+        if (isMounted) {
+          setPackages(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [brandKey]);
+
+  const filtered = useMemo(() => {
+    return packages.filter((p) => {
+      if (
+        searchQuery &&
+        !p.Title.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !p.Destinations.some((d) => d.toLowerCase().includes(searchQuery.toLowerCase()))
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [packages, searchQuery]);
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#0F172A" />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>Holiday Packages</Text>
+            <Text style={styles.headerSubtitle}>{packages.length} all-inclusive vacation plans</Text>
+          </View>
+        </View>
+
+        {/* Search Input */}
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={16} color="#64748B" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search holiday packages or destination..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholderTextColor="#94A3B8"
+          />
+          {searchQuery ? (
+            <Pressable onPress={() => setSearchQuery("")}>
+              <Ionicons name="close-circle" size={16} color="#94A3B8" />
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
+      {/* Listing Content */}
+      {loading ? (
+        <View style={styles.centerBox}>
+          <ActivityIndicator size="large" color={primary} />
+          <Text style={styles.loadingText}>Loading packages...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.Id}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 40 }]}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No Packages Found</Text>
+              <Text style={styles.emptySubtitle}>Try adjusting your search terms.</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const wish = isWishlisted(item.Id);
+            return (
+              <Pressable
+                style={styles.card}
+                onPress={() => router.push(`/packages/${item.Id}` as any)}
+              >
+                <View style={styles.cardImageContainer}>
+                  <Image source={{ uri: item.Images[0] }} style={styles.cardImage} contentFit="cover" />
+                  <Pressable
+                    style={[styles.heartBtn, wish && styles.heartBtnActive]}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      toggleItemWishlist({
+                        id: item.Id,
+                        type: "package",
+                        title: item.Title,
+                        subtitle: `${item.DurationDays}D/${item.DurationNights}N • ${item.Destinations.join(", ")}`,
+                        image: item.Images[0] || "",
+                        price: item.Price,
+                        rating: item.Rating,
+                        link: `/packages/${item.Id}`,
+                        location: item.Destinations.join(", "),
+                      });
+                    }}
+                  >
+                    <Ionicons name={wish ? "heart" : "heart-outline"} size={18} color={wish ? "#EF4444" : "#FFFFFF"} />
+                  </Pressable>
+                  <View style={styles.durationBadge}>
+                    <Text style={styles.durationBadgeText}>{item.DurationDays}D / {item.DurationNights}N</Text>
+                  </View>
+                </View>
+
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardCategory}>Holiday Package • {item.Destinations.join(" • ")}</Text>
+                  <Text style={styles.cardTitle} numberOfLines={1}>{item.Title}</Text>
+                  <Text style={styles.cardSubtitle} numberOfLines={1}>{item.Subtitle}</Text>
+                  <View style={styles.cardFooter}>
+                    <View>
+                      <Text style={styles.pricePrefix}>All-Inclusive Per Person</Text>
+                      <Text style={styles.priceVal}>{item.Currency} {Number(item.Price).toLocaleString()}</Text>
+                    </View>
+                    <View style={[styles.detailsBtn, { backgroundColor: primary }]}>
+                      <Text style={styles.detailsBtnText}>View Itinerary →</Text>
+                    </View>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F8FAFC" },
+  header: {
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+  },
+  headerTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 20, fontWeight: "900", color: "#0F172A" },
+  headerSubtitle: { fontSize: 11, color: "#64748B" },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  searchInput: { flex: 1, fontSize: 13, color: "#0F172A" },
+  centerBox: { flex: 1, justifyContent: "center", alignItems: "center", gap: 10 },
+  loadingText: { fontSize: 13, color: "#64748B" },
+  listContent: { padding: 16, gap: 16 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  cardImageContainer: { width: "100%", height: 180, position: "relative" },
+  cardImage: { width: "100%", height: "100%" },
+  heartBtn: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heartBtnActive: { backgroundColor: "#FFFFFF" },
+  durationBadge: {
+    position: "absolute",
+    bottom: 10,
+    left: 10,
+    backgroundColor: "rgba(15,23,42,0.85)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  durationBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
+  cardBody: { padding: 14 },
+  cardCategory: { fontSize: 10, fontWeight: "800", color: "#64748B", textTransform: "uppercase" },
+  cardTitle: { fontSize: 16, fontWeight: "900", color: "#0F172A", marginTop: 2 },
+  cardSubtitle: { fontSize: 12, color: "#64748B", marginTop: 4 },
+  cardFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  pricePrefix: { fontSize: 9, color: "#94A3B8", fontWeight: "700", textTransform: "uppercase" },
+  priceVal: { fontSize: 16, fontWeight: "900", color: "#0F172A" },
+  detailsBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 },
+  detailsBtnText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  emptyBox: { alignItems: "center", justifyContent: "center", paddingVertical: 60, gap: 6 },
+  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#0F172A" },
+  emptySubtitle: { fontSize: 12, color: "#64748B" },
+});
+

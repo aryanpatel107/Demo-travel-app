@@ -1,0 +1,296 @@
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  TextInput,
+  ActivityIndicator,
+  ScrollView,
+} from "react-native";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { getRestaurants } from "@/lib/moduleDataService";
+import type { RestaurantDetail } from "@/data/detailedModuleData";
+import { theme } from "@/constants/theme";
+
+export default function MobileRestaurantsListingScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
+
+  const [restaurants, setRestaurants] = useState<RestaurantDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCity, setSelectedCity] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const primary = primaryColor || theme.colors.teal;
+
+  useEffect(() => {
+    let isMounted = true;
+    getRestaurants(brandKey || undefined)
+      .then((data) => {
+        if (isMounted) {
+          setRestaurants(data);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [brandKey]);
+
+  const cities = useMemo(() => {
+    const list = Array.from(new Set(restaurants.map((r) => r.City))).filter(Boolean);
+    return ["All", ...list];
+  }, [restaurants]);
+
+  const filtered = useMemo(() => {
+    return restaurants.filter((r) => {
+      if (selectedCity !== "All" && r.City.toLowerCase() !== selectedCity.toLowerCase()) {
+        return false;
+      }
+      if (
+        searchQuery &&
+        !r.Name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !r.Cuisine.toLowerCase().includes(searchQuery.toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [restaurants, selectedCity, searchQuery]);
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={22} color="#0F172A" />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>Indian & Jain Dining</Text>
+            <Text style={styles.headerSubtitle}>{restaurants.length} 100% pure veg verified spots</Text>
+          </View>
+        </View>
+
+        {/* Search Input */}
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={16} color="#64748B" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search restaurant or cuisine..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholderTextColor="#94A3B8"
+          />
+          {searchQuery ? (
+            <Pressable onPress={() => setSearchQuery("")}>
+              <Ionicons name="close-circle" size={16} color="#94A3B8" />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {/* City Filter Pills */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cityScroll}>
+          {cities.map((city) => {
+            const isSelected = selectedCity === city;
+            return (
+              <Pressable
+                key={city}
+                onPress={() => setSelectedCity(city)}
+                style={[
+                  styles.cityChip,
+                  isSelected && { backgroundColor: primary, borderColor: primary },
+                ]}
+              >
+                <Text style={[styles.cityChipText, isSelected && { color: "#FFFFFF", fontWeight: "800" }]}>
+                  {city}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Listing Content */}
+      {loading ? (
+        <View style={styles.centerBox}>
+          <ActivityIndicator size="large" color={primary} />
+          <Text style={styles.loadingText}>Loading dining spots...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.Id}
+          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 40 }]}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No Restaurants Found</Text>
+              <Text style={styles.emptySubtitle}>Try adjusting your city filter or search terms.</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const wish = isWishlisted(item.Id);
+            return (
+              <Pressable
+                style={styles.card}
+                onPress={() => router.push(`/restaurants/${item.Id}` as any)}
+              >
+                <View style={styles.cardImageContainer}>
+                  <Image source={{ uri: item.Images[0] }} style={styles.cardImage} contentFit="cover" />
+                  <Pressable
+                    style={[styles.heartBtn, wish && styles.heartBtnActive]}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      toggleItemWishlist({
+                        id: item.Id,
+                        type: "restaurant",
+                        title: item.Name,
+                        subtitle: `${item.Cuisine} • ${item.City}`,
+                        image: item.Images[0] || "",
+                        price: item.PriceLevel,
+                        rating: item.Rating,
+                        link: `/restaurants/${item.Id}`,
+                        location: `${item.City}, ${item.Country}`,
+                      });
+                    }}
+                  >
+                    <Ionicons name={wish ? "heart" : "heart-outline"} size={18} color={wish ? "#EF4444" : "#FFFFFF"} />
+                  </Pressable>
+                  <View style={styles.vegBadge}>
+                    <Text style={styles.vegBadgeText}>🌱 100% Pure Veg</Text>
+                  </View>
+                </View>
+
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardCategory}>{item.PriceLevel} • {item.Cuisine}</Text>
+                  <Text style={styles.cardTitle} numberOfLines={1}>{item.Name}</Text>
+                  <Text style={styles.cardLocation} numberOfLines={1}>
+                    <Ionicons name="location-outline" size={12} color="#64748B" /> {item.Address}, {item.City}
+                  </Text>
+                  <View style={styles.cardFooter}>
+                    <View>
+                      <Text style={styles.pricePrefix}>Estimated Price</Text>
+                      <Text style={styles.priceVal}>{item.PriceLevel}</Text>
+                    </View>
+                    <View style={[styles.detailsBtn, { backgroundColor: primary }]}>
+                      <Text style={styles.detailsBtnText}>Reserve Table →</Text>
+                    </View>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F8FAFC" },
+  header: {
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E2E8F0",
+  },
+  headerTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 },
+  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 20, fontWeight: "900", color: "#0F172A" },
+  headerSubtitle: { fontSize: 11, color: "#64748B" },
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F1F5F9",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  searchInput: { flex: 1, fontSize: 13, color: "#0F172A" },
+  cityScroll: { gap: 8, marginTop: 10, paddingBottom: 2 },
+  cityChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 16,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  cityChipText: { fontSize: 11, fontWeight: "600", color: "#475569" },
+  centerBox: { flex: 1, justifyContent: "center", alignItems: "center", gap: 10 },
+  loadingText: { fontSize: 13, color: "#64748B" },
+  listContent: { padding: 16, gap: 16 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  cardImageContainer: { width: "100%", height: 160, position: "relative" },
+  cardImage: { width: "100%", height: "100%" },
+  heartBtn: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heartBtnActive: { backgroundColor: "#FFFFFF" },
+  vegBadge: {
+    position: "absolute",
+    bottom: 10,
+    left: 10,
+    backgroundColor: "#10B981",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  vegBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
+  cardBody: { padding: 14 },
+  cardCategory: { fontSize: 10, fontWeight: "800", color: "#64748B", textTransform: "uppercase" },
+  cardTitle: { fontSize: 16, fontWeight: "900", color: "#0F172A", marginTop: 2 },
+  cardLocation: { fontSize: 12, color: "#64748B", marginTop: 4 },
+  cardFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  pricePrefix: { fontSize: 9, color: "#94A3B8", fontWeight: "700", textTransform: "uppercase" },
+  priceVal: { fontSize: 16, fontWeight: "900", color: "#10B981" },
+  detailsBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 },
+  detailsBtnText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
+  emptyBox: { alignItems: "center", justifyContent: "center", paddingVertical: 60, gap: 6 },
+  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#0F172A" },
+  emptySubtitle: { fontSize: 12, color: "#64748B" },
+});
+

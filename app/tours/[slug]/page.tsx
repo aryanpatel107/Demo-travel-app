@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { getTourById } from "@/lib/moduleDataService";
 import type { TourDetail } from "@/data/detailedModuleData";
 
@@ -11,18 +12,37 @@ export default function TourDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, secondaryColor } = useAppConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [tour, setTour] = useState<TourDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [paxCount, setPaxCount] = useState(2);
-  const [tourDate, setTourDate] = useState("2026-11-05");
-  const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
-  const [leadName, setLeadName] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  // Booking config
+  const [tourDate, setTourDate] = useState("2026-11-06");
+  const [timeSlot, setTimeSlot] = useState("Morning (09:30 AM)");
+  const [adultCount, setAdultCount] = useState(2);
+  const [childCount, setChildCount] = useState(0);
+  const [infantCount, setInfantCount] = useState(0);
+
+  // Add-ons
+  const [includeHotelTransfer, setIncludeHotelTransfer] = useState(false);
+  const [includePhotoPackage, setIncludePhotoPackage] = useState(false);
+
+  // Passenger form
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [hotelPickupAddress, setHotelPickupAddress] = useState("");
+  const [specialRequests, setSpecialRequests] = useState("");
+
+  // Modal
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [bookingReference, setBookingReference] = useState("");
+
+  const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
+  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#3542bd";
 
   useEffect(() => {
     if (!slug) return;
@@ -42,6 +62,36 @@ export default function TourDetailPage() {
     };
   }, [slug]);
 
+  const images = useMemo(() => {
+    if (!tour) return [];
+    if (tour.Images && tour.Images.length > 0) return tour.Images;
+    return [
+      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+    ];
+  }, [tour]);
+
+  // Price calculations
+  const adultPrice = tour ? Number(tour.Price || 0) : 0;
+  const childPrice = Math.round(adultPrice * 0.75); // 25% discount for children
+  const transferCost = includeHotelTransfer ? 10 * (adultCount + childCount) : 0;
+  const photoCost = includePhotoPackage ? 15 : 0;
+
+  const totalBase = (adultPrice * adultCount) + (childPrice * childCount);
+  const grandTotal = totalBase + transferCost + photoCost;
+
+  const currencySymbol = tour?.Currency === "USD" ? "$" : tour?.Currency === "MYR" ? "RM" : "$";
+
+  const handleBookNow = () => {
+    if (!leadName || !leadPhone) {
+      alert("Please provide the Lead Traveler's Name and Contact Phone number.");
+      return;
+    }
+    const ref = `TGA-TOUR-${Math.floor(100000 + Math.random() * 900000)}`;
+    setBookingReference(ref);
+    setBookingConfirmed(true);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto">
@@ -56,326 +106,650 @@ export default function TourDetailPage() {
       <div className="min-h-screen bg-slate-50 py-24 text-center px-4">
         <span className="text-5xl">🧭</span>
         <h2 className="mt-4 text-2xl font-bold text-slate-800">Tour Experience Not Found</h2>
+        <p className="mt-2 text-sm text-slate-500">
+          The requested tour or attraction may have moved or been updated.
+        </p>
         <Link
           href="/tours"
           className="mt-6 inline-block rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          Back to Tours
+          Back to Attractions & Tours
         </Link>
       </div>
     );
   }
 
-  const totalPrice = tour.Price * paxCount;
+  const wishlisted = isWishlisted(tour.Id || slug);
+  const targetSlug = tour.Slug || tour.Id || slug;
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
-      {/* Top Breadcrumb Nav */}
+    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
+      {/* Top Breadcrumb Bar */}
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <nav className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Link href="/" className="hover:text-slate-800">Home</Link>
-            <span>/</span>
-            <Link href="/tours" className="hover:text-slate-800">Tours & Activities</Link>
-            <span>/</span>
-            <span className="text-slate-900 font-semibold truncate max-w-xs">{tour.Title}</span>
-          </nav>
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-            ⏱ {tour.Duration} • {tour.Category}
-          </span>
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/tours")}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
+              title="Back to Tours"
+            >
+              <span>←</span>
+              <span>All Tours</span>
+            </button>
+            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+              <Link href="/" className="hover:text-slate-800">Home</Link>
+              <span>/</span>
+              <Link href="/tours" className="hover:text-slate-800">Attractions & Tours</Link>
+              <span>/</span>
+              <span className="text-slate-800 font-bold truncate max-w-xs">{tour.Title}</span>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                toggleItemWishlist({
+                  id: tour.Id || slug,
+                  type: "tour",
+                  title: tour.Title,
+                  subtitle: `${tour.City}, ${tour.Country}`,
+                  image: images[0],
+                  price: `${currencySymbol}${adultPrice}`,
+                  rating: tour.Rating,
+                  link: `/tours/${targetSlug}`,
+                  badge: tour.Category,
+                  location: `${tour.City}, ${tour.Country}`,
+                })
+              }
+              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
+                wishlisted
+                  ? "border-rose-200 bg-rose-50 text-rose-600"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <span className={wishlisted ? "text-rose-500" : "text-slate-400"}>♥</span>
+              <span>{wishlisted ? "Saved" : "Save"}</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
-        {/* Title Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
+        {/* Title & Badge Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded bg-slate-900 px-2 py-0.5 text-xs font-bold text-white">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-black text-amber-900">
+                📍 {tour.City}, {tour.Country}
+              </span>
+              <span className="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-black text-[#3542bd]">
                 {tour.Category}
               </span>
-              <span className="rounded bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                ★ {tour.Rating.toFixed(1)} ({tour.ReviewsCount} reviews)
+              <span className="rounded-full bg-slate-900 text-white px-2.5 py-0.5 text-xs font-bold">
+                ⏱ {tour.Duration}
               </span>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
               {tour.Title}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              📍 {tour.City}, {tour.Country} • Meeting: {tour.MeetingPoint}
+            <p className="mt-1 text-sm text-slate-600 max-w-3xl leading-relaxed">
+              {tour.Subtitle}
             </p>
           </div>
 
-          <div className="text-right">
-            <span className="text-xs text-slate-400 font-semibold block uppercase">Price per person</span>
-            <div className="text-3xl font-black text-slate-900">
-              {tour.Currency} {tour.Price.toLocaleString()}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 rounded-2xl bg-amber-50 px-3.5 py-2 border border-amber-200">
+              <span className="text-amber-500 text-lg">★</span>
+              <div>
+                <span className="text-sm font-black text-slate-900">{(tour.Rating || 4.9).toFixed(1)}</span>
+                <span className="text-xs text-slate-500 block">({tour.ReviewsCount || 100} verified reviews)</span>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 4 to 6 Image Gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
-          <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
-            <img
-              src={tour.Images[activeImageIndex] || tour.Images[0]}
-              alt={tour.Title}
-              className="h-full w-full object-cover transition-all duration-300"
-            />
-            <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
-              Photo {activeImageIndex + 1} of {tour.Images.length}
+        {/* Photo Gallery & Quick Info Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          {/* Main Photo Gallery */}
+          <div className="lg:col-span-2 space-y-3">
+            <div className="relative h-72 sm:h-96 w-full overflow-hidden rounded-3xl bg-slate-100 shadow-md">
+              <img
+                src={images[activeImageIndex] || images[0]}
+                alt={tour.Title}
+                className="h-full w-full object-cover transition-all duration-300"
+              />
+              <div className="absolute bottom-4 left-4 rounded-xl bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+                TripGoAsia Verified Local Partner
+              </div>
             </div>
+
+            {images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {images.map((img, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActiveImageIndex(idx)}
+                    className={`h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                      activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={img} alt="thumbnail" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
-            {tour.Images.map((imgUrl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActiveImageIndex(idx)}
-                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
-                  activeImageIndex === idx ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
-                }`}
-              >
-                <img src={imgUrl} alt={`Tour thumb ${idx + 1}`} className="h-full w-full object-cover" />
-              </button>
-            ))}
+
+          {/* Quick Experience Info Card */}
+          <div className="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+                <span>⚡</span> Experience Highlights
+              </h3>
+
+              <ul className="space-y-3 text-xs sm:text-sm">
+                <li className="flex items-start gap-2.5">
+                  <span className="text-emerald-600 font-bold text-base">✓</span>
+                  <div>
+                    <strong className="text-slate-800 block">Instant Mobile Voucher</strong>
+                    <span className="text-slate-500 text-xs">Show QR code directly on your phone at entry.</span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-emerald-600 font-bold text-base">✓</span>
+                  <div>
+                    <strong className="text-slate-800 block">Flexible Cancellation</strong>
+                    <span className="text-slate-500 text-xs">{tour.CancellationPolicy || "Cancel up to 24 hours in advance for a full refund."}</span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-emerald-600 font-bold text-base">✓</span>
+                  <div>
+                    <strong className="text-slate-800 block">English-Speaking Tour Leader</strong>
+                    <span className="text-slate-500 text-xs">Certified professional local naturalists and guides.</span>
+                  </div>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="text-emerald-600 font-bold text-base">✓</span>
+                  <div>
+                    <strong className="text-slate-800 block">Meeting Location</strong>
+                    <span className="text-slate-500 text-xs">{tour.MeetingPoint || "Central hotel lobby pickup or main attraction gate."}</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 bg-amber-50/50 rounded-2xl p-3 text-xs text-amber-900 flex items-center gap-2">
+              <span className="text-xl">🏆</span>
+              <div>
+                <span className="font-bold block">Best Price Guarantee</span>
+                <span>Found it cheaper elsewhere? We match and beat by 5%.</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Grid: Details (Left) + Sticky Booking (Right) */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Details & Interactive Booking Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column: Full Content */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Highlights */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900">Experience Highlights</h2>
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {tour.Highlights.map((hl, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 border border-slate-100">
-                    <span className="text-amber-500 font-bold text-sm">✨</span>
-                    <span>{hl}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Itinerary Timeline */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900">Activity Itinerary & Schedule</h2>
-              <div className="mt-6 space-y-4">
-                {tour.Itinerary.map((step, idx) => (
-                  <div key={idx} className="relative flex items-start gap-4 pb-4 border-l-2 border-blue-200 pl-4 ml-2">
-                    <div className="absolute -left-[9px] top-0 h-4 w-4 rounded-full bg-blue-600 ring-4 ring-blue-100" />
-                    <div>
-                      <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                        {step.TimeSlot}
-                      </span>
-                      <h4 className="mt-1 text-sm font-bold text-slate-900">{step.Title}</h4>
-                      <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{step.Description}</p>
+            {/* Highlights Section */}
+            {tour.Highlights && tour.Highlights.length > 0 && (
+              <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+                  <span>✨</span> What You Will Experience
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {tour.Highlights.map((hl, hlIdx) => (
+                    <div
+                      key={hlIdx}
+                      className="flex items-start gap-2.5 rounded-2xl bg-slate-50 p-3.5 border border-slate-100 text-xs sm:text-sm text-slate-700 font-medium"
+                    >
+                      <span className="text-[#FF932C] font-bold">★</span>
+                      <span>{hl}</span>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Step-by-Step Itinerary Section */}
+            {tour.Itinerary && tour.Itinerary.length > 0 && (
+              <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
+                  <span>🗺️</span> Tour Schedule & Itinerary
+                </h2>
+
+                <div className="relative border-l-2 border-[#FF932C]/30 ml-4 pl-6 space-y-6">
+                  {tour.Itinerary.map((item, itemIdx) => (
+                    <div key={itemIdx} className="relative">
+                      <div className="absolute -left-[31px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF932C] text-[10px] font-black text-white shadow-md">
+                        {itemIdx + 1}
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#FF932C]">
+                        <span>⏱</span>
+                        <span>{item.TimeSlot}</span>
+                      </div>
+
+                      <h4 className="text-base font-extrabold text-slate-900 mt-1">
+                        {item.Title}
+                      </h4>
+
+                      <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {item.Description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Inclusions & Exclusions */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div>
-                <h3 className="text-sm font-bold text-emerald-800 flex items-center gap-1.5 mb-3">
-                  <span>✓</span> What's Included
-                </h3>
-                <ul className="space-y-2 text-xs text-slate-600">
-                  {tour.Inclusions.map((inc, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="text-emerald-500 font-bold">✓</span>
-                      <span>{inc}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-rose-800 flex items-center gap-1.5 mb-3">
-                  <span>✕</span> What's Excluded
-                </h3>
-                <ul className="space-y-2 text-xs text-slate-600">
-                  {tour.Exclusions.map((exc, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="text-rose-500 font-bold">✕</span>
-                      <span>{exc}</span>
-                    </li>
-                  ))}
-                </ul>
+            <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+                <span>📋</span> Inclusions & Exclusions
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <h4 className="text-xs font-extrabold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <span>✓</span> Included in Your Ticket
+                  </h4>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
+                    {(tour.Inclusions && tour.Inclusions.length > 0 ? tour.Inclusions : [
+                      "All admissions and attraction entry tickets",
+                      "English-speaking licensed tour guide",
+                      "Standard safety equipment and gear",
+                      "All taxes, harbor fees and service charges",
+                    ]).map((inc, iIdx) => (
+                      <li key={iIdx} className="flex items-start gap-2">
+                        <span className="text-emerald-600 font-bold">✓</span>
+                        <span>{inc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <span>✕</span> Not Included
+                  </h4>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-500">
+                    {(tour.Exclusions && tour.Exclusions.length > 0 ? tour.Exclusions : [
+                      "Gratuities and optional tips for guide/driver",
+                      "Personal shopping, snacks and souvenirs",
+                      "Hotel transfers unless explicitly selected",
+                    ]).map((exc, eIdx) => (
+                      <li key={eIdx} className="flex items-start gap-2">
+                        <span className="text-slate-400 font-bold">✕</span>
+                        <span>{exc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
 
-            {/* Meeting Point & Policies */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900">Meeting Point & Cancellation Rules</h2>
-              <div className="mt-4 space-y-3 text-xs text-slate-700">
-                <div className="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                  <span className="font-bold text-slate-900 block mb-1">📍 Meeting / Pickup Point:</span>
-                  <span>{tour.MeetingPoint}</span>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                  <span className="font-bold text-slate-900 block mb-1">🛡️ Cancellation Policy:</span>
-                  <span>{tour.CancellationPolicy}</span>
+            {/* Tour FAQs */}
+            {tour.Faqs && tour.Faqs.length > 0 && (
+              <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+                  <span>❓</span> Frequently Asked Questions
+                </h3>
+                <div className="space-y-3">
+                  {tour.Faqs.map((faq, fIdx) => (
+                    <div key={fIdx} className="rounded-2xl bg-slate-50 p-4 border border-slate-100">
+                      <h4 className="font-bold text-slate-900 text-xs sm:text-sm">
+                        Q: {faq.Question}
+                      </h4>
+                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                        {faq.Answer}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Reviews */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Traveler Reviews</h2>
-              <div className="space-y-3">
-                {tour.Reviews.map((rev, idx) => (
-                  <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-100">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-full bg-slate-800 text-xs font-bold text-white flex items-center justify-center">
-                          {rev.AuthorName[0]}
-                        </div>
+            {/* Verified Traveler Reviews */}
+            {tour.Reviews && tour.Reviews.length > 0 && (
+              <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+                  <span>💬</span> Verified Traveler Reviews
+                </h3>
+                <div className="space-y-4">
+                  {tour.Reviews.map((rev, revIdx) => (
+                    <div key={revIdx} className="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
+                      <div className="flex items-center justify-between">
                         <div>
-                          <span className="text-xs font-bold text-slate-900">{rev.AuthorName}</span>
-                          <span className="text-[11px] text-slate-400 block">{rev.AuthorLocation} • {rev.Date}</span>
+                          <span className="font-bold text-slate-900 text-sm">{rev.AuthorName}</span>
+                          <span className="text-xs text-slate-400 ml-2">from {rev.AuthorLocation}</span>
+                        </div>
+                        <div className="flex text-amber-500 text-xs">
+                          {"★".repeat(rev.Rating || 5)}
                         </div>
                       </div>
-                      <span className="text-amber-500 text-xs">{"★".repeat(rev.Rating)}</span>
+                      <p className="font-bold text-slate-800 text-xs mt-1">{rev.Title}</p>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">{rev.Comment}</p>
                     </div>
-                    <h5 className="mt-2 text-xs font-bold text-slate-800">{rev.Title}</h5>
-                    <p className="mt-0.5 text-xs text-slate-600">{rev.Comment}</p>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Sticky Booking Form */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24 rounded-3xl bg-white p-6 shadow-xl border border-slate-200">
-              <span className="text-xs uppercase font-bold text-slate-400">Reserve Tour Tickets</span>
-              <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
-                <span className="text-sm font-extrabold text-slate-800">Instant Voucher</span>
-                <span className="text-2xl font-black text-slate-900">
-                  {tour.Currency} {tour.Price.toLocaleString()} <span className="text-xs text-slate-400 font-normal">/ pax</span>
+          {/* Right Column: Sticky Reservation Box */}
+          <div>
+            <div className="sticky top-6 rounded-3xl bg-white p-6 border border-slate-200 shadow-xl space-y-5">
+              <div className="border-b border-slate-100 pb-4">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+                  Reserve Tickets
+                </span>
+                <div className="flex items-baseline gap-1 mt-1">
+                  <span className="text-3xl font-black text-slate-900">
+                    {currencySymbol}{adultPrice}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500">/ adult ticket</span>
+                </div>
+                <span className="inline-block rounded-md bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[11px] font-bold mt-1">
+                  ✓ Instant QR Voucher
                 </span>
               </div>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setBookingSuccessModal(true);
-                }}
-                className="mt-4 space-y-3"
-              >
+              {/* Date & Time Slot */}
+              <div className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Select Date</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Select Activity Date *
+                  </label>
                   <input
                     type="date"
-                    required
                     value={tourDate}
                     onChange={(e) => setTourDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Participants</label>
-                  <div className="flex items-center gap-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Departure Slot *
+                  </label>
+                  <select
+                    value={timeSlot}
+                    onChange={(e) => setTimeSlot(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
+                  >
+                    <option value="Morning (09:00 AM)">Morning Slot (09:00 AM)</option>
+                    <option value="Morning (10:30 AM)">Morning Slot (10:30 AM)</option>
+                    <option value="Afternoon (02:00 PM)">Afternoon Slot (02:00 PM)</option>
+                    <option value="Sunset (04:30 PM)">Sunset Session (04:30 PM)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Participant Counters */}
+              <div className="border-t border-slate-100 pt-3 space-y-3">
+                <label className="block text-xs font-bold text-slate-700">
+                  Select Participants:
+                </label>
+
+                {/* Adults */}
+                <div className="flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-bold text-slate-800 block">Adults (Age 12+)</span>
+                    <span className="text-slate-400 text-[11px]">{currencySymbol}{adultPrice} each</span>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setPaxCount(Math.max(1, paxCount - 1))}
-                      className="h-9 w-9 rounded-xl bg-slate-100 font-bold text-slate-700 hover:bg-slate-200"
+                      onClick={() => setAdultCount(Math.max(1, adultCount - 1))}
+                      className="h-7 w-7 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100"
                     >
                       -
                     </button>
-                    <span className="text-sm font-bold text-slate-900">{paxCount} Travelers</span>
+                    <span className="w-5 text-center font-bold text-slate-900">{adultCount}</span>
                     <button
                       type="button"
-                      onClick={() => setPaxCount(paxCount + 1)}
-                      className="h-9 w-9 rounded-xl bg-slate-100 font-bold text-slate-700 hover:bg-slate-200"
+                      onClick={() => setAdultCount(adultCount + 1)}
+                      className="h-7 w-7 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100"
                     >
                       +
                     </button>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">Full Name</label>
+                {/* Children */}
+                <div className="flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-bold text-slate-800 block">Children (Age 3-11)</span>
+                    <span className="text-slate-400 text-[11px]">{currencySymbol}{childPrice} (25% off)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChildCount(Math.max(0, childCount - 1))}
+                      className="h-7 w-7 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100"
+                    >
+                      -
+                    </button>
+                    <span className="w-5 text-center font-bold text-slate-900">{childCount}</span>
+                    <button
+                      type="button"
+                      onClick={() => setChildCount(childCount + 1)}
+                      className="h-7 w-7 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Infants */}
+                <div className="flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-bold text-slate-800 block">Infants (Age 0-2)</span>
+                    <span className="text-emerald-600 text-[11px] font-semibold">FREE ($0)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInfantCount(Math.max(0, infantCount - 1))}
+                      className="h-7 w-7 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100"
+                    >
+                      -
+                    </button>
+                    <span className="w-5 text-center font-bold text-slate-900">{infantCount}</span>
+                    <button
+                      type="button"
+                      onClick={() => setInfantCount(infantCount + 1)}
+                      className="h-7 w-7 rounded-lg border border-slate-300 font-bold text-slate-600 hover:bg-slate-100"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional Add-ons */}
+              <div className="border-t border-slate-100 pt-3 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">Optional Add-ons:</label>
+
+                <label className="flex items-center justify-between rounded-xl border border-slate-200 p-2.5 hover:bg-slate-50 cursor-pointer">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={includeHotelTransfer}
+                      onChange={(e) => setIncludeHotelTransfer(e.target.checked)}
+                      className="h-4 w-4 accent-[#FF932C]"
+                    />
+                    <span className="text-xs font-semibold text-slate-800">Hotel Pickup & Return</span>
+                  </div>
+                  <span className="text-xs font-bold text-slate-900">+${10}/pax</span>
+                </label>
+
+                <label className="flex items-center justify-between rounded-xl border border-slate-200 p-2.5 hover:bg-slate-50 cursor-pointer">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={includePhotoPackage}
+                      onChange={(e) => setIncludePhotoPackage(e.target.checked)}
+                      className="h-4 w-4 accent-[#FF932C]"
+                    />
+                    <span className="text-xs font-semibold text-slate-800">GoPro HD Photos / Video</span>
+                  </div>
+                  <span className="text-xs font-bold text-slate-900">+${15}</span>
+                </label>
+              </div>
+
+              {/* Lead Traveler Contact Input */}
+              <div className="border-t border-slate-100 pt-3 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">Lead Traveler Information:</label>
+                <input
+                  type="text"
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  placeholder="Lead Passenger Full Name *"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
+                />
+                <input
+                  type="email"
+                  value={leadEmail}
+                  onChange={(e) => setLeadEmail(e.target.value)}
+                  placeholder="Email Address (for QR tickets) *"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
+                />
+                <input
+                  type="tel"
+                  value={leadPhone}
+                  onChange={(e) => setLeadPhone(e.target.value)}
+                  placeholder="WhatsApp Mobile Number *"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
+                />
+
+                {includeHotelTransfer && (
                   <input
                     type="text"
-                    required
-                    placeholder="e.g. Aryan Patel"
-                    value={leadName}
-                    onChange={(e) => setLeadName(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
+                    value={hotelPickupAddress}
+                    onChange={(e) => setHotelPickupAddress(e.target.value)}
+                    placeholder="Hotel Name & Room Number for pickup *"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
                   />
-                </div>
+                )}
+              </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">WhatsApp Phone</label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+91 9875095616"
-                    value={leadPhone}
-                    onChange={(e) => setLeadPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
-                  />
-                </div>
-
-                <div className="rounded-xl bg-slate-50 p-3 text-xs border border-slate-100 space-y-1">
-                  <div className="flex justify-between">
-                    <span>{tour.Price} × {paxCount} pax</span>
-                    <span className="font-bold">{tour.Currency} {totalPrice.toLocaleString()}</span>
+              {/* Total Price & Book CTA */}
+              <div className="border-t border-slate-100 pt-3">
+                <div className="flex items-baseline justify-between mb-3">
+                  <div>
+                    <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">
+                      Total Payable
+                    </span>
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900">
+                      {currencySymbol}{grandTotal}
+                    </span>
                   </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>GST & Service Charge</span>
-                    <span>Included</span>
-                  </div>
-                  <div className="border-t border-slate-200 pt-2 flex justify-between font-extrabold text-sm text-slate-900">
-                    <span>Total Amount</span>
-                    <span>{tour.Currency} {totalPrice.toLocaleString()}</span>
-                  </div>
+                  <span className="text-xs font-bold text-slate-500">
+                    {adultCount + childCount} Traveler{adultCount + childCount > 1 ? "s" : ""}
+                  </span>
                 </div>
 
                 <button
-                  type="submit"
-                  className="w-full rounded-xl py-3 text-sm font-bold text-white shadow-lg transition-all hover:scale-[1.02]"
+                  type="button"
+                  onClick={handleBookNow}
+                  className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  Confirm & Reserve Tickets
+                  <span>Confirm & Get Tickets</span>
+                  <span>→</span>
                 </button>
-              </form>
+              </div>
+
+              <div className="text-center text-[11px] text-slate-400 space-y-1">
+                <p>🔒 256-Bit SSL Instant QR Ticketing</p>
+                <p>TripGoAsia Demo Reservation • Zero charges</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {bookingSuccessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
-              ✓
+      {/* Booking Confirmation Modal */}
+      {bookingConfirmed && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fade-in">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 text-slate-900">
+            <div className="text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-600">
+                ✓
+              </div>
+              <h3 className="mt-3 text-xl font-black text-slate-900">
+                Tour Tickets Confirmed!
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Your electronic QR voucher has been registered in the TripGoAsia system.
+              </p>
             </div>
-            <h3 className="mt-3 text-xl font-black text-slate-900">Activity Reserved!</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Vouchers for <span className="font-bold text-slate-800">{tour.Title}</span> ({paxCount} pax) on {tourDate} have been confirmed!
-            </p>
-            <div className="mt-6 flex gap-3">
+
+            <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-xs space-y-2 border border-slate-200">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Booking Reference:</span>
+                <span className="font-mono font-bold text-slate-900 text-sm text-[#FF932C]">
+                  {bookingReference}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Experience:</span>
+                <span className="font-bold text-slate-800">{tour.Title}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Date & Slot:</span>
+                <span className="font-bold text-slate-800">{tourDate} ({timeSlot})</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Participants:</span>
+                <span className="font-bold text-slate-800">
+                  {adultCount} Adult{adultCount > 1 ? "s" : ""}{childCount > 0 ? `, ${childCount} Child` : ""}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Lead Passenger:</span>
+                <span className="font-bold text-slate-800">{leadName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Meeting Point:</span>
+                <span className="font-bold text-slate-800">{includeHotelTransfer ? (hotelPickupAddress || "Hotel Lobby") : tour.MeetingPoint}</span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sm">
+                <span>Total Paid:</span>
+                <span className="text-emerald-700">{currencySymbol}{grandTotal}</span>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl bg-amber-50 p-3 text-[11px] text-amber-900 leading-relaxed">
+              <strong>Entry Reminder:</strong> Present your booking reference <strong>{bookingReference}</strong> or display this screen at the entrance turnstile or to your tour guide.
+            </div>
+
+            <div className="mt-6 flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setBookingSuccessModal(false)}
-                className="flex-1 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700"
+                onClick={() => {
+                  setBookingConfirmed(false);
+                  router.push("/tours");
+                }}
+                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white shadow-md transition-all hover:brightness-105"
+                style={{ backgroundColor: resolvedPrimary }}
               >
-                Close
+                Back to All Tours
               </button>
               <button
                 type="button"
-                onClick={() => router.push("/tours")}
-                className="flex-1 rounded-xl py-2.5 text-xs font-bold text-white"
-                style={{ backgroundColor: resolvedPrimary }}
+                onClick={() => window.print()}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
               >
-                Explore More Tours
+                🖨️ Print Voucher
               </button>
             </div>
           </div>
@@ -384,4 +758,3 @@ export default function TourDetailPage() {
     </div>
   );
 }
-

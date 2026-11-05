@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
+import { useWishlist } from "@/contexts/WishlistContext";
 import { getTransferById } from "@/lib/moduleDataService";
 import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
@@ -23,6 +24,7 @@ export default function MobileTransferDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
+  const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [transfer, setTransfer] = useState<TransferDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,6 +96,28 @@ export default function MobileTransferDetailScreen() {
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
+          <Pressable
+            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+            onPress={() => {
+              toggleItemWishlist({
+                id: transfer.Id,
+                type: "transfer",
+                title: transfer.Title,
+                subtitle: `${transfer.Route} - ${selectedVehicle?.VehicleModel || "Private"}`,
+                image: transfer.Images[0] || selectedVehicle?.ImageUrl || "",
+                price: selectedVehicle?.Price,
+                rating: transfer.Rating,
+                link: `/transfers/${transfer.Id}`,
+                location: transfer.City,
+              });
+            }}
+          >
+            <Ionicons
+              name={isWishlisted(transfer.Id) ? "heart" : "heart-outline"}
+              size={22}
+              color={isWishlisted(transfer.Id) ? "#ef4444" : "#fff"}
+            />
+          </Pressable>
         </View>
 
         <View style={styles.body}>
@@ -118,7 +142,7 @@ export default function MobileTransferDetailScreen() {
                 <View style={styles.vehicleInfo}>
                   <Text style={styles.vehicleModel}>{v.VehicleModel}</Text>
                   <Text style={styles.vehicleMeta}>👥 {v.MaxPax} Pax • 🧳 {v.MaxBags} Bags</Text>
-                  <Text style={styles.vehiclePrice}>{v.Currency} {v.Price.toLocaleString()}</Text>
+                  <Text style={styles.vehiclePrice}>{v.Currency || "₹"} {Number(v.Price ?? (v as any).price ?? 0).toLocaleString()}</Text>
                 </View>
               </Pressable>
             );
@@ -168,7 +192,7 @@ export default function MobileTransferDetailScreen() {
         <View>
           <Text style={styles.bottomBarLabel}>{selectedVehicle?.VehicleModel}</Text>
           <Text style={styles.bottomBarPrice}>
-            {selectedVehicle?.Currency || "₹"} {selectedVehicle?.Price.toLocaleString()}
+            {selectedVehicle?.Currency || "₹"} {Number(selectedVehicle?.Price ?? (selectedVehicle as any)?.price ?? 0).toLocaleString()}
           </Text>
         </View>
         <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleBook}>
@@ -197,6 +221,17 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  wishlistIconBtn: {
+    position: "absolute",
+    right: 16,
+    height: 40,
+    width: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
   },
   body: { padding: 16 },
   categoryText: { fontSize: 11, fontWeight: "bold", color: "#64748b", textTransform: "uppercase" },

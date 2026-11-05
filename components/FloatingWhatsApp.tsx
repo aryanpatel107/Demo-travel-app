@@ -4,15 +4,21 @@ import { useEffect, useState } from "react";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 
 export default function FloatingWhatsApp() {
-  const { branding, contacts } = useAppConfig();
+  const { branding, contacts, brandKey } = useAppConfig();
   const [hasExternalWidget, setHasExternalWidget] = useState(false);
+
+  const brandNormalized = (branding.name || "").toLowerCase();
+  const isWanderly =
+    brandKey === "wanderly" ||
+    brandNormalized.includes("gujju") ||
+    brandNormalized.includes("wanderly");
 
   useEffect(() => {
     // Detect if a third-party WhatsApp or live-chat widget is already active in the DOM
     const checkForExternalWidget = () => {
       // Check for any external anchor tag linking to WhatsApp or any widget iframe/container
       const candidates = document.querySelectorAll(
-        'a[href*="wa.me"]:not([data-floating-wa]), a[href*="whatsapp.com"]:not([data-floating-wa]), [id*="whatsapp" i]:not([data-floating-wa]), [class*="whatsapp" i]:not([data-floating-wa]), [id*="wati"], [class*="wati"], [id*="gallabox"], [class*="gallabox"], iframe[src*="whatsapp"]'
+        'a[href*="wa.me"]:not([data-floating-wa]), a[href*="whatsapp.com"]:not([data-floating-wa]), [id*="whatsapp" i]:not([data-floating-wa]), [class*="whatsapp" i]:not([data-floating-wa]), [aria-label*="whatsapp" i]:not([data-floating-wa]), [id*="wati"], [class*="wati"], [id*="gallabox"], [class*="gallabox"], iframe[src*="whatsapp"]'
       );
       if (candidates.length > 0) {
         setHasExternalWidget(true);
@@ -24,7 +30,8 @@ export default function FloatingWhatsApp() {
     return () => clearInterval(timer);
   }, []);
 
-  if (hasExternalWidget) {
+  // On GujjuTours, an external WhatsApp widget is loaded by the brand, or to avoid duplicate buttons
+  if (isWanderly || hasExternalWidget) {
     return null;
   }
 
