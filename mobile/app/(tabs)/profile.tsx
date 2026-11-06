@@ -13,11 +13,18 @@ import { router } from 'expo-router';
 import { useBrandConfig } from '@/contexts/BrandConfigContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWishlist } from '@/contexts/WishlistContext';
+import { useToast } from '@/components/ui/Toast';
 
 export default function ProfileScreen() {
   const { branding, brandKey, switchBrand } = useBrandConfig();
   const { user, logout } = useAuth();
   const { wishlistCount } = useWishlist();
+  const { showToast } = useToast();
+
+  const handleLogoutWithToast = async () => {
+    await logout();
+    showToast("Signed out successfully", "info");
+  };
 
   const primaryColor = branding.primaryColor || '#2882c5';
   const isGujju = brandKey === 'wanderly';
@@ -232,7 +239,7 @@ export default function ProfileScreen() {
 
       {/* Auth action */}
       {user ? (
-        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogoutWithToast}>
           <FontAwesome5 name="sign-out-alt" size={16} color="#DC2626" />
           <Text style={styles.logoutBtnText}>Sign Out of Account</Text>
         </TouchableOpacity>

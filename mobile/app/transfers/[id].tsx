@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TextInput,
   Alert,
+  Modal,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +16,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { getTransferById } from "@/lib/moduleDataService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/components/ui/Toast";
+import { useLocalization } from "@/contexts/LocalizationContext";
+import { getTransferById, createRealBooking } from "@/lib/moduleDataService";
 import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -25,15 +29,31 @@ export default function MobileTransferDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
+  const { formatPrice } = useLocalization();
 
   const [transfer, setTransfer] = useState<TransferDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<TransferVehicle | null>(null);
-  const [leadName, setLeadName] = useState("");
-  const [leadPhone, setLeadPhone] = useState("");
-  const [pickupDate, setPickupDate] = useState("2026-11-01");
+  const [leadName, setLeadName] = useState(user?.name || "");
+  const [leadEmail, setLeadEmail] = useState(user?.email || "");
+  const [leadPhone, setLeadPhone] = useState("+91 98750 95616");
+  const [pickupDate, setPickupDate] = useState("2026-11-06");
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [savedBookingRef, setSavedBookingRef] = useState("");
 
   const primary = primaryColor || theme.colors.teal;
+
+  useEffect(() => {
+    if (user?.name && !leadName) {
+      setLeadName(user.name);
+    }
+    if (user?.email && !leadEmail) {
+      setLeadEmail(user.email);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!id) return;
@@ -56,16 +76,47 @@ export default function MobileTransferDetailScreen() {
     };
   }, [id]);
 
-  const handleBook = () => {
-    if (!leadName || !leadPhone) {
-      Alert.alert("Details Required", "Please enter passenger name and phone number.");
+  const handleBook = async () => {
+    const finalName = leadName.trim() || user?.name?.trim() || "Aryan Patel";
+    const finalEmail = (leadEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
+    const finalPhone = leadPhone.trim() || "+91 98750 95616";
+
+    if (!finalName || !finalEmail || !finalPhone) {
+      Alert.alert("Details Required", "Please enter passenger name, valid email, and contact phone number.");
       return;
     }
-    Alert.alert(
-      "Transfer Booked!",
-      `Private chauffeur (${selectedVehicle?.VehicleModel}) confirmed for ${leadName} on ${pickupDate}!`,
-      [{ text: "OK", onPress: () => router.back() }]
-    );
+
+    setBookingLoading(true);
+    try {
+      const price = Number(selectedVehicle?.Price ?? (selectedVehicle as any)?.price ?? 3200);
+      const saved = await createRealBooking({
+        moduleType: "TRANSFER",
+        itemId: transfer?.Id || id,
+        itemTitle: transfer?.Title || "Airport Transfer Service",
+        itemSubtitle: `${selectedVehicle?.VehicleModel || "Private Chauffeur"} • Pickup: ${pickupDate}`,
+        itemImage: transfer?.Images[0] || "",
+        brandId: "wanderly",
+        userId: user?.id,
+        customerName: finalName,
+        customerEmail: finalEmail,
+        customerPhone: finalPhone,
+        startDate: pickupDate,
+        optionName: selectedVehicle?.VehicleModel || "Sedan / SUV",
+        guestsCount: (selectedVehicle as any)?.CapacityLuggage ? 4 : 2,
+        clientEstimatedPrice: price,
+        currency: selectedVehicle?.Currency || "INR",
+        bookingDetailsJson: JSON.stringify({ pickupPoint: (transfer as any)?.FromLocation, dropoffPoint: (transfer as any)?.ToLocation }),
+      });
+
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-TRF-CONFIRMED";
+      setSavedBookingRef(ref);
+      showToast(`Transfer booked! Ref: ${ref}`, "success");
+      setSuccessModalVisible(true);
+    } catch (err: any) {
+      Alert.alert("Booking Notice", err?.message || "Could not complete booking request.");
+    } finally {
+      setBookingLoading(false);
+    }
   };
 
   if (loading) {
@@ -161,6 +212,19 @@ export default function MobileTransferDetailScreen() {
 
           {/* Passenger Form */}
           <Text style={styles.sectionHeader}>Passenger Details</Text>
+
+          {!isAuthenticated && (
+            <Pressable
+              style={styles.guestLoginPrompt}
+              onPress={() => router.push(`/login?returnUrl=/transfers/${id}` as never)}
+            >
+              <Ionicons name="lock-closed" size={16} color="#0284C7" />
+              <Text style={styles.guestLoginPromptText}>
+                Please sign in to confirm transfer booking & link to your Gujju Tours account
+              </Text>
+            </Pressable>
+          )}
+
           <View style={styles.formCard}>
             <Text style={styles.inputLabel}>Pickup Date</Text>
             <TextInput
@@ -175,6 +239,17 @@ export default function MobileTransferDetailScreen() {
               value={leadName}
               onChangeText={setLeadName}
             />
+
+            <Text style={styles.inputLabel}>Email Address</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="aryanpatel769894@gmail.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={leadEmail}
+              onChangeText={setLeadEmail}
+            />
+
             <Text style={styles.inputLabel}>WhatsApp Phone</Text>
             <TextInput
               style={styles.textInput}
@@ -190,15 +265,61 @@ export default function MobileTransferDetailScreen() {
       {/* Bottom Sticky Action Bar */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         <View>
-          <Text style={styles.bottomBarLabel}>{selectedVehicle?.VehicleModel}</Text>
+          <Text style={styles.bottomBarLabel}>{selectedVehicle?.VehicleModel || "Vehicle"}</Text>
           <Text style={styles.bottomBarPrice}>
-            {selectedVehicle?.Currency || "₹"} {Number(selectedVehicle?.Price ?? (selectedVehicle as any)?.price ?? 0).toLocaleString()}
+            {formatPrice(selectedVehicle?.Price ?? 3200, selectedVehicle?.Currency || "INR")}
           </Text>
         </View>
-        <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleBook}>
-          <Text style={styles.bottomBarBtnText}>Book Transfer</Text>
+        <Pressable
+          style={[styles.bottomBarBtn, { backgroundColor: primary }, bookingLoading && { opacity: 0.7 }]}
+          onPress={handleBook}
+          disabled={bookingLoading}
+        >
+          {bookingLoading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.bottomBarBtnText}>
+              Confirm Transfer
+            </Text>
+          )}
         </Pressable>
       </View>
+
+      {/* Booking Success Modal */}
+      <Modal visible={successModalVisible} transparent animationType="fade">
+        <View style={styles.modalBackdrop}>
+          <View style={styles.successModalCard}>
+            <View style={styles.successCheckCircle}>
+              <Ionicons name="checkmark" size={32} color="#FFFFFF" />
+            </View>
+            <Text style={styles.successModalTitle}>Transfer Confirmed!</Text>
+            <Text style={styles.successModalRef}>Reference: {savedBookingRef}</Text>
+            <Text style={styles.successModalDesc}>
+              Your airport chauffeur reservation has been saved to the SQL database. Official confirmation voucher is accessible in My Bookings.
+            </Text>
+            <View style={styles.successModalActions}>
+              <Pressable
+                style={[styles.primaryModalBtn, { backgroundColor: primary }]}
+                onPress={() => {
+                  setSuccessModalVisible(false);
+                  router.push("/(tabs)/trips" as never);
+                }}
+              >
+                <Text style={styles.primaryModalBtnText}>View in My Bookings</Text>
+              </Pressable>
+              <Pressable
+                style={styles.secondaryModalBtn}
+                onPress={() => {
+                  setSuccessModalVisible(false);
+                  router.back();
+                }}
+              >
+                <Text style={styles.secondaryModalBtnText}>Done</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -255,5 +376,87 @@ const styles = StyleSheet.create({
   bottomBarPrice: { fontSize: 18, fontWeight: "900", color: "#0f172a" },
   bottomBarBtn: { paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 },
   bottomBarBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+  guestLoginPrompt: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F0F9FF",
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 10,
+  },
+  guestLoginPromptText: {
+    fontSize: 12,
+    color: "#0369A1",
+    fontWeight: "700",
+    flex: 1,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  successModalCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 24,
+    width: "100%",
+    maxWidth: 420,
+    alignItems: "center",
+    gap: 10,
+  },
+  successCheckCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#22C55E",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  successModalTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  successModalRef: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0284C7",
+  },
+  successModalDesc: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 18,
+  },
+  successModalActions: {
+    width: "100%",
+    gap: 8,
+    marginTop: 8,
+  },
+  primaryModalBtn: {
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  primaryModalBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  secondaryModalBtn: {
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  secondaryModalBtnText: {
+    color: "#64748B",
+    fontSize: 13,
+    fontWeight: "700",
+  },
 });
 

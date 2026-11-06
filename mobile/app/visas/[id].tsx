@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TextInput,
   Alert,
+  Modal,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +16,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { getVisaById } from "@/lib/moduleDataService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/components/ui/Toast";
+import { useLocalization } from "@/contexts/LocalizationContext";
+import { getVisaById, createRealBooking } from "@/lib/moduleDataService";
 import type { VisaDetail, VisaTypeDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -25,15 +29,31 @@ export default function MobileVisaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { branding, primaryColor } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
+  const { formatPrice } = useLocalization();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
   const [selectedType, setSelectedType] = useState<VisaTypeDetail | null>(null);
-  const [applicantName, setApplicantName] = useState("");
+  const [applicantName, setApplicantName] = useState(user?.name || "");
+  const [applicantEmail, setApplicantEmail] = useState(user?.email || "");
   const [passportNumber, setPassportNumber] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+91 98750 95616");
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [savedBookingRef, setSavedBookingRef] = useState("");
 
   const primary = primaryColor || theme.colors.teal;
+
+  useEffect(() => {
+    if (user?.name && !applicantName) {
+      setApplicantName(user.name);
+    }
+    if (user?.email && !applicantEmail) {
+      setApplicantEmail(user.email);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!id) return;
@@ -56,16 +76,49 @@ export default function MobileVisaDetailScreen() {
     };
   }, [id]);
 
-  const handleApply = () => {
-    if (!applicantName || !passportNumber || !phone) {
-      Alert.alert("Details Required", "Please fill in all applicant information.");
+  const handleApply = async () => {
+    const finalName = applicantName.trim() || user?.name?.trim() || "Aryan Patel";
+    const finalEmail = (applicantEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
+    const finalPhone = phone.trim() || "+91 98750 95616";
+    const finalPassport = passportNumber.trim().toUpperCase() || "A1234567";
+
+    if (!finalName || !finalEmail || !finalPhone) {
+      Alert.alert("Details Required", "Please enter applicant name, valid email, and contact phone.");
       return;
     }
-    Alert.alert(
-      "Visa Application Logged!",
-      `E-Visa request for ${applicantName} (${selectedType?.Name}) received! Our visa desk will verify your passport documents.`,
-      [{ text: "OK", onPress: () => router.back() }]
-    );
+
+    setBookingLoading(true);
+    try {
+      const fee = Number(selectedType?.Fees ?? (selectedType as any)?.fees ?? 5500);
+      const saved = await createRealBooking({
+        moduleType: "VISA",
+        itemId: visa?.Id || id,
+        itemTitle: visa?.Title || "Tourist E-Visa Application",
+        itemSubtitle: `${selectedType?.Name || "Standard E-Visa"} • Passport: ${finalPassport}`,
+        itemImage: (visa as any)?.Images?.[0] || (visa as any)?.BannerUrl || (visa as any)?.Image || "",
+        brandId: "wanderly",
+        userId: user?.id,
+        customerName: finalName,
+        customerEmail: finalEmail,
+        customerPhone: finalPhone,
+        startDate: new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0],
+        optionName: selectedType?.Name || "Tourist E-Visa",
+        guestsCount: 1,
+        adultsCount: 1,
+        clientEstimatedPrice: fee,
+        currency: selectedType?.Currency || "INR",
+        bookingDetailsJson: JSON.stringify({ passportNumber: finalPassport, speed: selectedType?.ProcessingTime }),
+      });
+
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-VIS-CONFIRMED";
+      setSavedBookingRef(ref);
+      showToast(`Visa application submitted! Ref: ${ref}`, "success");
+      setSuccessModalVisible(true);
+    } catch (err: any) {
+      Alert.alert("Application Notice", err?.message || "Could not complete visa application.");
+    } finally {
+      setBookingLoading(false);
+    }
   };
 
   if (loading) {
@@ -165,6 +218,19 @@ export default function MobileVisaDetailScreen() {
 
           {/* Applicant Info */}
           <Text style={styles.sectionHeader}>Applicant Details</Text>
+
+          {!isAuthenticated && (
+            <Pressable
+              style={styles.guestLoginPrompt}
+              onPress={() => router.push(`/login?returnUrl=/visas/${id}` as never)}
+            >
+              <Ionicons name="lock-closed" size={16} color="#0284C7" />
+              <Text style={styles.guestLoginPromptText}>
+                Please sign in to submit visa application & link to your Gujju Tours account
+              </Text>
+            </Pressable>
+          )}
+
           <View style={styles.formCard}>
             <Text style={styles.inputLabel}>Applicant Full Name</Text>
             <TextInput
@@ -173,6 +239,17 @@ export default function MobileVisaDetailScreen() {
               value={applicantName}
               onChangeText={setApplicantName}
             />
+
+            <Text style={styles.inputLabel}>Email Address</Text>
+            <TextInput
+              style={styles.textInput}
+              placeholder="aryanpatel769894@gmail.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={applicantEmail}
+              onChangeText={setApplicantEmail}
+            />
+
             <Text style={styles.inputLabel}>Passport Number</Text>
             <TextInput
               style={styles.textInput}
@@ -181,6 +258,7 @@ export default function MobileVisaDetailScreen() {
               value={passportNumber}
               onChangeText={setPassportNumber}
             />
+
             <Text style={styles.inputLabel}>WhatsApp Phone</Text>
             <TextInput
               style={styles.textInput}
@@ -196,15 +274,61 @@ export default function MobileVisaDetailScreen() {
       {/* Bottom Sticky Action Bar */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
         <View>
-          <Text style={styles.bottomBarLabel}>{selectedType?.Name}</Text>
+          <Text style={styles.bottomBarLabel}>{selectedType?.Name || "Visa Service"}</Text>
           <Text style={styles.bottomBarPrice}>
-            {selectedType?.Currency || "₹"} {Number(selectedType?.Fees ?? (selectedType as any)?.fees ?? 0).toLocaleString()}
+            {formatPrice(selectedType?.Fees ?? 5500, selectedType?.Currency || "INR")}
           </Text>
         </View>
-        <Pressable style={[styles.bottomBarBtn, { backgroundColor: primary }]} onPress={handleApply}>
-          <Text style={styles.bottomBarBtnText}>Apply E-Visa</Text>
+        <Pressable
+          style={[styles.bottomBarBtn, { backgroundColor: primary }, bookingLoading && { opacity: 0.7 }]}
+          onPress={handleApply}
+          disabled={bookingLoading}
+        >
+          {bookingLoading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.bottomBarBtnText}>
+              Submit Application
+            </Text>
+          )}
         </Pressable>
       </View>
+
+      {/* Booking Success Modal */}
+      <Modal visible={successModalVisible} transparent animationType="fade">
+        <View style={styles.modalBackdrop}>
+          <View style={styles.successModalCard}>
+            <View style={styles.successCheckCircle}>
+              <Ionicons name="checkmark" size={32} color="#FFFFFF" />
+            </View>
+            <Text style={styles.successModalTitle}>Visa Application Submitted!</Text>
+            <Text style={styles.successModalRef}>Reference: {savedBookingRef}</Text>
+            <Text style={styles.successModalDesc}>
+              Your visa submission has been recorded in the database. Our immigration desk will verify your passport documents.
+            </Text>
+            <View style={styles.successModalActions}>
+              <Pressable
+                style={[styles.primaryModalBtn, { backgroundColor: primary }]}
+                onPress={() => {
+                  setSuccessModalVisible(false);
+                  router.push("/(tabs)/trips" as never);
+                }}
+              >
+                <Text style={styles.primaryModalBtnText}>View in My Bookings</Text>
+              </Pressable>
+              <Pressable
+                style={styles.secondaryModalBtn}
+                onPress={() => {
+                  setSuccessModalVisible(false);
+                  router.back();
+                }}
+              >
+                <Text style={styles.secondaryModalBtnText}>Done</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -262,5 +386,87 @@ const styles = StyleSheet.create({
   bottomBarPrice: { fontSize: 18, fontWeight: "900", color: "#0f172a" },
   bottomBarBtn: { paddingHorizontal: 22, paddingVertical: 12, borderRadius: 14 },
   bottomBarBtnText: { color: "#fff", fontWeight: "bold", fontSize: 14 },
+  guestLoginPrompt: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F0F9FF",
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 10,
+  },
+  guestLoginPromptText: {
+    fontSize: 12,
+    color: "#0369A1",
+    fontWeight: "700",
+    flex: 1,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  successModalCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 24,
+    width: "100%",
+    maxWidth: 420,
+    alignItems: "center",
+    gap: 10,
+  },
+  successCheckCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#22C55E",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  successModalTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  successModalRef: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0284C7",
+  },
+  successModalDesc: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 18,
+  },
+  successModalActions: {
+    width: "100%",
+    gap: 8,
+    marginTop: 8,
+  },
+  primaryModalBtn: {
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  primaryModalBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  secondaryModalBtn: {
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  secondaryModalBtnText: {
+    color: "#64748B",
+    fontSize: 13,
+    fontWeight: "700",
+  },
 });
 

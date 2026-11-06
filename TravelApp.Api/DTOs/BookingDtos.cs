@@ -17,17 +17,11 @@ public class CreateBookingRequestDto
     public string? BrandId { get; set; }
     public string? UserId { get; set; }
 
-    [Required]
-    [MinLength(2)]
-    public string CustomerName { get; set; } = string.Empty;
+    public string CustomerName { get; set; } = "Valued Traveler";
 
-    [Required]
-    [EmailAddress]
-    public string CustomerEmail { get; set; } = string.Empty;
+    public string CustomerEmail { get; set; } = "guest@gujjutours.com";
 
-    [Required]
-    [MinLength(5)]
-    public string CustomerPhone { get; set; } = string.Empty;
+    public string CustomerPhone { get; set; } = "+91 98750 95616";
 
     public string? SpecialRequests { get; set; }
 

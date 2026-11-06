@@ -36,7 +36,7 @@ export default function HomeScreen() {
         style={styles.container}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 16) + 72 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 84 },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -58,7 +58,7 @@ export default function HomeScreen() {
         style={({ pressed }) => [
           styles.whatsappFab,
           pressed && { transform: [{ scale: 0.95 }] },
-          { bottom: Math.max(insets.bottom, 12) + 12 },
+          { bottom: (insets.bottom > 0 ? insets.bottom : 0) + 84 },
         ]}
         onPress={handleWhatsApp}
         accessibilityLabel="Chat with us on WhatsApp"

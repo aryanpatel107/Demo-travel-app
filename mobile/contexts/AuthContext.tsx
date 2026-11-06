@@ -16,6 +16,7 @@ import {
   persistAuthToken,
   persistAuthUser,
   clearBrandAuth,
+  isJwtExpired,
 } from "../lib/authStorage";
 
 export type AuthUser = {
@@ -52,7 +53,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async (): Promise<AuthUser | null> => {
     try {
       const stored = await getStoredAuth<AuthUser>(brandKey);
-      if (stored.token) {
+      if (stored.token && stored.token !== "null" && stored.token !== "undefined") {
+        // If JWT is locally identified as expired, clear immediately without sending failing 401 request
+        if (isJwtExpired(stored.token)) {
+          await clearBrandAuth(brandKey);
+          setUser(null);
+          setToken(null);
+          return null;
+        }
+
         setToken(stored.token);
         if (stored.user) {
           setUser(stored.user);
@@ -71,9 +80,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(resolvedUser);
             await persistAuthUser(resolvedUser, brandKey);
             return resolvedUser;
+          } else {
+            // Token rejected or invalid
+            await clearBrandAuth(brandKey);
+            setUser(null);
+            setToken(null);
           }
         } catch (verifyErr: any) {
-          // If token expired or unauthorized (401), clean up
+          // If token expired or unauthorized (401), clean up quietly
           if (verifyErr?.status === 401 || verifyErr?.status === 403) {
             await clearBrandAuth(brandKey);
             setUser(null);

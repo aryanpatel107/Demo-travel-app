@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     maxWidth: 1180,
-    marginHorizontal: "auto",
+    alignSelf: "center",
     paddingHorizontal: 16,
     paddingVertical: 16,
     marginBottom: 20,

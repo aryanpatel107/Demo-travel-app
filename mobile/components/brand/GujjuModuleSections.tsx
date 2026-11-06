@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { DemoModuleItem } from "@/data/moduleDemoData";
 import { TripItem } from "@/lib/apiClient";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useLocalization } from "@/contexts/LocalizationContext";
 
 interface GujjuModuleSectionsProps {
   activeTab: string;
@@ -35,8 +36,10 @@ export default function GujjuModuleSections({
 }: GujjuModuleSectionsProps) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 768;
+  const isWide = width >= 640;
+  const isDesktop = width >= 900;
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { formatPrice } = useLocalization();
 
   // Filter states
   const [selectedTourCountry, setSelectedTourCountry] = useState("All");
@@ -385,12 +388,12 @@ export default function GujjuModuleSections({
             <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
           </Pressable>
         </View>
-        <View style={{ gap: 8 }}>
+        <View style={isWide ? styles.grid2Col : { gap: 8 }}>
           {dubaiSpotlights.map((spot) => (
             <Pressable
               key={spot.id}
               onPress={() => router.push(`/tours/${spot.id}` as any)}
-              style={styles.spotlightRow}
+              style={[styles.spotlightRow, isWide && { width: "48.8%" }]}
             >
               <Image source={{ uri: spot.image }} style={styles.spotlightThumb} contentFit="cover" />
               <View style={{ flex: 1, justifyContent: "space-between" }}>
@@ -411,12 +414,12 @@ export default function GujjuModuleSections({
             <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
           </Pressable>
         </View>
-        <View style={{ gap: 8 }}>
+        <View style={isWide ? styles.grid2Col : { gap: 8 }}>
           {singaporeSpotlights.map((spot) => (
             <Pressable
               key={spot.id}
               onPress={() => router.push(`/tours/${spot.id}` as any)}
-              style={styles.spotlightRow}
+              style={[styles.spotlightRow, isWide && { width: "48.8%" }]}
             >
               <Image source={{ uri: spot.image }} style={styles.spotlightThumb} contentFit="cover" />
               <View style={{ flex: 1, justifyContent: "space-between" }}>
@@ -438,7 +441,7 @@ export default function GujjuModuleSections({
   // ==========================================
   if (activeTab === "PACKAGE") {
     const signaturePackages = [
-      { id: "pkg-dubai-explorer", title: "Dubai Grand Escapes & Desert Safari", days: "5D / 4N", price: "₹34,999", rating: 4.9, image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
+      { id: "pkg-dubai-grand-delight", title: "Dubai Grand Escapes & Desert Safari", days: "5D / 4N", price: "₹34,999", rating: 4.9, image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
       { id: "pkg-bali-tropical-jain", title: "Bali Tropical Paradise & Private Villa", days: "6D / 5N", price: "₹42,000", rating: 4.9, image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80", city: "Bali" },
       { id: "pkg-kashmir-paradise", title: "Kashmir Paradise Valley & Houseboat", days: "6D / 5N", price: "₹22,999", rating: 4.8, image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80", city: "Kashmir" },
       { id: "pkg-kerala-backwaters-serenity", title: "Kerala Backwaters & Tea Hills Serenity", days: "5D / 4N", price: "₹18,500", rating: 4.9, image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80", city: "Kerala" },
@@ -447,7 +450,7 @@ export default function GujjuModuleSections({
     return (
       <View style={styles.sectionContainer}>
         {/* Banner */}
-        <Pressable onPress={() => router.push("/packages/pkg-dubai-explorer" as any)} style={styles.packageHeroBanner}>
+        <Pressable onPress={() => router.push("/packages/pkg-dubai-grand-delight" as any)} style={styles.packageHeroBanner}>
           <Image
             source={{ uri: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80" }}
             style={styles.packageHeroImage}
@@ -550,12 +553,12 @@ export default function GujjuModuleSections({
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionHeaderTitle}>Popular Non-Stop Flight Routes</Text>
         </View>
-        <View style={{ gap: 10 }}>
+        <View style={isWide ? styles.grid2Col : { gap: 10 }}>
           {popularRoutes.map((rt, idx) => (
             <Pressable
               key={idx}
               onPress={() => router.push("/flights/enquiry" as any)}
-              style={styles.flightRouteCard}
+              style={[styles.flightRouteCard, isWide && { width: "48.8%" }]}
             >
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -812,7 +815,7 @@ export default function GujjuModuleSections({
             Combine luxury hotels, return flights, private chauffeurs, signature sightseeing, and pure veg meal plans with bundle savings.
           </Text>
           <Pressable
-            onPress={() => router.push("/(tabs)/trips" as any)}
+            onPress={() => router.push("/build-package" as any)}
             style={[styles.bannerCtaBtn, { backgroundColor: "#C084FC", marginTop: 10 }]}
           >
             <Text style={[styles.bannerCtaText, { color: "#0F172A" }]}>+ START CUSTOM BUILDER</Text>
@@ -827,7 +830,7 @@ export default function GujjuModuleSections({
           {packageCombos.map((combo, idx) => (
             <Pressable
               key={idx}
-              onPress={() => router.push("/(tabs)/trips" as any)}
+              onPress={() => router.push("/build-package" as any)}
               style={styles.capsuleCard}
             >
               <Image source={{ uri: combo.image }} style={styles.capsuleImage} contentFit="cover" />
@@ -843,12 +846,132 @@ export default function GujjuModuleSections({
     );
   }
 
+  // ==========================================
+  // 9) CRUISES MODULE CONTENT
+  // ==========================================
+  if (activeTab === "CRUISE") {
+    const cruiseItems = [
+      {
+        id: "cruise-cordelia-mumbai-goa-lakshadweep",
+        title: "Cordelia Cruises: Mumbai - Goa - Lakshadweep Voyage",
+        subtitle: "The Empress • Arabian Sea Island Cruise",
+        nights: "5 Nights",
+        price: "₹38,500",
+        badge: "Pure Veg Dining",
+        rating: 4.9,
+        image: "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "cruise-genting-dream-singapore",
+        title: "Genting Dream: Singapore - Penang - Phuket Sailing",
+        subtitle: "Genting Dream • Halal & Jain Certified Galleys",
+        nights: "4 Nights",
+        price: "₹42,000",
+        badge: "Family Bestseller",
+        rating: 4.8,
+        image: "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "cruise-costa-toscana-dubai",
+        title: "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf",
+        subtitle: "Costa Toscana • Ultra Luxury Mega Ship",
+        nights: "7 Nights",
+        price: "₹65,000",
+        badge: "Luxury Ocean Cruise",
+        rating: 4.9,
+        image: "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=800&q=80",
+      },
+    ];
+
+    return (
+      <View style={styles.sectionContainer}>
+        {/* Banner */}
+        <View style={[styles.promoBrandBanner, { backgroundColor: "#0C4A6E" }]}>
+          <Text style={styles.promoBadge}>🚢 OCEAN LINER VACATIONS</Text>
+          <Text style={styles.promoTitle}>
+            Curated Cruise Sailings <Text style={{ color: "#38BDF8" }}>& Ocean Escapes</Text>
+          </Text>
+          <Text style={styles.promoSubtitle}>
+            All-inclusive gourmet buffet with Pure Veg Jain options, theater shows, casino lounge, and island shore excursions.
+          </Text>
+          <Pressable
+            onPress={() => router.push("/cruises" as any)}
+            style={[styles.bannerCtaBtn, { backgroundColor: "#38BDF8", marginTop: 10 }]}
+          >
+            <Text style={[styles.bannerCtaText, { color: "#0F172A" }]}>EXPLORE ALL CRUISES →</Text>
+          </Pressable>
+        </View>
+
+        {/* Featured Cruise Cards */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeaderTitle}>Signature Cruise Voyages</Text>
+          <Pressable onPress={() => router.push("/cruises" as any)}>
+            <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View all →</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+          {cruiseItems.map((cr) => {
+            const wish = isWishlisted(cr.id);
+            return (
+              <Pressable
+                key={cr.id}
+                onPress={() => router.push(`/cruises/${cr.id}` as any)}
+                style={styles.hotelCard}
+              >
+                <View style={styles.imageRelWrapper}>
+                  <Image source={{ uri: cr.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Pressable
+                    style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      toggleItemWishlist({
+                        id: cr.id,
+                        type: "cruise",
+                        title: cr.title,
+                        subtitle: cr.subtitle,
+                        image: cr.image,
+                        price: cr.price,
+                        rating: cr.rating,
+                        link: `/cruises/${cr.id}`,
+                        location: "Cruise",
+                      });
+                    }}
+                  >
+                    <Ionicons name={wish ? "heart" : "heart-outline"} size={16} color={wish ? "#EF4444" : "#FFFFFF"} />
+                  </Pressable>
+                </View>
+                <View style={styles.hotelCardBody}>
+                  <Text style={styles.hotelCardTitle} numberOfLines={1}>{cr.title}</Text>
+                  <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{cr.subtitle} • {cr.nights}</Text>
+                  <View style={styles.hotelCardFooter}>
+                    <Text style={styles.hotelCardPrice}>{cr.price} <Text style={{ fontSize: 10, color: "#64748B", fontWeight: "400" }}>/ guest</Text></Text>
+                    <Text style={styles.hotelCardRating}>★ {cr.rating}</Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    );
+  }
+
   return null;
 }
 
 const styles = StyleSheet.create({
   sectionContainer: {
     gap: 16,
+    maxWidth: 1180,
+    width: "100%",
+    alignSelf: "center",
+  },
+  grid2Col: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 10,
   },
   recentSearchCard: {
     flexDirection: "row",

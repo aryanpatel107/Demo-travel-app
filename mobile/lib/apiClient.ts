@@ -15,7 +15,7 @@ import {
   getActiveHostname,
   type BrandKey,
 } from "../config";
-import { getStoredToken } from "./authStorage";
+import { getStoredToken, clearBrandAuth, isJwtExpired } from "./authStorage";
 import type { Destination, WishlistItem } from "../types/destination";
 
 // Re-export getApiBaseUrl and getAppApiBaseUrl so callers can import from apiClient
@@ -282,10 +282,152 @@ export async function logout<T = unknown>(brandKey?: BrandKey): Promise<T> {
 }
 export const logoutApi = logout;
 
-export async function getCurrentUser<T = UserProfile>(brandKey?: BrandKey): Promise<T> {
-  return apiFetch<T>("/api/auth/me", { method: "GET" }, brandKey);
+export async function getCurrentUser<T = UserProfile>(brandKey?: BrandKey): Promise<T | null> {
+  const token = await getStoredToken(brandKey);
+  if (!token || isJwtExpired(token)) {
+    return null;
+  }
+  try {
+    return await apiFetch<T>("/api/auth/me", { method: "GET" }, brandKey);
+  } catch (err: any) {
+    if (err?.status === 401 || err?.status === 403) {
+      await clearBrandAuth(brandKey);
+      return null;
+    }
+    // If network failure, return null safely
+    return null;
+  }
 }
 export const getCurrentUserApi = getCurrentUser;
+
+/* -------------------------------------------------------------------------- */
+/* Real Bookings Endpoints (Persistent in SQL Server)                          */
+/* -------------------------------------------------------------------------- */
+
+export interface BookingRecord {
+  id: string;
+  bookingReference: string;
+  brandId: string;
+  userId?: string | null;
+  moduleType: string;
+  itemId: string;
+  itemTitle: string;
+  itemSubtitle?: string | null;
+  itemImage?: string | null;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  specialRequests?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  optionName?: string | null;
+  guestsCount: number;
+  totalPrice: number;
+  currency: string;
+  bookingStatus: string;
+  paymentStatus: string;
+  voucherNumber?: string | null;
+  createdAt: string;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
+}
+
+export interface CreateBookingPayload {
+  moduleType: string;
+  itemId: string;
+  itemTitle?: string;
+  itemSubtitle?: string;
+  itemImage?: string;
+  brandId?: string;
+  userId?: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  specialRequests?: string;
+  startDate?: string;
+  endDate?: string;
+  optionName?: string;
+  guestsCount?: number;
+  adultsCount?: number;
+  childrenCount?: number;
+  infantsCount?: number;
+  clientEstimatedPrice?: number;
+  currency?: string;
+  bookingDetailsJson?: string;
+}
+
+export async function createBookingApi<T = BookingRecord>(
+  payload: CreateBookingPayload,
+  brandKey?: BrandKey
+): Promise<T> {
+  const brand = brandKey || "wanderly";
+  return apiFetch<T>(
+    "/api/bookings",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        ...payload,
+        brandId: brand,
+      }),
+    },
+    brand
+  );
+}
+
+export async function fetchUserBookingsApi(
+  email: string,
+  brandKey?: BrandKey
+): Promise<BookingRecord[]> {
+  if (!email) return [];
+  const brand = brandKey || "wanderly";
+  try {
+    const list = await apiFetch<BookingRecord[]>(
+      `/api/bookings?brand=${encodeURIComponent(brand)}&email=${encodeURIComponent(email)}`,
+      { method: "GET" },
+      brand
+    );
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function cancelBookingApi<T = BookingRecord>(
+  idOrRef: string,
+  reason?: string,
+  brandKey?: BrandKey
+): Promise<T> {
+  const brand = brandKey || "wanderly";
+  return apiFetch<T>(
+    `/api/bookings/${encodeURIComponent(idOrRef)}/cancel`,
+    {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || "Cancelled by customer" }),
+    },
+    brand
+  );
+}
+
+export async function lookupBookingApi<T = BookingRecord>(
+  reference: string,
+  contact: string,
+  brandKey?: BrandKey
+): Promise<T | null> {
+  const brand = brandKey || "wanderly";
+  try {
+    const params = new URLSearchParams({
+      reference: reference.trim(),
+      contact: contact.trim(),
+    });
+    return await apiFetch<T>(
+      `/api/bookings/lookup?${params.toString()}`,
+      { method: "GET" },
+      brand
+    );
+  } catch {
+    return null;
+  }
+}
 
 /* -------------------------------------------------------------------------- */
 /* Trips Endpoints                                                            */

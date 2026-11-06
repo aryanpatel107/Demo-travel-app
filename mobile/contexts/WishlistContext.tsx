@@ -19,7 +19,7 @@ import type { WishlistItem } from "../types/destination";
 
 export interface UniversalWishlistItem {
   id: string;
-  type: "destination" | "hotel" | "tour" | "package" | "transfer" | "visa" | "restaurant" | "flight" | "carrental";
+  type: "destination" | "hotel" | "tour" | "package" | "transfer" | "visa" | "restaurant" | "flight" | "carrental" | "cruise" | "buildpackage";
   title: string;
   subtitle?: string;
   image: string;

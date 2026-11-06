@@ -13,6 +13,8 @@ import { useRouter, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLocalization, CURRENCIES, LANGUAGES, CurrencyCode, LanguageCode } from "@/contexts/LocalizationContext";
+import { useToast } from "@/components/ui/Toast";
 import BrandLogo from "@/components/BrandLogo";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -27,10 +29,12 @@ export default function Navbar() {
   const { branding, brandKey } = useBrandConfig();
   const { user, isAuthenticated, logout, loading: authLoading } = useAuth();
   const { wishlistCount } = useWishlist();
+  const { currency, currencyConfig, setCurrency, language, setLanguage } = useLocalization();
+  const { showToast } = useToast();
 
-  const [selectedLang, setSelectedLang] = React.useState("EN");
   const [isDarkMode, setIsDarkMode] = React.useState(false);
   const [langMenuOpen, setLangMenuOpen] = React.useState(false);
+  const [currencyMenuOpen, setCurrencyMenuOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -38,10 +42,6 @@ export default function Navbar() {
       if (savedTheme === "dark") {
         setIsDarkMode(true);
         document.documentElement.classList.add("dark");
-      }
-      const savedLang = window.localStorage.getItem("theme_lang");
-      if (savedLang) {
-        setSelectedLang(savedLang);
       }
     }
   }, []);
@@ -60,19 +60,22 @@ export default function Navbar() {
     }
   };
 
-  const handleSelectLang = (code: string) => {
-    setSelectedLang(code);
+  const handleSelectLang = (code: LanguageCode) => {
+    setLanguage(code);
     setLangMenuOpen(false);
-    if (Platform.OS === "web" && typeof window !== "undefined") {
-      window.localStorage.setItem("theme_lang", code);
-    }
+    showToast(`Language changed to ${LANGUAGES[code].label} ${LANGUAGES[code].flag}`, "success");
+  };
+
+  const handleSelectCurrency = (code: CurrencyCode) => {
+    setCurrency(code);
+    setCurrencyMenuOpen(false);
+    showToast(`Currency changed to ${code} (${CURRENCIES[code].symbol.trim()})`, "success");
   };
 
   const primaryColor = branding.primaryColor || "#2882c5";
   const brandName = branding.name || "GujjuTours";
   const phone = branding.phone || "+91 9875095616";
   const email = branding.email || "booking@gujjutours.com";
-  const currency = branding.currency || (brandKey === "wanderly" ? "INR" : "USD");
   const isGujju =
     brandKey === "wanderly" ||
     brandName.toLowerCase().includes("gujju");
@@ -96,6 +99,7 @@ export default function Navbar() {
       (document.activeElement as HTMLElement)?.blur?.();
     }
     await logout();
+    showToast("You have been logged out successfully.", "info");
   };
 
   const handleCall = () => {
@@ -142,7 +146,7 @@ export default function Navbar() {
               accessibilityLabel="Select Language"
             >
               <Text style={styles.langGlobe}>🌐</Text>
-              <Text style={styles.langText}>{selectedLang}</Text>
+              <Text style={styles.langText}>{language}</Text>
               <Ionicons name="chevron-down" size={10} color="#FFFFFF" />
             </Pressable>
 
@@ -160,27 +164,22 @@ export default function Navbar() {
         {/* Language Dropdown Popover */}
         {langMenuOpen && (
           <View style={styles.langDropdown}>
-            {[
-              { code: "EN", label: "English 🇬🇧" },
-              { code: "AR", label: "العربية 🇦🇪" },
-              { code: "GU", label: "ગુજરાતી 🇮🇳" },
-              { code: "HI", label: "हिन्दी 🇮🇳" },
-            ].map((item) => (
+            {Object.entries(LANGUAGES).map(([code, item]) => (
               <Pressable
-                key={item.code}
-                onPress={() => handleSelectLang(item.code)}
+                key={code}
+                onPress={() => handleSelectLang(code as LanguageCode)}
                 style={[
                   styles.langOption,
-                  selectedLang === item.code && { backgroundColor: `${primaryColor}15` },
+                  language === code && { backgroundColor: `${primaryColor}15` },
                 ]}
               >
                 <Text
                   style={[
                     styles.langOptionText,
-                    selectedLang === item.code && { color: primaryColor, fontWeight: "800" },
+                    language === code && { color: primaryColor, fontWeight: "800" },
                   ]}
                 >
-                  {item.label}
+                  {item.label} {item.flag}
                 </Text>
               </Pressable>
             ))}
@@ -242,10 +241,41 @@ export default function Navbar() {
 
           {/* Right Action Tools: Currency + Wishlist + Auth */}
           <View style={[styles.actionRow, !isDesktop && { gap: 6 }]}>
-            {/* Currency Pill */}
-            <View style={[styles.currencyBadge, !isDesktop && { paddingHorizontal: 6, paddingVertical: 4 }]}>
-              <Text style={[styles.currencyText, !isDesktop && { fontSize: 11 }]}>{currency}</Text>
-              <Ionicons name="chevron-down" size={10} color="#64748B" />
+            {/* Currency Pill with Interactive Dropdown */}
+            <View style={{ position: "relative", zIndex: 100 }}>
+              <Pressable
+                onPress={() => setCurrencyMenuOpen(!currencyMenuOpen)}
+                style={[styles.currencyBadge, !isDesktop && { paddingHorizontal: 6, paddingVertical: 4 }]}
+                accessibilityLabel="Select Currency"
+              >
+                <Text style={{ fontSize: 11 }}>💵</Text>
+                <Text style={[styles.currencyText, !isDesktop && { fontSize: 11 }]}>{currency}</Text>
+                <Ionicons name="chevron-down" size={10} color="#64748B" />
+              </Pressable>
+
+              {currencyMenuOpen && (
+                <View style={styles.currencyDropdown}>
+                  {Object.entries(CURRENCIES).map(([code, item]) => (
+                    <Pressable
+                      key={code}
+                      onPress={() => handleSelectCurrency(code as CurrencyCode)}
+                      style={[
+                        styles.langOption,
+                        currency === code && { backgroundColor: `${primaryColor}15` },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.langOptionText,
+                          currency === code && { color: primaryColor, fontWeight: "800" },
+                        ]}
+                      >
+                        {item.flag} {item.code} ({item.symbol.trim()})
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
 
             {/* Wishlist Button with live counter (Only visible when user is logged in) */}
@@ -413,6 +443,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
     minWidth: 130,
+  },
+  currencyDropdown: {
+    position: "absolute",
+    top: 36,
+    right: 0,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    padding: 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 10,
+    zIndex: 9999,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    minWidth: 140,
   },
   langOption: {
     paddingVertical: 6,

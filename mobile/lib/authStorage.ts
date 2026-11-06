@@ -1,4 +1,4 @@
-﻿import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { resolveBrandKey } from "../config";
 
 /**
@@ -18,13 +18,49 @@ export function getAuthUserKey(brandKeyOrHost?: string | null): string {
 }
 
 /**
+ * Helper: Check if a JWT token is expired without external dependencies
+ */
+export function isJwtExpired(token: string | null | undefined): boolean {
+  if (!token || typeof token !== "string") return true;
+  const parts = token.trim().split(".");
+  if (parts.length !== 3) return true; // not a valid JWT structure, treat as expired
+  try {
+    let base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    while (base64.length % 4) {
+      base64 += "=";
+    }
+    const json = typeof atob === "function" 
+      ? atob(base64) 
+      : (typeof (globalThis as any).Buffer !== "undefined" ? (globalThis as any).Buffer.from(base64, "base64").toString("utf-8") : "");
+    if (!json) return true;
+    const payload = JSON.parse(json);
+    if (payload && typeof payload.exp === "number") {
+      // Add a 10s buffer
+      return payload.exp * 1000 <= Date.now() + 10000;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Retrieve stored token for the given brand
  */
 export async function getStoredToken(brandKeyOrHost?: string | null): Promise<string | null> {
   try {
     const key = getAuthTokenKey(brandKeyOrHost);
     const token = await AsyncStorage.getItem(key);
-    return token ? token.trim() : null;
+    if (!token) return null;
+    const trimmed = token.trim();
+    if (!trimmed || trimmed === "null" || trimmed === "undefined") {
+      return null;
+    }
+    if (isJwtExpired(trimmed)) {
+      await AsyncStorage.removeItem(key);
+      return null;
+    }
+    return trimmed;
   } catch {
     return null;
   }

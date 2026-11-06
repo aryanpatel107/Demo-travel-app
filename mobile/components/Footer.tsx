@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, Pressable, Linking } from "react-native";
+import { View, Text, StyleSheet, Pressable, Linking, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppConfig } from "@/contexts/BrandConfigContext";
@@ -8,6 +8,8 @@ import { theme } from "@/constants/theme";
 export default function Footer() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 768;
   const {
     config,
     branding,
@@ -88,49 +90,50 @@ export default function Footer() {
     return (
       <View style={[styles.gujjuFooter, { paddingBottom: Math.max(insets.bottom, 16) + 32 }]}>
         <View style={styles.gujjuContent}>
-          {/* Section 1: Resources */}
-          <View style={styles.gujjuSection}>
-            <Text style={styles.gujjuSectionTitle}>RESOURCES</Text>
-            <View style={styles.gujjuLinksGrid}>
-              {resources.map((item, idx) => (
-                <Pressable
-                  key={`res-${idx}`}
-                  style={styles.gujjuLinkItem}
-                  onPress={() => Linking.openURL(item.url)}
-                >
-                  <Text style={styles.gujjuLinkText}>{item.label}</Text>
-                </Pressable>
-              ))}
+          {/* Section 1 & 2: Resources & Quick Links (Side-by-side on Tablet/Desktop) */}
+          <View style={[isWide ? { flexDirection: "row", justifyContent: "space-between", gap: 32 } : { gap: 22 }]}>
+            <View style={[styles.gujjuSection, isWide && { flex: 1 }]}>
+              <Text style={styles.gujjuSectionTitle}>RESOURCES</Text>
+              <View style={styles.gujjuLinksGrid}>
+                {resources.map((item, idx) => (
+                  <Pressable
+                    key={`res-${idx}`}
+                    style={styles.gujjuLinkItem}
+                    onPress={() => Linking.openURL(item.url)}
+                  >
+                    <Text style={styles.gujjuLinkText}>{item.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
-          </View>
 
-          {/* Section 2: Quick Links */}
-          <View style={styles.gujjuSection}>
-            <Text style={styles.gujjuSectionTitle}>QUICK LINKS</Text>
-            <View style={styles.gujjuLinksGrid}>
-              {quickLinks.map((item, idx) => (
-                <Pressable
-                  key={`ql-${idx}`}
-                  style={styles.gujjuLinkItem}
-                  onPress={() => {
-                    if (item.href) {
-                      router.push(item.href as any);
-                    } else if (item.url) {
-                      Linking.openURL(item.url);
-                    }
-                  }}
-                >
-                  <Text style={styles.gujjuLinkText}>{item.label}</Text>
-                </Pressable>
-              ))}
+            <View style={[styles.gujjuSection, isWide && { flex: 1 }]}>
+              <Text style={styles.gujjuSectionTitle}>QUICK LINKS</Text>
+              <View style={styles.gujjuLinksGrid}>
+                {quickLinks.map((item, idx) => (
+                  <Pressable
+                    key={`ql-${idx}`}
+                    style={styles.gujjuLinkItem}
+                    onPress={() => {
+                      if (item.href) {
+                        router.push(item.href as any);
+                      } else if (item.url) {
+                        Linking.openURL(item.url);
+                      }
+                    }}
+                  >
+                    <Text style={styles.gujjuLinkText}>{item.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           </View>
 
           {/* Section 3: Trust Highlights */}
           <View style={styles.gujjuSection}>
-            <View style={styles.gujjuHighlightsList}>
+            <View style={[styles.gujjuHighlightsList, isWide && { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }]}>
               {highlights.map((h, idx) => (
-                <View key={`hl-${idx}`} style={styles.gujjuHighlightCard}>
+                <View key={`hl-${idx}`} style={[styles.gujjuHighlightCard, isWide && { width: "31.8%" }]}>
                   <Text style={styles.gujjuHighlightEmoji}>{h.emoji}</Text>
                   <View style={styles.gujjuHighlightBody}>
                     <Text style={styles.gujjuHighlightTitle}>{h.title}</Text>
@@ -191,8 +194,7 @@ export default function Footer() {
   // DEFAULT / TRIPGOASIA FOOTER
   const navLinks = config.navigation ?? [
     { label: "Home", href: "/" },
-    { label: "Destinations", href: "/destinations" },
-    { label: "My Trips", href: "/trips" },
+    { label: "My Bookings", href: "/(tabs)/trips" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
   ];
@@ -305,9 +307,9 @@ const styles = StyleSheet.create({
     marginTop: 32,
   },
   gujjuContent: {
-    maxWidth: 600,
+    maxWidth: 1180,
     width: "100%",
-    marginHorizontal: "auto",
+    alignSelf: "center",
     gap: 22,
   },
   gujjuSection: {

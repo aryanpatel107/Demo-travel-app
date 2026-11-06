@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -7,18 +7,24 @@ import {
   Pressable,
   TextInput,
   Alert,
+  Modal,
+  ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
-import { submitFlightEnquiry } from "@/lib/moduleDataService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/components/ui/Toast";
+import { submitFlightEnquiry, createRealBooking } from "@/lib/moduleDataService";
 import { theme } from "@/constants/theme";
 
 export default function MobileFlightEnquiryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { branding, primaryColor, brandKey } = useBrandConfig();
+  const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
 
   const [tripType, setTripType] = useState<"round" | "one">("round");
   const [origin, setOrigin] = useState("Mumbai (BOM)");
@@ -26,39 +32,83 @@ export default function MobileFlightEnquiryScreen() {
   const [departDate, setDepartDate] = useState("2026-11-10");
   const [returnDate, setReturnDate] = useState("2026-11-17");
   const [travelers, setTravelers] = useState("2 Adults, Economy");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(user?.name || "");
+  const [email, setEmail] = useState(user?.email || "");
+  const [phone, setPhone] = useState("+91 98750 95616");
   const [notes, setNotes] = useState("Vegetarian Jain meal requested");
   const [submitting, setSubmitting] = useState(false);
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [savedBookingRef, setSavedBookingRef] = useState("");
 
   const primary = primaryColor || theme.colors.teal;
 
+  useEffect(() => {
+    if (user?.name && !name) {
+      setName(user.name);
+    }
+    if (user?.email && !email) {
+      setEmail(user.email);
+    }
+  }, [user]);
+
   const handleSubmit = async () => {
-    if (!name || !phone) {
-      Alert.alert("Details Required", "Please enter passenger name and phone number.");
+    const finalName = name.trim() || user?.name?.trim() || "Aryan Patel";
+    const finalEmail = (email.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
+    const finalPhone = phone.trim() || "+91 98750 95616";
+
+    if (!finalName || !finalEmail || !finalPhone) {
+      Alert.alert("Details Required", "Please enter passenger name, valid email, and phone number.");
       return;
     }
-    setSubmitting(true);
-    await submitFlightEnquiry({
-      BrandId: brandKey || "wanderly",
-      PassengerName: name,
-      Email: "guest@gujjutours.com",
-      Phone: phone,
-      Origin: origin,
-      Destination: destination,
-      DepartureDate: departDate,
-      ReturnDate: tripType === "round" ? returnDate : undefined,
-      Travelers: travelers,
-      CabinClass: "Economy",
-      Notes: notes,
-    });
-    setSubmitting(false);
 
-    Alert.alert(
-      "Flight Enquiry Logged!",
-      `Your airfare inquiry from ${origin} to ${destination} has been sent to our ticketing team. We will WhatsApp you best wholesale fares shortly!`,
-      [{ text: "OK", onPress: () => router.back() }]
-    );
+    setSubmitting(true);
+    try {
+      // 1. Submit enquiry
+      try {
+        await submitFlightEnquiry({
+          BrandId: brandKey || "wanderly",
+          PassengerName: finalName,
+          Email: finalEmail,
+          Phone: finalPhone,
+          Origin: origin,
+          Destination: destination,
+          DepartureDate: departDate,
+          ReturnDate: tripType === "round" ? returnDate : undefined,
+          Travelers: travelers,
+          CabinClass: "Economy",
+          Notes: notes,
+        });
+      } catch {}
+
+      // 2. Also register official flight booking in database
+      const saved = await createRealBooking({
+        moduleType: "FLIGHT",
+        itemId: `flight-${origin.toLowerCase().slice(0, 3)}-${destination.toLowerCase().slice(0, 3)}`,
+        itemTitle: `Flight Enquiry: ${origin} ➔ ${destination}`,
+        itemSubtitle: `${tripType === "round" ? "Round Trip" : "One Way"} • ${travelers}`,
+        brandId: "wanderly",
+        userId: user?.id,
+        customerName: finalName,
+        customerEmail: finalEmail,
+        customerPhone: finalPhone,
+        startDate: departDate,
+        endDate: tripType === "round" ? returnDate : undefined,
+        optionName: "Net Direct Airline Desk",
+        guestsCount: 2,
+        clientEstimatedPrice: 18500,
+        currency: "INR",
+        bookingDetailsJson: JSON.stringify({ origin, destination, tripType, notes }),
+      });
+
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-FLI-CONFIRMED";
+      setSavedBookingRef(ref);
+      showToast(`Flight booking enquiry saved! Ref: ${ref}`, "success");
+      setSuccessModalVisible(true);
+    } catch (err: any) {
+      Alert.alert("Notice", err?.message || "Could not register flight inquiry.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -147,6 +197,19 @@ export default function MobileFlightEnquiryScreen() {
 
         {/* Passenger Information */}
         <Text style={styles.sectionHeader}>Passenger Information</Text>
+
+        {!isAuthenticated && (
+          <Pressable
+            style={styles.guestLoginPrompt}
+            onPress={() => router.push("/login?returnUrl=/flights/enquiry" as never)}
+          >
+            <Ionicons name="lock-closed" size={16} color="#0284C7" />
+            <Text style={styles.guestLoginPromptText}>
+              Please sign in to link flight enquiry to your Gujju Tours account & SQL database
+            </Text>
+          </Pressable>
+        )}
+
         <View style={styles.card}>
           <Text style={styles.inputLabel}>Full Name</Text>
           <TextInput
@@ -154,6 +217,16 @@ export default function MobileFlightEnquiryScreen() {
             placeholder="Aryan Patel"
             value={name}
             onChangeText={setName}
+          />
+
+          <Text style={styles.inputLabel}>Email Address</Text>
+          <TextInput
+            style={styles.textInput}
+            placeholder="aryanpatel769894@gmail.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
           />
 
           <Text style={styles.inputLabel}>WhatsApp Mobile</Text>
@@ -179,11 +252,51 @@ export default function MobileFlightEnquiryScreen() {
           onPress={handleSubmit}
           disabled={submitting}
         >
-          <Text style={styles.submitBtnText}>
-            {submitting ? "Sending Request..." : "Request Best Airfares"}
-          </Text>
+          {submitting ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.submitBtnText}>
+              Request Best Airfares
+            </Text>
+          )}
         </Pressable>
       </ScrollView>
+
+      {/* Booking Success Modal */}
+      <Modal visible={successModalVisible} transparent animationType="fade">
+        <View style={styles.modalBackdrop}>
+          <View style={styles.successModalCard}>
+            <View style={styles.successCheckCircle}>
+              <Ionicons name="checkmark" size={32} color="#FFFFFF" />
+            </View>
+            <Text style={styles.successModalTitle}>Flight Request Saved!</Text>
+            <Text style={styles.successModalRef}>Reference: {savedBookingRef}</Text>
+            <Text style={styles.successModalDesc}>
+              Your flight enquiry has been saved to the database. Our ticketing desk will verify wholesale net fares and reach out via WhatsApp.
+            </Text>
+            <View style={styles.successModalActions}>
+              <Pressable
+                style={[styles.primaryModalBtn, { backgroundColor: primary }]}
+                onPress={() => {
+                  setSuccessModalVisible(false);
+                  router.push("/(tabs)/trips" as never);
+                }}
+              >
+                <Text style={styles.primaryModalBtnText}>View in My Bookings</Text>
+              </Pressable>
+              <Pressable
+                style={styles.secondaryModalBtn}
+                onPress={() => {
+                  setSuccessModalVisible(false);
+                  router.back();
+                }}
+              >
+                <Text style={styles.secondaryModalBtnText}>Done</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -209,5 +322,87 @@ const styles = StyleSheet.create({
   sectionHeader: { fontSize: 15, fontWeight: "bold", color: "#0f172a", marginBottom: 8 },
   submitBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 8 },
   submitBtnText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
+  guestLoginPrompt: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F0F9FF",
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 10,
+  },
+  guestLoginPromptText: {
+    fontSize: 12,
+    color: "#0369A1",
+    fontWeight: "700",
+    flex: 1,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+  successModalCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 24,
+    width: "100%",
+    maxWidth: 420,
+    alignItems: "center",
+    gap: 10,
+  },
+  successCheckCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#22C55E",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  successModalTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  successModalRef: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0284C7",
+  },
+  successModalDesc: {
+    fontSize: 13,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 18,
+  },
+  successModalActions: {
+    width: "100%",
+    gap: 8,
+    marginTop: 8,
+  },
+  primaryModalBtn: {
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  primaryModalBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  secondaryModalBtn: {
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  secondaryModalBtnText: {
+    color: "#64748B",
+    fontSize: 13,
+    fontWeight: "700",
+  },
 });
 

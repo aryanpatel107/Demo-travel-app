@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/components/ui/Toast";
 import { loginApi, checkEmailApi } from "@/lib/apiClient";
 import BrandLogo from "@/components/BrandLogo";
 
@@ -26,6 +27,7 @@ export default function LoginScreen() {
 
   const { branding, brandKey } = useBrandConfig();
   const { login, isAuthenticated, user, logout } = useAuth();
+  const { showToast } = useToast();
 
   // Multi-step: "email" -> "password"
   const [step, setStep] = useState<"email" | "password">("email");
@@ -90,6 +92,7 @@ export default function LoginScreen() {
     try {
       const authUser = await loginApi({ email: trimmedEmail, password }, brandKey);
       await login(authUser);
+      showToast(`Welcome back, ${authUser.name || "Traveler"}!`, "success");
 
       if (returnUrl) {
         router.replace(decodeURIComponent(returnUrl) as never);

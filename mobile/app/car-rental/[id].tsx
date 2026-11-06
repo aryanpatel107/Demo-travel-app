@@ -15,7 +15,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { getCarRentalById } from "@/lib/moduleDataService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/components/ui/Toast";
+import { getCarRentalById, createRealBooking } from "@/lib/moduleDataService";
 import type { CarRentalDetail } from "@/data/detailedModuleData";
 
 const PICKUP_LOCATIONS = [
@@ -32,15 +34,18 @@ export default function MobileCarRentalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { user, isAuthenticated } = useAuth();
+  const { showToast } = useToast();
 
   const [car, setCar] = useState<CarRentalDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
 
   // Booking Form State
   const [pickupLoc, setPickupLoc] = useState(PICKUP_LOCATIONS[0]);
   const [rentalDays, setRentalDays] = useState(3);
-  const [pickupDate] = useState("2026-10-02");
-  const [returnDate] = useState("2026-10-05");
+  const [pickupDate] = useState("2026-11-06");
+  const [returnDate] = useState("2026-11-09");
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
   const [driverEmail, setDriverEmail] = useState("");
@@ -48,7 +53,16 @@ export default function MobileCarRentalDetailScreen() {
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [bookingRef, setBookingRef] = useState("");
 
-  const primary = brandKey === "travelpro" ? "#FF932C" : primaryColor || "#FF932C";
+  const primary = brandKey === "travelpro" ? "#FF932C" : primaryColor || "#2882c5";
+
+  useEffect(() => {
+    if (user?.name && !driverName) {
+      setDriverName(user.name);
+    }
+    if (user?.email && !driverEmail) {
+      setDriverEmail(user.email);
+    }
+  }, [user, driverName, driverEmail]);
 
   useEffect(() => {
     if (!id) return;
@@ -71,7 +85,13 @@ export default function MobileCarRentalDetailScreen() {
   const pricePerDay = car?.PricePerDay || 35;
   const totalPrice = pricePerDay * rentalDays;
 
-  const handleBookCar = () => {
+  const handleBookCar = async () => {
+    if (!isAuthenticated || !user) {
+      showToast("Please sign in to confirm car rental booking", "info");
+      router.push(`/login?returnUrl=/car-rental/${id}` as never);
+      return;
+    }
+
     if (!driverName.trim() || !driverPhone.trim()) {
       Alert.alert("Details Required", "Please enter driver full name and contact phone number.");
       return;
@@ -81,9 +101,37 @@ export default function MobileCarRentalDetailScreen() {
       return;
     }
 
-    const ref = `CAR-${Math.floor(100000 + Math.random() * 900000)}`;
-    setBookingRef(ref);
-    setBookingSuccess(true);
+    setBookingLoading(true);
+    try {
+      const saved = await createRealBooking({
+        moduleType: "CARRENTAL",
+        itemId: car?.Id || id,
+        itemTitle: `${car?.Name || "Car Rental"} (${car?.Category || "Self-Drive"})`,
+        itemSubtitle: `${rentalDays} Days Rental • Pickup: ${pickupLoc}`,
+        itemImage: car?.Images[0] || "",
+        brandId: "wanderly",
+        userId: user.id,
+        customerName: driverName.trim(),
+        customerEmail: user.email,
+        customerPhone: driverPhone.trim(),
+        startDate: pickupDate,
+        endDate: returnDate,
+        optionName: `${car?.Transmission || "Automatic"} • ${car?.FuelType || "Petrol"}`,
+        guestsCount: car?.Seats || 4,
+        clientEstimatedPrice: Number(totalPrice),
+        currency: car?.Currency || "INR",
+        bookingDetailsJson: JSON.stringify({ pickupLocation: pickupLoc, rentalDays }),
+      });
+
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-CAR-CONFIRMED";
+      setBookingRef(ref);
+      setBookingSuccess(true);
+      showToast(`Car rental booked! Ref: ${ref}`, "success");
+    } catch (err: any) {
+      Alert.alert("Booking Failed", err?.message || "Could not save car rental in SQL Server database.");
+    } finally {
+      setBookingLoading(false);
+    }
   };
 
   if (loading) {

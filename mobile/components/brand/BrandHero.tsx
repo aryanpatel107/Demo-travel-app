@@ -35,6 +35,7 @@ const BRAND_TABS: Record<string, ServiceTab[]> = {
     { code: "VISA", name: "Visa", icon: "passport" },
     { code: "RESTAURANT", name: "Restaurant", icon: "utensils" },
     { code: "BUILDPACKAGE", name: "Build Package", icon: "suitcase-rolling" },
+    { code: "CRUISE", name: "Cruises", icon: "ship" },
   ],
   travelpro: [
     { code: "TOUR", name: "Attractions", icon: "compass" },
@@ -122,8 +123,9 @@ const GUJJU_MODULE_HERO_SCENES: Record<string, {
 export default function BrandHero() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 860;
-  const isTablet = width >= 640 && width < 860;
+  const isWide = width >= 640;
+  const isDesktop = width >= 900;
+  const isTablet = width >= 640 && width < 900;
 
   const { branding, primaryColor, brandKey } = useBrandConfig();
 
@@ -367,7 +369,11 @@ export default function BrandHero() {
         return;
       }
       if (activeTab.includes("BUILDPACKAGE")) {
-        router.push("/(tabs)/trips" as any);
+        router.push("/build-package" as any);
+        return;
+      }
+      if (activeTab.includes("CRUISE")) {
+        router.push("/cruises" as any);
         return;
       }
       router.push("/hotels" as any);
@@ -399,10 +405,9 @@ export default function BrandHero() {
       <View
         style={[
           styles.heroBackgroundContainer,
-          isDesktop ? styles.heroBackgroundDesktop : null,
-          // For HOTEL video tab on mobile/tablets: set container height = exact 16:9 ratio of screen width
-          // This ensures objectFit:"cover" fills the container with zero black bars on any phone or tablet model
-          activeKey === "wanderly" && activeTab.toUpperCase() === "HOTEL" && !isDesktop
+          isWide ? styles.heroBackgroundDesktop : null,
+          // For HOTEL video tab on phones: set container height = exact 16:9 ratio of screen width
+          activeKey === "wanderly" && activeTab.toUpperCase() === "HOTEL" && !isWide
             ? {
                 height: Math.round((width * 9) / 16),
                 minHeight: Math.round((width * 9) / 16),
@@ -417,8 +422,9 @@ export default function BrandHero() {
               ? {
                   alignItems: "flex-start",
                   justifyContent: "flex-end",
-                  paddingBottom: isDesktop ? 100 : 70,
-                  paddingHorizontal: isDesktop ? 40 : 20,
+                  paddingBottom: isWide ? 90 : 70,
+                  paddingHorizontal: isWide ? 40 : 20,
+                  minHeight: isWide ? 420 : 380,
                 }
               : null,
         ]}
@@ -495,7 +501,7 @@ export default function BrandHero() {
               ? {
                   alignItems: "flex-start",
                   width: "100%",
-                  maxWidth: isDesktop ? 900 : "100%",
+                  maxWidth: isWide ? 900 : "100%",
                 }
               : null,
           ]}
@@ -527,11 +533,11 @@ export default function BrandHero() {
                 <Text
                   style={[
                     styles.heroTitle,
-                    isDesktop ? styles.heroTitleDesktop : null,
+                    isWide ? styles.heroTitleDesktop : null,
                     {
                       textAlign: "left",
-                      fontSize: isDesktop ? 26 : 20,
-                      lineHeight: isDesktop ? 32 : 25,
+                      fontSize: isWide ? 26 : 20,
+                      lineHeight: isWide ? 32 : 25,
                     },
                   ]}
                 >
@@ -541,11 +547,11 @@ export default function BrandHero() {
                   style={[
                     styles.heroAccent,
                     { color: "#f59e0b" },
-                    isDesktop ? styles.heroAccentDesktop : null,
+                    isWide ? styles.heroAccentDesktop : null,
                     {
                       textAlign: "left",
-                      fontSize: isDesktop ? 22 : 17,
-                      lineHeight: isDesktop ? 28 : 22,
+                      fontSize: isWide ? 22 : 17,
+                      lineHeight: isWide ? 28 : 22,
                       marginTop: 2,
                     },
                   ]}
@@ -588,7 +594,7 @@ export default function BrandHero() {
         <View
           style={[
             styles.searchCard,
-            isDesktop ? styles.searchCardDesktop : null,
+            isWide ? styles.searchCardDesktop : null,
           ]}
         >
         {/* Service Module Tabs Row with Scroll Controls */}
@@ -659,8 +665,8 @@ export default function BrandHero() {
         {/* Dynamic Input Fields based on activeTab */}
         {activeTab.includes("FLIGHT") ? (
           /* --- FLIGHT SEARCH FIELDS --- */
-          <View style={isDesktop ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isDesktop ? { flex: 1.2 } : null]}>
+          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>FROM (ORIGIN)</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="airplane-outline" size={16} color="#94A3B8" />
@@ -674,7 +680,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.2 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>TO (DESTINATION)</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -688,7 +694,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>DEPARTURE / RETURN</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="calendar-outline" size={15} color="#94A3B8" />
@@ -698,7 +704,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>TRAVELERS & CLASS</Text>
               <Pressable
                 onPress={() => {
@@ -724,7 +730,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isDesktop ? styles.searchSubmitButtonDesktop : null,
+                isWide ? styles.searchSubmitButtonDesktop : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -736,8 +742,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("TRANSFER") || activeTab.includes("CARRENTAL") ? (
           /* --- TRANSFER & CAR RENTAL FIELDS --- */
-          <View style={isDesktop ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isDesktop ? { flex: 1.2 } : null]}>
+          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>PICKUP POINT</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -751,7 +757,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.2 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>DROP-OFF POINT</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="flag-outline" size={16} color="#94A3B8" />
@@ -765,7 +771,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>DATE & TIME</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="time-outline" size={15} color="#94A3B8" />
@@ -775,7 +781,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>VEHICLE CATEGORY</Text>
               <Pressable
                 onPress={() => {
@@ -801,7 +807,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isDesktop ? styles.searchSubmitButtonDesktop : null,
+                isWide ? styles.searchSubmitButtonDesktop : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -815,8 +821,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("TOUR") || activeTab.includes("ACTIVITY") ? (
           /* --- ACTIVITIES & TOURS FIELDS --- */
-          <View style={isDesktop ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isDesktop ? { flex: 1.3 } : null]}>
+          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isWide ? { flex: 1.3, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>DESTINATION</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -830,7 +836,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>
                 {activeTab === "TOUR" ? "TOUR STYLE" : "ACTIVITY STYLE"}
               </Text>
@@ -864,7 +870,7 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>
                 {activeTab === "TOUR" ? "TOUR DATE" : "ACTIVITY DATE"}
               </Text>
@@ -876,7 +882,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>
                 {activeTab === "TOUR" ? "TRAVELERS" : "PARTICIPANTS"}
               </Text>
@@ -901,11 +907,11 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={{ gap: 8, width: isDesktop ? "auto" : "100%" }}>
+            <View style={{ gap: 8, width: isWide ? "auto" : "100%" }}>
               <Pressable
                 style={({ pressed }) => [
                   styles.searchSubmitButton,
-                  isDesktop ? styles.searchSubmitButtonDesktop : null,
+                  isWide ? styles.searchSubmitButtonDesktop : null,
                   { backgroundColor: resolvedPrimary },
                   pressed && { opacity: 0.85 },
                 ]}
@@ -920,7 +926,7 @@ export default function BrandHero() {
                 <Pressable
                   style={({ pressed }) => [
                     styles.searchSubmitButton,
-                    isDesktop ? styles.searchSubmitButtonDesktop : null,
+                    isWide ? styles.searchSubmitButtonDesktop : null,
                     { backgroundColor: "#059669", paddingVertical: 8 },
                     pressed && { opacity: 0.85 },
                   ]}
@@ -934,8 +940,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("VISA") ? (
           /* --- VISA SERVICES FIELDS --- */
-          <View style={isDesktop ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isDesktop ? { flex: 1.3 } : null]}>
+          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isWide ? { flex: 1.3, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>COUNTRY OF TRAVEL</Text>
               <View style={styles.inputInner}>
                 <FontAwesome5 name="passport" size={15} color="#94A3B8" />
@@ -949,7 +955,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>CITIZEN OF (PASSPORT)</Text>
               <Pressable
                 onPress={() => {
@@ -965,7 +971,7 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>TRAVEL DATE</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="calendar-outline" size={15} color="#94A3B8" />
@@ -975,7 +981,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>VISA CATEGORY</Text>
               <Pressable
                 onPress={() => {
@@ -1001,7 +1007,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isDesktop ? styles.searchSubmitButtonDesktop : null,
+                isWide ? styles.searchSubmitButtonDesktop : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -1013,8 +1019,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("RESTAURANT") ? (
           /* --- RESTAURANT FIELDS --- */
-          <View style={isDesktop ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isDesktop ? { flex: 1.3 } : null]}>
+          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isWide ? { flex: 1.3, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>CITY / AREA</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -1028,7 +1034,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.2 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>CUISINE PREFERENCE</Text>
               <Pressable
                 onPress={() => {
@@ -1051,7 +1057,7 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>DINING TIME</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="time-outline" size={15} color="#94A3B8" />
@@ -1061,7 +1067,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>PARTY SIZE</Text>
               <Pressable
                 onPress={() => {
@@ -1082,7 +1088,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isDesktop ? styles.searchSubmitButtonDesktop : null,
+                isWide ? styles.searchSubmitButtonDesktop : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -1094,9 +1100,9 @@ export default function BrandHero() {
           </View>
         ) : (
           /* --- DEFAULT: HOTELS / PACKAGES / BUILDPACKAGE / FLIGHT+HOTEL --- */
-          <View style={isDesktop ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
             {/* Destination Input */}
-            <View style={[styles.inputField, isDesktop ? { flex: 1.4 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.4, minWidth: 140 } : null]}>
               <Text style={styles.inputLabel}>DESTINATION</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -1122,7 +1128,7 @@ export default function BrandHero() {
             </View>
 
             {/* Context Field (Nationality / Departure City / Rate Type) */}
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>{content.contextLabel}</Text>
               <Pressable
                 onPress={() => {
@@ -1139,7 +1145,7 @@ export default function BrandHero() {
             </View>
 
             {/* Dates Field */}
-            <View style={[styles.inputField, isDesktop ? { flex: 1.1 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>CHECK-IN / OUT</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="calendar-outline" size={15} color="#94A3B8" />
@@ -1150,7 +1156,7 @@ export default function BrandHero() {
             </View>
 
             {/* Guests & Rooms */}
-            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : null]}>
+            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
               <Text style={styles.inputLabel}>GUESTS & ROOMS</Text>
               <Pressable
                 onPress={() => {
@@ -1177,7 +1183,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isDesktop ? styles.searchSubmitButtonDesktop : null,
+                isWide ? styles.searchSubmitButtonDesktop : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -1192,7 +1198,7 @@ export default function BrandHero() {
         {/* Quick Filter Chips (Matching User Screenshots Exactly) */}
         {activeKey === "mytravel" ? (
           /* Screenshot 3: Technoheaven Hotel Category */
-          <View style={[styles.filterSection, isDesktop ? styles.filterSectionDesktop : null]}>
+          <View style={[styles.filterSection, isWide ? styles.filterSectionDesktop : null]}>
             <View style={styles.filterRow}>
               <Text style={styles.filterHeader}>Hotel Category:</Text>
               <ScrollView
@@ -1230,7 +1236,7 @@ export default function BrandHero() {
           </View>
         ) : (
           /* Screenshot 1 & 2: TripGoAsia and GujjuTours (Star Rating & Category) */
-          <View style={[styles.filterSection, isDesktop ? styles.filterSectionDesktop : null]}>
+          <View style={[styles.filterSection, isWide ? styles.filterSectionDesktop : null]}>
             <View style={styles.filterRow}>
               <Text style={styles.filterHeader}>Star Rating:</Text>
               <ScrollView
@@ -1266,7 +1272,7 @@ export default function BrandHero() {
               </ScrollView>
             </View>
 
-            <View style={[styles.filterRow, isDesktop ? { marginTop: 0 } : { marginTop: 8 }]}>
+            <View style={[styles.filterRow, isWide ? { marginTop: 0 } : { marginTop: 8 }]}>
               <Text style={styles.filterHeader}>Category:</Text>
               <ScrollView
                 horizontal
@@ -1443,13 +1449,28 @@ export default function BrandHero() {
             onSelectCityFilter={(city) => {
               setDestinationQuery(city);
             }}
-            onBookNow={(item) => {
-              if (activeTab === "TOUR") {
-                const destParam = item.destinationCity?.toLowerCase() || item.id;
-                router.push(`/trips/create?destinationId=${encodeURIComponent(destParam)}&destinationName=${encodeURIComponent(item.title)}` as any);
+            onBookNow={(item: any) => {
+              const mod = (item.moduleCode || item.type || activeTab || "").toUpperCase();
+              if (mod.includes("TOUR") || mod.includes("ACTIVIT")) {
+                router.push(`/tours/${item.id}` as any);
+              } else if (mod.includes("HOTEL")) {
+                router.push(`/hotels/${item.id}` as any);
+              } else if (mod.includes("PACKAGE")) {
+                router.push(`/packages/${item.id}` as any);
+              } else if (mod.includes("FLIGHT")) {
+                router.push("/flights/enquiry" as any);
+              } else if (mod.includes("TRANSFER") || mod.includes("CAR")) {
+                router.push(`/transfers/${item.id}` as any);
+              } else if (mod.includes("VISA")) {
+                router.push(`/visas/${item.id}` as any);
+              } else if (mod.includes("RESTAURANT")) {
+                router.push(`/restaurants/${item.id}` as any);
+              } else if (mod.includes("CRUISE")) {
+                router.push(`/cruises/${item.id}` as any);
+              } else if (mod.includes("BUILDPACKAGE")) {
+                router.push("/build-package" as any);
               } else {
-                setBookingToast(`✓ Selected ${item.title} (${item.price} / ${item.unit})! Added to your booking session.`);
-                setTimeout(() => setBookingToast(null), 4000);
+                router.push(`/tours/${item.id}` as any);
               }
             }}
           />
@@ -1588,8 +1609,8 @@ const styles = StyleSheet.create({
   },
   searchCardDesktop: {
     maxWidth: 1180,
-    width: "94%",
-    marginHorizontal: "auto",
+    width: "95%",
+    alignSelf: "center",
     marginTop: -32,
     padding: 22,
     borderRadius: 24,
@@ -1657,6 +1678,7 @@ const styles = StyleSheet.create({
   inputsRowDesktop: {
     flexDirection: "row",
     alignItems: "flex-end",
+    flexWrap: "wrap",
     gap: 12,
   },
   inputField: {
