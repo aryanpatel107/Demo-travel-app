@@ -189,7 +189,9 @@ export default function TripsScreen() {
           </Text>
           <Text style={styles.screenTitle}>My Bookings & Vouchers</Text>
           <Text style={styles.screenSubtitle}>
-            View confirmed reservations stored securely in SQL Server database for Gujju Tours.
+            {brandKey === "mytravel"
+              ? "View your confirmed Technoheaven reservations and vouchers."
+              : "View confirmed reservations stored securely in SQL Server database for Gujju Tours."}
           </Text>
 
           {/* User Account Bar */}
@@ -242,7 +244,7 @@ export default function TripsScreen() {
             </View>
             <Text style={styles.promptTitle}>Please sign in to view bookings</Text>
             <Text style={styles.promptSubtitle}>
-              Sign in with your verified Gujju Tours account to view all your confirmed trips, download official vouchers, and manage cancellations.
+              Sign in with your verified {brandKey === "mytravel" ? "Technoheaven" : "Gujju Tours"} account to view all your confirmed trips, download official vouchers, and manage cancellations.
             </Text>
 
             <Pressable
@@ -431,7 +433,9 @@ export default function TripsScreen() {
             <Text style={styles.modalDesc}>
               Are you sure you want to cancel booking{' '}
               <Text style={{ fontWeight: '800' }}>{targetBooking?.referenceNumber}</Text>?
-              This will update your booking status in the SQL database.
+              {brandKey === 'mytravel'
+                ? ' This will update your reservation status.'
+                : ' This will update your booking status in the SQL database.'}
             </Text>
 
             <Text style={styles.inputLabel}>Reason for cancellation:</Text>
@@ -544,7 +548,7 @@ export default function TripsScreen() {
 
               <View style={styles.voucherNotice}>
                 <Text style={styles.noticeText}>
-                  🛡️ This is an official digital booking confirmation for Gujju Tours. Present this voucher reference at the property or transfer desk upon arrival.
+                  🛡️ This is an official digital booking confirmation for {brandKey === "mytravel" ? "Technoheaven" : "Gujju Tours"}. Present this voucher reference at the property or transfer desk upon arrival.
                 </Text>
               </View>
             </ScrollView>

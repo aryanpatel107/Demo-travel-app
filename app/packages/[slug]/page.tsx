@@ -1,24 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getPackageById, createRealBooking } from "@/lib/moduleDataService";
+import { getPackageById, getPackages, createRealBooking } from "@/lib/moduleDataService";
 import type { PackageDetail } from "@/data/detailedModuleData";
 
 export default function PackageDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
+  const [relatedPackages, setRelatedPackages] = useState<PackageDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const defaultDeparture = new Date(Date.now() + 86400000 * 7).toISOString().split("T")[0];
@@ -41,6 +43,8 @@ export default function PackageDetailPage() {
   }, [user]);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const isTechnoheaven = brandKey === "mytravel";
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
   const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   useEffect(() => {
@@ -59,10 +63,19 @@ export default function PackageDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getPackages(brandKey || "wanderly")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedPackages(all.filter((p) => (p.Id || p.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   if (loading) {
     return (
@@ -178,12 +191,15 @@ export default function PackageDetailPage() {
         {/* 4 to 6 Image Gallery */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
           <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
-            <img
+            <Image
               src={pkg.Images[activeImageIndex] || pkg.Images[0]}
               alt={pkg.Title}
-              className="h-full w-full object-cover transition-all duration-300"
+              fill
+              className="object-cover transition-all duration-300"
+              sizes="(max-width: 1024px) 100vw, 75vw"
+              priority
             />
-            <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+            <div className="absolute bottom-4 left-4 z-10 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
               Photo {activeImageIndex + 1} of {pkg.Images.length}
             </div>
           </div>
@@ -193,10 +209,17 @@ export default function PackageDetailPage() {
                 key={idx}
                 type="button"
                 onClick={() => setActiveImageIndex(idx)}
-                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${activeImageIndex === idx ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
-                  }`}
+                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
+                  activeImageIndex === idx ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
+                }`}
               >
-                <img src={imgUrl} alt={`Package thumb ${idx + 1}`} className="h-full w-full object-cover" />
+                <Image
+                  src={imgUrl}
+                  alt={`${pkg.Title} thumb ${idx + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="200px"
+                />
               </button>
             ))}
           </div>
@@ -346,7 +369,7 @@ export default function PackageDetailPage() {
                       itemTitle: pkg.Title,
                       itemSubtitle: `${pkg.DurationDays || 4}D / ${pkg.DurationNights || 3}N • ${(pkg.Destinations || []).join(", ") || (pkg as any).Destination || "Holiday Package"}`,
                       itemImage: (pkg.Images || [])[0] || "",
-                      brandId: "gujjutours",
+                      brandId: brandKey || "wanderly",
                       userId: user?.id,
                       customerName: travelerName.trim(),
                       customerEmail: travelerEmail.trim(),
@@ -383,7 +406,7 @@ export default function PackageDetailPage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to book this holiday package.
+                        Please log in to your {portalBrandName} account to book this holiday package.
                       </p>
                     </div>
                   </div>
@@ -506,15 +529,127 @@ export default function PackageDetailPage() {
                   style={{ backgroundColor: resolvedPrimary }}
                 >
                   {isSubmitting
-                    ? "Reserving in SQL Server..."
+                    ? isTechnoheaven
+                      ? "Confirming Package..."
+                      : "Reserving in SQL Server..."
                     : !user
-                      ? "🔒 Sign In to Book with Gujju Tours"
+                      ? `🔒 Sign In to Book with ${portalBrandName}`
                       : "Confirm & Reserve Package"}
                 </button>
               </form>
             </div>
           </div>
         </div>
+
+        {/* ========================================================
+            RELATED PACKAGES SECTION
+            ======================================================== */}
+        {relatedPackages.length > 0 && (
+          <div className="mt-16 border-t border-slate-200 pt-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#2882c5]">
+                  Curated Itineraries
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                  Similar Holiday Packages
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Discover other complete multi-day vacation packages
+                </p>
+              </div>
+              <Link
+                href="/packages"
+                className="text-xs font-bold text-[#2882c5] hover:underline"
+              >
+                Browse All Packages →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedPackages.map((relPkg) => {
+                const relId = relPkg.Id;
+                const relTitle = relPkg.Title || "Holiday Package";
+                const relPrice = Number(relPkg.Price || 0);
+                const relImg = relPkg.Images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80";
+                const relBadge = relPkg.Badge || "Popular Package";
+                const relDays = relPkg.DurationDays || 5;
+                const relNights = relPkg.DurationNights || 4;
+
+                return (
+                  <div
+                    key={relId}
+                    className="group flex flex-col justify-between rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <Link href={`/packages/${relId}`} className="block relative">
+                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
+                        <Image
+                          src={relImg}
+                          alt={relTitle}
+                          fill
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
+                        <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-sm">
+                          {relBadge}
+                        </span>
+                        <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-sm flex items-center gap-1">
+                          <span className="text-amber-500">★</span>
+                          <span>{Number(relPkg.Rating || 4.9).toFixed(1)}</span>
+                        </span>
+                        <span className="absolute bottom-3 left-3 rounded-md bg-black/60 backdrop-blur-sm px-2 py-0.5 text-[11px] font-semibold text-white">
+                          ⏳ {relDays}D / {relNights}N
+                        </span>
+                      </div>
+
+                      <div className="p-4">
+                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                          {relTitle}
+                        </h4>
+                        <span className="text-xs text-slate-500 mt-0.5 block truncate">
+                          📍 {(relPkg.Destinations || []).join(" • ") || "Exotic Destinations"}
+                        </span>
+
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <div>
+                            <span className="text-xs text-slate-400">from </span>
+                            <span className="text-base font-extrabold text-slate-900">
+                              {formatPrice(relPrice)}
+                            </span>
+                            <span className="text-xs text-slate-500"> /person</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#2882c5] group-hover:translate-x-1 transition-transform">
+                            View Package →
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Sticky Booking Bar for Mobile */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-2xl flex items-center justify-between">
+        <div>
+          <span className="text-[11px] text-slate-500 block">Total for {paxCount} Travelers</span>
+          <span className="text-lg font-black text-blue-700">
+            {formatPrice(totalPrice)}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          }}
+          className="rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition-all active:scale-95"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          Book Package
+        </button>
       </div>
 
       {/* Bottom Back Navigation Button */}
@@ -537,7 +672,7 @@ export default function PackageDetailPage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Holiday Package Booked!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Reservation for <span className="font-bold text-slate-800">{pkg.Title}</span> departing on {travelDate} ({paxCount} travelers) is recorded in SQL Server.
+              Reservation for <span className="font-bold text-slate-800">{pkg.Title}</span> departing on {travelDate} ({paxCount} travelers) is {isTechnoheaven ? "confirmed." : "recorded in SQL Server."}
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
               <div className="flex justify-between">

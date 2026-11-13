@@ -21,6 +21,13 @@ const LOCATIONS = [
   "Kuala Lumpur International Airport (KLIA)",
 ];
 
+const TECHNO_LOCATIONS = [
+  "Edinburgh Airport (EDI)",
+  "Dubai Int'l Airport (DXB)",
+  "Cairo Int'l Airport (CAI)",
+  "Santorini Port & Airport (JTR)",
+];
+
 const FAQS = [
   {
     q: "What documents do I need to rent a car in Langkawi?",
@@ -49,11 +56,15 @@ export default function CarRentalListingPage() {
   const { branding, primaryColor, brandKey, defaultCurrency } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, t } = useLocalization();
+  const isTechnoheaven = brandKey === "mytravel";
+  const locationsList = isTechnoheaven ? TECHNO_LOCATIONS : LOCATIONS;
 
   const [cars, setCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [selectedLocation, setSelectedLocation] = useState(LOCATIONS[0]);
+  const [selectedLocation, setSelectedLocation] = useState(
+    isTechnoheaven ? TECHNO_LOCATIONS[0] : LOCATIONS[0]
+  );
   const [pickupDate, setPickupDate] = useState("2026-11-05");
   const [dropoffDate, setDropoffDate] = useState("2026-11-08");
   const [searchQuery, setSearchQuery] = useState("");
@@ -61,6 +72,13 @@ export default function CarRentalListingPage() {
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setSearchQuery(q.trim());
+  }, []);
 
   const currencySymbol =
     typeof defaultCurrency === "object" && defaultCurrency !== null
@@ -109,11 +127,13 @@ export default function CarRentalListingPage() {
         const title = (c.Title || c.title || "").toLowerCase();
         const subtitle = (c.Subtitle || c.subtitle || "").toLowerCase();
         const city = (c.City || c.city || "").toLowerCase();
+        const country = (c.Country || "").toLowerCase();
         const location = (c.Location || c.location || "").toLowerCase();
         return (
           title.includes(q) ||
           subtitle.includes(q) ||
           city.includes(q) ||
+          country.includes(q) ||
           location.includes(q)
         );
       }
@@ -165,14 +185,20 @@ export default function CarRentalListingPage() {
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm mb-3"
                 style={{ backgroundColor: resolvedPrimary }}
               >
-                <span>🚘</span> Self-Drive Car Hire in Malaysia
+                <span>🚘</span>{" "}
+                {isTechnoheaven
+                  ? "Technoheaven Global Self-Drive Fleet"
+                  : "Self-Drive Car Hire in Malaysia"}
               </span>
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
-                Rent A Car in Langkawi & Malaysia
+                {isTechnoheaven
+                  ? "Rent A Car Worldwide"
+                  : "Rent A Car in Langkawi & Malaysia"}
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                Explore the lush geoparks, hidden waterfalls, and sandy bays of Langkawi at your own pace.
-                Instant booking, unlimited mileage, free delivery, and zero deposit deduction on return.
+                {isTechnoheaven
+                  ? "Explore iconic routes across Scotland, Europe, and the Middle East at your own pace. Instant confirmation, unlimited mileage, and flexible pickup."
+                  : "Explore the lush geoparks, hidden waterfalls, and sandy bays of Langkawi at your own pace. Instant booking, unlimited mileage, free delivery, and zero deposit deduction on return."}
               </p>
             </div>
 
@@ -204,7 +230,7 @@ export default function CarRentalListingPage() {
                   onChange={(e) => setSelectedLocation(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
                 >
-                  {LOCATIONS.map((loc) => (
+                  {locationsList.map((loc) => (
                     <option key={loc} value={loc}>
                       {loc}
                     </option>
@@ -567,7 +593,9 @@ export default function CarRentalListingPage() {
               Frequently Asked Questions About Car Rental
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Everything you need to know about driving and renting cars in Langkawi with TripGoAsia.
+              {isTechnoheaven
+                ? "Everything you need to know about renting self-drive vehicles with Technoheaven."
+                : "Everything you need to know about driving and renting cars in Langkawi with TripGoAsia."}
             </p>
           </div>
 

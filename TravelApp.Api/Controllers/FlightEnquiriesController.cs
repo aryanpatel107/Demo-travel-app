@@ -23,10 +23,15 @@ public class FlightEnquiriesController : ControllerBase
     public async Task<ActionResult<IEnumerable<FlightEnquiry>>> GetAll([FromQuery] string? brand = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
 
-        var enquiries = await _db.FlightEnquiries
-            .AsNoTracking()
-            .Where(f => f.BrandId == targetBrand)
+        IQueryable<FlightEnquiry> query = _db.FlightEnquiries.AsNoTracking();
+        if (brandAliases.Count > 0)
+        {
+            query = query.Where(f => brandAliases.Contains(f.BrandId));
+        }
+
+        var enquiries = await query
             .OrderByDescending(f => f.CreatedAt)
             .ToListAsync();
 

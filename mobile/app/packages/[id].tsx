@@ -9,6 +9,8 @@ import {
   TextInput,
   Alert,
   Modal,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalization } from "@/contexts/LocalizationContext";
-import { getPackageById, createRealBooking } from "@/lib/moduleDataService";
+import { getPackageById, getPackages, createRealBooking } from "@/lib/moduleDataService";
 import type { PackageDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -27,19 +29,21 @@ export default function MobilePackageDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { formatPrice } = useLocalization();
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
+  const [relatedPackages, setRelatedPackages] = useState<PackageDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [paxCount, setPaxCount] = useState(2);
   const [leadName, setLeadName] = useState(user?.name || "");
   const [leadEmail, setLeadEmail] = useState(user?.email || "");
-  const [leadPhone, setLeadPhone] = useState("+91 98750 95616");
+  const [leadPhone, setLeadPhone] = useState((user as any)?.phone || "");
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
 
@@ -67,17 +71,31 @@ export default function MobilePackageDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getPackages(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedPackages(all.filter((p) => (p.Id || p.id) !== id).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const totalPrice = Number(pkg?.Price ?? (pkg as any)?.price ?? 0) * paxCount;
 
   const handleBook = async () => {
-    const finalName = leadName.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (leadEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = leadPhone.trim() || "+91 98750 95616";
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/packages/${id}` as never);
+      return;
+    }
+
+    const finalName = leadName.trim() || user.name || "";
+    const finalEmail = (leadEmail.trim() || user.email || "").toLowerCase();
+    const finalPhone = leadPhone.trim() || (user as any).phone || "";
 
     if (!finalName || !finalEmail || !finalPhone) {
       Alert.alert("Details Required", "Please enter traveler name, valid email, and contact phone number.");
@@ -92,8 +110,8 @@ export default function MobilePackageDetailScreen() {
         itemTitle: pkg?.Title || "Holiday Package",
         itemSubtitle: `${paxCount} Travelers • ${pkg?.DurationDays || 5} Days`,
         itemImage: pkg?.Images[0] || "",
-        brandId: "wanderly",
-        userId: user?.id,
+        brandId: brandKey || "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
@@ -102,11 +120,12 @@ export default function MobilePackageDetailScreen() {
         guestsCount: paxCount,
         adultsCount: paxCount,
         clientEstimatedPrice: Number(totalPrice),
-        currency: pkg?.Currency || "INR",
+        currency: pkg?.Currency || (brandKey === "travelpro" ? "USD" : "INR"),
         bookingDetailsJson: JSON.stringify({ destinations: pkg?.Destinations, duration: pkg?.DurationDays }),
       });
 
-      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-PKG-CONFIRMED";
+      const fallbackRef = brandKey === "travelpro" ? "TGA-PKG-CONFIRMED" : "GT-PKG-CONFIRMED";
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || fallbackRef;
       setSavedBookingRef(ref);
       showToast(`Booking confirmed! Ref: ${ref}`, "success");
       setSuccessModalVisible(true);
@@ -137,11 +156,19 @@ export default function MobilePackageDetailScreen() {
     );
   }
 
+  const pkgImages = pkg?.Images && pkg.Images.length > 0 ? pkg.Images : ["https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80"];
+
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.heroWrapper}>
-          <Image source={{ uri: pkg.Images[0] }} style={styles.heroImage} contentFit="cover" />
+          <Image source={{ uri: pkgImages[activeImageIndex] || pkgImages[0] }} style={styles.heroImage} contentFit="cover" transition={200} />
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
@@ -153,7 +180,7 @@ export default function MobilePackageDetailScreen() {
                 type: "package",
                 title: pkg.Title,
                 subtitle: `${pkg.DurationDays}D/${pkg.DurationNights}N - ${pkg.Destinations.join(", ")}`,
-                image: pkg.Images[0] || "",
+                image: pkgImages[0] || "",
                 price: pkg.Price,
                 rating: pkg.Rating,
                 link: `/packages/${pkg.Id}`,
@@ -178,6 +205,23 @@ export default function MobilePackageDetailScreen() {
           </View>
         </View>
 
+        {pkgImages.length > 1 && (
+          <View style={styles.thumbStrip}>
+            {pkgImages.map((img, idx) => (
+              <Pressable
+                key={idx}
+                onPress={() => setActiveImageIndex(idx)}
+                style={[
+                  styles.thumbBox,
+                  activeImageIndex === idx && { borderColor: primary, borderWidth: 2 }
+                ]}
+              >
+                <Image source={{ uri: img }} style={styles.thumbImage} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
+        )}
+
         <View style={styles.body}>
           <Text style={styles.categoryText}>Holiday Package • {pkg.Destinations.join(" • ")}</Text>
           <Text style={styles.tourTitle}>{pkg.Title}</Text>
@@ -201,59 +245,71 @@ export default function MobilePackageDetailScreen() {
           </View>
 
           {/* Hotels Included */}
-          <Text style={styles.sectionHeader}>Hotels Included</Text>
-          <View style={styles.hotelsWrap}>
-            {pkg.HotelsIncluded.map((hotelName, idx) => (
-              <View key={idx} style={styles.hotelChip}>
-                <Text style={styles.hotelChipText}>🏨 {hotelName}</Text>
+          {pkg.HotelsIncluded && pkg.HotelsIncluded.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Hotels Included</Text>
+              <View style={styles.hotelsWrap}>
+                {pkg.HotelsIncluded.map((hotelName, idx) => (
+                  <View key={idx} style={styles.hotelChip}>
+                    <Text style={styles.hotelChipText}>🏨 {hotelName}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
 
           {/* Day-Wise Itinerary */}
-          <Text style={styles.sectionHeader}>Day-Wise Itinerary</Text>
-          {pkg.DayWiseItinerary.map((day) => (
-            <View key={day.Day} style={styles.dayCard}>
-              <View style={styles.dayHeader}>
-                <View style={[styles.dayBadge, { backgroundColor: primary }]}>
-                  <Text style={styles.dayBadgeText}>Day {day.Day}</Text>
+          {pkg.DayWiseItinerary && pkg.DayWiseItinerary.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Day-Wise Itinerary</Text>
+              {pkg.DayWiseItinerary.map((day) => (
+                <View key={day.Day} style={styles.dayCard}>
+                  <View style={styles.dayHeader}>
+                    <View style={[styles.dayBadge, { backgroundColor: primary }]}>
+                      <Text style={styles.dayBadgeText}>Day {day.Day}</Text>
+                    </View>
+                    <Text style={styles.dayMeta}>🍽️ {day.Meals || "Breakfast"} • 🏨 {day.Hotel || "Included"}</Text>
+                  </View>
+                  <Text style={styles.dayTitle}>{day.Title}</Text>
+                  <Text style={styles.dayDesc}>{day.Description}</Text>
                 </View>
-                <Text style={styles.dayMeta}>🍽️ {day.Meals} • 🏨 {day.Hotel}</Text>
-              </View>
-              <Text style={styles.dayTitle}>{day.Title}</Text>
-              <Text style={styles.dayDesc}>{day.Description}</Text>
-            </View>
-          ))}
+              ))}
+            </>
+          )}
 
           {/* Inclusions */}
-          <Text style={styles.sectionHeader}>Package Inclusions</Text>
-          {pkg.Inclusions.map((inc, idx) => (
-            <View key={idx} style={styles.incRow}>
-              <Ionicons name="checkmark" size={14} color="#10b981" />
-              <Text style={styles.incText}>{inc}</Text>
-            </View>
-          ))}
+          {pkg.Inclusions && pkg.Inclusions.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Package Inclusions</Text>
+              {pkg.Inclusions.map((inc, idx) => (
+                <View key={idx} style={styles.incRow}>
+                  <Ionicons name="checkmark" size={14} color="#10b981" />
+                  <Text style={styles.incText}>{inc}</Text>
+                </View>
+              ))}
+            </>
+          )}
 
           {/* Guest Booking Details */}
           <Text style={styles.sectionHeader}>Lead Traveler Information</Text>
 
           {!isAuthenticated && (
-            <Pressable
-              style={styles.guestLoginPrompt}
-              onPress={() => router.push(`/login?returnUrl=/packages/${id}` as never)}
-            >
-              <Ionicons name="lock-closed" size={16} color="#0284C7" />
-              <Text style={styles.guestLoginPromptText}>
-                Please sign in to confirm package booking & link to your Gujju Tours account
-              </Text>
-            </Pressable>
+            <View style={styles.loginBanner}>
+              <Text style={styles.loginBannerIcon}>🔒</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.loginBannerTitle}>Login Required</Text>
+                <Text style={styles.loginBannerDesc}>
+                  Please log in to your {branding.name || "account"} to book this holiday package.
+                </Text>
+              </View>
+            </View>
           )}
 
           <View style={styles.formCard}>
             <Text style={styles.inputLabel}>Full Name</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="Aryan Patel"
+              placeholder="Full Name as per Passport"
               value={leadName}
               onChangeText={setLeadName}
             />
@@ -261,7 +317,7 @@ export default function MobilePackageDetailScreen() {
             <Text style={styles.inputLabel}>Email Address</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="aryanpatel769894@gmail.com"
+              placeholder="name@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
               value={leadEmail}
@@ -271,12 +327,61 @@ export default function MobilePackageDetailScreen() {
             <Text style={styles.inputLabel}>WhatsApp Phone</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="+91 9875095616"
+              placeholder="+91 98765 43210"
               keyboardType="phone-pad"
               value={leadPhone}
               onChangeText={setLeadPhone}
             />
           </View>
+
+          {/* Related Packages Section */}
+          {relatedPackages.length > 0 && (
+            <View style={{ marginTop: 24, marginBottom: 20 }}>
+              <Text style={{ fontSize: 16, fontWeight: "900", color: "#0F172A", marginBottom: 12 }}>
+                Similar Holiday Packages
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+                {relatedPackages.map((relPkg) => {
+                  const rId = relPkg.Id;
+                  const rTitle = relPkg.Title || "Package";
+                  const rPrice = Number(relPkg.Price || 0);
+                  const rImg = (relPkg.Images || [])[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80";
+                  return (
+                    <Pressable
+                      key={rId}
+                      style={{
+                        width: 220,
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        borderWidth: 1,
+                        borderColor: "#E2E8F0",
+                      }}
+                      onPress={() => router.push(`/packages/${rId}` as never)}
+                    >
+                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
+                      <View style={{ padding: 10 }}>
+                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
+                          {rTitle}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
+                          ⏳ {relPkg.DurationDays || 5}D/{relPkg.DurationNights || 4}N • {relPkg.Badge || "Tour"}
+                        </Text>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#2563EB" }}>
+                            {formatPrice(rPrice, relPkg.Currency || "INR")}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
+                            View →
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -295,7 +400,7 @@ export default function MobilePackageDetailScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.bottomBarBtnText}>
-              Confirm & Book Package
+              {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Confirm & Book Package"}
             </Text>
           )}
         </Pressable>
@@ -336,7 +441,7 @@ export default function MobilePackageDetailScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -349,6 +454,25 @@ const styles = StyleSheet.create({
   backBtnText: { color: "#fff", fontWeight: "bold" },
   heroWrapper: { width: "100%", height: 250, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
+  thumbStrip: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#F8FAFC",
+  },
+  thumbBox: {
+    width: 68,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
   backIconBtn: {
     position: "absolute",
     left: 16,
@@ -488,6 +612,32 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
   },
 });
 

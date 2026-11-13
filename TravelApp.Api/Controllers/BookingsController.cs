@@ -34,14 +34,10 @@ public class BookingsController : ControllerBase
         // 1. Brand filtering (GujjuTours matches both gujjutours and wanderly)
         if (!string.IsNullOrWhiteSpace(brand) && !brand.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
-            var b = brand.Trim().ToLower();
-            if (b.Contains("gujju") || b == "wanderly")
+            var aliases = BrandContext.ResolveBrandAliases(brand);
+            if (aliases.Count > 0)
             {
-                q = q.Where(x => x.BrandId == "gujjutours" || x.BrandId == "wanderly");
-            }
-            else
-            {
-                q = q.Where(x => x.BrandId == b);
+                q = q.Where(x => aliases.Contains(x.BrandId));
             }
         }
 
@@ -150,18 +146,41 @@ public class BookingsController : ControllerBase
             req.CustomerName = "Valued Traveler";
         }
 
+        var rawBrand = !string.IsNullOrWhiteSpace(req.BrandId)
+            ? req.BrandId.Trim().ToLowerInvariant()
+            : (_brandContext.CurrentBrandId ?? "gujjutours").Trim().ToLowerInvariant();
+
+        string targetBrand;
+        string brandPrefix;
+        string defaultBrandEmail;
+        if (rawBrand.Contains("techno") || rawBrand == "mytravel" || rawBrand == "2")
+        {
+            targetBrand = "mytravel";
+            brandPrefix = "TH";
+            defaultBrandEmail = "reservations@technoheaven.com";
+        }
+        else if (rawBrand.Contains("tripgo") || rawBrand == "travelpro")
+        {
+            targetBrand = "travelpro";
+            brandPrefix = "TGA";
+            defaultBrandEmail = "bookings@tripgoasia.com";
+        }
+        else
+        {
+            targetBrand = "gujjutours";
+            brandPrefix = "GT";
+            defaultBrandEmail = "booking@gujjutours.com";
+        }
+
         if (string.IsNullOrWhiteSpace(req.CustomerEmail) || !req.CustomerEmail.Contains("@"))
         {
-            req.CustomerEmail = "booking@gujjutours.com";
+            req.CustomerEmail = defaultBrandEmail;
         }
 
         if (string.IsNullOrWhiteSpace(req.CustomerPhone) || req.CustomerPhone.Trim().Length < 4)
         {
             req.CustomerPhone = "+91 98750 95616";
         }
-
-        // Canonical Brand: Strictly Gujju Tours
-        var targetBrand = "gujjutours";
 
         // Resolve user identity
         string? resolvedUserId = !string.IsNullOrWhiteSpace(req.UserId)
@@ -555,10 +574,10 @@ public class BookingsController : ControllerBase
         do
         {
             var randNum = rand.Next(100000, 999999);
-            bookingRef = $"GT-{modCode}-{randNum}";
+            bookingRef = $"{brandPrefix}-{modCode}-{randNum}";
         } while (await _db.Bookings.AnyAsync(b => b.BookingReference == bookingRef));
 
-        var voucherNum = $"VOU-GT-{modCode}-{rand.Next(10000, 99999)}";
+        var voucherNum = $"VOU-{brandPrefix}-{modCode}-{rand.Next(10000, 99999)}";
 
         // Save persistent record to SQL Server
         var booking = new Booking

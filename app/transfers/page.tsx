@@ -20,17 +20,29 @@ const POPULAR_AIRPORTS = [
   { code: "DAD", name: "Da Nang Int'l Airport (DAD)", city: "Da Nang" },
 ];
 
+const TECHNO_AIRPORTS = [
+  { code: "DXB", name: "Dubai Int'l Airport (DXB)", city: "Dubai" },
+  { code: "EDI", name: "Edinburgh Airport (EDI)", city: "Edinburgh" },
+  { code: "CAI", name: "Cairo Int'l Airport (CAI)", city: "Cairo" },
+  { code: "JTR", name: "Santorini Int'l Airport (JTR)", city: "Santorini" },
+  { code: "MCT", name: "Muscat Int'l Airport (MCT)", city: "Muscat" },
+];
+
 export default function TransfersListingPage() {
   const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, t } = useLocalization();
+  const isTechnoheaven = brandKey === "mytravel";
+  const airportsList = isTechnoheaven ? TECHNO_AIRPORTS : POPULAR_AIRPORTS;
 
   const [transfers, setTransfers] = useState<TransferDetail[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Search & Filters
   const [tripType, setTripType] = useState<"oneway" | "roundtrip">("oneway");
-  const [pickupLocation, setPickupLocation] = useState("Langkawi Int'l Airport (LGK)");
+  const [pickupLocation, setPickupLocation] = useState(
+    isTechnoheaven ? "Dubai Int'l Airport (DXB)" : "Langkawi Int'l Airport (LGK)"
+  );
   const [dropoffLocation, setDropoffLocation] = useState("");
   const [pickupDate, setPickupDate] = useState("2026-11-05");
   const [pickupTime, setPickupTime] = useState("10:00");
@@ -43,6 +55,13 @@ export default function TransfersListingPage() {
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
   const resolvedSecondary = secondaryColor || branding.secondaryColor || "#3542bd";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setDropoffLocation(q.trim());
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -104,7 +123,10 @@ export default function TransfersListingPage() {
           t.Title.toLowerCase().includes(q) ||
           t.Route.toLowerCase().includes(q) ||
           t.City.toLowerCase().includes(q) ||
-          t.Country.toLowerCase().includes(q);
+          t.Country.toLowerCase().includes(q) ||
+          Boolean(
+            t.VehicleTypes?.some((v) => v.Name?.toLowerCase().includes(q))
+          );
         if (!matchesDrop) return false;
       }
 
@@ -147,7 +169,11 @@ export default function TransfersListingPage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-[#FF932C] mb-2">
                 <span>✈️</span>
-                <span>TripGoAsia Chauffeur & Airport Service</span>
+                <span>
+                  {isTechnoheaven
+                    ? "Technoheaven Chauffeur & Airport Service"
+                    : "TripGoAsia Chauffeur & Airport Service"}
+                </span>
               </div>
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
                 Airport & Intercity Private Transfers
@@ -170,7 +196,9 @@ export default function TransfersListingPage() {
               <div className="h-8 w-px bg-white/20" />
               <div className="text-center px-3">
                 <span className="block text-2xl font-black text-[#FF932C]">24/7</span>
-                <span className="text-[11px] text-slate-300">Asia Concierge</span>
+                <span className="text-[11px] text-slate-300">
+                  {isTechnoheaven ? "Global Concierge" : "Asia Concierge"}
+                </span>
               </div>
             </div>
           </div>
@@ -215,7 +243,7 @@ export default function TransfersListingPage() {
                     onChange={(e) => setPickupLocation(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none transition-all"
                   >
-                    {POPULAR_AIRPORTS.map((apt) => (
+                    {airportsList.map((apt) => (
                       <option key={apt.code} value={apt.name}>
                         {apt.name}
                       </option>

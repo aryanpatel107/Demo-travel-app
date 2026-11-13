@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 
 export default function FloatingWhatsApp() {
@@ -30,8 +31,14 @@ export default function FloatingWhatsApp() {
     return () => clearInterval(timer);
   }, []);
 
+  const pathname = usePathname();
+  const isTechnoheaven =
+    brandKey === "mytravel" ||
+    brandNormalized.includes("techno");
+
   // On GujjuTours, an external WhatsApp widget is loaded by the brand, or to avoid duplicate buttons
-  if (isWanderly || hasExternalWidget) {
+  // On Technoheaven home page, hide WhatsApp to keep the Figma layout clean
+  if (isWanderly || hasExternalWidget || (isTechnoheaven && pathname === "/")) {
     return null;
   }
 

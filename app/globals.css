@@ -1440,3 +1440,41 @@ html.dark select {
 .module-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* =========================================================
+   Fold Device Optimizations (Fold Closed < 360px & Fold Unfolded 580px - 884px)
+   ========================================================= */
+@media (max-width: 360px) {
+  html, body {
+    overflow-x: hidden;
+  }
+  .wanderly-page .wanderly-heading {
+    font-size: clamp(1.8rem, 9vw, 2.4rem);
+    line-height: 1.1;
+  }
+  .wanderly-page .wanderly-subheading {
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+  .wanderly-page .wanderly-hero__inner,
+  .wanderly-destinations__inner,
+  .wanderly-philosophy__inner,
+  .wanderly-booking__inner {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+  .wanderly-floating-card {
+    padding: 0.75rem !important;
+    margin-top: 0.75rem !important;
+  }
+}
+
+@media (min-width: 580px) and (max-width: 884px) {
+  /* Fold Unfolded / Dual Screen: Balanced multi-column cards */
+  .grid-cols-1.md\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .tripgo-module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

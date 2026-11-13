@@ -19,6 +19,13 @@ export default function VisasListingPage() {
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setSearchQuery(q.trim());
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     getVisas(brandKey || undefined)
       .then((data) => {

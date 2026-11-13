@@ -5,8 +5,12 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getDestination, type Destination } from "@/lib/apiClient";
-import { getDestinationById } from "@/data/destinations";
-import { getHotelsSync, getToursSync, getPackagesSync } from "@/lib/moduleDataService";
+import {
+  getHotels,
+  getTours,
+  getPackages,
+} from "@/lib/moduleDataService";
+import type { HotelDetail, TourDetail, PackageDetail } from "@/data/detailedModuleData";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -16,13 +20,16 @@ import { BrandErrorState } from "@/components/brand/BrandState";
 export default function DestinationDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey: activeBrandKey } = useAppConfig();
   const { isWishlisted, toggleWishlist } = useWishlist();
 
   const id = params.id;
   const [destination, setDestination] = useState<Destination | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sqlHotels, setSqlHotels] = useState<HotelDetail[]>([]);
+  const [sqlTours, setSqlTours] = useState<TourDetail[]>([]);
+  const [sqlPackages, setSqlPackages] = useState<PackageDetail[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -30,17 +37,18 @@ export default function DestinationDetailPage() {
     setLoading(true);
     setError(null);
 
-    const local = getDestinationById(id);
-    if (local) {
-      setDestination(local);
-      setLoading(false);
-      return;
-    }
-
-    getDestination(id)
-      .then((data) => {
+    Promise.all([
+      getDestination(id),
+      getHotels(activeBrandKey || undefined),
+      getTours(activeBrandKey || undefined),
+      getPackages(activeBrandKey || undefined),
+    ])
+      .then(([data, hotels, tours, pkgs]) => {
         if (isMounted) {
           setDestination(data);
+          setSqlHotels(hotels);
+          setSqlTours(tours);
+          setSqlPackages(pkgs);
           setLoading(false);
         }
       })
@@ -54,7 +62,7 @@ export default function DestinationDetailPage() {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, activeBrandKey]);
 
   if (loading) {
     return <BrandRouteLoading />;
@@ -87,13 +95,13 @@ export default function DestinationDetailPage() {
   const ctaHref = `/trips/create?destinationId=${destination.id}`;
 
   const cityName = destination.name || "";
-  const matchedHotels = getHotelsSync(brandKey || undefined).filter(h =>
+  const matchedHotels = sqlHotels.filter(h =>
     h.City.toLowerCase().includes(cityName.toLowerCase()) || cityName.toLowerCase().includes(h.City.toLowerCase())
   );
-  const matchedTours = getToursSync(brandKey || undefined).filter(t =>
+  const matchedTours = sqlTours.filter(t =>
     t.City.toLowerCase().includes(cityName.toLowerCase()) || cityName.toLowerCase().includes(t.City.toLowerCase())
   );
-  const matchedPackages = getPackagesSync(brandKey || undefined).filter(p =>
+  const matchedPackages = sqlPackages.filter(p =>
     p.Destinations.some(d => d.toLowerCase().includes(cityName.toLowerCase()) || cityName.toLowerCase().includes(d.toLowerCase()))
   );
 

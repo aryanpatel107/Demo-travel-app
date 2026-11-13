@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { getResolvedFooterLinks } from "@/types/remoteConfig";
 
@@ -16,26 +17,35 @@ export default function Footer() {
     brandKey,
   } = useAppConfig();
 
+  const pathname = usePathname();
   const brandName = branding.name?.trim() || config.name?.trim() || "Tripgoasia";
   const normalizedBrand = brandName.toLowerCase();
+  const isTechnoheaven =
+    brandKey === "mytravel" ||
+    normalizedBrand.includes("techno");
+
+  if (isTechnoheaven && pathname === "/") {
+    return null;
+  }
   const isWanderly =
     brandKey === "wanderly" ||
     normalizedBrand.includes("wanderly") ||
     normalizedBrand.includes("gujju");
 
   const isTripGo =
-    brandKey === "travelpro" ||
-    normalizedBrand.includes("tripgo") ||
-    !isWanderly;
+    !isWanderly &&
+    !isTechnoheaven &&
+    (brandKey === "travelpro" ||
+      normalizedBrand.includes("tripgo"));
 
   const currencyCode =
     typeof defaultCurrency === "string"
       ? defaultCurrency
-      : defaultCurrency?.code ?? defaultCurrency?.currencyCode ?? (isTripGo ? "USD" : "INR");
+      : defaultCurrency?.code ?? defaultCurrency?.currencyCode ?? (isTechnoheaven || isTripGo ? "USD" : "INR");
   const currencySymbol =
     typeof defaultCurrency === "object" && defaultCurrency !== null
       ? defaultCurrency.symbol
-      : isTripGo ? "$" : "₹";
+      : isTechnoheaven || isTripGo ? "$" : "₹";
 
   // WANDERLY (GujjuTours) AUTHENTIC LIVE FOOTER (from gujjutours.com/en)
   if (isWanderly) {
@@ -242,6 +252,158 @@ export default function Footer() {
             <span className="text-sm font-semibold whitespace-nowrap">Chat with us</span>
             <span className="absolute -z-10 h-10 w-10 animate-ping rounded-full bg-green-400 opacity-20 left-1 top-1"></span>
           </a>
+        </div>
+      </footer>
+    );
+  }
+
+  // TECHNOHEAVEN DEDICATED MODERN FOOTER (all inner pages)
+  if (isTechnoheaven) {
+    const rawLogo = branding.logoUrl || branding.logo || "";
+    const technoLogo =
+      typeof rawLogo === "string" && /^(https?:|\/)/i.test(rawLogo.trim())
+        ? rawLogo.trim()
+        : "https://stagingimage.technoheaven.com/uploads/2d10d5d6-5278-817d-ddf1-3a2036a6c997/WebsiteMaster/iconId/5c478130-81dd-4b6d-b505-e63e51faaa76_technologomain.svg";
+
+    const thPhone = contacts.phones[0]?.value || "+971 4 123 4567";
+    const thEmail = contacts.emails[0]?.value || "contact@technoheaven.com";
+    const thLocation = geo.displayLocation || "Dubai, United Arab Emirates";
+
+    const thModules = [
+      { label: "Hotels", href: "/hotels" },
+      { label: "Flights", href: "/flights" },
+      { label: "Holiday Packages", href: "/packages" },
+      { label: "Tours & Activities", href: "/tours" },
+      { label: "Airport Transfers", href: "/transfers" },
+      { label: "Express Visas", href: "/visas" },
+    ];
+
+    const thCompanyLinks = [
+      { label: "About Technoheaven", href: "/about" },
+      { label: "Contact Us", href: "/contact" },
+      { label: "My Bookings", href: "/my-bookings" },
+      { label: "Wishlist", href: "/wishlist" },
+    ];
+
+    return (
+      <footer className="border-t border-slate-800 bg-slate-950 text-slate-300 font-body">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+            {/* Column 1: Brand & Contact */}
+            <div className="space-y-4">
+              <Link
+                href="/"
+                className="inline-flex items-center rounded-xl bg-white px-3.5 py-2 shadow-sm"
+              >
+                <img
+                  src={technoLogo}
+                  alt="Technoheaven Logo"
+                  className="h-8 w-auto object-contain"
+                />
+              </Link>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                Leading Global Travel Technology Solution connecting agencies and travelers worldwide with curated hotels, flight fares, holiday packages, private transfers, and digital visa services.
+              </p>
+              <div className="space-y-2 pt-2 text-xs text-slate-300">
+                <div className="flex items-start gap-2">
+                  <span className="text-[#00aacf] text-sm shrink-0">📍</span>
+                  <span className="leading-snug">{thLocation}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#00aacf] text-sm shrink-0">📞</span>
+                  <a
+                    href={`tel:${thPhone.replace(/[^\d+]/g, "")}`}
+                    className="hover:text-[#00aacf] transition-colors font-medium"
+                  >
+                    {thPhone}
+                  </a>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[#00aacf] text-sm shrink-0">✉️</span>
+                  <a
+                    href={`mailto:${thEmail}`}
+                    className="hover:text-[#00aacf] transition-colors font-medium"
+                  >
+                    {thEmail}
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Column 2: Travel Modules */}
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-white mb-4">
+                Travel Solutions
+              </h3>
+              <ul className="space-y-2.5 text-xs sm:text-sm">
+                {thModules.map((m) => (
+                  <li key={m.href}>
+                    <Link
+                      href={m.href}
+                      className="hover:text-[#00aacf] transition-colors flex items-center gap-1.5"
+                    >
+                      <span className="text-[#00aacf]">›</span> {m.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 3: Company */}
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-white mb-4">
+                Company & Account
+              </h3>
+              <ul className="space-y-2.5 text-xs sm:text-sm">
+                {thCompanyLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="hover:text-[#00aacf] transition-colors flex items-center gap-1.5"
+                    >
+                      <span className="text-slate-500">›</span> {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 4: Global Distribution & Settings */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+                Partner Network
+              </h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Direct API/XML distribution with 24/7 booking desk assistance, instant e-vouchers, and transparent multi-currency support.
+              </p>
+              <div className="pt-3 border-t border-slate-800 text-xs text-slate-400 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span>Currency:</span>
+                  <span className="font-bold text-white bg-slate-800 px-2 py-0.5 rounded">
+                    {currencyCode} {currencySymbol ? `(${currencySymbol})` : ""}
+                  </span>
+                </div>
+                <div>Region: {thLocation}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-12 border-t border-slate-800/80 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p>
+              {branding.footerCopyright ||
+                branding.copyright ||
+                `© ${new Date().getFullYear()} Technoheaven. All rights reserved.`}
+            </p>
+            <div className="flex items-center gap-4 text-xs">
+              <Link href="/about" className="hover:text-slate-300">
+                About Technoheaven
+              </Link>
+              <span>•</span>
+              <Link href="/contact" className="hover:text-slate-300">
+                Support
+              </Link>
+            </div>
+          </div>
         </div>
       </footer>
     );

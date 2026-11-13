@@ -30,9 +30,10 @@ public class TransfersController : ControllerBase
 
         IQueryable<TransferService> query = _db.TransferServices.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(t => t.BrandId == targetBrand);
+            query = query.Where(t => brandAliases.Contains(t.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))

@@ -3,22 +3,25 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getVisaById, createRealBooking } from "@/lib/moduleDataService";
+import { getVisaById, getVisas, createRealBooking } from "@/lib/moduleDataService";
 import type { VisaDetail, VisaTypeDetail } from "@/data/detailedModuleData";
 
 export default function VisaDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey } = useAppConfig();
+  const isTechnoheaven = brandKey === "mytravel";
   const { user } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
+  const [relatedVisas, setRelatedVisas] = useState<VisaDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState<VisaTypeDetail | null>(null);
   const [applicantName, setApplicantName] = useState("");
@@ -60,10 +63,19 @@ export default function VisaDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getVisas(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedVisas(all.filter((v) => (v.Id || v.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   if (loading) {
     return (
@@ -153,7 +165,13 @@ export default function VisaDetailPage() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
         {/* Hero Section */}
         <div className="relative h-[280px] sm:h-[360px] rounded-3xl overflow-hidden bg-slate-900">
-          <img src={visa.HeroImage} alt={visa.Country} className="h-full w-full object-cover brightness-[0.75]" />
+          <Image
+            src={visa.HeroImage}
+            alt={visa.Country}
+            fill
+            className="object-cover brightness-[0.75]"
+            priority
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
           <div className="absolute bottom-6 left-6 right-6 text-white max-w-2xl">
             <span className="rounded-full bg-blue-600 px-3 py-1 text-xs font-bold uppercase tracking-wider">
@@ -172,91 +190,95 @@ export default function VisaDetailPage() {
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             {/* Visa Types Selector */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Select Visa Category</h2>
-              <div className="space-y-3">
-                {visa.VisaTypes.map((vt) => {
-                  const isSelected = selectedType?.Name === vt.Name;
-                  return (
-                    <div
-                      key={vt.Name}
-
-                      onClick={() => setSelectedType(vt)}
-
-                      className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all ${isSelected
-                        ? "border-blue-600 bg-blue-50/30 ring-2 ring-blue-600/20"
-                        : "border-slate-200 hover:border-slate-300 bg-white"
-                        }`}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h3 className="text-base font-bold text-slate-900">{vt.Name}</h3>
-                          <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500">
-                            <span>⏱ Processing: <strong className="text-slate-800">{vt.ProcessingTime}</strong></span>
-                            <span>•</span>
-                            <span>Stay: <strong className="text-slate-800">{vt.StayDuration}</strong></span>
-                            <span>•</span>
-                            <span>Validity: <strong className="text-slate-800">{vt.Validity}</strong></span>
+            {visa.VisaTypes && visa.VisaTypes.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Select Visa Category</h2>
+                <div className="space-y-3">
+                  {visa.VisaTypes.map((vt) => {
+                    const isSelected = selectedType?.Name === vt.Name;
+                    return (
+                      <div
+                        key={vt.Name}
+                        onClick={() => setSelectedType(vt)}
+                        className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all ${isSelected
+                          ? "border-blue-600 bg-blue-50/30 ring-2 ring-blue-600/20"
+                          : "border-slate-200 hover:border-slate-300 bg-white"
+                          }`}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <h3 className="text-base font-bold text-slate-900">{vt.Name}</h3>
+                            <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-500">
+                              <span>⏱ Processing: <strong className="text-slate-800">{vt.ProcessingTime}</strong></span>
+                              <span>•</span>
+                              <span>Stay: <strong className="text-slate-800">{vt.StayDuration}</strong></span>
+                              <span>•</span>
+                              <span>Validity: <strong className="text-slate-800">{vt.Validity}</strong></span>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-lg font-black text-slate-900">
+                              {formatPrice(vt.Fees ?? (vt as any).fees ?? 0)}
+                            </span>
+                            <span className="text-xs text-slate-400 block">Govt + Service Fee</span>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-lg font-black text-slate-900">
-                            {formatPrice(vt.Fees ?? (vt as any).fees ?? 0)}
-                          </span>
-                          <span className="text-xs text-slate-400 block">Govt + Service Fee</span>
-                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Documents Required */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Required Documents Checklist</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {visa.DocumentsRequired.map((doc, idx) => (
-                  <div key={idx} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 border border-slate-100">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 text-xs font-bold shrink-0">
-                      📄
-                    </span>
-                    <span>{doc}</span>
-                  </div>
-                ))}
+            {visa.DocumentsRequired && visa.DocumentsRequired.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Required Documents Checklist</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {visa.DocumentsRequired.map((doc, idx) => (
+                    <div key={idx} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700 border border-slate-100">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-700 text-xs font-bold shrink-0">
+                        📄
+                      </span>
+                      <span>{doc}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* FAQs Accordion */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Frequently Asked Questions</h2>
-              <div className="space-y-3">
-                {visa.Faqs.map((faq, idx) => {
-                  const isOpen = openFaqIndex === idx;
-                  return (
-                    <div key={idx} className="rounded-xl border border-slate-200 overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                        className="w-full flex items-center justify-between p-4 text-left font-bold text-xs sm:text-sm text-slate-900 bg-slate-50/50 hover:bg-slate-100 transition-colors"
-                      >
-                        <span>{faq.Question}</span>
-                        <span className="text-slate-400">{isOpen ? "▲" : "▼"}</span>
-                      </button>
-                      {isOpen && (
-                        <div className="p-4 text-xs text-slate-600 bg-white border-t border-slate-100 leading-relaxed">
-                          {faq.Answer}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+            {visa.Faqs && visa.Faqs.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Frequently Asked Questions</h2>
+                <div className="space-y-3">
+                  {visa.Faqs.map((faq, idx) => {
+                    const isOpen = openFaqIndex === idx;
+                    return (
+                      <div key={idx} className="rounded-xl border border-slate-200 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                          className="w-full flex items-center justify-between p-4 text-left font-bold text-xs sm:text-sm text-slate-900 bg-slate-50/50 hover:bg-slate-100 transition-colors"
+                        >
+                          <span>{faq.Question}</span>
+                          <span className="text-slate-400">{isOpen ? "▲" : "▼"}</span>
+                        </button>
+                        {isOpen && (
+                          <div className="p-4 text-xs text-slate-600 bg-white border-t border-slate-100 leading-relaxed">
+                            {faq.Answer}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Sticky Application Form */}
-          <div className="lg:col-span-1">
+          <div id="booking-card-visas" className="lg:col-span-1">
             <div className="sticky top-24 rounded-3xl bg-white p-6 shadow-xl border border-slate-200">
               <span className="text-xs uppercase font-bold text-slate-400">Apply E-Visa Online</span>
               <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
@@ -292,8 +314,8 @@ export default function VisaDetailPage() {
                       itemId: visa.Id || slug,
                       itemTitle: `${visa.Country} Tourist Visa`,
                       itemSubtitle: `${selectedType?.Name || "Standard Visa"} • ${selectedType?.ProcessingTime || "3-5 Working Days"}`,
-                      itemImage: (visa as any).Images?.[0] || (visa as any).images?.[0] || "",
-                      brandId: "gujjutours",
+                      itemImage: visa.HeroImage || (visa as any).Images?.[0] || (visa as any).images?.[0] || "",
+                      brandId: (branding as any)?.brandKey || "wanderly",
                       userId: user?.id,
                       customerName: applicantName.trim(),
                       customerEmail: applicantEmail.trim(),
@@ -331,7 +353,7 @@ export default function VisaDetailPage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to apply for a tourist visa.
+                        Please log in to your {branding.name || "account"} to apply for a tourist visa.
                       </p>
                     </div>
                   </div>
@@ -395,7 +417,7 @@ export default function VisaDetailPage() {
                   <input
                     type="tel"
                     required
-                    placeholder="+91 9875095616"
+                    placeholder="+91 98765 43210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
@@ -416,13 +438,131 @@ export default function VisaDetailPage() {
                   {isSubmitting
                     ? "Submitting Application..."
                     : !user
-                      ? "🔒 Sign In to Apply with Gujju Tours"
+                      ? `🔒 Sign In to Apply with ${branding.name || "Us"}`
                       : "Submit Visa Application"}
                 </button>
               </form>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Related Visas Section (Dynamic from SQL Server) */}
+      {relatedVisas.length > 0 && (
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-16 pt-10 border-t border-slate-200">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                Explore Global eVisa
+              </span>
+              <h2 className="text-2xl font-black text-slate-900 mt-1">
+                Other Popular Tourist Visa Destinations
+              </h2>
+            </div>
+            <Link
+              href="/visas"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
+            >
+              <span>View All Visas</span>
+              <span>→</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {relatedVisas.map((rel) => {
+              const relImg =
+                rel.HeroImage ||
+                "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80";
+              const startingFee = rel.VisaTypes?.[0]?.Fees || 3000;
+              const processing = rel.VisaTypes?.[0]?.ProcessingTime || "3-5 Working Days";
+
+              return (
+                <Link
+                  key={rel.Id || rel.id}
+                  href={`/visas/${rel.Id || rel.id}`}
+                  className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                    <Image
+                      src={relImg}
+                      alt={rel.Title}
+                      fill
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
+                      {rel.Country}
+                    </div>
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                        <span>🛂 Online eVisa</span>
+                        <span>•</span>
+                        <span>⏱️ {processing}</span>
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2 group-hover:text-blue-600 transition-colors">
+                        {rel.Title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                        {rel.Description}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block font-medium">Govt + Service Fee</span>
+                        <span className="text-base font-black text-slate-900">
+                          {formatPrice(startingFee)}
+                        </span>
+                      </div>
+                      <span
+                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+                        style={{ backgroundColor: resolvedPrimary }}
+                      >
+                        Apply Online →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Floating Sticky Action Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
+        <div>
+          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+            Application Fee
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-xl font-black text-slate-900">
+              {formatPrice(selectedType?.Fees ?? (selectedType as any)?.fees ?? 0)}
+            </span>
+            <span className="text-[11px] text-slate-500 font-medium">
+              ({selectedType?.Name || "Standard"})
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!user) {
+              const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+              router.push(`/login?returnUrl=${returnUrl}`);
+              return;
+            }
+            const el = document.getElementById("booking-card-visas");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth" });
+            }
+          }}
+          className="rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-500/20 active:scale-95 transition-transform"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          {!user ? "Sign In to Apply" : "Apply E-Visa Now"}
+        </button>
       </div>
 
       {/* Bottom Back Navigation Button */}
@@ -445,7 +585,7 @@ export default function VisaDetailPage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Visa Application Submitted!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Application for <span className="font-bold text-slate-800">{applicantName}</span> ({selectedType?.Name}) is recorded in SQL Server database.
+              Application for <span className="font-bold text-slate-800">{applicantName}</span> ({selectedType?.Name}) is {isTechnoheaven ? "submitted and confirmed." : "recorded in SQL Server database."}
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
               <div className="flex justify-between">

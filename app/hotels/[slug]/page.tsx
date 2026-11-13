@@ -1,24 +1,28 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getHotelById, createRealBooking } from "@/lib/moduleDataService";
+import { getHotelById, getHotels, createRealBooking } from "@/lib/moduleDataService";
 import type { HotelDetail, RoomType } from "@/data/detailedModuleData";
 
 export default function HotelDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey } = useAppConfig();
+  const isTechnoheaven = brandKey === "mytravel";
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
   const { user } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
+  const [relatedHotels, setRelatedHotels] = useState<HotelDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
@@ -76,10 +80,19 @@ export default function HotelDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getHotels(brandKey || "wanderly")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedHotels(all.filter((h) => (h.Id || h.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   if (loading) {
     return (
@@ -156,11 +169,10 @@ export default function HotelDetailPage() {
                   location: `${hotel.City}, ${hotel.Country}`,
                 })
               }
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${
-                wishlisted
-                  ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted
+                ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
             >
               <span>{wishlisted ? "❤️" : "🤍"}</span>
               <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
@@ -189,8 +201,12 @@ export default function HotelDetailPage() {
             </h1>
             <p className="mt-1 flex items-center gap-1.5 text-xs sm:text-sm text-slate-500">
               <span>📍 {hotel.Address}, {hotel.City}, {hotel.Country}</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-blue-600 font-medium">GPS: {hotel.Latitude}, {hotel.Longitude}</span>
+              {hotel.Latitude && hotel.Longitude ? (
+                <>
+                  <span className="text-slate-300">•</span>
+                  <span className="text-blue-600 font-medium">GPS: {hotel.Latitude}, {hotel.Longitude}</span>
+                </>
+              ) : null}
             </p>
           </div>
 
@@ -216,12 +232,15 @@ export default function HotelDetailPage() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
           {/* Main Large Image */}
           <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
-            <img
+            <Image
               src={hotel.Images[activeImageIndex] || hotel.Images[0]}
               alt={hotel.Name}
-              className="h-full w-full object-cover transition-all duration-300"
+              fill
+              className="object-cover transition-all duration-300"
+              sizes="(max-width: 1024px) 100vw, 75vw"
+              priority
             />
-            <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+            <div className="absolute bottom-4 left-4 z-10 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
               Photo {activeImageIndex + 1} of {hotel.Images.length}
             </div>
           </div>
@@ -233,13 +252,18 @@ export default function HotelDetailPage() {
                 key={idx}
                 type="button"
                 onClick={() => setActiveImageIndex(idx)}
-                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
-                  activeImageIndex === idx
-                    ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]"
-                    : "opacity-75 hover:opacity-100"
-                }`}
+                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${activeImageIndex === idx
+                  ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]"
+                  : "opacity-75 hover:opacity-100"
+                  }`}
               >
-                <img src={imgUrl} alt={`Thumb ${idx + 1}`} className="h-full w-full object-cover" />
+                <Image
+                  src={imgUrl}
+                  alt={`${hotel.Name} thumb ${idx + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="200px"
+                />
               </button>
             ))}
           </div>
@@ -252,11 +276,16 @@ export default function HotelDetailPage() {
               key={idx}
               type="button"
               onClick={() => setActiveImageIndex(idx)}
-              className={`relative h-16 w-20 shrink-0 rounded-xl overflow-hidden border-2 transition-all ${
-                activeImageIndex === idx ? "border-blue-600 scale-95" : "border-transparent opacity-80"
-              }`}
+              className={`relative h-16 w-20 shrink-0 rounded-xl overflow-hidden border-2 transition-all ${activeImageIndex === idx ? "border-blue-600 scale-95" : "border-transparent opacity-80"
+                }`}
             >
-              <img src={imgUrl} alt={`Mobile thumb ${idx + 1}`} className="h-full w-full object-cover" />
+              <Image
+                src={imgUrl}
+                alt={`${hotel.Name} mobile thumb ${idx + 1}`}
+                fill
+                className="object-cover"
+                sizes="80px"
+              />
             </button>
           ))}
         </div>
@@ -317,18 +346,21 @@ export default function HotelDetailPage() {
                     <div
                       key={room.Name}
                       onClick={() => setSelectedRoom(room)}
-                      className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all ${
-                        isSelected
-                          ? "border-blue-600 bg-blue-50/30 ring-2 ring-blue-600/20"
-                          : "border-slate-200 hover:border-slate-300 bg-white"
-                      }`}
+                      className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all ${isSelected
+                        ? "border-blue-600 bg-blue-50/30 ring-2 ring-blue-600/20"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                        }`}
                     >
                       <div className="flex flex-col sm:flex-row gap-4">
-                        <img
-                          src={room.ImageUrl || hotel.Images[0]}
-                          alt={room.Name}
-                          className="h-28 w-full sm:w-36 rounded-xl object-cover shrink-0"
-                        />
+                        <div className="relative h-28 w-full sm:w-36 rounded-xl overflow-hidden shrink-0">
+                          <Image
+                            src={room.ImageUrl || hotel.Images[0]}
+                            alt={room.Name}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 640px) 100vw, 144px"
+                          />
+                        </div>
                         <div className="flex-1">
                           <div className="flex items-start justify-between">
                             <div>
@@ -473,7 +505,7 @@ export default function HotelDetailPage() {
                       itemTitle: hotel.Name,
                       itemSubtitle: `${hotel.City}, ${hotel.Country}`,
                       itemImage: (hotel.Images || [])[0] || "",
-                      brandId: "gujjutours",
+                      brandId: brandKey || "wanderly",
                       userId: user?.id,
                       customerName: guestName.trim(),
                       customerEmail: guestEmail.trim(),
@@ -520,7 +552,7 @@ export default function HotelDetailPage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to confirm this reservation.
+                        Please log in to your {portalBrandName} account to confirm this reservation.
                       </p>
                     </div>
                   </div>
@@ -653,7 +685,7 @@ export default function HotelDetailPage() {
                   <input
                     type="tel"
                     required
-                    placeholder="+91 9875095616"
+                    placeholder={branding.phone || "+91 98750 95616"}
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -697,21 +729,133 @@ export default function HotelDetailPage() {
                   style={{ backgroundColor: resolvedPrimary }}
                 >
                   {isSubmittingBooking
-                    ? "Saving to SQL Database..."
+                    ? isTechnoheaven
+                      ? "Confirming Reservation..."
+                      : "Saving to SQL Database..."
                     : !user
-                    ? "🔒 Sign In to Book with Gujju Tours"
-                    : "Confirm & Save Hotel Booking"}
+                      ? `🔒 Sign In to Book with ${portalBrandName}`
+                      : isTechnoheaven
+                        ? "Confirm Hotel Booking"
+                        : "Confirm & Save Hotel Booking"}
                 </button>
               </form>
 
-              <div className="mt-4 flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500">
-                <span>🔒 256-bit Secure Reservation</span>
-                <span>•</span>
-                <span>⚡ Instant Voucher</span>
-              </div>
+              {!isTechnoheaven && (
+                <div className="mt-4 flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500">
+                  <span>🔒 256-bit Secure Reservation</span>
+                  <span>•</span>
+                  <span>⚡ Instant Voucher</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
+
+        {/* ========================================================
+            RELATED HOTELS SECTION
+            ======================================================== */}
+        {relatedHotels.length > 0 && (
+          <div className="mt-16 border-t border-slate-200 pt-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#2882c5]">
+                  More Stays in Destination
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                  Similar Hotels & Resorts
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Explore other handpicked stays in {hotel?.City || "the same destination"}
+                </p>
+              </div>
+              <Link
+                href="/hotels"
+                className="text-xs font-bold text-[#2882c5] hover:underline"
+              >
+                Browse All Hotels →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedHotels.map((relHotel) => {
+                const relId = relHotel.Id;
+                const relName = relHotel.Name || "Luxury Hotel";
+                const relPrice = Number(relHotel.PriceFrom || 0);
+                const relImg = relHotel.Images?.[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80";
+                const relStars = relHotel.StarRating || "4★";
+                const relBadge = relHotel.Badge || "Verified Stay";
+
+                return (
+                  <div
+                    key={relId}
+                    className="group flex flex-col justify-between rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <Link href={`/hotels/${relId}`} className="block relative">
+                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
+                        <Image
+                          src={relImg}
+                          alt={relName}
+                          fill
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
+                        <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-sm">
+                          {relStars} · {relBadge}
+                        </span>
+                        <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-sm flex items-center gap-1">
+                          <span className="text-amber-500">★</span>
+                          <span>{Number(relHotel.Rating || 4.8).toFixed(1)}</span>
+                        </span>
+                      </div>
+
+                      <div className="p-4">
+                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                          {relName}
+                        </h4>
+                        <span className="text-xs text-slate-500 mt-0.5 block truncate">
+                          📍 {relHotel.City || "Dubai"}, {relHotel.Country || "UAE"}
+                        </span>
+
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <div>
+                            <span className="text-xs text-slate-400">from </span>
+                            <span className="text-base font-extrabold text-slate-900">
+                              {formatPrice(relPrice)}
+                            </span>
+                            <span className="text-xs text-slate-500"> /night</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#2882c5] group-hover:translate-x-1 transition-transform">
+                            View Rooms →
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Sticky Booking Bar for Mobile */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-2xl flex items-center justify-between">
+        <div>
+          <span className="text-[11px] text-slate-500 block">{nights} {nights === 1 ? "Night" : "Nights"} Stay</span>
+          <span className="text-lg font-black text-blue-700">
+            {formatPrice(Number(selectedRoom?.PricePerNight || hotel?.PriceFrom || 0) * nights * roomsCount)}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          }}
+          className="rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition-all active:scale-95"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          Book Room
+        </button>
       </div>
 
       {/* Bottom Back Navigation Button */}
@@ -735,7 +879,7 @@ export default function HotelDetailPage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Hotel Booking Confirmed!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Your stay at <span className="font-bold text-slate-800">{hotel.Name}</span> ({selectedRoom?.Name || "Standard Room"}) is confirmed in SQL Server database.
+              Your stay at <span className="font-bold text-slate-800">{hotel.Name}</span> ({selectedRoom?.Name || "Standard Room"}) is confirmed{isTechnoheaven ? " with instant digital voucher." : " in SQL Server database."}
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
               <div className="flex justify-between">

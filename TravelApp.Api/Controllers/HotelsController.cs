@@ -33,9 +33,10 @@ public class HotelsController : ControllerBase
 
         IQueryable<Hotel> query = _db.Hotels.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(h => h.BrandId == targetBrand);
+            query = query.Where(h => brandAliases.Contains(h.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))

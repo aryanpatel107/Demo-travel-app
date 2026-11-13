@@ -28,10 +28,24 @@ export default function ProfileScreen() {
 
   const primaryColor = branding.primaryColor || '#2882c5';
   const isGujju = brandKey === 'wanderly';
+  const isTechnoheaven = brandKey === 'mytravel';
 
-  const hotlinePhone = isGujju ? '+919875095616' : '+15550100002';
-  const hotlineDisplay = isGujju ? '+91 9875095616' : '+1 555 010 0002';
-  const supportEmail = isGujju ? 'booking@gujjutours.com' : 'info@tripgoasia.com';
+  const hotlinePhone = isGujju
+    ? '+919875095616'
+    : isTechnoheaven
+    ? '+97141234567'
+    : '+15550100002';
+  const hotlineDisplay = isGujju
+    ? '+91 9875095616'
+    : isTechnoheaven
+    ? '+971 4 123 4567'
+    : '+1 555 010 0002';
+  const supportEmail = isGujju
+    ? 'booking@gujjutours.com'
+    : isTechnoheaven
+    ? 'contact@technoheaven.com'
+    : 'info@tripgoasia.com';
+  const whatsappClean = hotlinePhone.replace(/[^\d]/g, '') || '97141234567';
 
   const handleCall = () => {
     Linking.openURL(`tel:${hotlinePhone}`);
@@ -45,11 +59,17 @@ export default function ProfileScreen() {
     const text = encodeURIComponent(
       `Hello ${branding.name || 'Support'}, I am inquiring from the mobile app regarding my travel plans.`
     );
-    Linking.openURL(`https://wa.me/919875095616?text=${text}`);
+    Linking.openURL(`https://wa.me/${whatsappClean}?text=${text}`);
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[
+        styles.content,
+        { maxWidth: 860, width: '100%', alignSelf: 'center' },
+      ]}
+    >
       {/* User Header */}
       <View style={[styles.headerCard, { borderTopColor: primaryColor }]}>
         <View style={[styles.avatarCircle, { backgroundColor: primaryColor + '20' }]}>
@@ -60,7 +80,11 @@ export default function ProfileScreen() {
           <Text style={styles.userEmail}>{user ? user.email : 'Guest Member'}</Text>
           <View style={[styles.brandBadge, { backgroundColor: primaryColor + '15' }]}>
             <Text style={[styles.brandBadgeText, { color: primaryColor }]}>
-              {isGujju ? '🇮🇳 GujjuTours Member' : '🌏 TripGoAsia Member'}
+              {isGujju
+                ? '🇮🇳 GujjuTours Member'
+                : isTechnoheaven
+                ? '🌐 Technoheaven Member'
+                : '🌏 TripGoAsia Member'}
             </Text>
           </View>
         </View>
@@ -73,7 +97,9 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle}>24/7 Customer Care & Assistance</Text>
         </View>
         <Text style={styles.sectionSubtitle}>
-          Need help with custom holiday packages, Jain meal options, or voucher verification? Speak with our travel experts anytime.
+          {isTechnoheaven
+            ? 'Need help with global hotel reservations, partner airfares, multi-country packages, or express e-visas? Speak with our concierge team anytime.'
+            : 'Need help with custom holiday packages, Jain meal options, or voucher verification? Speak with our travel experts anytime.'}
         </Text>
 
         <View style={styles.actionRow}>
@@ -164,51 +190,53 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Multi-Brand Switcher */}
-      <View style={styles.sectionCard}>
-        <View style={styles.sectionHeader}>
-          <FontAwesome5 name="globe-asia" size={18} color={primaryColor} />
-          <Text style={styles.sectionTitle}>Platform Brand Switcher</Text>
-        </View>
-        <Text style={styles.sectionSubtitle}>
-          Preview the travel application as GujjuTours (INR, Jain/Pure Veg care) or TripGoAsia (USD, Asian boutique experiences).
-        </Text>
+      {/* Multi-Brand Switcher (hidden on locked Technoheaven app) */}
+      {!isTechnoheaven && (
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <FontAwesome5 name="globe-asia" size={18} color={primaryColor} />
+            <Text style={styles.sectionTitle}>Platform Brand Switcher</Text>
+          </View>
+          <Text style={styles.sectionSubtitle}>
+            Preview the travel application as GujjuTours (INR, Jain/Pure Veg care) or TripGoAsia (USD, Asian boutique experiences).
+          </Text>
 
-        <View style={styles.brandSwitchRow}>
-          <TouchableOpacity
-            style={[
-              styles.brandOption,
-              isGujju && { borderColor: primaryColor, backgroundColor: primaryColor + '10' },
-            ]}
-            onPress={() => switchBrand('wanderly')}
-          >
-            <Text style={styles.brandOptionFlag}>🇮🇳</Text>
-            <Text style={[styles.brandOptionTitle, isGujju && { color: primaryColor, fontWeight: '700' }]}>
-              GujjuTours
-            </Text>
-            <Text style={styles.brandOptionSub}>INR (₹) • Pure Veg</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.brandOption,
-              !isGujju && { borderColor: '#FF932C', backgroundColor: '#FF932C10' },
-            ]}
-            onPress={() => switchBrand('travelpro')}
-          >
-            <Text style={styles.brandOptionFlag}>🌏</Text>
-            <Text
+          <View style={styles.brandSwitchRow}>
+            <TouchableOpacity
               style={[
-                styles.brandOptionTitle,
-                !isGujju && { color: '#FF932C', fontWeight: '700' },
+                styles.brandOption,
+                isGujju && { borderColor: primaryColor, backgroundColor: primaryColor + '10' },
               ]}
+              onPress={() => switchBrand('wanderly')}
             >
-              TripGoAsia
-            </Text>
-            <Text style={styles.brandOptionSub}>USD ($) • Asia Stays</Text>
-          </TouchableOpacity>
+              <Text style={styles.brandOptionFlag}>🇮🇳</Text>
+              <Text style={[styles.brandOptionTitle, isGujju && { color: primaryColor, fontWeight: '700' }]}>
+                GujjuTours
+              </Text>
+              <Text style={styles.brandOptionSub}>INR (₹) • Pure Veg</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.brandOption,
+                !isGujju && { borderColor: '#FF932C', backgroundColor: '#FF932C10' },
+              ]}
+              onPress={() => switchBrand('travelpro')}
+            >
+              <Text style={styles.brandOptionFlag}>🌏</Text>
+              <Text
+                style={[
+                  styles.brandOptionTitle,
+                  !isGujju && { color: '#FF932C', fontWeight: '700' },
+                ]}
+              >
+                TripGoAsia
+              </Text>
+              <Text style={styles.brandOptionSub}>USD ($) • Asia Stays</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      )}
 
       {/* Trust & Care Badges */}
       <View style={styles.trustCard}>
@@ -221,10 +249,20 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.trustItem}>
-          <FontAwesome5 name="utensils" size={18} color="#D97706" />
+          <FontAwesome5
+            name={isTechnoheaven ? "ticket-alt" : "utensils"}
+            size={18}
+            color="#D97706"
+          />
           <View style={styles.trustTextBox}>
-            <Text style={styles.trustTitle}>Pure Veg & Jain Friendly Care</Text>
-            <Text style={styles.trustDesc}>Dedicated meal counters and kitchen arrangements on demand.</Text>
+            <Text style={styles.trustTitle}>
+              {isTechnoheaven ? "Instant Global E-Vouchers" : "Pure Veg & Jain Friendly Care"}
+            </Text>
+            <Text style={styles.trustDesc}>
+              {isTechnoheaven
+                ? "Automated confirmation and real-time reservation sync across hotels, flights, and transfers."
+                : "Dedicated meal counters and kitchen arrangements on demand."}
+            </Text>
           </View>
         </View>
 
@@ -255,7 +293,9 @@ export default function ProfileScreen() {
 
       {/* Footer Meta */}
       <Text style={styles.versionText}>
-        GujjuTours Mobile App • v1.0.0 (Production Build)
+        {isTechnoheaven
+          ? "Technoheaven Mobile App • v1.0.0"
+          : `${branding.name || "GujjuTours"} Mobile App • v1.0.0 (Production Build)`}
       </Text>
     </ScrollView>
   );

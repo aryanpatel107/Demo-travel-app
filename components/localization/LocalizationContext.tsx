@@ -9,6 +9,7 @@ import React, {
   useMemo,
   type ReactNode,
 } from "react";
+import { useAppConfig } from "@/components/RemoteConfigProvider";
 
 export type CurrencyCode = "INR" | "AED" | "USD" | "EUR" | "GBP";
 export type LanguageCode = "EN" | "HI" | "GU" | "AR";
@@ -280,7 +281,11 @@ interface LocalizationContextValue {
 const LocalizationContext = createContext<LocalizationContextValue | null>(null);
 
 export function LocalizationProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
+  const { brandKey } = useAppConfig();
+  const isTechnoheaven = brandKey === "mytravel";
+  const [currency, setCurrencyState] = useState<CurrencyCode>(() =>
+    isTechnoheaven ? "USD" : "INR"
+  );
   const [language, setLanguageState] = useState<LanguageCode>("EN");
   const [mounted, setMounted] = useState(false);
 
@@ -291,6 +296,8 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
       const savedCur = (window.localStorage.getItem("app_currency") || "").toUpperCase() as CurrencyCode;
       if (savedCur && CURRENCIES[savedCur]) {
         setCurrencyState(savedCur);
+      } else if (isTechnoheaven) {
+        setCurrencyState("USD");
       }
 
       const savedLang = (
@@ -302,7 +309,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
         setLanguageState(savedLang);
       }
     }
-  }, []);
+  }, [isTechnoheaven]);
 
   // Listen to external broadcast events
   useEffect(() => {
@@ -347,16 +354,17 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const convertPrice = useCallback(
-    (amountInINR: number, customCurrency?: CurrencyCode): number => {
+    (amountInBase: number, customCurrency?: CurrencyCode): number => {
       const targetCur = customCurrency || currency;
       const rate = CURRENCIES[targetCur]?.rateFromINR ?? 1.0;
-      const converted = amountInINR * rate;
-      if (targetCur === "INR") {
-        return Math.round(converted);
-      }
+      const converted = isTechnoheaven
+        ? targetCur === "USD"
+          ? amountInBase
+          : amountInBase * (rate / CURRENCIES.USD.rateFromINR)
+        : amountInBase * rate;
       return Math.round(converted);
     },
-    [currency]
+    [currency, isTechnoheaven]
   );
 
   const formatPrice = useCallback(

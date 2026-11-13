@@ -1,25 +1,27 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getTourById, createRealBooking } from "@/lib/moduleDataService";
+import { getTourById, getTours, createRealBooking } from "@/lib/moduleDataService";
 import type { TourDetail } from "@/data/detailedModuleData";
 
 export default function TourDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor, secondaryColor } = useAppConfig();
+  const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency, t } = useLocalization();
 
   const [tour, setTour] = useState<TourDetail | null>(null);
+  const [relatedTours, setRelatedTours] = useState<TourDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
@@ -50,6 +52,8 @@ export default function TourDetailPage() {
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
   const resolvedSecondary = secondaryColor || branding.secondaryColor || "#f58e83";
+  const isTechnoheaven = brandKey === "mytravel";
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
 
   useEffect(() => {
     if (user) {
@@ -71,10 +75,19 @@ export default function TourDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getTours(brandKey || "wanderly")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedTours(all.filter((t) => (t.Id || t.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   const images = useMemo(() => {
     if (!tour) return [];
@@ -120,7 +133,7 @@ export default function TourDetailPage() {
         itemTitle: tour.Title,
         itemSubtitle: `${tour.City}, ${tour.Country}`,
         itemImage: (tour.Images || [])[0] || "",
-        brandId: "gujjutours",
+        brandId: brandKey || (branding.name?.toLowerCase().includes("tripgo") ? "travelpro" : "wanderly"),
         userId: user?.id,
         customerName: leadName.trim(),
         customerEmail: leadEmail.trim(),
@@ -276,13 +289,16 @@ export default function TourDetailPage() {
           {/* Main Photo Gallery */}
           <div className="lg:col-span-2 space-y-3">
             <div className="relative h-72 sm:h-96 w-full overflow-hidden rounded-3xl bg-slate-100 shadow-md">
-              <img
+              <Image
                 src={images[activeImageIndex] || images[0]}
                 alt={tour.Title}
-                className="h-full w-full object-cover transition-all duration-300"
+                fill
+                className="object-cover transition-all duration-300"
+                sizes="(max-width: 1024px) 100vw, 66vw"
+                priority
               />
-              <div className="absolute bottom-4 left-4 rounded-xl bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-                TripGoAsia Verified Local Partner
+              <div className="absolute bottom-4 left-4 z-10 rounded-xl bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+                {branding.name || "Verified"} Local Partner
               </div>
             </div>
 
@@ -293,11 +309,17 @@ export default function TourDetailPage() {
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                    className={`relative h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
                       activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
                     }`}
                   >
-                    <img src={img} alt="thumbnail" className="h-full w-full object-cover" />
+                    <Image
+                      src={img}
+                      alt={`${tour.Title} thumbnail ${idx + 1}`}
+                      fill
+                      className="object-cover"
+                      sizes="112px"
+                    />
                   </button>
                 ))}
               </div>
@@ -410,50 +432,47 @@ export default function TourDetailPage() {
             )}
 
             {/* Inclusions & Exclusions */}
-            <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
-                <span>📋</span> Inclusions & Exclusions
-              </h2>
+            {((tour.Inclusions && tour.Inclusions.length > 0) || (tour.Exclusions && tour.Exclusions.length > 0)) && (
+              <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
+                  <span>📋</span> Inclusions & Exclusions
+                </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <h4 className="text-xs font-extrabold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <span>✓</span> Included in Your Ticket
-                  </h4>
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
-                    {(tour.Inclusions && tour.Inclusions.length > 0 ? tour.Inclusions : [
-                      "All admissions and attraction entry tickets",
-                      "English-speaking licensed tour guide",
-                      "Standard safety equipment and gear",
-                      "All taxes, harbor fees and service charges",
-                    ]).map((inc, iIdx) => (
-                      <li key={iIdx} className="flex items-start gap-2">
-                        <span className="text-emerald-600 font-bold">✓</span>
-                        <span>{inc}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {tour.Inclusions && tour.Inclusions.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-extrabold text-emerald-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <span>✓</span> Included in Your Ticket
+                      </h4>
+                      <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
+                        {tour.Inclusions.map((inc, iIdx) => (
+                          <li key={iIdx} className="flex items-start gap-2">
+                            <span className="text-emerald-600 font-bold">✓</span>
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                <div>
-                  <h4 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <span>✕</span> Not Included
-                  </h4>
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-500">
-                    {(tour.Exclusions && tour.Exclusions.length > 0 ? tour.Exclusions : [
-                      "Gratuities and optional tips for guide/driver",
-                      "Personal shopping, snacks and souvenirs",
-                      "Hotel transfers unless explicitly selected",
-                    ]).map((exc, eIdx) => (
-                      <li key={eIdx} className="flex items-start gap-2">
-                        <span className="text-slate-400 font-bold">✕</span>
-                        <span>{exc}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {tour.Exclusions && tour.Exclusions.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <span>✕</span> Not Included
+                      </h4>
+                      <ul className="space-y-2 text-xs sm:text-sm text-slate-500">
+                        {tour.Exclusions.map((exc, eIdx) => (
+                          <li key={eIdx} className="flex items-start gap-2">
+                            <span className="text-slate-400 font-bold">✕</span>
+                            <span>{exc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Tour FAQs */}
             {tour.Faqs && tour.Faqs.length > 0 && (
@@ -723,7 +742,7 @@ export default function TourDetailPage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to book this tour experience.
+                        Please log in to your {portalBrandName} account to book this tour experience.
                       </p>
                     </div>
                   </div>
@@ -746,20 +765,131 @@ export default function TourDetailPage() {
                     {isSubmitting
                       ? "Reserving with Operator..."
                       : !user
-                      ? "🔒 Sign In to Book with Gujju Tours"
+                      ? `🔒 Sign In to Book with ${portalBrandName}`
                       : "Confirm & Get Tickets"}
                   </span>
                   <span>→</span>
                 </button>
               </div>
 
-              <div className="text-center text-[11px] text-slate-400 space-y-1">
-                <p>🔒 256-Bit SSL Instant QR Ticketing</p>
-                <p>Real SQL Server Database Persistence</p>
-              </div>
+              {!isTechnoheaven && (
+                <div className="text-center text-[11px] text-slate-400 space-y-1">
+                  <p>🔒 256-Bit SSL Instant QR Ticketing</p>
+                  <p>Real SQL Server Database Persistence</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
+
+        {/* ========================================================
+            RELATED TOURS SECTION
+            ======================================================== */}
+        {relatedTours.length > 0 && (
+          <div className="mt-16 border-t border-slate-200 pt-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#FF932C]">
+                  More Experiences
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                  Similar Tours & Activities
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Explore other handpicked guided excursions in {tour?.City || "the same destination"}
+                </p>
+              </div>
+              <Link
+                href="/tours"
+                className="text-xs font-bold text-[#FF932C] hover:underline"
+              >
+                Browse All Tours →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedTours.map((relTour) => {
+                const relId = relTour.Id;
+                const relTitle = relTour.Title || "Tour Experience";
+                const relCategory = relTour.Category || "Guided Tour";
+                const relPrice = Number(relTour.Price || 0);
+                const relImg = relTour.Images?.[0] || "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80";
+                const relDuration = relTour.Duration || "Full Day";
+
+                return (
+                  <div
+                    key={relId}
+                    className="group flex flex-col justify-between rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <Link href={`/tours/${relId}`} className="block relative">
+                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
+                        <Image
+                          src={relImg}
+                          alt={relTitle}
+                          fill
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
+                        <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-sm">
+                          {relCategory}
+                        </span>
+                        <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-sm flex items-center gap-1">
+                          <span className="text-amber-500">★</span>
+                          <span>{Number(relTour.Rating || 4.9).toFixed(1)}</span>
+                        </span>
+                        <span className="absolute bottom-3 left-3 rounded-md bg-black/60 backdrop-blur-sm px-2 py-0.5 text-[11px] font-semibold text-white">
+                          ⏳ {relDuration}
+                        </span>
+                      </div>
+
+                      <div className="p-4">
+                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+                          {relTitle}
+                        </h4>
+                        <span className="text-xs text-slate-500 mt-0.5 block truncate">
+                          📍 {relTour.City || "Dubai"}, {relTour.Country || "UAE"}
+                        </span>
+
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <div>
+                            <span className="text-xs text-slate-400">from </span>
+                            <span className="text-base font-extrabold text-slate-900">
+                              {formatPrice(relPrice)}
+                            </span>
+                            <span className="text-xs text-slate-500"> /person</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#FF932C] group-hover:translate-x-1 transition-transform">
+                            View Tour →
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Sticky Booking Bar for Mobile */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-2xl flex items-center justify-between">
+        <div>
+          <span className="text-[11px] text-slate-500 block">Total for {adultCount + childCount} Guests</span>
+          <span className="text-lg font-black text-emerald-700">
+            {formatPrice(grandTotal)}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          }}
+          className="rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition-all active:scale-95"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          Book Now
+        </button>
       </div>
 
       {/* Booking Confirmation Modal */}
@@ -774,7 +904,9 @@ export default function TourDetailPage() {
                 Tour Tickets Confirmed!
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Your booking is registered in SQL Server database with real voucher number.
+                {isTechnoheaven
+                  ? "Your tour booking is confirmed with instant digital voucher."
+                  : "Your booking is registered in SQL Server database with real voucher number."}
               </p>
             </div>
 

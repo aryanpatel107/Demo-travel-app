@@ -13,6 +13,27 @@ export interface MobileEnv {
   NODE_ENV: string;
 }
 
+const rawHost = (
+  process.env.EXPO_PUBLIC_HOSTNAME ||
+  process.env.EXPO_PUBLIC_DEFAULT_HOSTNAME ||
+  process.env.HOSTNAME ||
+  ""
+).toLowerCase().trim();
+
+const derivedDefaultBrand =
+  rawHost.includes("tripgo") || rawHost.includes("travelpro")
+    ? "travelpro"
+    : rawHost.includes("techno") || rawHost.includes("stagingb2b") || rawHost.includes("mytravel")
+    ? "mytravel"
+    : "wanderly";
+
+const derivedDefaultHostname =
+  rawHost.includes("tripgo") || rawHost.includes("travelpro")
+    ? "www.tripgoasia.com"
+    : rawHost.includes("techno") || rawHost.includes("stagingb2b") || rawHost.includes("mytravel")
+    ? "stagingb2b.technoheaven.com"
+    : "www.gujjutours.com";
+
 export const ENV: MobileEnv = {
   API_URL:
     process.env.EXPO_PUBLIC_API_URL ||
@@ -21,13 +42,13 @@ export const ENV: MobileEnv = {
   DEFAULT_HOSTNAME:
     process.env.EXPO_PUBLIC_DEFAULT_HOSTNAME ||
     process.env.EXPO_PUBLIC_HOSTNAME ||
-    "www.gujjutours.com",
+    derivedDefaultHostname,
   DEFAULT_BRAND:
     process.env.EXPO_PUBLIC_BRAND ||
     process.env.EXPO_PUBLIC_SITE_ID ||
-    "wanderly",
+    derivedDefaultBrand,
   API_BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL,
-  HOSTNAME: process.env.EXPO_PUBLIC_HOSTNAME,
+  HOSTNAME: process.env.EXPO_PUBLIC_HOSTNAME || derivedDefaultHostname,
   WEBSITE_ID: process.env.EXPO_PUBLIC_WEBSITE_ID,
   NODE_ENV: process.env.NODE_ENV || "development",
 };

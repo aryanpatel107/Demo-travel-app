@@ -25,6 +25,13 @@ export default function ToursListingPage() {
   const resolvedSecondary = secondaryColor || branding.secondaryColor || "#3542bd";
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setSearchQuery(q.trim());
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     getTours(brandKey || "travelpro")
       .then((data) => {
@@ -125,13 +132,19 @@ export default function ToursListingPage() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md text-[#FF932C] mb-2">
                 <span>🎡</span>
-                <span>TripGoAsia Top Handpicked Experiences</span>
+                <span>
+                  {brandKey === "mytravel"
+                    ? "Technoheaven Curated Tours & Experiences"
+                    : "TripGoAsia Top Handpicked Experiences"}
+                </span>
               </div>
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
                 Attractions, Day Tours & Island Safaris
               </h1>
               <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
-                Skip ticket lines with instant mobile vouchers. Explore Langkawi SkyCab, island hopping boat safaris, sunset cruises, UNESCO geoparks, and Asian theme parks.
+                {brandKey === "mytravel"
+                  ? "Skip ticket lines with instant mobile vouchers. Explore iconic landmarks, sunset island cruises, private guided excursions, and cultural day tours worldwide."
+                  : "Skip ticket lines with instant mobile vouchers. Explore Langkawi SkyCab, island hopping boat safaris, sunset cruises, UNESCO geoparks, and Asian theme parks."}
               </p>
             </div>
 

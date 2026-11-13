@@ -25,8 +25,8 @@ const BRAND_PERKS = {
 
 export default function WhyWanderly() {
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 768;
-  const isWide = width >= 1080;
+  const isDesktop = width >= 600;
+  const isWide = width >= 900;
 
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const websiteName = branding.name?.trim() || "GujjuTours";

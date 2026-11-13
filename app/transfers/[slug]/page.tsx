@@ -1,25 +1,29 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getTransferById, createRealBooking } from "@/lib/moduleDataService";
+import { getTransferById, getTransfers, createRealBooking } from "@/lib/moduleDataService";
 import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
 
 export default function TransferDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor, secondaryColor } = useAppConfig();
+  const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
+  const isTechnoheaven = brandKey === "mytravel";
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
   const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
 
   const [transfer, setTransfer] = useState<TransferDetail | null>(null);
+  const [relatedTransfers, setRelatedTransfers] = useState<TransferDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVehicle, setSelectedVehicle] = useState<TransferVehicle | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -79,18 +83,27 @@ export default function TransferDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getTransfers(brandKey || "travelpro")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedTransfers(all.filter((t) => t.Id !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   const images = useMemo(() => {
     if (!transfer) return [];
     if (transfer.Images && transfer.Images.length > 0) return transfer.Images;
     return [
-      "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
     ];
   }, [transfer]);
 
@@ -130,7 +143,7 @@ export default function TransferDetailPage() {
         itemTitle: transfer.Title,
         itemSubtitle: `${selectedVehicle?.VehicleModel || "Private Chauffeur"} • ${tripDirection}`,
         itemImage: (transfer.Images || [])[0] || "",
-        brandId: "gujjutours",
+        brandId: brandKey || "wanderly",
         userId: user?.id,
         customerName: leadName.trim(),
         customerEmail: leadEmail.trim(),
@@ -285,13 +298,16 @@ export default function TransferDetailPage() {
           {/* Main Photo Gallery */}
           <div className="lg:col-span-2 space-y-3">
             <div className="relative h-72 sm:h-96 w-full overflow-hidden rounded-3xl bg-slate-100 shadow-md">
-              <img
+              <Image
                 src={images[activeImageIndex] || images[0]}
                 alt={transfer.Title}
-                className="h-full w-full object-cover transition-all duration-300"
+                fill
+                className="object-cover transition-all duration-300"
+                sizes="(max-width: 1024px) 100vw, 66vw"
+                priority
               />
-              <div className="absolute bottom-4 left-4 rounded-xl bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-                TripGoAsia Official Chauffeur Service
+              <div className="absolute bottom-4 left-4 z-10 rounded-xl bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
+                {branding.name || "Official"} Chauffeur Service
               </div>
             </div>
 
@@ -302,10 +318,17 @@ export default function TransferDetailPage() {
                     key={idx}
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
-                      }`}
+                    className={`relative h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                      activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
                   >
-                    <img src={img} alt="thumbnail" className="h-full w-full object-cover" />
+                    <Image
+                      src={img}
+                      alt={`${transfer.Title} thumbnail ${idx + 1}`}
+                      fill
+                      className="object-cover"
+                      sizes="112px"
+                    />
                   </button>
                 ))}
               </div>
@@ -355,7 +378,7 @@ export default function TransferDetailPage() {
               <span className="text-xl">📞</span>
               <div>
                 <span className="font-bold text-slate-800 block">24/7 Operations Helpline</span>
-                <span>Call or WhatsApp: +6017 496 9786</span>
+                <span>Call or WhatsApp: {branding.phone || (brandKey === "wanderly" ? "+91 9875095616" : "+6017 496 9786")}</span>
               </div>
             </div>
           </div>
@@ -391,11 +414,13 @@ export default function TransferDetailPage() {
                         }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className="h-16 w-24 sm:h-20 sm:w-28 flex-shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                          <img
+                        <div className="relative h-16 w-24 sm:h-20 sm:w-28 flex-shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                          <Image
                             src={v.ImageUrl || images[0]}
-                            alt={v.VehicleModel}
-                            className="h-full w-full object-cover"
+                            alt={v.VehicleModel || "Vehicle"}
+                            fill
+                            className="object-cover"
+                            sizes="112px"
                           />
                         </div>
 
@@ -739,7 +764,7 @@ export default function TransferDetailPage() {
           </div>
 
           {/* Right Column: Sticky Summary & Checkout */}
-          <div>
+          <div id="booking-card-transfers">
             <div className="sticky top-6 rounded-3xl bg-white p-6 border border-slate-200 shadow-xl space-y-5">
               <div className="border-b border-slate-100 pb-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
@@ -836,7 +861,7 @@ export default function TransferDetailPage() {
                   <div>
                     <p className="font-bold">Login Required</p>
                     <p className="text-[11px] text-amber-800 mt-0.5">
-                      Please log in to your Gujju Tours account to book this transfer.
+                      Please log in to your {portalBrandName} account to book this transfer.
                     </p>
                   </div>
                 </div>
@@ -860,19 +885,141 @@ export default function TransferDetailPage() {
                   {isSubmitting
                     ? "Reserving Transfer..."
                     : !user
-                    ? "🔒 Sign In to Book with Gujju Tours"
+                    ? `🔒 Sign In to Book with ${portalBrandName}`
                     : "Book This Transfer"}
                 </span>
                 <span>→</span>
               </button>
 
-              <div className="text-center text-[11px] text-slate-400 space-y-1">
-                <p>🔒 256-Bit SSL Secure Reservation</p>
-                <p>Direct SQL Server Persistence</p>
-              </div>
+              {!isTechnoheaven && (
+                <div className="text-center text-[11px] text-slate-400 space-y-1">
+                  <p>🔒 256-Bit SSL Secure Reservation</p>
+                  <p>Direct SQL Server Persistence</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Related Transfers Section (Dynamic from SQL Server) */}
+      {relatedTransfers.length > 0 && (
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 pt-10 border-t border-slate-200">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#FF932C]">
+                Alternative Routes
+              </span>
+              <h2 className="text-2xl font-black text-slate-900 mt-1">
+                Other Popular Transfers & Airport Shuttles
+              </h2>
+            </div>
+            <Link
+              href="/transfers"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
+            >
+              <span>View All Transfers</span>
+              <span>→</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {relatedTransfers.map((rel) => {
+              const relImg =
+                rel.Images?.[0] ||
+                "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80";
+              const startingFare = rel.VehicleTypes?.[0]?.Price || 2500;
+              const vehicleModel = rel.VehicleTypes?.[0]?.VehicleModel || "Sedan";
+              const pax = rel.VehicleTypes?.[0]?.MaxPax || 4;
+
+              return (
+                <Link
+                  key={rel.Id}
+                  href={`/transfers/${rel.Id}`}
+                  className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                    <Image
+                      src={relImg}
+                      alt={rel.Title}
+                      fill
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
+                      {rel.City}
+                    </div>
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                        <span>🚗 {vehicleModel}</span>
+                        <span>•</span>
+                        <span>👥 Up to {pax} Passengers</span>
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2 group-hover:text-[#FF932C] transition-colors">
+                        {rel.Title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                        {rel.Subtitle || rel.Route || rel.LuggageRules}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block font-medium">From</span>
+                        <span className="text-base font-black text-slate-900">
+                          {formatPrice(startingFare)}
+                        </span>
+                      </div>
+                      <span
+                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+                        style={{ backgroundColor: resolvedPrimary }}
+                      >
+                        Book Ride →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Floating Sticky Booking CTA Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
+        <div>
+          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+            Total Fare
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-xl font-black text-slate-900">
+              {formatPrice(grandTotal)}
+            </span>
+            <span className="text-[11px] text-slate-500 font-medium">
+              ({selectedVehicle?.VehicleModel || "Private"})
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!user) {
+              router.push(`/login?returnUrl=/transfers/${slug}`);
+              return;
+            }
+            const el = document.getElementById("booking-card-transfers");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth" });
+            } else {
+              handleBookNow();
+            }
+          }}
+          className="rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/20 active:scale-95 transition-transform"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          {!user ? "Sign In to Book" : "Book Ride Now"}
+        </button>
       </div>
 
       {/* Booking Confirmation Modal */}
@@ -887,7 +1034,9 @@ export default function TransferDetailPage() {
                 Transfer Booking Confirmed!
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Your private chauffeur transfer is confirmed and saved in SQL Server.
+                {isTechnoheaven
+                  ? "Your private chauffeur transfer is confirmed with instant voucher."
+                  : "Your private chauffeur transfer is confirmed and saved in SQL Server."}
               </p>
             </div>
 

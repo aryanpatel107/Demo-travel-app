@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { getTrips } from "@/lib/apiClient";
-import { MODULE_DEMO_ITEMS, TRAVEL_HERO_VIDEOS, type DemoModuleItem, type TravelHeroVideo } from "@/data/moduleDemoData";
+import { getBrandDemoItems } from "@/lib/moduleDataService";
+import { TRAVEL_HERO_VIDEOS, type DemoModuleItem, type TravelHeroVideo } from "@/data/moduleDemoData";
 import GujjuModuleSections from "@/components/home/GujjuModuleSections";
 import TravelProModuleSections from "@/components/home/TravelProModuleSections";
+import TechnoheavenHero from "@/components/home/TechnoheavenHero";
 
 interface ServiceModuleItem {
   serviceTypeId?: number;
@@ -66,195 +68,6 @@ const BRAND_DEFAULT_MODULES: Record<string, ServiceModuleItem[]> = {
     { serviceTypeId: 8, serviceCode: "FLIGHTHOTEL", serviceName: "Flight+Hotel", icon: "🎈" },
   ],
 };
-
-const GUJJU_DESTINATIONS = [
-  {
-    id: "dubai",
-    title: "Dubai, UAE",
-    subtitle: "Luxury Skyline & Desert Safari",
-    rating: 4.9,
-    price: "₹34,999",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
-    badge: "Bestseller",
-  },
-  {
-    id: "maldives",
-    title: "Maldives",
-    subtitle: "Overwater Villas & Pristine Lagoons",
-    rating: 5.0,
-    price: "₹68,500",
-    days: "4 Days / 3 Nights",
-    image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=800&q=80",
-    badge: "Top Rated",
-  },
-  {
-    id: "kashmir",
-    title: "Kashmir, India",
-    subtitle: "Paradise On Earth & Dal Lake Shikara",
-    rating: 4.8,
-    price: "₹22,999",
-    days: "6 Days / 5 Nights",
-    image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=800&q=80",
-    badge: "Family Favorite",
-  },
-  {
-    id: "bali",
-    title: "Bali, Indonesia",
-    subtitle: "Tropical Beaches, Temples & Waterfalls",
-    rating: 4.9,
-    price: "₹42,000",
-    days: "7 Days / 6 Nights",
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
-    badge: "Trending",
-  },
-  {
-    id: "singapore",
-    title: "Singapore",
-    subtitle: "Marina Bay, Sentosa & Night Safari",
-    rating: 4.8,
-    price: "₹49,999",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=800&q=80",
-    badge: "Popular",
-  },
-  {
-    id: "kerala",
-    title: "Kerala, India",
-    subtitle: "Munnar Tea Hills & Alleppey Houseboat",
-    rating: 4.9,
-    price: "₹18,500",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80",
-    badge: "Relaxing",
-  },
-];
-
-const TRIPGO_DESTINATIONS = [
-  {
-    id: "bali",
-    title: "Bali & Nusa Penida",
-    subtitle: "Cliffside Temples, Private Villas & Surf",
-    rating: 4.9,
-    price: "$499",
-    days: "6 Days / 5 Nights",
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
-    badge: "Curated Pick",
-  },
-  {
-    id: "bangkok-phuket",
-    title: "Bangkok & Phuket, Thailand",
-    subtitle: "Grand Palace, Night Markets & Phi Phi Island",
-    rating: 4.8,
-    price: "$650",
-    days: "7 Days / 6 Nights",
-    image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=800&q=80",
-    badge: "Most Popular",
-  },
-  {
-    id: "tokyo-kyoto",
-    title: "Tokyo & Kyoto, Japan",
-    subtitle: "Shinkansen, Historic Shrines & Cherry Blossoms",
-    rating: 5.0,
-    price: "$1,299",
-    days: "8 Days / 7 Nights",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80",
-    badge: "Top Experience",
-  },
-  {
-    id: "singapore",
-    title: "Singapore City & Marina",
-    subtitle: "Gardens by the Bay & Sentosa Island",
-    rating: 4.8,
-    price: "$780",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=800&q=80",
-    badge: "City Break",
-  },
-  {
-    id: "danang",
-    title: "Da Nang & Hoi An, Vietnam",
-    subtitle: "Golden Bridge, Lantern City & Marble Mountains",
-    rating: 4.9,
-    price: "$520",
-    days: "6 Days / 5 Nights",
-    image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80",
-    badge: "Trending",
-  },
-  {
-    id: "srilanka",
-    title: "Sri Lanka Highlights",
-    subtitle: "Sigiriya Rock, Tea Country & Mirissa Whales",
-    rating: 4.9,
-    price: "$680",
-    days: "7 Days / 6 Nights",
-    image: "https://images.unsplash.com/photo-1586861635167-e5223aadc9fe?auto=format&fit=crop&w=800&q=80",
-    badge: "Scenic Escape",
-  },
-];
-
-const TECHNO_DESTINATIONS = [
-  {
-    id: "dubai-b2b",
-    title: "Dubai Corporate Hub",
-    subtitle: "Wholesale Portfolio & Luxury Suites",
-    rating: 4.9,
-    price: "$120 / night",
-    days: "Instant XML Confirmation",
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
-    badge: "Wholesale Direct",
-  },
-  {
-    id: "singapore-b2b",
-    title: "Singapore Financial District",
-    subtitle: "Direct DMC Net Rates & Transfers",
-    rating: 4.8,
-    price: "$145 / night",
-    days: "Corporate B2B Rates",
-    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=800&q=80",
-    badge: "Verified Partner",
-  },
-  {
-    id: "london-b2b",
-    title: "London Central Hotels",
-    subtitle: "Premier Business Properties & Apartments",
-    rating: 4.9,
-    price: "$180 / night",
-    days: "Direct API Access",
-    image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80",
-    badge: "High Availability",
-  },
-  {
-    id: "tokyo-b2b",
-    title: "Tokyo Business Centers",
-    subtitle: "Shinjuku & Ginza Direct Allocations",
-    rating: 5.0,
-    price: "$160 / night",
-    days: "Multi-Currency Net",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80",
-    badge: "Live Inventory",
-  },
-  {
-    id: "bangkok-b2b",
-    title: "Bangkok Metro & Riverside",
-    subtitle: "Competitive DMC Net Wholesale Rates",
-    rating: 4.8,
-    price: "$75 / night",
-    days: "Instant Voucher",
-    image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=800&q=80",
-    badge: "Best Net Margin",
-  },
-  {
-    id: "newyork-b2b",
-    title: "New York Manhattan Suites",
-    subtitle: "Corporate Allotments & Group Rates",
-    rating: 4.9,
-    price: "$210 / night",
-    days: "Real-time Connect",
-    image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=800&q=80",
-    badge: "Premier Partner",
-  },
-];
 
 interface BookedTripItem {
   id: string;
@@ -967,9 +780,21 @@ export default function HomePage() {
     }
   }, [activeTab, activeBrandKey]);
 
-  // Dynamic Demo Inventory Filter
+  const [liveDemoItems, setLiveDemoItems] = useState<DemoModuleItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getBrandDemoItems(activeBrandKey).then((items) => {
+      if (active) setLiveDemoItems(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeBrandKey]);
+
+  // Dynamic SQL Backend Inventory Filter (100% Live)
   const filteredDemoItems = useMemo(() => {
-    return MODULE_DEMO_ITEMS.filter((item) => {
+    return liveDemoItems.filter((item) => {
       const tabUpper = activeTab.toUpperCase();
       const codeUpper = item.moduleCode.toUpperCase();
       const matchesModule =
@@ -1019,7 +844,7 @@ export default function HomePage() {
 
       return true;
     });
-  }, [activeTab, activeBrandKey, destination, toCity, selectedStar, selectedCategory]);
+  }, [liveDemoItems, activeTab, activeBrandKey, destination, toCity, selectedStar, selectedCategory]);
 
   const featuredIds = useMemo(() => {
     return new Set([
@@ -1053,7 +878,6 @@ export default function HomePage() {
         "Handcrafted holiday packages, best hotel rates, seamless visa services, and 24/7 on-ground assistance for unforgettable memories.",
       bgImage:
         "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2000&q=80",
-      destinations: GUJJU_DESTINATIONS,
       searchTitle: "Where are you going?",
       searchPlaceholder: "Search Goa, Dubai, Maldives, Kashmir...",
       ctaLabel: "Explore Packages",
@@ -1072,7 +896,6 @@ export default function HomePage() {
         "Curated itineraries across Thailand, Bali, Japan, Vietnam, and Singapore with local insider guides and complete booking flexibility.",
       bgImage:
         "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80",
-      destinations: TRIPGO_DESTINATIONS,
       searchTitle: "Where in Asia?",
       searchPlaceholder: "Search Bali, Bangkok, Tokyo, Da Nang...",
       ctaLabel: "Explore Asia",
@@ -1091,7 +914,6 @@ export default function HomePage() {
         "Advanced booking engines connecting wholesale hotel inventory, global flight feeds, and real-time XML/API solutions for travel professionals.",
       bgImage:
         "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2000&q=80",
-      destinations: TECHNO_DESTINATIONS,
       searchTitle: "Search Global Inventory",
       searchPlaceholder: "Search city, hotel code, or airport...",
       ctaLabel: "Search Inventory",
@@ -1108,12 +930,16 @@ export default function HomePage() {
     accent: "Travel With Confidence",
     subtitle: "Handcrafted holiday packages and best hotel rates for unforgettable memories.",
     bgImage: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2000&q=80",
-    destinations: GUJJU_DESTINATIONS,
     searchTitle: "Where are you going?",
     searchPlaceholder: "Search destination...",
     ctaLabel: "Search",
     perks: [],
   };
+
+  // TECHNOHEAVEN: Render standalone exact Figma travel design with no old CSS or extra sections mixed in
+  if (activeBrandKey === "mytravel") {
+    return <TechnoheavenHero />;
+  }
 
   return (
     <div className="relative min-h-screen w-full bg-slate-50 font-body text-slate-900">
@@ -1314,9 +1140,9 @@ export default function HomePage() {
       )}
 
       {/* ========================================================
-          2) SEARCH CARD (Overlapping Bottom of Hero - Non-TripGo brands)
+          2) SEARCH CARD (Overlapping Bottom of Hero - GujjuTours)
           ======================================================== */}
-      {(activeBrandKey as string) !== "travelpro" && (
+      {activeBrandKey === "wanderly" && (
         <section className="relative z-30 mx-auto -mt-6 sm:-mt-8 md:-mt-10 max-w-6xl px-4 sm:px-6">
         <div className="rounded-2xl md:rounded-3xl border border-slate-100/90 bg-white p-4 sm:p-7 shadow-2xl backdrop-blur-md">
           {/* Service Tabs Row matching media_1793610862939_734d6c0a.png */}
@@ -1385,7 +1211,7 @@ export default function HomePage() {
           </div>
 
           {/* Module-Specific Search Form Fields */}
-          {activeBrandKey === "travelpro" ? (
+          {(activeBrandKey as string) === "travelpro" ? (
             /* ========================================================
                TRIPGOASIA MODULE SEARCH FIELDS
                ======================================================== */
@@ -2147,7 +1973,7 @@ export default function HomePage() {
           <GujjuModuleSections
             activeTab={activeTab}
             resolvedPrimary={resolvedPrimary}
-            demoItems={MODULE_DEMO_ITEMS}
+            demoItems={liveDemoItems}
             userTrips={userTrips}
             loadingUserTrips={loadingUserTrips}
             user={user}
@@ -2183,7 +2009,7 @@ export default function HomePage() {
         <TravelProModuleSections
           activeTab={activeTab}
           resolvedPrimary={resolvedPrimary}
-          demoItems={MODULE_DEMO_ITEMS}
+          demoItems={liveDemoItems}
           onSelectCityFilter={(city) => {
             setDestination(city);
           }}

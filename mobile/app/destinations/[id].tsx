@@ -12,7 +12,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { getDestination, type Destination } from "@/lib/apiClient";
-import { getDestinationById } from "@/data/destinations";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -29,6 +28,7 @@ export default function DestinationDetailScreen() {
   const [destination, setDestination] = useState<Destination | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
 
   const primary = primaryColor || theme.colors.teal;
   const brandName = branding.name || "Travel";
@@ -38,13 +38,6 @@ export default function DestinationDetailScreen() {
     let isMounted = true;
     setLoading(true);
     setError(null);
-
-    const local = getDestinationById(id);
-    if (local) {
-      setDestination(local);
-      setLoading(false);
-      return;
-    }
 
     getDestination(id, brandKey)
       .then((data) => {
@@ -134,12 +127,37 @@ export default function DestinationDetailScreen() {
       {/* Main card */}
       <View style={styles.card}>
         <View style={styles.imageBox}>
-          <Image
-            source={{ uri: destination.imageUrl }}
-            style={styles.heroImage}
-            contentFit="cover"
-            transition={300}
-          />
+          {(() => {
+            const destImages: string[] = (destination as any).images?.length
+              ? (destination as any).images
+              : [destination.imageUrl];
+            return (
+              <>
+                <Image
+                  source={{ uri: destImages[activeImgIdx] || destImages[0] }}
+                  style={styles.heroImage}
+                  contentFit="cover"
+                  transition={300}
+                />
+                {destImages.length > 1 && (
+                  <View style={styles.thumbRow}>
+                    {destImages.map((img: string, idx: number) => (
+                      <Pressable
+                        key={idx}
+                        onPress={() => setActiveImgIdx(idx)}
+                        style={[
+                          styles.thumbBtn,
+                          activeImgIdx === idx && { borderColor: primary, borderWidth: 2 },
+                        ]}
+                      >
+                        <Image source={{ uri: img }} style={styles.thumbImg} contentFit="cover" />
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </>
+            );
+          })()}
           <Pressable
             style={({ pressed }) => [
               styles.detailHeartBtn,
@@ -246,6 +264,25 @@ const styles = StyleSheet.create({
   heroImage: {
     width: "100%",
     height: 240,
+  },
+  thumbRow: {
+    position: "absolute",
+    bottom: 12,
+    left: 12,
+    flexDirection: "row",
+    gap: 6,
+  },
+  thumbBtn: {
+    width: 48,
+    height: 36,
+    borderRadius: 6,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#ffffff",
+  },
+  thumbImg: {
+    width: "100%",
+    height: "100%",
   },
   pricePill: {
     position: "absolute",

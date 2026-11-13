@@ -93,4 +93,35 @@ public sealed class BrandContext
             ? normalized.ToLowerInvariant()
             : null;
     }
+
+    public static IReadOnlyList<string> ResolveBrandAliases(string? brand)
+    {
+        if (string.IsNullOrWhiteSpace(brand))
+        {
+            return Array.Empty<string>();
+        }
+
+        var normalized = brand.Trim().ToLowerInvariant();
+        if (normalized == "all")
+        {
+            return Array.Empty<string>();
+        }
+
+        if (normalized.Contains("gujju") || normalized == "wanderly")
+        {
+            return new[] { "wanderly", "gujjutours" };
+        }
+
+        if (normalized.Contains("tripgo") || normalized == "travelpro")
+        {
+            return new[] { "travelpro", "tripgoasia" };
+        }
+
+        if (normalized.Contains("techno") || normalized == "mytravel" || normalized == "2")
+        {
+            return new[] { "mytravel", "technoheaven", "techno-b2b" };
+        }
+
+        return new[] { normalized };
+    }
 }

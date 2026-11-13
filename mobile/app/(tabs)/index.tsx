@@ -14,10 +14,12 @@ import BrandHero from "@/components/brand/BrandHero";
 import BrandDestinations from "@/components/brand/BrandDestinations";
 import WhyWanderly from "@/components/WhyWanderly";
 import Footer from "@/components/Footer";
+import { useResponsive } from "@/hooks/useResponsive";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { branding } = useBrandConfig();
+  const { isWide } = useResponsive();
+  const { branding, brandKey } = useBrandConfig();
 
   const brandName = branding.name?.trim() || "GujjuTours";
   const rawPhone = branding.phone || "+91 9875095616";
@@ -30,12 +32,19 @@ export default function HomeScreen() {
     Linking.openURL(`https://wa.me/${cleanPhone}?text=${text}`);
   };
 
+  const isTechno = brandKey === "mytravel";
+
   return (
-    <View style={styles.screenWrapper}>
+    <View style={[styles.screenWrapper, isTechno && { backgroundColor: "#bbf8e9" }]}>
       <ScrollView
-        style={styles.container}
+        style={[styles.container, isTechno && { backgroundColor: "#bbf8e9" }]}
         contentContainerStyle={[
           styles.content,
+          isTechno &&
+            isWide && {
+              flexGrow: 1,
+              justifyContent: "center",
+            },
           { paddingBottom: Math.max(insets.bottom, 16) + 84 },
         ]}
         showsVerticalScrollIndicator={false}
@@ -43,29 +52,31 @@ export default function HomeScreen() {
         {/* 1) Immersive Hero with Overlapping Booking & Search Card */}
         <BrandHero />
 
-        {/* 2) Popular Destinations & Holiday Packages */}
-        <BrandDestinations />
+        {/* 2) Popular Destinations & Holiday Packages (GujjuTours) */}
+        {brandKey === "wanderly" && <BrandDestinations />}
 
-        {/* 3) Brand Perks & Trust Section */}
-        <WhyWanderly />
+        {/* 3) Brand Perks & Trust Section (GujjuTours) */}
+        {brandKey === "wanderly" && <WhyWanderly />}
 
-        {/* 4) Footer */}
-        <Footer />
+        {/* 4) Footer (GujjuTours & TripGoAsia) */}
+        {brandKey !== "mytravel" && <Footer />}
       </ScrollView>
 
-      {/* Floating WhatsApp Action Button (Matches Website FAB) */}
-      <Pressable
-        style={({ pressed }) => [
-          styles.whatsappFab,
-          pressed && { transform: [{ scale: 0.95 }] },
-          { bottom: (insets.bottom > 0 ? insets.bottom : 0) + 84 },
-        ]}
-        onPress={handleWhatsApp}
-        accessibilityLabel="Chat with us on WhatsApp"
-      >
-        <FontAwesome5 name="whatsapp" size={18} color="#FFFFFF" />
-        <Text style={styles.whatsappFabText}>Chat with us</Text>
-      </Pressable>
+      {/* Floating WhatsApp Action Button (GujjuTours) */}
+      {brandKey === "wanderly" && (
+        <Pressable
+          style={({ pressed }) => [
+            styles.whatsappFab,
+            pressed && { transform: [{ scale: 0.95 }] },
+            { bottom: (insets.bottom > 0 ? insets.bottom : 0) + 72 },
+          ]}
+          onPress={handleWhatsApp}
+          accessibilityLabel="Chat with us on WhatsApp"
+        >
+          <FontAwesome5 name="whatsapp" size={18} color="#FFFFFF" />
+          <Text style={styles.whatsappFabText}>Chat with us</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

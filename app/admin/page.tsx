@@ -9,11 +9,11 @@ import {
   getUserReservations,
   fetchUserBookings,
   updateUserReservationStatus,
-  getHotelsSync,
-  getToursSync,
-  getPackagesSync,
-  getTransfersSync,
-  getCarRentalsSync,
+  getHotels,
+  getTours,
+  getPackages,
+  getTransfers,
+  getCarRentals,
   type CustomerEnquiryLead,
   type UserReservation,
 } from "@/lib/moduleDataService";
@@ -74,9 +74,36 @@ export default function AdminDashboardPage() {
     reloadBookings();
   }, [brandKey]);
 
-  // Inventory state
+  // Inventory state (Live from SQL Server)
   const [inventoryModuleFilter, setInventoryModuleFilter] = useState<string>("ALL");
   const [searchInventoryQuery, setSearchInventoryQuery] = useState("");
+  const [liveCars, setLiveCars] = useState<CarRentalDetail[]>([]);
+  const [liveTours, setLiveTours] = useState<TourDetail[]>([]);
+  const [liveHotels, setLiveHotels] = useState<HotelDetail[]>([]);
+  const [liveTransfers, setLiveTransfers] = useState<TransferDetail[]>([]);
+  const [livePackages, setLivePackages] = useState<PackageDetail[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const effectiveBrand = brandKey || "travelpro";
+    Promise.all([
+      getCarRentals(effectiveBrand),
+      getTours(effectiveBrand),
+      getHotels(effectiveBrand),
+      getTransfers(effectiveBrand),
+      getPackages(effectiveBrand),
+    ]).then(([cars, tours, hotels, transfers, pkgs]) => {
+      if (!active) return;
+      setLiveCars(cars);
+      setLiveTours(tours);
+      setLiveHotels(hotels);
+      setLiveTransfers(transfers);
+      setLivePackages(pkgs);
+    });
+    return () => {
+      active = false;
+    };
+  }, [brandKey]);
 
   // Handle lead status change
   const handleLeadStatusChange = (leadId: string, newStatus: CustomerEnquiryLead["Status"]) => {
@@ -141,11 +168,9 @@ export default function AdminDashboardPage() {
     return result;
   }, [bookings, bookingFilter, searchBookingQuery]);
 
-  // Aggregate all 5 TripGoAsia modules into unified inventory
+  // Aggregate all 5 modules into unified live SQL inventory
   const allInventoryItems = useMemo<UnifiedInventoryItem[]>(() => {
-    const effectiveBrand = brandKey || "travelpro";
-
-    const carRentals: UnifiedInventoryItem[] = getCarRentalsSync(effectiveBrand).map(
+    const carRentals: UnifiedInventoryItem[] = liveCars.map(
       (c: CarRentalDetail) => ({
         id: c.Id,
         module: "CARRENTAL",
@@ -159,7 +184,7 @@ export default function AdminDashboardPage() {
       })
     );
 
-    const tours: UnifiedInventoryItem[] = getToursSync(effectiveBrand).map((t: TourDetail) => ({
+    const tours: UnifiedInventoryItem[] = liveTours.map((t: TourDetail) => ({
       id: t.Id,
       module: "TOUR",
       title: t.Title,
@@ -171,7 +196,7 @@ export default function AdminDashboardPage() {
       image: t.Images?.[0],
     }));
 
-    const hotels: UnifiedInventoryItem[] = getHotelsSync(effectiveBrand).map((h: HotelDetail) => ({
+    const hotels: UnifiedInventoryItem[] = liveHotels.map((h: HotelDetail) => ({
       id: h.Id,
       module: "HOTEL",
       title: h.Name,
@@ -183,7 +208,7 @@ export default function AdminDashboardPage() {
       image: h.Images?.[0],
     }));
 
-    const transfers: UnifiedInventoryItem[] = getTransfersSync(effectiveBrand).map(
+    const transfers: UnifiedInventoryItem[] = liveTransfers.map(
       (tr: TransferDetail) => ({
         id: tr.Id,
         module: "TRANSFER",
@@ -197,7 +222,7 @@ export default function AdminDashboardPage() {
       })
     );
 
-    const packages: UnifiedInventoryItem[] = getPackagesSync(effectiveBrand).map(
+    const packages: UnifiedInventoryItem[] = livePackages.map(
       (p: PackageDetail) => ({
         id: p.Id,
         module: "PACKAGE",
@@ -227,7 +252,7 @@ export default function AdminDashboardPage() {
       );
     }
     return filtered;
-  }, [brandKey, inventoryModuleFilter, searchInventoryQuery]);
+  }, [liveCars, liveTours, liveHotels, liveTransfers, livePackages, inventoryModuleFilter, searchInventoryQuery]);
 
   // Total GMV calculation
   const totalGMV = useMemo(() => {

@@ -9,6 +9,8 @@ import {
   TextInput,
   Alert,
   Modal,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalization } from "@/contexts/LocalizationContext";
-import { getTransferById, createRealBooking } from "@/lib/moduleDataService";
+import { getTransferById, getTransfers, createRealBooking } from "@/lib/moduleDataService";
 import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -27,19 +29,21 @@ export default function MobileTransferDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { formatPrice } = useLocalization();
 
   const [transfer, setTransfer] = useState<TransferDetail | null>(null);
+  const [relatedTransfers, setRelatedTransfers] = useState<TransferDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedVehicle, setSelectedVehicle] = useState<TransferVehicle | null>(null);
   const [leadName, setLeadName] = useState(user?.name || "");
   const [leadEmail, setLeadEmail] = useState(user?.email || "");
-  const [leadPhone, setLeadPhone] = useState("+91 98750 95616");
+  const [leadPhone, setLeadPhone] = useState((user as any)?.phone || "");
   const [pickupDate, setPickupDate] = useState("2026-11-06");
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
@@ -71,15 +75,29 @@ export default function MobileTransferDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getTransfers(brandKey || "travelpro")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedTransfers(all.filter((t) => t.Id !== id).slice(0, 4));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const handleBook = async () => {
-    const finalName = leadName.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (leadEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = leadPhone.trim() || "+91 98750 95616";
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/transfers/${id}` as never);
+      return;
+    }
+
+    const finalName = leadName.trim() || user.name || "";
+    const finalEmail = (leadEmail.trim() || user.email || "").toLowerCase();
+    const finalPhone = leadPhone.trim() || (user as any).phone || "";
 
     if (!finalName || !finalEmail || !finalPhone) {
       Alert.alert("Details Required", "Please enter passenger name, valid email, and contact phone number.");
@@ -95,8 +113,8 @@ export default function MobileTransferDetailScreen() {
         itemTitle: transfer?.Title || "Airport Transfer Service",
         itemSubtitle: `${selectedVehicle?.VehicleModel || "Private Chauffeur"} • Pickup: ${pickupDate}`,
         itemImage: transfer?.Images[0] || "",
-        brandId: "wanderly",
-        userId: user?.id,
+        brandId: brandKey || "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
@@ -104,11 +122,12 @@ export default function MobileTransferDetailScreen() {
         optionName: selectedVehicle?.VehicleModel || "Sedan / SUV",
         guestsCount: (selectedVehicle as any)?.CapacityLuggage ? 4 : 2,
         clientEstimatedPrice: price,
-        currency: selectedVehicle?.Currency || "INR",
+        currency: selectedVehicle?.Currency || (brandKey === "travelpro" ? "USD" : "INR"),
         bookingDetailsJson: JSON.stringify({ pickupPoint: (transfer as any)?.FromLocation, dropoffPoint: (transfer as any)?.ToLocation }),
       });
 
-      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-TRF-CONFIRMED";
+      const fallbackRef = brandKey === "travelpro" ? "TGA-TRF-CONFIRMED" : "GT-TRF-CONFIRMED";
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || fallbackRef;
       setSavedBookingRef(ref);
       showToast(`Transfer booked! Ref: ${ref}`, "success");
       setSuccessModalVisible(true);
@@ -139,11 +158,19 @@ export default function MobileTransferDetailScreen() {
     );
   }
 
+  const transferImages = transfer?.Images && transfer.Images.length > 0 ? transfer.Images : [selectedVehicle?.ImageUrl || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80"];
+
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.heroWrapper}>
-          <Image source={{ uri: transfer.Images[0] || selectedVehicle?.ImageUrl }} style={styles.heroImage} contentFit="cover" />
+          <Image source={{ uri: transferImages[activeImageIndex] || transferImages[0] }} style={styles.heroImage} contentFit="cover" transition={200} />
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
@@ -155,7 +182,7 @@ export default function MobileTransferDetailScreen() {
                 type: "transfer",
                 title: transfer.Title,
                 subtitle: `${transfer.Route} - ${selectedVehicle?.VehicleModel || "Private"}`,
-                image: transfer.Images[0] || selectedVehicle?.ImageUrl || "",
+                image: transferImages[0] || selectedVehicle?.ImageUrl || "",
                 price: selectedVehicle?.Price,
                 rating: transfer.Rating,
                 link: `/transfers/${transfer.Id}`,
@@ -170,6 +197,23 @@ export default function MobileTransferDetailScreen() {
             />
           </Pressable>
         </View>
+
+        {transferImages.length > 1 && (
+          <View style={styles.thumbStrip}>
+            {transferImages.map((img, idx) => (
+              <Pressable
+                key={idx}
+                onPress={() => setActiveImageIndex(idx)}
+                style={[
+                  styles.thumbBox,
+                  activeImageIndex === idx && { borderColor: primary, borderWidth: 2 }
+                ]}
+              >
+                <Image source={{ uri: img }} style={styles.thumbImage} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <View style={styles.body}>
           <Text style={styles.categoryText}>Private Transfer • {transfer.City}</Text>
@@ -189,11 +233,21 @@ export default function MobileTransferDetailScreen() {
                 ]}
                 onPress={() => setSelectedVehicle(v)}
               >
-                <Image source={{ uri: v.ImageUrl }} style={styles.vehicleImage} />
+                <Image source={{ uri: v.ImageUrl }} style={styles.vehicleImage} contentFit="cover" transition={150} />
                 <View style={styles.vehicleInfo}>
-                  <Text style={styles.vehicleModel}>{v.VehicleModel}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text style={styles.vehicleModel}>{v.VehicleModel}</Text>
+                    {isSelected && (
+                      <View style={{ backgroundColor: primary, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+                        <Text style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}>Selected</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={styles.vehicleCategory}>{v.Category || "Standard Transfer"}</Text>
                   <Text style={styles.vehicleMeta}>👥 {v.MaxPax} Pax • 🧳 {v.MaxBags} Bags</Text>
-                  <Text style={styles.vehiclePrice}>{v.Currency || "₹"} {Number(v.Price ?? (v as any).price ?? 0).toLocaleString()}</Text>
+                  <Text style={[styles.vehiclePrice, { color: primary }]}>
+                    {v.Currency || "₹"} {Number(v.Price ?? (v as any).price ?? 0).toLocaleString()}
+                  </Text>
                 </View>
               </Pressable>
             );
@@ -201,28 +255,32 @@ export default function MobileTransferDetailScreen() {
 
           {/* Guidelines */}
           <Text style={styles.sectionHeader}>Transfer Guidelines</Text>
-          <View style={styles.infoBox}>
-            <Text style={styles.infoTitle}>🧳 Luggage Policy:</Text>
-            <Text style={styles.infoContent}>{transfer.LuggageRules}</Text>
-          </View>
-          <View style={[styles.infoBox, { marginTop: 8 }]}>
-            <Text style={styles.infoTitle}>🛡️ Cancellation Policy:</Text>
-            <Text style={styles.infoContent}>{transfer.CancellationPolicy}</Text>
-          </View>
+          {transfer.LuggageRules ? (
+            <View style={styles.infoBox}>
+              <Text style={styles.infoTitle}>🧳 Luggage Policy:</Text>
+              <Text style={styles.infoContent}>{transfer.LuggageRules}</Text>
+            </View>
+          ) : null}
+          {transfer.CancellationPolicy ? (
+            <View style={[styles.infoBox, { marginTop: 8 }]}>
+              <Text style={styles.infoTitle}>🛡️ Cancellation Policy:</Text>
+              <Text style={styles.infoContent}>{transfer.CancellationPolicy}</Text>
+            </View>
+          ) : null}
 
           {/* Passenger Form */}
           <Text style={styles.sectionHeader}>Passenger Details</Text>
 
           {!isAuthenticated && (
-            <Pressable
-              style={styles.guestLoginPrompt}
-              onPress={() => router.push(`/login?returnUrl=/transfers/${id}` as never)}
-            >
-              <Ionicons name="lock-closed" size={16} color="#0284C7" />
-              <Text style={styles.guestLoginPromptText}>
-                Please sign in to confirm transfer booking & link to your Gujju Tours account
-              </Text>
-            </Pressable>
+            <View style={styles.loginBanner}>
+              <Text style={styles.loginBannerIcon}>🔒</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.loginBannerTitle}>Login Required</Text>
+                <Text style={styles.loginBannerDesc}>
+                  Please log in to your {branding.name || "account"} to book this transfer service.
+                </Text>
+              </View>
+            </View>
           )}
 
           <View style={styles.formCard}>
@@ -235,7 +293,7 @@ export default function MobileTransferDetailScreen() {
             <Text style={styles.inputLabel}>Passenger Name</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="Aryan Patel"
+              placeholder="Full Name as per Passport"
               value={leadName}
               onChangeText={setLeadName}
             />
@@ -243,7 +301,7 @@ export default function MobileTransferDetailScreen() {
             <Text style={styles.inputLabel}>Email Address</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="aryanpatel769894@gmail.com"
+              placeholder="name@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
               value={leadEmail}
@@ -253,12 +311,60 @@ export default function MobileTransferDetailScreen() {
             <Text style={styles.inputLabel}>WhatsApp Phone</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="+91 9875095616"
+              placeholder="+91 98765 43210"
               keyboardType="phone-pad"
               value={leadPhone}
               onChangeText={setLeadPhone}
             />
           </View>
+
+          {/* Related Transfers Section (Dynamic from SQL Server) */}
+          {relatedTransfers.length > 0 && (
+            <View style={styles.relatedSection}>
+              <View style={styles.relatedHeaderRow}>
+                <Text style={styles.relatedSectionTitle}>Similar Transfers</Text>
+                <Pressable onPress={() => router.push("/transfers" as never)}>
+                  <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
+                </Pressable>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.relatedScrollContent}
+              >
+                {relatedTransfers.map((rel) => {
+                  const relImg =
+                    rel.Images?.[0] ||
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80";
+                  const startingPrice = rel.VehicleTypes?.[0]?.Price || 2500;
+                  const model = rel.VehicleTypes?.[0]?.VehicleModel || "Sedan";
+
+                  return (
+                    <Pressable
+                      key={rel.Id}
+                      style={styles.relatedCard}
+                      onPress={() => router.push(`/transfers/${rel.Id}` as never)}
+                    >
+                      <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
+                      <View style={styles.relatedCardBody}>
+                        <Text style={styles.relatedCardCity}>{rel.City}</Text>
+                        <Text style={styles.relatedCardTitle} numberOfLines={2}>
+                          {rel.Title}
+                        </Text>
+                        <Text style={styles.relatedCardModel}>🚗 {model}</Text>
+                        <View style={styles.relatedCardPriceRow}>
+                          <Text style={styles.relatedCardPriceLabel}>From</Text>
+                          <Text style={styles.relatedCardPrice}>
+                            {formatPrice(startingPrice)}
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -279,7 +385,7 @@ export default function MobileTransferDetailScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.bottomBarBtnText}>
-              Confirm Transfer
+              {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Confirm Transfer"}
             </Text>
           )}
         </Pressable>
@@ -295,7 +401,7 @@ export default function MobileTransferDetailScreen() {
             <Text style={styles.successModalTitle}>Transfer Confirmed!</Text>
             <Text style={styles.successModalRef}>Reference: {savedBookingRef}</Text>
             <Text style={styles.successModalDesc}>
-              Your airport chauffeur reservation has been saved to the SQL database. Official confirmation voucher is accessible in My Bookings.
+              Your transfer reservation has been confirmed and stored in database. Official confirmation voucher is accessible in My Bookings.
             </Text>
             <View style={styles.successModalActions}>
               <Pressable
@@ -320,7 +426,7 @@ export default function MobileTransferDetailScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -333,6 +439,25 @@ const styles = StyleSheet.create({
   backBtnText: { color: "#fff", fontWeight: "bold" },
   heroWrapper: { width: "100%", height: 230, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
+  thumbStrip: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#F8FAFC",
+  },
+  thumbBox: {
+    width: 68,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
   backIconBtn: {
     position: "absolute",
     left: 16,
@@ -359,10 +484,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "900", color: "#0f172a", marginTop: 4 },
   routeText: { fontSize: 13, color: "#475569", marginTop: 4, fontWeight: "600" },
   sectionHeader: { fontSize: 16, fontWeight: "bold", color: "#0f172a", marginTop: 22, marginBottom: 10 },
-  vehicleCard: { backgroundColor: "#fff", borderRadius: 16, padding: 12, flexDirection: "row", gap: 12, marginBottom: 10, borderWidth: 1, borderColor: "#e2e8f0" },
-  vehicleImage: { width: 90, height: 75, borderRadius: 12 },
+  vehicleCard: { backgroundColor: "#fff", borderRadius: 16, padding: 12, flexDirection: "row", gap: 12, marginBottom: 10, borderWidth: 1.5, borderColor: "#e2e8f0", alignItems: "center" },
+  vehicleImage: { width: 90, height: 75, borderRadius: 12, backgroundColor: "#f1f5f9" },
   vehicleInfo: { flex: 1, justifyContent: "center" },
   vehicleModel: { fontSize: 14, fontWeight: "bold", color: "#0f172a" },
+  vehicleCategory: { fontSize: 10, fontWeight: "700", color: "#64748b", textTransform: "uppercase", marginTop: 1 },
   vehicleMeta: { fontSize: 11, color: "#64748b", marginTop: 2 },
   vehiclePrice: { fontSize: 15, fontWeight: "900", color: "#0f172a", marginTop: 4 },
   infoBox: { backgroundColor: "#fff", borderRadius: 12, padding: 12, borderWidth: 1, borderColor: "#e2e8f0" },
@@ -457,6 +583,109 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  relatedSection: {
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  relatedHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  relatedSectionTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  relatedScrollContent: {
+    gap: 12,
+    paddingRight: 16,
+  },
+  relatedCard: {
+    width: 220,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  relatedCardImage: {
+    width: "100%",
+    height: 120,
+    backgroundColor: "#F1F5F9",
+  },
+  relatedCardBody: {
+    padding: 12,
+  },
+  relatedCardCity: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#64748B",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  relatedCardTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  relatedCardModel: {
+    fontSize: 11,
+    color: "#475569",
+    marginTop: 4,
+    fontWeight: "600",
+  },
+  relatedCardPriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  relatedCardPriceLabel: {
+    fontSize: 10,
+    color: "#64748B",
+  },
+  relatedCardPrice: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: "#0F172A",
   },
 });
 

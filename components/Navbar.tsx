@@ -54,18 +54,6 @@ const TRIPGO_MODULE_TABS = [
     href: "/packages",
     icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/8877fd3f-1af1-4e53-845a-c1328a56e7eb_Holidays-Icon_R.webp",
   },
-  {
-    name: "Cruises",
-    code: "CRUISE",
-    href: "/cruises",
-    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/8877fd3f-1af1-4e53-845a-c1328a56e7eb_Holidays-Icon_R.webp",
-  },
-  {
-    name: "Build Package",
-    code: "BUILDPACKAGE",
-    href: "/build-package",
-    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/73799076-be0a-47b3-988a-fc7edc4666f8_activities-icon_R.webp",
-  },
 ];
 
 export default function Navbar() {
@@ -116,6 +104,16 @@ export default function Navbar() {
     String(website?.name || "").toLowerCase().includes("tripgo") ||
     String(website?.fullName || "").toLowerCase().includes("tripgo") ||
     (typeof window !== "undefined" && window.location?.hostname?.includes("tripgo"));
+
+  const isTechnoheaven =
+    brandKey === "mytravel" ||
+    branding.name?.toLowerCase().includes("techno") ||
+    String(website?.name || "").toLowerCase().includes("techno") ||
+    String(website?.fullName || "").toLowerCase().includes("techno") ||
+    (typeof window !== "undefined" &&
+      (window.location?.hostname?.includes("techno") ||
+        window.location?.search?.includes("mytravel") ||
+        window.location?.search?.includes("techno")));
 
   useEffect(() => {
     setMounted(true);
@@ -210,11 +208,11 @@ export default function Navbar() {
   const rawLogo = isTripGo
     ? officialTripGoLogo
     : (typeof website.icon === "string" && website.icon.trim()) ||
-      (typeof website.faviconImagePath === "string" && website.faviconImagePath.trim()) ||
-      (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
-      branding.logoUrl ||
-      branding.logo ||
-      staticAppConfig.logo;
+    (typeof website.faviconImagePath === "string" && website.faviconImagePath.trim()) ||
+    (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
+    branding.logoUrl ||
+    branding.logo ||
+    staticAppConfig.logo;
 
   const isImagePath = Boolean(
     rawLogo && (rawLogo.includes("/") || rawLogo.includes(".") || rawLogo.startsWith("http"))
@@ -223,10 +221,10 @@ export default function Navbar() {
   const logoUrl = isTripGo
     ? officialTripGoLogo
     : rawLogo && isImagePath
-    ? /^(https?:|\/\/|data:)/i.test(rawLogo)
-      ? rawLogo
-      : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`
-    : null;
+      ? /^(https?:|\/\/|data:)/i.test(rawLogo)
+        ? rawLogo
+        : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`
+      : null;
 
   useEffect(() => {
     setImageError(false);
@@ -236,9 +234,9 @@ export default function Navbar() {
   const brandName = isTripGo
     ? "Tripgoasia"
     : (typeof website?.name === "string" && website.name.trim()) ||
-      (typeof website?.fullName === "string" && website.fullName.trim()) ||
-      branding.name?.trim() ||
-      "GujjuTours";
+    (typeof website?.fullName === "string" && website.fullName.trim()) ||
+    branding.name?.trim() ||
+    "GujjuTours";
 
   const isActiveLink = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -339,6 +337,10 @@ export default function Navbar() {
       router.push(`/tours?search=${encodeURIComponent(navSearchQuery.trim())}`);
     }
   };
+
+  if (isTechnoheaven && pathname === "/") {
+    return null;
+  }
 
   if (isTripGo) {
     return (
@@ -456,11 +458,10 @@ export default function Navbar() {
                           setLanguage(l.code as LanguageCode);
                           triggerToast(`Language changed to ${l.label}`, "info");
                         }}
-                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                          language === l.code
+                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${language === l.code
                             ? "bg-orange-50 text-[#FF932C]"
                             : "text-slate-700 hover:bg-slate-50"
-                        }`}
+                          }`}
                       >
                         <span className="flex items-center gap-2">
                           <span>{l.flag}</span>
@@ -484,11 +485,10 @@ export default function Navbar() {
                           setTripGoLangCurrencyOpen(false);
                           triggerToast(`Currency changed to ${cur}`, "info");
                         }}
-                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                          currency === cur
+                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${currency === cur
                             ? "bg-orange-50 text-[#FF932C]"
                             : "text-slate-700 hover:bg-slate-50"
-                        }`}
+                          }`}
                       >
                         <span>{cur}</span>
                         {currency === cur && <span className="text-orange-500 font-bold">✓</span>}
@@ -642,11 +642,10 @@ export default function Navbar() {
                     key={`nav-tg-mod-${mod.code}`}
                     type="button"
                     onClick={() => handleTripGoModuleClick(mod.code, mod.href)}
-                    className={`flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
-                      isActive
+                    className={`flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${isActive
                         ? "bg-white text-[#FF932C] shadow-[0_2px_8px_rgba(0,0,0,0.08)] border border-slate-100 ring-1 ring-black/5"
                         : "text-slate-700 hover:text-slate-900 hover:bg-slate-50 border border-transparent"
-                    }`}
+                      }`}
                   >
                     <img
                       src={mod.icon}
@@ -688,11 +687,10 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleVoiceSearch}
-                className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors ${
-                  isListening
+                className={`absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors ${isListening
                     ? "text-red-500 animate-pulse"
                     : "text-slate-400 hover:text-orange-500"
-                }`}
+                  }`}
                 title={isListening ? "Listening..." : "Voice Search"}
                 aria-label="Voice Search"
               >
@@ -796,9 +794,8 @@ export default function Navbar() {
                         setLangOpen(false);
                         triggerToast(`Language changed to ${l.label}`, "info");
                       }}
-                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-slate-50 ${
-                        language === l.code ? "font-bold bg-slate-50" : ""
-                      }`}
+                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-slate-50 ${language === l.code ? "font-bold bg-slate-50" : ""
+                        }`}
                     >
                       <span>{l.flag}</span>
                       <span>{l.label}</span>
@@ -841,7 +838,7 @@ export default function Navbar() {
               <img
                 src={logoUrl}
                 alt={`${brandName} Logo`}
-                className="h-8 w-auto max-h-8 shrink-0 object-contain sm:h-10 sm:max-h-10 max-w-[140px] sm:max-w-[200px]"
+                className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
                 onError={() => {
                   if (isTripGo && logoUrl === officialTripGoLogo) {
                     // Try fallback remote SVG
@@ -855,7 +852,13 @@ export default function Navbar() {
               <img
                 src={remoteTripGoLogo}
                 alt="Tripgoasia Logo"
-                className="h-8 w-auto max-h-8 shrink-0 object-contain sm:h-10 sm:max-h-10 max-w-[140px] sm:max-w-[200px]"
+                className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
+              />
+            ) : isTechnoheaven ? (
+              <img
+                src="https://stagingimage.technoheaven.com/uploads/2d10d5d6-5278-817d-ddf1-3a2036a6c997/WebsiteMaster/iconId/5c478130-81dd-4b6d-b505-e63e51faaa76_technologomain.svg"
+                alt="Technoheaven Logo"
+                className="h-7 sm:h-9 w-auto max-h-7 sm:max-h-9 shrink-0 object-contain max-w-[140px] sm:max-w-[200px]"
               />
             ) : (
               <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -873,7 +876,7 @@ export default function Navbar() {
           </Link>
 
           {/* Right: Currency | Cart | Wishlist | Login */}
-          <div className="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4 shrink-0">
             {/* Currency Selector */}
             <div className="relative" ref={currencyRef}>
               <button
@@ -898,9 +901,8 @@ export default function Navbar() {
                         setCurrencyOpen(false);
                         triggerToast(`Currency changed to ${cur}`, "info");
                       }}
-                      className={`block w-full px-3 py-1.5 text-left text-xs font-semibold ${
-                        currency === cur ? "font-bold bg-slate-50 text-slate-900" : "text-slate-700 hover:bg-slate-50"
-                      }`}
+                      className={`block w-full px-3 py-1.5 text-left text-xs font-semibold ${currency === cur ? "font-bold bg-slate-50 text-slate-900" : "text-slate-700 hover:bg-slate-50"
+                        }`}
                     >
                       {cur}
                     </button>
@@ -938,11 +940,10 @@ export default function Navbar() {
             {/* My Bookings Portal */}
             <Link
               href="/my-bookings"
-              className={`flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
-                isActiveLink("/my-bookings")
+              className={`flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${isActiveLink("/my-bookings")
                   ? "bg-slate-100 text-slate-900 font-bold"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-              }`}
+                }`}
               title="My Bookings & Vouchers"
             >
               <span>🎫</span>
@@ -954,11 +955,10 @@ export default function Navbar() {
               <Link
                 href="/wishlist"
                 id="navbar-wishlist-link"
-                className={`relative flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
-                  isActiveLink("/wishlist")
+                className={`relative flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${isActiveLink("/wishlist")
                     ? "bg-slate-100 text-slate-900"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
+                  }`}
                 title="My Wishlist"
               >
                 <svg

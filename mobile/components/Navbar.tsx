@@ -8,7 +8,10 @@ import {
   Platform,
   Linking,
   useWindowDimensions,
+  TextInput,
+  ScrollView,
 } from "react-native";
+import { Image } from "expo-image";
 import { useRouter, usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
@@ -19,6 +22,39 @@ import BrandLogo from "@/components/BrandLogo";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { useWishlist } from "@/contexts/WishlistContext";
 
+const TRIPGO_MODULE_TABS = [
+  {
+    name: "Attractions",
+    code: "TOUR",
+    href: "/tours",
+    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/73799076-be0a-47b3-988a-fc7edc4666f8_activities-icon_R.webp",
+  },
+  {
+    name: "Car Rental",
+    code: "CARRENTAL",
+    href: "/car-rental",
+    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/119e30a8-13ba-48bd-88df-f4182cc3e15f_Car-Rental-Icon_R.webp",
+  },
+  {
+    name: "Airport Transfer",
+    code: "TRANSFER",
+    href: "/transfers",
+    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/896aa601-51ca-4a9c-89bf-efeaf0b0e9d0_Airport-Transfer-Icon_R.webp",
+  },
+  {
+    name: "Hotels",
+    code: "HOTEL",
+    href: "/hotels",
+    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/3ea091f3-c8a5-4e50-839f-f6e1a40dc66e_Hotel-Icon_R.webp",
+  },
+  {
+    name: "Holidays",
+    code: "PACKAGE",
+    href: "/packages",
+    icon: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/ServiceType/8877fd3f-1af1-4e53-845a-c1328a56e7eb_Holidays-Icon_R.webp",
+  },
+];
+
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
@@ -26,7 +62,7 @@ export default function Navbar() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
 
-  const { branding, brandKey } = useBrandConfig();
+  const { branding, brandKey, activeModule, setActiveModule } = useBrandConfig();
   const { user, isAuthenticated, logout, loading: authLoading } = useAuth();
   const { wishlistCount } = useWishlist();
   const { currency, currencyConfig, setCurrency, language, setLanguage } = useLocalization();
@@ -35,6 +71,9 @@ export default function Navbar() {
   const [isDarkMode, setIsDarkMode] = React.useState(false);
   const [langMenuOpen, setLangMenuOpen] = React.useState(false);
   const [currencyMenuOpen, setCurrencyMenuOpen] = React.useState(false);
+  const [helplineOpen, setHelplineOpen] = React.useState(false);
+  const [tripGoUserOpen, setTripGoUserOpen] = React.useState(false);
+  const [tripGoSearch, setTripGoSearch] = React.useState("");
 
   React.useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -79,13 +118,23 @@ export default function Navbar() {
   const isGujju =
     brandKey === "wanderly" ||
     brandName.toLowerCase().includes("gujju");
+  const isTechnoheaven =
+    brandKey === "mytravel" ||
+    brandName.toLowerCase().includes("techno");
 
-  const navLinks = [
-    { label: "Explore", path: "/" },
-    { label: "Destinations", path: "/(tabs)/destinations" },
-    { label: "Trips", path: "/(tabs)/trips" },
-    { label: "Stories", path: "/about" },
-  ];
+  const navLinks = isTechnoheaven
+    ? [
+        { label: "Home", path: "/" },
+        { label: "Packages", path: "/packages" },
+        { label: "Hotels", path: "/hotels" },
+        { label: "About Us", path: "/about" },
+      ]
+    : [
+        { label: "Explore", path: "/" },
+        { label: "Destinations", path: "/(tabs)/destinations" },
+        { label: "Trips", path: "/(tabs)/trips" },
+        { label: "Stories", path: "/about" },
+      ];
 
   const navigateSafely = (path: string) => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
@@ -110,6 +159,277 @@ export default function Navbar() {
   const handleEmail = () => {
     if (email) Linking.openURL(`mailto:${email}`);
   };
+
+  const isTripGo =
+    brandKey === "travelpro" ||
+    brandName.toLowerCase().includes("tripgo");
+
+  if (isTechnoheaven && (pathname === "/" || pathname === "/index")) {
+    return <View style={{ height: insets.top, backgroundColor: "#bbf8e9" }} />;
+  }
+
+  if (isTripGo) {
+    const activeCode = (activeModule || "TOUR").toUpperCase();
+
+    return (
+      <View style={[styles.tgWrapper, { paddingTop: Math.max(insets.top, 0) }]}>
+        {/* ROW 1: Logo & Utility Controls */}
+        <View style={styles.tgRow1}>
+          {/* Logo on Left */}
+          <Pressable onPress={() => navigateSafely("/")} style={styles.tgLogoBtn}>
+            <Image
+              source={{
+                uri: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/WebsiteMaster/iconId/388648ed-fca5-4b63-95c8-9d3386ad8e4c_logo.svg",
+              }}
+              style={{ width: isDesktop ? 120 : 96, height: isDesktop ? 34 : 26 }}
+              contentFit="contain"
+            />
+          </Pressable>
+
+          {/* Right Utility Group: Helpline | Lang/Currency | Theme | User | Cart */}
+          <View style={styles.tgUtilityGroup}>
+            {/* 1. Helpline pill button */}
+            <View style={{ position: "relative", zIndex: 110 }}>
+              <Pressable
+                onPress={() => setHelplineOpen(!helplineOpen)}
+                style={styles.tgPillBtn}
+              >
+                <Ionicons name="call-outline" size={12} color="#475569" />
+                <Text style={styles.tgPillText}>Helpline</Text>
+              </Pressable>
+
+              {helplineOpen && (
+                <View style={styles.tgHelplineDropdown}>
+                  <Text style={styles.tgDropdownTitle}>CUSTOMER SUPPORT 24/7</Text>
+                  <Pressable
+                    onPress={() => {
+                      setHelplineOpen(false);
+                      Linking.openURL("tel:+60312345678");
+                    }}
+                    style={styles.tgHelplineItem}
+                  >
+                    <Text style={{ fontSize: 13 }}>📞</Text>
+                    <View>
+                      <Text style={styles.tgHelplineBold}>+60 3 1234 5678</Text>
+                      <Text style={styles.tgHelplineSub}>Call / WhatsApp Support</Text>
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setHelplineOpen(false);
+                      Linking.openURL("mailto:support@tripgoasia.com");
+                    }}
+                    style={styles.tgHelplineItem}
+                  >
+                    <Text style={{ fontSize: 13 }}>✉️</Text>
+                    <View>
+                      <Text style={styles.tgHelplineBold}>support@tripgoasia.com</Text>
+                      <Text style={styles.tgHelplineSub}>Official Email Support</Text>
+                    </View>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+
+            {/* 2. Language / Currency pill button */}
+            <View style={{ position: "relative", zIndex: 110 }}>
+              <Pressable
+                onPress={() => setCurrencyMenuOpen(!currencyMenuOpen)}
+                style={styles.tgPillBtn}
+              >
+                <Text style={styles.tgPillText}>
+                  {LANGUAGES[language]?.label || "English"} / {currency}
+                </Text>
+                <Ionicons name="chevron-down" size={10} color="#64748B" />
+              </Pressable>
+
+              {currencyMenuOpen && (
+                <View style={styles.tgLangCurrencyDropdown}>
+                  <Text style={styles.tgDropdownTitle}>LANGUAGE</Text>
+                  <View style={{ marginBottom: 6 }}>
+                    {Object.entries(LANGUAGES).map(([code, item]) => (
+                      <Pressable
+                        key={`tg-lang-${code}`}
+                        onPress={() => {
+                          handleSelectLang(code as LanguageCode);
+                          setCurrencyMenuOpen(false);
+                        }}
+                        style={[
+                          styles.tgLangOption,
+                          language === code && { backgroundColor: "rgba(255, 147, 44, 0.12)" },
+                        ]}
+                      >
+                        <Text style={styles.tgLangOptionText}>
+                          {item.flag} {item.label}
+                        </Text>
+                        {language === code && <Text style={{ color: "#FF932C", fontWeight: "800" }}>✓</Text>}
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  <Text style={[styles.tgDropdownTitle, { borderTopWidth: 1, borderTopColor: "#F1F5F9", paddingTop: 6 }]}>CURRENCY</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+                    {Object.entries(CURRENCIES).map(([code]) => (
+                      <Pressable
+                        key={`tg-cur-${code}`}
+                        onPress={() => {
+                          handleSelectCurrency(code as CurrencyCode);
+                          setCurrencyMenuOpen(false);
+                        }}
+                        style={[
+                          styles.tgCurrencyChip,
+                          currency === code && { backgroundColor: "#FF932C", borderColor: "#FF932C" },
+                        ]}
+                      >
+                        <Text style={[styles.tgCurrencyChipText, currency === code && { color: "#FFFFFF", fontWeight: "800" }]}>
+                          {code}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {/* 3. Theme Toggle */}
+            <Pressable
+              onPress={toggleDarkMode}
+              style={styles.tgCircleBtn}
+              accessibilityLabel="Toggle Theme"
+            >
+              <Text style={{ fontSize: 13 }}>{isDarkMode ? "🌙" : "☀️"}</Text>
+            </Pressable>
+
+            {/* 4. User Account Circle Button */}
+            <View style={{ position: "relative", zIndex: 110 }}>
+              <Pressable
+                onPress={() => {
+                  if (!isAuthenticated) {
+                    navigateSafely("/login");
+                  } else {
+                    setTripGoUserOpen(!tripGoUserOpen);
+                  }
+                }}
+                style={styles.tgCircleBtn}
+                accessibilityLabel="Account"
+              >
+                <Ionicons name="person-outline" size={14} color="#475569" />
+              </Pressable>
+
+              {tripGoUserOpen && isAuthenticated && user && (
+                <View style={styles.tgUserDropdown}>
+                  <View style={{ paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: "#F1F5F9", marginBottom: 6 }}>
+                    <Text style={{ fontSize: 12, fontWeight: "800", color: "#0F172A" }}>{user.name}</Text>
+                    <Text style={{ fontSize: 10, color: "#64748B" }}>{user.email}</Text>
+                  </View>
+                  <Pressable
+                    onPress={() => {
+                      setTripGoUserOpen(false);
+                      navigateSafely("/(tabs)/trips");
+                    }}
+                    style={styles.tgUserMenuItem}
+                  >
+                    <Text style={{ fontSize: 12 }}>📦 My Bookings</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setTripGoUserOpen(false);
+                      navigateSafely("/(tabs)/wishlist");
+                    }}
+                    style={styles.tgUserMenuItem}
+                  >
+                    <Text style={{ fontSize: 12 }}>❤️ Wishlist ({wishlistCount})</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={async () => {
+                      setTripGoUserOpen(false);
+                      await handleLogout();
+                    }}
+                    style={styles.tgUserMenuItem}
+                  >
+                    <Text style={{ fontSize: 12, color: "#E11D48", fontWeight: "700" }}>🚪 Logout</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+
+            {/* 5. Subtle Divider */}
+            <View style={styles.tgDivider} />
+
+            {/* 6. Shopping Cart */}
+            <Pressable
+              onPress={() => navigateSafely("/cart")}
+              style={styles.tgCartBtn}
+              accessibilityLabel="Cart"
+            >
+              <Ionicons name="bag-handle-outline" size={17} color="#334155" />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* ROW 2: Attached Modules + Search Bar */}
+        <View style={styles.tgRow2}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tgModulesScroll}
+          >
+            {TRIPGO_MODULE_TABS.map((mod) => {
+              const isActive = activeCode === mod.code;
+              return (
+                <Pressable
+                  key={`tg-tab-${mod.code}`}
+                  onPress={() => {
+                    setActiveModule(mod.code);
+                    if (pathname !== "/") {
+                      navigateSafely("/");
+                    }
+                  }}
+                  style={[
+                    styles.tgModuleTab,
+                    isActive && styles.tgModuleTabActive,
+                  ]}
+                >
+                  <Image
+                    source={{ uri: mod.icon }}
+                    style={{ width: 18, height: 18 }}
+                    contentFit="contain"
+                  />
+                  <Text
+                    style={[
+                      styles.tgModuleTabText,
+                      isActive && styles.tgModuleTabTextActive,
+                    ]}
+                  >
+                    {mod.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {/* Search Field on wider screens */}
+          {isDesktop && (
+            <View style={styles.tgSearchBox}>
+              <Ionicons name="search" size={13} color="#94A3B8" />
+              <TextInput
+                value={tripGoSearch}
+                onChangeText={setTripGoSearch}
+                placeholder="Search tours..."
+                placeholderTextColor="#94A3B8"
+                style={styles.tgSearchInput}
+                onSubmitEditing={() => {
+                  if (tripGoSearch.trim()) {
+                    navigateSafely(`/tours?search=${encodeURIComponent(tripGoSearch.trim())}`);
+                  }
+                }}
+              />
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.wrapper, { paddingTop: Math.max(insets.top, 0) }]}>
@@ -599,5 +919,236 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  /* TripGoAsia Navbar Styles */
+  tgWrapper: {
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+    zIndex: 100,
+  },
+  tgRow1: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F8FAFC",
+  },
+  tgLogoBtn: {
+    flexShrink: 0,
+    justifyContent: "center",
+  },
+  tgUtilityGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  tgPillBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#FFFFFF",
+  },
+  tgPillText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  tgCircleBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  tgDivider: {
+    width: 1,
+    height: 18,
+    backgroundColor: "#CBD5E1",
+    marginHorizontal: 2,
+  },
+  tgCartBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tgRow2: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+  tgModulesScroll: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 2,
+  },
+  tgModuleTab: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  tgModuleTabActive: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#F1F5F9",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  tgModuleTabText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#475569",
+  },
+  tgModuleTabTextActive: {
+    color: "#FF932C",
+  },
+  tgSearchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    minWidth: 180,
+    marginLeft: 8,
+  },
+  tgSearchInput: {
+    fontSize: 12,
+    color: "#0F172A",
+    flex: 1,
+    padding: 0,
+  },
+  tgHelplineDropdown: {
+    position: "absolute",
+    top: 36,
+    right: 0,
+    width: 220,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+    padding: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 6,
+    zIndex: 120,
+  },
+  tgLangCurrencyDropdown: {
+    position: "absolute",
+    top: 36,
+    right: 0,
+    width: 200,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+    padding: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 6,
+    zIndex: 120,
+  },
+  tgUserDropdown: {
+    position: "absolute",
+    top: 36,
+    right: 0,
+    width: 180,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#F1F5F9",
+    padding: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 6,
+    zIndex: 120,
+  },
+  tgDropdownTitle: {
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    color: "#94A3B8",
+    marginBottom: 6,
+    textTransform: "uppercase",
+  },
+  tgHelplineItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 6,
+  },
+  tgHelplineBold: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  tgHelplineSub: {
+    fontSize: 9,
+    color: "#64748B",
+  },
+  tgLangOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  tgLangOptionText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  tgCurrencyChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
+  },
+  tgCurrencyChipText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  tgUserMenuItem: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
   },
 });

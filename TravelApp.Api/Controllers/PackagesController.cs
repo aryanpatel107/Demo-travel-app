@@ -32,9 +32,10 @@ public class PackagesController : ControllerBase
 
         IQueryable<HolidayPackage> query = _db.HolidayPackages.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(p => p.BrandId == targetBrand);
+            query = query.Where(p => brandAliases.Contains(p.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))

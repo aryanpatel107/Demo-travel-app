@@ -9,6 +9,8 @@ import {
   TextInput,
   Alert,
   Modal,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalization } from "@/contexts/LocalizationContext";
-import { getTourById, createRealBooking } from "@/lib/moduleDataService";
+import { getTourById, getTours, createRealBooking } from "@/lib/moduleDataService";
 import type { TourDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -27,19 +29,21 @@ export default function MobileTourDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { formatPrice, currency } = useLocalization();
 
   const [tour, setTour] = useState<TourDetail | null>(null);
+  const [relatedTours, setRelatedTours] = useState<TourDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [paxCount, setPaxCount] = useState(2);
   const [leadName, setLeadName] = useState(user?.name || "");
   const [leadEmail, setLeadEmail] = useState(user?.email || "");
-  const [leadPhone, setLeadPhone] = useState("+91 98750 95616");
+  const [leadPhone, setLeadPhone] = useState((user as any)?.phone || "");
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
 
@@ -67,18 +71,32 @@ export default function MobileTourDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getTours(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedTours(all.filter((t) => (t.Id || t.id) !== id).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const unitPrice = tour?.Price || 1499;
   const totalPrice = unitPrice * paxCount;
 
   const handleBook = async () => {
-    const finalName = leadName.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (leadEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = leadPhone.trim() || "+91 98750 95616";
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/tours/${id}` as never);
+      return;
+    }
+
+    const finalName = leadName.trim() || user.name || "";
+    const finalEmail = (leadEmail.trim() || user.email || "").toLowerCase();
+    const finalPhone = leadPhone.trim() || (user as any).phone || "";
 
     if (!finalName || !finalEmail || !finalPhone) {
       Alert.alert("Details Required", "Please enter traveler name, valid email, and contact phone number.");
@@ -93,8 +111,8 @@ export default function MobileTourDetailScreen() {
         itemTitle: tour?.Title || "Tour Experience",
         itemSubtitle: `${paxCount} Travelers • ${tour?.Duration || "Full Day"}`,
         itemImage: tour?.Images[0] || "",
-        brandId: "wanderly",
-        userId: user?.id,
+        brandId: brandKey || "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
@@ -103,11 +121,12 @@ export default function MobileTourDetailScreen() {
         guestsCount: paxCount,
         adultsCount: paxCount,
         clientEstimatedPrice: Number(totalPrice),
-        currency: tour?.Currency || "INR",
+        currency: tour?.Currency || (brandKey === "travelpro" ? "USD" : "INR"),
         bookingDetailsJson: JSON.stringify({ city: tour?.City, duration: tour?.Duration }),
       });
 
-      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-TOU-CONFIRMED";
+      const fallbackRef = brandKey === "travelpro" ? "TGA-TOU-CONFIRMED" : "GT-TOU-CONFIRMED";
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || fallbackRef;
       setSavedBookingRef(ref);
       showToast(`Booking confirmed! Ref: ${ref}`, "success");
       setSuccessModalVisible(true);
@@ -138,11 +157,19 @@ export default function MobileTourDetailScreen() {
     );
   }
 
+  const tourImages = tour?.Images && tour.Images.length > 0 ? tour.Images : ["https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80"];
+
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.heroWrapper}>
-          <Image source={{ uri: tour.Images[0] }} style={styles.heroImage} contentFit="cover" />
+          <Image source={{ uri: tourImages[activeImageIndex] || tourImages[0] }} style={styles.heroImage} contentFit="cover" transition={200} />
           <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
@@ -154,7 +181,7 @@ export default function MobileTourDetailScreen() {
                 type: "tour",
                 title: tour.Title,
                 subtitle: tour.Subtitle,
-                image: tour.Images[0] || "",
+                image: tourImages[0] || "",
                 price: tour.Price,
                 rating: tour.Rating,
                 link: `/tours/${tour.Id}`,
@@ -169,15 +196,34 @@ export default function MobileTourDetailScreen() {
             />
           </Pressable>
           <View style={styles.heroBadgeRow}>
-            <View style={styles.durationBadge}>
-              <Text style={styles.durationBadgeText}>⏱ {tour.Duration}</Text>
-            </View>
+            {tour.Duration ? (
+              <View style={styles.durationBadge}>
+                <Text style={styles.durationBadgeText}>⏱ {tour.Duration}</Text>
+              </View>
+            ) : null}
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={14} color="#f59e0b" />
               <Text style={styles.ratingText}>{Number(tour.Rating ?? (tour as any).rating ?? 4.9).toFixed(1)} ({tour.ReviewsCount ?? (tour as any).reviewsCount ?? 0})</Text>
             </View>
           </View>
         </View>
+
+        {tourImages.length > 1 && (
+          <View style={styles.thumbStrip}>
+            {tourImages.map((img, idx) => (
+              <Pressable
+                key={idx}
+                onPress={() => setActiveImageIndex(idx)}
+                style={[
+                  styles.thumbBox,
+                  activeImageIndex === idx && { borderColor: primary, borderWidth: 2 }
+                ]}
+              >
+                <Image source={{ uri: img }} style={styles.thumbImage} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <View style={styles.body}>
           <Text style={styles.categoryText}>{tour.Category} • {tour.City}, {tour.Country}</Text>
@@ -208,67 +254,87 @@ export default function MobileTourDetailScreen() {
           </View>
 
           {/* Highlights */}
-          <Text style={styles.sectionHeader}>Highlights</Text>
-          {tour.Highlights.map((hl, idx) => (
-            <View key={idx} style={styles.highlightRow}>
-              <Text style={styles.sparkle}>✨</Text>
-              <Text style={styles.highlightText}>{hl}</Text>
-            </View>
-          ))}
+          {tour.Highlights && tour.Highlights.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Highlights</Text>
+              {tour.Highlights.map((hl, idx) => (
+                <View key={idx} style={styles.highlightRow}>
+                  <Text style={styles.sparkle}>✨</Text>
+                  <Text style={styles.highlightText}>{hl}</Text>
+                </View>
+              ))}
+            </>
+          )}
 
           {/* Itinerary Timeline */}
-          <Text style={styles.sectionHeader}>Itinerary Schedule</Text>
-          {tour.Itinerary.map((step, idx) => (
-            <View key={idx} style={styles.timelineStep}>
-              <View style={styles.dot} />
-              <View style={styles.timelineContent}>
-                <Text style={styles.timeSlot}>{step.TimeSlot}</Text>
-                <Text style={styles.stepTitle}>{step.Title}</Text>
-                <Text style={styles.stepDesc}>{step.Description}</Text>
-              </View>
-            </View>
-          ))}
+          {tour.Itinerary && tour.Itinerary.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Itinerary Schedule</Text>
+              {tour.Itinerary.map((step, idx) => (
+                <View key={idx} style={styles.timelineStep}>
+                  <View style={styles.dot} />
+                  <View style={styles.timelineContent}>
+                    <Text style={styles.timeSlot}>{step.TimeSlot}</Text>
+                    <Text style={styles.stepTitle}>{step.Title}</Text>
+                    <Text style={styles.stepDesc}>{step.Description}</Text>
+                  </View>
+                </View>
+              ))}
+            </>
+          )}
 
           {/* Inclusions */}
-          <Text style={styles.sectionHeader}>What's Included</Text>
-          {tour.Inclusions.map((inc, idx) => (
-            <View key={idx} style={styles.incRow}>
-              <Ionicons name="checkmark" size={14} color="#10b981" />
-              <Text style={styles.incText}>{inc}</Text>
-            </View>
-          ))}
+          {tour.Inclusions && tour.Inclusions.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>What's Included</Text>
+              {tour.Inclusions.map((inc, idx) => (
+                <View key={idx} style={styles.incRow}>
+                  <Ionicons name="checkmark" size={14} color="#10b981" />
+                  <Text style={styles.incText}>{inc}</Text>
+                </View>
+              ))}
+            </>
+          )}
 
           {/* Meeting Point & Cancellation */}
-          <Text style={styles.sectionHeader}>Meeting & Policy</Text>
-          <View style={styles.infoBox}>
-            <Text style={styles.infoTitle}>📍 Meeting Point:</Text>
-            <Text style={styles.infoContent}>{tour.MeetingPoint}</Text>
-          </View>
-          <View style={[styles.infoBox, { marginTop: 8 }]}>
-            <Text style={styles.infoTitle}>🛡️ Cancellation:</Text>
-            <Text style={styles.infoContent}>{tour.CancellationPolicy}</Text>
-          </View>
+          {(tour.MeetingPoint || tour.CancellationPolicy) && (
+            <>
+              <Text style={styles.sectionHeader}>Meeting & Policy</Text>
+              {tour.MeetingPoint ? (
+                <View style={styles.infoBox}>
+                  <Text style={styles.infoTitle}>📍 Meeting Point:</Text>
+                  <Text style={styles.infoContent}>{tour.MeetingPoint}</Text>
+                </View>
+              ) : null}
+              {tour.CancellationPolicy ? (
+                <View style={[styles.infoBox, { marginTop: 8 }]}>
+                  <Text style={styles.infoTitle}>🛡️ Cancellation:</Text>
+                  <Text style={styles.infoContent}>{tour.CancellationPolicy}</Text>
+                </View>
+              ) : null}
+            </>
+          )}
 
           {/* Booking Inputs */}
           <Text style={styles.sectionHeader}>Guest Details</Text>
 
           {!isAuthenticated && (
-            <Pressable
-              style={styles.guestLoginPrompt}
-              onPress={() => router.push(`/login?returnUrl=/tours/${id}` as never)}
-            >
-              <Ionicons name="lock-closed" size={16} color="#0284C7" />
-              <Text style={styles.guestLoginPromptText}>
-                Please sign in to confirm booking & link to your Gujju Tours account
-              </Text>
-            </Pressable>
+            <View style={styles.loginBanner}>
+              <Text style={styles.loginBannerIcon}>🔒</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.loginBannerTitle}>Login Required</Text>
+                <Text style={styles.loginBannerDesc}>
+                  Please log in to your {branding.name || "account"} to book this tour experience.
+                </Text>
+              </View>
+            </View>
           )}
 
           <View style={styles.formCard}>
             <Text style={styles.inputLabel}>Full Name</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="Aryan Patel"
+              placeholder="Full Name as per Passport"
               value={leadName}
               onChangeText={setLeadName}
             />
@@ -276,7 +342,7 @@ export default function MobileTourDetailScreen() {
             <Text style={styles.inputLabel}>Email Address</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="aryanpatel769894@gmail.com"
+              placeholder="name@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
               value={leadEmail}
@@ -286,12 +352,61 @@ export default function MobileTourDetailScreen() {
             <Text style={styles.inputLabel}>WhatsApp Phone</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="+91 9875095616"
+              placeholder="+91 98765 43210"
               keyboardType="phone-pad"
               value={leadPhone}
               onChangeText={setLeadPhone}
             />
           </View>
+
+          {/* Related Tours Section */}
+          {relatedTours.length > 0 && (
+            <View style={{ marginTop: 24, marginBottom: 20 }}>
+              <Text style={{ fontSize: 16, fontWeight: "900", color: "#0F172A", marginBottom: 12 }}>
+                Similar Tours & Activities
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+                {relatedTours.map((relTour) => {
+                  const rId = relTour.Id;
+                  const rTitle = relTour.Title || "Tour";
+                  const rPrice = Number(relTour.Price || 0);
+                  const rImg = (relTour.Images || [])[0] || "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80";
+                  return (
+                    <Pressable
+                      key={rId}
+                      style={{
+                        width: 220,
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        borderWidth: 1,
+                        borderColor: "#E2E8F0",
+                      }}
+                      onPress={() => router.push(`/tours/${rId}` as never)}
+                    >
+                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
+                      <View style={{ padding: 10 }}>
+                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
+                          {rTitle}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
+                          {relTour.Category || "Tour"} • ⏳ {relTour.Duration || "Full Day"}
+                        </Text>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#0D9488" }}>
+                            {formatPrice(rPrice, relTour.Currency || "INR")}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
+                            View →
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -310,7 +425,7 @@ export default function MobileTourDetailScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.bottomBarBtnText}>
-              Confirm & Get Tickets
+              {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Confirm & Get Tickets"}
             </Text>
           )}
         </Pressable>
@@ -326,7 +441,7 @@ export default function MobileTourDetailScreen() {
             <Text style={styles.successModalTitle}>Tour Booked Successfully!</Text>
             <Text style={styles.successModalRef}>Reference: {savedBookingRef}</Text>
             <Text style={styles.successModalDesc}>
-              Your activity tickets are confirmed and stored in SQL Server database. View your official voucher anytime in My Bookings.
+              Your activity tickets are confirmed and stored in database. View your official voucher anytime in My Bookings.
             </Text>
             <View style={styles.successModalActions}>
               <Pressable
@@ -351,7 +466,7 @@ export default function MobileTourDetailScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -364,6 +479,25 @@ const styles = StyleSheet.create({
   backBtnText: { color: "#fff", fontWeight: "bold" },
   heroWrapper: { width: "100%", height: 250, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
+  thumbStrip: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#F8FAFC",
+  },
+  thumbBox: {
+    width: 68,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
   backIconBtn: {
     position: "absolute",
     left: 16,
@@ -505,6 +639,32 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
   },
 });
 

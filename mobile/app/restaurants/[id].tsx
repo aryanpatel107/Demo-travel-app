@@ -9,6 +9,8 @@ import {
   TextInput,
   Alert,
   Modal,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalization } from "@/contexts/LocalizationContext";
-import { getRestaurantById, createRealBooking } from "@/lib/moduleDataService";
+import { getRestaurantById, getRestaurants, createRealBooking } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -27,18 +29,20 @@ export default function MobileRestaurantDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { formatPrice } = useLocalization();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
+  const [relatedRestaurants, setRelatedRestaurants] = useState<RestaurantDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [guestName, setGuestName] = useState(user?.name || "");
   const [guestEmail, setGuestEmail] = useState(user?.email || "");
-  const [guestPhone, setGuestPhone] = useState("+91 98750 95616");
+  const [guestPhone, setGuestPhone] = useState((user as any)?.phone || "");
   const [partySize, setPartySize] = useState("2 Diners");
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
@@ -51,6 +55,9 @@ export default function MobileRestaurantDetailScreen() {
     }
     if (user?.email && !guestEmail) {
       setGuestEmail(user.email);
+    }
+    if ((user as any)?.phone && !guestPhone) {
+      setGuestPhone((user as any).phone);
     }
   }, [user]);
 
@@ -67,15 +74,29 @@ export default function MobileRestaurantDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getRestaurants(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedRestaurants(all.filter((r) => (r.Id || r.id) !== id).slice(0, 4));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const handleReserve = async () => {
-    const finalName = guestName.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (guestEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = guestPhone.trim() || "+91 98750 95616";
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/restaurants/${id}` as never);
+      return;
+    }
+
+    const finalName = guestName.trim() || user.name || "";
+    const finalEmail = (guestEmail.trim() || user.email || "").toLowerCase();
+    const finalPhone = guestPhone.trim() || (user as any).phone || "";
 
     if (!finalName || !finalEmail || !finalPhone) {
       Alert.alert("Details Required", "Please enter guest name, valid email, and contact phone number.");
@@ -90,8 +111,8 @@ export default function MobileRestaurantDetailScreen() {
         itemTitle: restaurant?.Name || "Restaurant Table Reservation",
         itemSubtitle: `${partySize} • 100% Pure Veg & Jain Friendly`,
         itemImage: restaurant?.Images[0] || "",
-        brandId: "wanderly",
-        userId: user?.id,
+        brandId: brandKey || "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
@@ -136,124 +157,208 @@ export default function MobileRestaurantDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
-        <View style={styles.heroWrapper}>
-          <Image source={{ uri: restaurant.Images[0] }} style={styles.heroImage} contentFit="cover" />
-          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#fff" />
-          </Pressable>
-          <Pressable
-            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
-            onPress={() => {
-              toggleItemWishlist({
-                id: restaurant.Id,
-                type: "restaurant",
-                title: restaurant.Name,
-                subtitle: `${restaurant.Cuisine} • ${restaurant.City}`,
-                image: restaurant.Images[0] || "",
-                price: restaurant.PriceLevel,
-                rating: restaurant.Rating,
-                link: `/restaurants/${restaurant.Id}`,
-                location: `${restaurant.City}, ${restaurant.Country}`,
-              });
-            }}
-          >
-            <Ionicons
-              name={isWishlisted(restaurant.Id) ? "heart" : "heart-outline"}
-              size={22}
-              color={isWishlisted(restaurant.Id) ? "#ef4444" : "#fff"}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.heroWrapper}>
+            <Image
+              source={{ uri: (restaurant.Images && restaurant.Images[activeImageIdx]) || restaurant.Images[0] }}
+              style={styles.heroImage}
+              contentFit="cover"
             />
-          </Pressable>
-          <View style={styles.heroBadgeRow}>
-            <View style={styles.vegBadge}>
-              <Text style={styles.vegBadgeText}>🌱 100% Pure Veg & Jain</Text>
-            </View>
-            <View style={styles.ratingBadge}>
-              <Ionicons name="star" size={14} color="#f59e0b" />
-              <Text style={styles.ratingText}>{Number(restaurant.Rating ?? (restaurant as any).rating ?? 4.8).toFixed(1)} ({restaurant.ReviewsCount ?? (restaurant as any).reviewsCount ?? 0})</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.body}>
-          <Text style={styles.categoryText}>{restaurant.PriceLevel} • {restaurant.Cuisine}</Text>
-          <Text style={styles.title}>{restaurant.Name}</Text>
-          <Text style={styles.locationText}>
-            <Ionicons name="location-outline" size={14} color="#64748b" /> {restaurant.Address}, {restaurant.City}
-          </Text>
-          <Text style={styles.hoursText}>🕒 Hours: {restaurant.OpeningHours}</Text>
-
-          {/* Features */}
-          <Text style={styles.sectionHeader}>Dietary Care & Features</Text>
-          <View style={styles.featuresWrap}>
-            {restaurant.Features.map((f, idx) => (
-              <View key={idx} style={styles.featureChip}>
-                <Ionicons name="leaf" size={12} color="#10b981" />
-                <Text style={styles.featureText}>{f}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Menu Highlights */}
-          <Text style={styles.sectionHeader}>Chef's Special Dishes</Text>
-          {restaurant.MenuHighlights.map((dish, idx) => (
-            <View key={idx} style={styles.dishRow}>
-              <Text style={styles.dishIcon}>🍲</Text>
-              <Text style={styles.dishText}>{dish}</Text>
-            </View>
-          ))}
-
-          {/* Table Reservation Form */}
-          <Text style={styles.sectionHeader}>Table Reservation</Text>
-
-          {!isAuthenticated && (
-            <Pressable
-              style={styles.guestLoginPrompt}
-              onPress={() => router.push(`/login?returnUrl=/restaurants/${id}` as never)}
-            >
-              <Ionicons name="lock-closed" size={16} color="#0284C7" />
-              <Text style={styles.guestLoginPromptText}>
-                Please sign in to reserve your table & link to your Gujju Tours account
-              </Text>
+            <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+              <Ionicons name="arrow-back" size={22} color="#fff" />
             </Pressable>
+            <Pressable
+              style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+              onPress={() => {
+                toggleItemWishlist({
+                  id: restaurant.Id,
+                  type: "restaurant",
+                  title: restaurant.Name,
+                  subtitle: `${restaurant.Cuisine} • ${restaurant.City}`,
+                  image: restaurant.Images[0] || "",
+                  price: restaurant.PriceLevel,
+                  rating: restaurant.Rating,
+                  link: `/restaurants/${restaurant.Id}`,
+                  location: `${restaurant.City}, ${restaurant.Country}`,
+                });
+              }}
+            >
+              <Ionicons
+                name={isWishlisted(restaurant.Id) ? "heart" : "heart-outline"}
+                size={22}
+                color={isWishlisted(restaurant.Id) ? "#ef4444" : "#fff"}
+              />
+            </Pressable>
+            <View style={styles.heroBadgeRow}>
+              <View style={styles.vegBadge}>
+                <Text style={styles.vegBadgeText}>🌱 100% Pure Veg & Jain</Text>
+              </View>
+              <View style={styles.ratingBadge}>
+                <Ionicons name="star" size={14} color="#f59e0b" />
+                <Text style={styles.ratingText}>{Number(restaurant.Rating ?? (restaurant as any).rating ?? 4.8).toFixed(1)} ({restaurant.ReviewsCount ?? (restaurant as any).reviewsCount ?? 0})</Text>
+              </View>
+            </View>
+          </View>
+
+          {restaurant.Images && restaurant.Images.length > 1 && (
+            <View style={styles.thumbnailRow}>
+              {restaurant.Images.map((img, idx) => (
+                <Pressable
+                  key={idx}
+                  onPress={() => setActiveImageIdx(idx)}
+                  style={[
+                    styles.thumbnailBtn,
+                    activeImageIdx === idx && { borderColor: primary, borderWidth: 2 },
+                  ]}
+                >
+                  <Image source={{ uri: img }} style={styles.thumbnailImg} contentFit="cover" />
+                </Pressable>
+              ))}
+            </View>
           )}
 
-          <View style={styles.formCard}>
-            <Text style={styles.inputLabel}>Party Size</Text>
-            <TextInput
-              style={styles.textInput}
-              value={partySize}
-              onChangeText={setPartySize}
-            />
-            <Text style={styles.inputLabel}>Guest Name</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="Aryan Patel"
-              value={guestName}
-              onChangeText={setGuestName}
-            />
+          <View style={styles.body}>
+            <Text style={styles.categoryText}>{restaurant.PriceLevel} • {restaurant.Cuisine}</Text>
+            <Text style={styles.title}>{restaurant.Name}</Text>
+            <Text style={styles.locationText}>
+              <Ionicons name="location-outline" size={14} color="#64748b" /> {restaurant.Address}, {restaurant.City}
+            </Text>
+            <Text style={styles.hoursText}>🕒 Hours: {restaurant.OpeningHours}</Text>
 
-            <Text style={styles.inputLabel}>Email Address</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="aryanpatel769894@gmail.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={guestEmail}
-              onChangeText={setGuestEmail}
-            />
+            {/* Features */}
+            {restaurant.Features && restaurant.Features.length > 0 && (
+              <>
+                <Text style={styles.sectionHeader}>Dietary Care & Features</Text>
+                <View style={styles.featuresWrap}>
+                  {restaurant.Features.map((f, idx) => (
+                    <View key={idx} style={styles.featureChip}>
+                      <Ionicons name="leaf" size={12} color="#10b981" />
+                      <Text style={styles.featureText}>{f}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
 
-            <Text style={styles.inputLabel}>WhatsApp Phone</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="+91 9875095616"
-              keyboardType="phone-pad"
-              value={guestPhone}
-              onChangeText={setGuestPhone}
-            />
+            {/* Menu Highlights */}
+            {restaurant.MenuHighlights && restaurant.MenuHighlights.length > 0 && (
+              <>
+                <Text style={styles.sectionHeader}>Chef's Special Dishes</Text>
+                {restaurant.MenuHighlights.map((dish, idx) => (
+                  <View key={idx} style={styles.dishRow}>
+                    <Text style={styles.dishIcon}>🍲</Text>
+                    <Text style={styles.dishText}>{dish}</Text>
+                  </View>
+                ))}
+              </>
+            )}
+
+            {/* Table Reservation Form */}
+            <Text style={styles.sectionHeader}>Table Reservation</Text>
+
+            {!isAuthenticated && (
+              <View style={styles.loginBanner}>
+                <Text style={styles.loginBannerIcon}>🔒</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.loginBannerTitle}>Login Required</Text>
+                  <Text style={styles.loginBannerDesc}>
+                    Please log in to your {branding.name || "travel"} account to reserve a table at this restaurant.
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <View style={styles.formCard}>
+              <Text style={styles.inputLabel}>Party Size</Text>
+              <TextInput
+                style={styles.textInput}
+                value={partySize}
+                onChangeText={setPartySize}
+              />
+              <Text style={styles.inputLabel}>Guest Name</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Full Name as per ID"
+                value={guestName}
+                onChangeText={setGuestName}
+              />
+
+              <Text style={styles.inputLabel}>Email Address</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="name@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={guestEmail}
+                onChangeText={setGuestEmail}
+              />
+
+              <Text style={styles.inputLabel}>WhatsApp Phone</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="+91 98765 43210"
+                keyboardType="phone-pad"
+                value={guestPhone}
+                onChangeText={setGuestPhone}
+              />
+            </View>
+
+            {/* Related Restaurants Section (Dynamic from SQL Server) */}
+            {relatedRestaurants.length > 0 && (
+              <View style={styles.relatedSection}>
+                <View style={styles.relatedHeaderRow}>
+                  <Text style={styles.relatedSectionTitle}>Similar Dining Places</Text>
+                  <Pressable onPress={() => router.push("/restaurants" as never)}>
+                    <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
+                  </Pressable>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.relatedScrollContent}
+                >
+                  {relatedRestaurants.map((rel) => {
+                    const relImg =
+                      rel.Images?.[0] ||
+                      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80";
+                    const p2 = (rel as any).PriceForTwo ?? (rel as any).priceForTwo ?? 1200;
+
+                    return (
+                      <Pressable
+                        key={rel.Id || rel.id}
+                        style={styles.relatedCard}
+                        onPress={() => router.push(`/restaurants/${rel.Id || rel.id}` as never)}
+                      >
+                        <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
+                        <View style={styles.relatedCardBody}>
+                          <Text style={styles.relatedCardCity}>📍 {rel.City}</Text>
+                          <Text style={styles.relatedCardTitle} numberOfLines={2}>
+                            {rel.Name}
+                          </Text>
+                          <Text style={styles.relatedCardCuisine}>{rel.Cuisine}</Text>
+                          <View style={styles.relatedCardPriceRow}>
+                            <Text style={styles.relatedCardPriceLabel}>For Two</Text>
+                            <Text style={styles.relatedCardPrice}>
+                              ₹{p2.toLocaleString("en-IN")}
+                            </Text>
+                          </View>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Bottom Sticky Action Bar */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
@@ -270,7 +375,7 @@ export default function MobileRestaurantDetailScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.bottomBarBtnText}>
-              Confirm Reservation
+              {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Confirm Reservation"}
             </Text>
           )}
         </Pressable>
@@ -324,6 +429,27 @@ const styles = StyleSheet.create({
   backBtnText: { color: "#fff", fontWeight: "bold" },
   heroWrapper: { width: "100%", height: 230, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
+  thumbnailRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  thumbnailBtn: {
+    width: 64,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+  },
+  thumbnailImg: {
+    width: "100%",
+    height: "100%",
+  },
   backIconBtn: {
     position: "absolute",
     left: 16,
@@ -451,6 +577,109 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  relatedSection: {
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  relatedHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  relatedSectionTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  relatedScrollContent: {
+    gap: 12,
+    paddingRight: 16,
+  },
+  relatedCard: {
+    width: 220,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  relatedCardImage: {
+    width: "100%",
+    height: 120,
+    backgroundColor: "#F1F5F9",
+  },
+  relatedCardBody: {
+    padding: 12,
+  },
+  relatedCardCity: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#059669",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  relatedCardTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  relatedCardCuisine: {
+    fontSize: 11,
+    color: "#475569",
+    marginTop: 4,
+    fontWeight: "600",
+  },
+  relatedCardPriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  relatedCardPriceLabel: {
+    fontSize: 10,
+    color: "#64748B",
+  },
+  relatedCardPrice: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: "#0F172A",
   },
 });
 

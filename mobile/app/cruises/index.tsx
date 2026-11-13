@@ -11,17 +11,21 @@ import {
   Platform,
 } from "react-native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useLocalization } from "@/contexts/LocalizationContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getCruises } from "@/lib/moduleDataService";
+import { useResponsive } from "@/hooks/useResponsive";
+import Footer from "@/components/Footer";
 
 export default function MobileCruisesListingScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ destination?: string; search?: string }>();
   const insets = useSafeAreaInsets();
+  const { gridColumns, cardWidth, gridGap, gridPadding, cardImageHeight, containerMaxWidth } = useResponsive();
   const { primaryColor, brandKey } = useBrandConfig();
   const { formatPrice } = useLocalization();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
@@ -30,7 +34,9 @@ export default function MobileCruisesListingScreen() {
   const [loading, setLoading] = useState(true);
   const [selectedPort, setSelectedPort] = useState("All");
   const [selectedDuration, setSelectedDuration] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    params.destination || params.search || ""
+  );
 
   const primary = brandKey === "wanderly" ? primaryColor || "#0284c7" : primaryColor || "#0284c7";
 
@@ -75,7 +81,9 @@ export default function MobileCruisesListingScreen() {
       const q = searchQuery.toLowerCase().trim();
       const t = (c.Title || c.title || "").toLowerCase();
       const s = (c.ShipName || c.shipName || "").toLowerCase();
-      const matchSearch = !q || t.includes(q) || s.includes(q) || p.includes(q);
+      const dest = (c.Destination || c.destination || "").toLowerCase();
+      const matchSearch =
+        !q || t.includes(q) || s.includes(q) || p.includes(q) || dest.includes(q);
 
       return matchPort && matchDuration && matchSearch;
     });
@@ -85,64 +93,66 @@ export default function MobileCruisesListingScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#0F172A" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>Ocean Cruises & Voyages</Text>
-            <Text style={styles.headerSubtitle}>
-              All-inclusive luxury liner sailings with gourmet dining
-            </Text>
-          </View>
-        </View>
-
-        {/* Search Input */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={18} color="#94A3B8" />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search port, ship name, or voyage..."
-            placeholderTextColor="#94A3B8"
-            style={styles.searchInput}
-          />
-          {searchQuery.length > 0 && (
-            <Pressable onPress={() => setSearchQuery("")}>
-              <Ionicons name="close-circle" size={18} color="#94A3B8" />
+        <View style={{ width: "100%", maxWidth: containerMaxWidth, alignSelf: "center" }}>
+          <View style={styles.headerTop}>
+            <Pressable onPress={() => router.back()} style={styles.backBtn}>
+              <Ionicons name="arrow-back" size={22} color="#0F172A" />
             </Pressable>
-          )}
-        </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.headerTitle}>Ocean Cruises & Voyages</Text>
+              <Text style={styles.headerSubtitle}>
+                All-inclusive luxury liner sailings with gourmet dining
+              </Text>
+            </View>
+          </View>
 
-        {/* Port Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {ports.map((port) => {
-            const active = selectedPort === port;
-            return (
-              <Pressable
-                key={port}
-                onPress={() => setSelectedPort(port)}
-                style={[
-                  styles.filterChip,
-                  active && { backgroundColor: primary, borderColor: primary },
-                ]}
-              >
-                <Text
+          {/* Search Input */}
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color="#94A3B8" />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search port, ship name, or voyage..."
+              placeholderTextColor="#94A3B8"
+              style={styles.searchInput}
+            />
+            {searchQuery.length > 0 && (
+              <Pressable onPress={() => setSearchQuery("")}>
+                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+              </Pressable>
+            )}
+          </View>
+
+          {/* Port Chips */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
+            {ports.map((port) => {
+              const active = selectedPort === port;
+              return (
+                <Pressable
+                  key={port}
+                  onPress={() => setSelectedPort(port)}
                   style={[
-                    styles.filterChipText,
-                    active && { color: "#FFFFFF", fontWeight: "700" },
+                    styles.filterChip,
+                    active && { backgroundColor: primary, borderColor: primary },
                   ]}
                 >
-                  {port === "All" ? "All Departure Ports" : `⚓ ${port}`}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      active && { color: "#FFFFFF", fontWeight: "700" },
+                    ]}
+                  >
+                    {port === "All" ? "All Departure Ports" : `⚓ ${port}`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
 
       {/* Content */}
@@ -159,9 +169,27 @@ export default function MobileCruisesListingScreen() {
         </View>
       ) : (
         <FlatList
+          key={`cruises-grid-${gridColumns}`}
           data={filteredCruises}
+          numColumns={gridColumns}
           keyExtractor={(item) => item.Id || item.id}
-          contentContainerStyle={styles.listContent}
+          style={{ flex: 1 }}
+          columnWrapperStyle={
+            gridColumns > 1
+              ? { gap: gridGap, maxWidth: containerMaxWidth, width: "100%", alignSelf: "center" }
+              : undefined
+          }
+          contentContainerStyle={[
+            styles.listContent,
+            { padding: gridPadding, gap: gridGap, paddingBottom: insets.bottom + 32 },
+          ]}
+          ListFooterComponent={
+            brandKey === "mytravel" ? (
+              <View style={{ marginHorizontal: -gridPadding, marginTop: 12 }}>
+                <Footer />
+              </View>
+            ) : null
+          }
           renderItem={({ item }) => {
             const id = item.Id || item.id;
             const title = item.Title || item.title;
@@ -178,10 +206,15 @@ export default function MobileCruisesListingScreen() {
 
             return (
               <Pressable
-                style={styles.card}
+                style={[
+                  styles.card,
+                  gridColumns > 1
+                    ? { width: cardWidth }
+                    : { maxWidth: containerMaxWidth, width: "100%", alignSelf: "center" },
+                ]}
                 onPress={() => router.push(`/cruises/${id}` as any)}
               >
-                <View style={styles.cardImageContainer}>
+                <View style={[styles.cardImageContainer, { height: cardImageHeight }]}>
                   <Image source={{ uri: img }} style={styles.cardImage} contentFit="cover" />
                   <View style={styles.nightsBadge}>
                     <Text style={styles.nightsBadgeText}>{nights} Nights / {days} Days</Text>

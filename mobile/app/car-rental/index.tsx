@@ -10,24 +10,30 @@ import {
   ScrollView,
 } from "react-native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getCarRentals } from "@/lib/moduleDataService";
 import type { CarRentalDetail } from "@/data/detailedModuleData";
+import { useResponsive } from "@/hooks/useResponsive";
+import Footer from "@/components/Footer";
 
 export default function MobileCarRentalListingScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ destination?: string; search?: string }>();
   const insets = useSafeAreaInsets();
+  const { gridColumns, cardWidth, gridGap, gridPadding, cardImageHeight, containerMaxWidth } = useResponsive();
   const { primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [cars, setCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    params.destination || params.search || ""
+  );
 
   const primary = brandKey === "travelpro" ? "#FF932C" : primaryColor || "#FF932C";
 
@@ -61,7 +67,8 @@ export default function MobileCarRentalListingScreen() {
       if (
         searchQuery &&
         !c.Title.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !c.City.toLowerCase().includes(searchQuery.toLowerCase())
+        !c.City.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !(c.Country || "").toLowerCase().includes(searchQuery.toLowerCase())
       ) {
         return false;
       }
@@ -73,62 +80,66 @@ export default function MobileCarRentalListingScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#0F172A" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>Langkawi Car Rentals</Text>
-            <Text style={styles.headerSubtitle}>{cars.length} self-drive vehicles available</Text>
-          </View>
-        </View>
-
-        {/* Search Bar */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={16} color="#64748B" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search car model or city..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor="#94A3B8"
-          />
-          {searchQuery ? (
-            <Pressable onPress={() => setSearchQuery("")}>
-              <Ionicons name="close-circle" size={16} color="#94A3B8" />
+        <View style={{ width: "100%", maxWidth: containerMaxWidth, alignSelf: "center" }}>
+          <View style={styles.headerTop}>
+            <Pressable onPress={() => router.back()} style={styles.backBtn}>
+              <Ionicons name="arrow-back" size={22} color="#0F172A" />
             </Pressable>
-          ) : null}
-        </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.headerTitle}>
+                {brandKey === "mytravel" ? "Global Car Rentals" : "Langkawi Car Rentals"}
+              </Text>
+              <Text style={styles.headerSubtitle}>{cars.length} self-drive vehicles available</Text>
+            </View>
+          </View>
 
-        {/* Category Filter Pills */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryScroll}
-        >
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat;
-            return (
-              <Pressable
-                key={cat}
-                onPress={() => setSelectedCategory(cat)}
-                style={[
-                  styles.categoryChip,
-                  isSelected && { backgroundColor: primary, borderColor: primary },
-                ]}
-              >
-                <Text
+          {/* Search Bar */}
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={16} color="#64748B" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search car model, city, or country..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholderTextColor="#94A3B8"
+            />
+            {searchQuery ? (
+              <Pressable onPress={() => setSearchQuery("")}>
+                <Ionicons name="close-circle" size={16} color="#94A3B8" />
+              </Pressable>
+            ) : null}
+          </View>
+
+          {/* Category Filter Pills */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryScroll}
+          >
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              return (
+                <Pressable
+                  key={cat}
+                  onPress={() => setSelectedCategory(cat)}
                   style={[
-                    styles.categoryChipText,
-                    isSelected && { color: "#FFFFFF", fontWeight: "800" },
+                    styles.categoryChip,
+                    isSelected && { backgroundColor: primary, borderColor: primary },
                   ]}
                 >
-                  {cat}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.categoryChipText,
+                      isSelected && { color: "#FFFFFF", fontWeight: "800" },
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       </View>
 
       {/* Content */}
@@ -145,9 +156,27 @@ export default function MobileCarRentalListingScreen() {
         </View>
       ) : (
         <FlatList
+          key={`cars-grid-${gridColumns}`}
           data={filteredCars}
+          numColumns={gridColumns}
           keyExtractor={(item) => item.Id}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 24 }]}
+          style={{ flex: 1 }}
+          columnWrapperStyle={
+            gridColumns > 1
+              ? { gap: gridGap, maxWidth: containerMaxWidth, width: "100%", alignSelf: "center" }
+              : undefined
+          }
+          contentContainerStyle={[
+            styles.listContent,
+            { padding: gridPadding, gap: gridGap, paddingBottom: insets.bottom + 24 },
+          ]}
+          ListFooterComponent={
+            brandKey === "mytravel" ? (
+              <View style={{ marginHorizontal: -gridPadding, marginTop: 12 }}>
+                <Footer />
+              </View>
+            ) : null
+          }
           renderItem={({ item }) => {
             const wishlisted = isWishlisted(item.Id);
             const mainImg = (item.Images && item.Images[0]) || "";
@@ -156,12 +185,15 @@ export default function MobileCarRentalListingScreen() {
               <Pressable
                 style={({ pressed }) => [
                   styles.card,
+                  gridColumns > 1
+                    ? { width: cardWidth }
+                    : { maxWidth: containerMaxWidth, width: "100%", alignSelf: "center" },
                   pressed && { opacity: 0.95, transform: [{ scale: 0.99 }] },
                 ]}
                 onPress={() => router.push(`/car-rental/${item.Id}` as never)}
               >
                 {/* Image Banner */}
-                <View style={styles.imageContainer}>
+                <View style={[styles.imageContainer, { height: cardImageHeight }]}>
                   <Image
                     source={{ uri: mainImg }}
                     style={styles.cardImage}
@@ -211,7 +243,7 @@ export default function MobileCarRentalListingScreen() {
                   </View>
 
                   <Text style={styles.cardLocation} numberOfLines={1}>
-                    📍 {item.Location || `${item.City}, Malaysia`}
+                    📍 {item.Location || `${item.City}, ${item.Country || "Malaysia"}`}
                   </Text>
 
                   {/* Vehicle Specs Grid */}

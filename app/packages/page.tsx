@@ -22,6 +22,13 @@ export default function PackagesListingPage() {
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setSearchQuery(q.trim());
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     getPackages(brandKey || undefined)
       .then((data) => {
@@ -57,7 +64,9 @@ export default function PackagesListingPage() {
         return (
           pkg.Title.toLowerCase().includes(q) ||
           pkg.Subtitle.toLowerCase().includes(q) ||
-          pkg.Destinations.some((d) => d.toLowerCase().includes(q))
+          (pkg.Theme || "").toLowerCase().includes(q) ||
+          pkg.Destinations.some((d) => d.toLowerCase().includes(q)) ||
+          (pkg.Highlights || []).some((h) => h.toLowerCase().includes(q))
         );
       }
       return true;
@@ -78,7 +87,9 @@ export default function PackagesListingPage() {
             Curated Domestic & International Holiday Packages
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
-            All-inclusive holiday itineraries with top hotel stays, daily breakfast, private sightseeing transfers, and Gujarati/Jain food arrangements.
+            {brandKey === "mytravel"
+              ? "All-inclusive global holiday itineraries with curated hotels, daily breakfast, private airport transfers, and local guided tours."
+              : "All-inclusive holiday itineraries with top hotel stays, daily breakfast, private sightseeing transfers, and Gujarati/Jain food arrangements."}
           </p>
 
           {/* Quick Search */}

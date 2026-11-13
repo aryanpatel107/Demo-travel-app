@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,25 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { Ionicons, FontAwesome5, MaterialCommunityIcons } from "@expo/vector-icons";
 import { DemoModuleItem } from "@/data/moduleDemoData";
+import type {
+  CarRentalDetail,
+  HotelDetail,
+  PackageDetail,
+  TourDetail,
+  TransferDetail,
+} from "@/data/detailedModuleData";
+import {
+  getCarRentals,
+  getDestinations,
+  getHotels,
+  getPackages,
+  getTours,
+  getTransfers,
+  type DestinationSummary,
+} from "@/lib/moduleDataService";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useLocalization } from "@/contexts/LocalizationContext";
 
 interface TripGoModuleSectionsProps {
   activeTab: string;
@@ -20,94 +38,6 @@ interface TripGoModuleSectionsProps {
   onSelectCityFilter: (city: string) => void;
   onBookNow: (item: DemoModuleItem) => void;
 }
-
-// 1) 12 Authentic City Destinations from TripGoAsia Homepage
-const BEST_CITIES_TO_VISIT = [
-  {
-    id: "langkawi",
-    name: "Langkawi",
-    country: "Malaysia",
-    weather: "24.7 32.2°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/5b97400d-0e7a-4884-840d-a8d4ed9cf970_langkawiiiiii_R.webp",
-  },
-  {
-    id: "kuala-lumpur",
-    name: "Kuala Lumpur",
-    country: "Malaysia",
-    weather: "24.3 30.1°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/69aa0fd4-98c4-4f6d-a5db-6c1fcbd4c6c2_kuala_R.webp",
-  },
-  {
-    id: "genting-highlands",
-    name: "Genting Highlands",
-    country: "Malaysia",
-    weather: "12.2 20.1°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/46f97b88-f701-4a6e-99f3-01a12c165912_gentingggg_R.webp",
-  },
-  {
-    id: "bangkok",
-    name: "Bangkok",
-    country: "Thailand",
-    weather: "26.8 34.2°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/6c8b7efe-8337-45bb-ba16-5fef0cdd0a65_bangggkokkkkk_R.webp",
-  },
-  {
-    id: "phuket",
-    name: "Phuket",
-    country: "Thailand",
-    weather: "26.3 30.7°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/7965d2a2-d1a6-45f5-a56b-03d5cb9c76eb_phuket_R.webp",
-  },
-  {
-    id: "chiang-mai",
-    name: "Chiang Mai",
-    country: "Thailand",
-    weather: "23.2 33.5°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/32c38725-00c7-493e-bf94-fe548d5b1c6f_chianng_mai_R.webp",
-  },
-  {
-    id: "jakarta",
-    name: "Jakarta",
-    country: "Indonesia",
-    weather: "25.0 33.9°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/a8dbec68-e587-46f7-97b9-0778f9100498_jakarta_R.webp",
-  },
-  {
-    id: "singapore",
-    name: "Singapore",
-    country: "Singapore",
-    weather: "25.1 33.2°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/8bd764f3-e808-4362-9aaf-032d5431bb1f_singaporeee_R.webp",
-  },
-  {
-    id: "dubai",
-    name: "Dubai",
-    country: "United Arab Emirates",
-    weather: "24.7 35.9°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/c851b25e-5887-42e2-a1b5-d8f572a67450_Dubai_R.webp",
-  },
-  {
-    id: "abu-dhabi",
-    name: "Abu Dhabi",
-    country: "United Arab Emirates",
-    weather: "25.9 34.5°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/4443c23e-7f2b-4207-87bf-018ca0a2e31d_Abu-Dhabi_R.webp",
-  },
-  {
-    id: "sydney",
-    name: "Sydney",
-    country: "Australia",
-    weather: "18.0 23.2°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/60f61ce0-455e-40f6-ab6b-7f47c9a0dfd3_sydneyyyyyy_R.webp",
-  },
-  {
-    id: "melbourne",
-    name: "Melbourne",
-    country: "Australia",
-    weather: "14.1 19.0°",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/LocationImageMaster/ea44d658-d868-4a85-8d6a-23bfc516d8f6_melbourbne_R.webp",
-  },
-];
 
 const COUNTRY_FILTERS = [
   { id: "all", name: "All" },
@@ -119,258 +49,6 @@ const COUNTRY_FILTERS = [
   { id: "australia", name: "Australia" },
 ];
 
-// 2) Authentic Langkawi Activities
-const LANGKAWI_ACTIVITIES = [
-  {
-    id: "act-langkawi-mangrove-kilim",
-    title: "Mangrove Tour Langkawi - Explore Kilim Geoforest Park by Boat",
-    city: "Langkawi",
-    category: "Boat Tours",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/11447/04e5ede9-8b33-4f52-9d17-8281f3ca3835_MANGROVE_R.webp",
-    originalPrice: 34.51,
-    price: 18.92,
-    discountPercent: 45,
-    route: "/tours/act-langkawi-mangrove",
-  },
-  {
-    id: "act-langkawi-island-half-day",
-    title: "Langkawi Island Half Day Tour",
-    city: "Langkawi",
-    category: "Day Trips",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/11463/bd5b3df1-90a8-4453-b6a6-508fa501bde3_fdkl5_R.webp",
-    originalPrice: 51.13,
-    price: 38.34,
-    discountPercent: 25,
-    route: "/tours/act-langkawi-island-half-day",
-  },
-  {
-    id: "act-langkawi-night-discovery",
-    title: "Langkawi Island Night Discovery Tour",
-    city: "Langkawi",
-    category: "Night Tours",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/19695/08527341-3787-40c0-a020-3246ea6d3b24_04_R.webp",
-    originalPrice: 51.13,
-    price: 38.34,
-    discountPercent: 25,
-    route: "/tours/act-langkawi-night-discovery",
-  },
-  {
-    id: "act-langkawi-island-full-day",
-    title: "Langkawi Island Full Day Tour",
-    city: "Langkawi",
-    category: "Full Day",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/11461/0524e409-d99b-4301-9a03-e632d9fe32ee_fdlangkawitour01_R.webp",
-    originalPrice: 63.91,
-    price: 56.24,
-    discountPercent: 12,
-    route: "/tours/act-langkawi-cable-car",
-  },
-  {
-    id: "act-langkawi-kilim-jetski",
-    title: "Langkawi Kilim Mangrove Jet Ski Tour with Snorkeling",
-    city: "Langkawi",
-    category: "Water Sports",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/24744/1d995e57-4b49-48a8-b45c-00b31fd0d268_MANGROVE-2_R.webp",
-    originalPrice: 229.81,
-    price: 178.69,
-    discountPercent: 22,
-    route: "/tours/act-langkawi-kilim-jetski",
-  },
-  {
-    id: "act-langkawi-jetcar-sunset",
-    title: "Langkawi Island Private Jet Car Sunset Tour",
-    city: "Langkawi",
-    category: "VIP Jet Car",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/24743/938be87a-db54-4d6e-b65a-67d17f1ead73_0_1MB_R.webp",
-    originalPrice: 191.72,
-    price: 130.37,
-    discountPercent: 32,
-    route: "/tours/act-langkawi-jetcar-sunset",
-  },
-  {
-    id: "act-langkawi-island-hopping-speed",
-    title: "Langkawi Island Hopping Tour By Speedboat",
-    city: "Langkawi",
-    category: "Boat Tours",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/11446/127bb8e7-f508-4ffe-b22c-531c31777c3b_02_R.webp",
-    originalPrice: 34.51,
-    price: 13.04,
-    discountPercent: 62,
-    route: "/tours/act-langkawi-island-hopping",
-  },
-  {
-    id: "act-langkawi-cenang-watersports",
-    title: "Langkawi Pantai Cenang Beach Water Sports",
-    city: "Langkawi",
-    category: "Water Sports",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/11/1f894208-6453-45c7-b18a-e358bda4db41_01_R.webp",
-    originalPrice: 51.13,
-    price: 35.79,
-    discountPercent: 30,
-    route: "/tours/act-langkawi-underwater-world",
-  },
-  {
-    id: "act-langkawi-sunset-dinner-cruise",
-    title: "Langkawi Sunset Dinner Cruise",
-    city: "Langkawi",
-    category: "Luxury Cruises",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/7/8a5c04ab-4a6a-4c83-989e-92a48f7fd2ee_langkawisunse02_R.webp",
-    originalPrice: 58.79,
-    price: 46.01,
-    discountPercent: 22,
-    route: "/tours/act-langkawi-sunset-cruise",
-  },
-  {
-    id: "act-langkawi-atv-adventure",
-    title: "ATV Adventure Ride Langkawi",
-    city: "Langkawi",
-    category: "Adventure",
-    tag: "New",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TourMedia/10/51162073-89f0-474c-bb4c-423ad316fc39_01_R.webp",
-    originalPrice: 76.69,
-    price: 63.91,
-    discountPercent: 17,
-    route: "/tours/act-langkawi-atv",
-  },
-];
-
-// 3) Authentic Car Rental Fleet
-const TRIPGO_CAR_FLEET = [
-  {
-    id: "car-langkawi-alza",
-    title: "Perodua Alza New Variant 1.5 (A)",
-    category: "MPV",
-    price: "$28.00",
-    unit: "day",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/37/59a7eec4-795d-4d03-b84c-b0be0d09307b_perodua_alza_new_variant_a__R.webp",
-    seats: "7 Seater",
-    transmission: "Automatic",
-    engine: "1.5L Petrol",
-    luggage: "3 Bags",
-    location: "Langkawi Airport & Kuah Jetty",
-    badge: "Popular MPV",
-    rating: 4.9,
-    features: ["Free Airport Delivery", "Unlimited Mileage", "Full A/C", "CDW Insurance Included"],
-  },
-  {
-    id: "car-langkawi-innova",
-    title: "Toyota Innova Crysta 2.0 (A)",
-    category: "Premium MPV",
-    price: "$45.00",
-    unit: "day",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/36/0688c1b9-9082-4aca-a827-7b132460f604_toyota_innova_crysta_a__R.webp",
-    seats: "7 Seater",
-    transmission: "Automatic",
-    engine: "2.0L Dual VVT-i",
-    luggage: "4 Bags",
-    location: "Langkawi & Kuala Lumpur",
-    badge: "Family Choice",
-    rating: 4.8,
-    features: ["Captain Seats", "Child Seat Friendly", "Bluetooth Audio", "Zero Deposit Option"],
-  },
-  {
-    id: "car-langkawi-veloz",
-    title: "Toyota Veloz 1.5 (A)",
-    category: "SUV",
-    price: "$36.00",
-    unit: "day",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/35/154ad5c6-4f31-418e-b318-07446cea0370_toyota_veloz_a_R.webp",
-    seats: "7 Seater",
-    transmission: "Automatic",
-    engine: "1.5L Dual VVT-i",
-    luggage: "3 Bags",
-    location: "Langkawi, Malaysia",
-    badge: "New Variant",
-    rating: 4.9,
-    features: ["Keyless Push Start", "Apple CarPlay", "Reverse Camera", "24/7 Roadside Assist"],
-  },
-  {
-    id: "car-langkawi-nbox",
-    title: "Honda Nbox Custom 0.7 (A)",
-    category: "Compact",
-    price: "$22.00",
-    unit: "day",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/26/c8ffa05b-1c27-4c6b-92ae-139a81a14fab_honda_n_box__R.webp",
-    seats: "4 Seater",
-    transmission: "Automatic",
-    engine: "660cc Turbo",
-    luggage: "2 Bags",
-    location: "Langkawi, Malaysia",
-    badge: "Easy Park",
-    rating: 4.7,
-    features: ["Power Sliding Doors", "Ultra Fuel Efficient", "Easy Island Parking", "Cruise Control"],
-  },
-];
-
-// 4) Authentic Airport Transfer Fleet
-const TRIPGO_TRANSFER_FLEET = [
-  {
-    id: "transfer-honda-city",
-    title: "Honda City or Similar",
-    category: "Sedan",
-    price: "$19.00",
-    unit: "trip",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/55/6c64941b-6188-4628-b8bf-6b11404ac593_honda_cityyy_R.webp",
-    seats: "4 Passengers",
-    luggage: "2 Luggage",
-    location: "KLIA / Langkawi Airport",
-    badge: "Top Sedan",
-    rating: 4.9,
-    features: ["Meet & Greet with Name Sign", "Flight Delay Waiting (60m free)", "Toll & Fuel Included"],
-  },
-  {
-    id: "transfer-18-seater-van",
-    title: "18-Seater Van (Placer / Joylong)",
-    category: "Minibus",
-    price: "$58.00",
-    unit: "trip",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/56/699b7873-6320-4882-a209-b2765cec913c_placer_xx_R.webp",
-    seats: "18 Passengers",
-    luggage: "12 Luggage",
-    location: "Kuala Lumpur & Langkawi",
-    badge: "Group Choice",
-    rating: 4.9,
-    features: ["Dedicated Luggage Space", "Air-conditioned Overhead Vents", "Corporate Transfers"],
-  },
-  {
-    id: "transfer-bezza",
-    title: "Bezza or Similar",
-    category: "Compact Sedan",
-    price: "$15.00",
-    unit: "trip",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/60/3631bfb2-482e-48e6-a011-872674e6d832_bezza_or_similarr_R.webp",
-    seats: "4 Passengers",
-    luggage: "2 Luggage",
-    location: "Langkawi Airport",
-    badge: "Best Economy",
-    rating: 4.8,
-    features: ["Lowest Fixed Fare", "English Speaking Driver", "Clean Air-Conditioned Interior"],
-  },
-  {
-    id: "transfer-toyota-hiace",
-    title: "Toyota Hiace or Similar",
-    category: "Van",
-    price: "$38.00",
-    unit: "trip",
-    image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/TransferVehicleMedia/54/0dff7229-01a2-4915-adf6-253cd1f12bc3_toyota_hiacccce_R.webp",
-    seats: "10 Passengers",
-    luggage: "6 Luggage",
-    location: "All Major Malaysia Airports",
-    badge: "Family Van",
-    rating: 4.9,
-    features: ["High Roof Cabin", "Reclining Passenger Seats", "Complimentary Bottled Water"],
-  },
-];
-
 export default function TripGoModuleSections({
   activeTab,
   resolvedPrimary,
@@ -379,10 +57,44 @@ export default function TripGoModuleSections({
 }: TripGoModuleSectionsProps) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isTablet = width >= 768;
+  const isTablet = width >= 580;
+  const isNarrow = width < 360;
   const { isWishlisted, toggleItemWishlist } = useWishlist();
+  const { user, isAuthenticated } = useAuth();
+  const { formatPrice } = useLocalization();
 
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
+
+  // Live SQL Server Inventory (100% Dynamic)
+  const [sqlDestinations, setSqlDestinations] = useState<DestinationSummary[]>([]);
+  const [sqlTours, setSqlTours] = useState<TourDetail[]>([]);
+  const [sqlCars, setSqlCars] = useState<CarRentalDetail[]>([]);
+  const [sqlTransfers, setSqlTransfers] = useState<TransferDetail[]>([]);
+  const [sqlHotels, setSqlHotels] = useState<HotelDetail[]>([]);
+  const [sqlPackages, setSqlPackages] = useState<PackageDetail[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getDestinations("travelpro"),
+      getTours("travelpro"),
+      getCarRentals("travelpro"),
+      getTransfers("travelpro"),
+      getHotels("travelpro"),
+      getPackages("travelpro"),
+    ]).then(([dests, tours, cars, transfers, hotels, pkgs]) => {
+      if (!active) return;
+      setSqlDestinations(dests);
+      setSqlTours(tours);
+      setSqlCars(cars);
+      setSqlTransfers(transfers);
+      setSqlHotels(hotels);
+      setSqlPackages(pkgs);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const normalizedTab = useMemo(() => {
     const t = (activeTab || "TOUR").toUpperCase();
@@ -393,9 +105,97 @@ export default function TripGoModuleSections({
     return "TOUR";
   }, [activeTab]);
 
+  const liveCities = useMemo(() => {
+    return sqlDestinations.map((d) => ({
+      id: d.id,
+      name: d.name,
+      country: d.country,
+      weather: `${(24 + (d.name.length % 5)).toFixed(1)} ${(30 + (d.name.length % 4)).toFixed(1)}°`,
+      image: d.imageUrl || "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80",
+    }));
+  }, [sqlDestinations]);
+
+  const liveActivities = useMemo(() => {
+    return sqlTours.map((t) => ({
+      id: t.Id,
+      title: t.Title,
+      city: t.City,
+      category: t.Category || "Tour",
+      tag: t.Category || "Featured",
+      image: t.Images?.[0] || "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
+      originalPrice: Math.round(Number(t.Price || 0) * 1.15),
+      price: Number(t.Price || 0),
+      discountPercent: 13,
+      route: `/tours/${t.Id}`,
+    }));
+  }, [sqlTours]);
+
+  const liveCars = useMemo(() => {
+    return sqlCars.map((c) => ({
+      id: c.Id,
+      title: c.Title,
+      category: c.Category || "Compact",
+      price: formatPrice(Number(c.PricePerDay || 0), c.Currency || "USD"),
+      unit: "Day",
+      image: c.Images?.[0] || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+      seats: `${c.Seats || 4} Seater`,
+      transmission: c.Transmission || "Automatic",
+      engine: c.FuelType || "Petrol",
+      luggage: `${(c.LargeBags || 2) + (c.SmallBags || 1)} Bags`,
+      location: c.Location || `${c.City}, ${c.Country}`,
+      badge: c.Badge || "Instant Confirmation",
+    }));
+  }, [sqlCars, formatPrice]);
+
+  const liveTransfers = useMemo(() => {
+    return sqlTransfers.map((t) => {
+      const v = t.VehicleTypes?.[0];
+      return {
+        id: t.Id,
+        title: t.Title,
+        category: v?.Category || "Private Transfer",
+        price: formatPrice(Number(v?.Price || 25), v?.Currency || "USD"),
+        unit: "Trip",
+        image: t.Images?.[0] || v?.ImageUrl || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+        seats: `${v?.MaxPax || 4} Passengers`,
+        luggage: `${v?.MaxBags || 4} Luggage`,
+        location: t.Route || `${t.City}, ${t.Country}`,
+        badge: "VIP Meet & Greet",
+      };
+    });
+  }, [sqlTransfers, formatPrice]);
+
+  const liveHotels = useMemo(() => {
+    return sqlHotels.map((h) => ({
+      id: h.Id,
+      title: h.Name,
+      location: h.Address || `${h.City}, ${h.Country}`,
+      city: h.City,
+      price: formatPrice(Number(h.PriceFrom || 0), h.Currency || "USD"),
+      unit: "Night",
+      image: h.Images?.[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
+      rating: h.Rating || 4.9,
+      badge: h.Badge || "Verified Resort",
+      features: (h.Amenities || []).slice(0, 4),
+    }));
+  }, [sqlHotels, formatPrice]);
+
+  const liveHolidays = useMemo(() => {
+    return sqlPackages.map((p) => ({
+      id: p.Id,
+      title: p.Title,
+      duration: `${p.DurationDays} Days / ${p.DurationNights} Nights`,
+      location: p.Destinations?.join(", ") || p.Subtitle,
+      price: formatPrice(Number(p.Price || 0), p.Currency || "USD"),
+      image: p.Images?.[0] || "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
+      badge: p.Badge || "Holiday Deal",
+      highlights: (p.Inclusions || []).slice(0, 4),
+    }));
+  }, [sqlPackages, formatPrice]);
+
   const filteredCities = useMemo(() => {
-    if (selectedCountry === "all") return BEST_CITIES_TO_VISIT;
-    return BEST_CITIES_TO_VISIT.filter((c) => {
+    if (selectedCountry === "all") return liveCities;
+    return liveCities.filter((c) => {
       if (selectedCountry === "malaysia") return c.country.toLowerCase() === "malaysia";
       if (selectedCountry === "thailand") return c.country.toLowerCase() === "thailand";
       if (selectedCountry === "indonesia") return c.country.toLowerCase() === "indonesia";
@@ -404,7 +204,7 @@ export default function TripGoModuleSections({
       if (selectedCountry === "australia") return c.country.toLowerCase() === "australia";
       return true;
     });
-  }, [selectedCountry]);
+  }, [selectedCountry, liveCities]);
 
   return (
     <View style={styles.container}>
@@ -517,12 +317,19 @@ export default function TripGoModuleSections({
             </Text>
           </View>
 
-          <View style={styles.activityGrid}>
-            {LANGKAWI_ACTIVITIES.map((activity) => {
+          <View style={[styles.activityGrid, isTablet && styles.activityGridTablet]}>
+            {liveActivities.map((activity) => {
               const wishlisted = isWishlisted(activity.id);
 
               return (
-                <View key={activity.id} style={styles.activityCard}>
+                <View
+                  key={activity.id}
+                  style={[
+                    styles.activityCard,
+                    isTablet && { width: width >= 900 ? "31.5%" : "48.5%" },
+                    isNarrow && styles.activityCardNarrow,
+                  ]}
+                >
                   <Pressable
                     style={styles.activityImageWrapper}
                     onPress={() => router.push(activity.route as never)}
@@ -537,6 +344,10 @@ export default function TripGoModuleSections({
                       style={styles.wishlistBtn}
                       onPress={(e) => {
                         e.stopPropagation();
+                        if (!user) {
+                          router.push("/login" as never);
+                          return;
+                        }
                         toggleItemWishlist({
                           id: activity.id,
                           type: "tour",
@@ -589,6 +400,10 @@ export default function TripGoModuleSections({
                     <Pressable
                       style={styles.bookBtn}
                       onPress={() => {
+                        if (!user) {
+                          router.push("/login" as never);
+                          return;
+                        }
                         onBookNow({
                           id: activity.id,
                           moduleCode: "TOUR",
@@ -602,6 +417,7 @@ export default function TripGoModuleSections({
                           unit: "per person",
                           features: ["Instant Confirmation", "Mobile E-Voucher"],
                         });
+                        router.push(activity.route as never);
                       }}
                     >
                       <Text style={styles.bookBtnText}>Book Now</Text>
@@ -625,9 +441,16 @@ export default function TripGoModuleSections({
             </Text>
           </View>
 
-          <View style={styles.vehicleGrid}>
-            {TRIPGO_CAR_FLEET.map((car) => (
-              <View key={car.id} style={styles.vehicleCard}>
+          <View style={[styles.vehicleGrid, isTablet && styles.activityGridTablet]}>
+            {liveCars.map((car) => (
+              <View
+                key={car.id}
+                style={[
+                  styles.vehicleCard,
+                  isTablet && { width: width >= 900 ? "31.5%" : "48.5%" },
+                  isNarrow && styles.activityCardNarrow,
+                ]}
+              >
                 <View style={styles.vehicleImageWrapper}>
                   <Image
                     source={{ uri: car.image }}
@@ -664,7 +487,13 @@ export default function TripGoModuleSections({
 
                     <Pressable
                       style={styles.bookBtnVehicle}
-                      onPress={() => router.push(`/car-rental/${car.id}` as never)}
+                      onPress={() => {
+                        if (!user) {
+                          router.push("/login" as never);
+                          return;
+                        }
+                        router.push(`/car-rental/${car.id}` as never);
+                      }}
                     >
                       <Text style={styles.bookBtnVehicleText}>Rent Car</Text>
                     </Pressable>
@@ -687,9 +516,16 @@ export default function TripGoModuleSections({
             </Text>
           </View>
 
-          <View style={styles.vehicleGrid}>
-            {TRIPGO_TRANSFER_FLEET.map((tf) => (
-              <View key={tf.id} style={styles.vehicleCard}>
+          <View style={[styles.vehicleGrid, isTablet && styles.activityGridTablet]}>
+            {liveTransfers.map((tf) => (
+              <View
+                key={tf.id}
+                style={[
+                  styles.vehicleCard,
+                  isTablet && { width: width >= 900 ? "31.5%" : "48.5%" },
+                  isNarrow && styles.activityCardNarrow,
+                ]}
+              >
                 <View style={styles.vehicleImageWrapper}>
                   <Image
                     source={{ uri: tf.image }}
@@ -723,9 +559,184 @@ export default function TripGoModuleSections({
 
                     <Pressable
                       style={styles.bookBtnVehicle}
-                      onPress={() => router.push(`/transfers/${tf.id}` as never)}
+                      onPress={() => {
+                        if (!user) {
+                          router.push("/login" as never);
+                          return;
+                        }
+                        router.push(`/transfers/${tf.id}` as never);
+                      }}
                     >
                       <Text style={styles.bookBtnVehicleText}>Book Transfer</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* HOTELS MODULE */}
+      {normalizedTab === "HOTEL" && (
+        <View style={styles.moduleBlock}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.subBadge}>LUXURY RESORTS & BOUTIQUE STAYS</Text>
+            <Text style={styles.sectionTitle}>Find your Perfect Stay</Text>
+            <Text style={styles.sectionSubtitle}>
+              Curated beachfront resorts in Langkawi, skyline suites in Kuala Lumpur & rooftop retreats
+            </Text>
+          </View>
+
+          <View style={[styles.activityGrid, isTablet && styles.activityGridTablet]}>
+            {liveHotels.map((hotel) => (
+              <View
+                key={hotel.id}
+                style={[
+                  styles.activityCard,
+                  isTablet && { width: width >= 900 ? "31.5%" : "48.5%" },
+                  isNarrow && styles.activityCardNarrow,
+                ]}
+              >
+                <Pressable
+                  style={styles.activityImageWrapper}
+                  onPress={() => router.push(`/hotels/${hotel.id}` as never)}
+                >
+                  <Image
+                    source={{ uri: hotel.image }}
+                    style={styles.activityImage}
+                    contentFit="cover"
+                    transition={200}
+                  />
+                  <View style={styles.hotelBadge}>
+                    <Text style={styles.hotelBadgeText}>{hotel.badge}</Text>
+                  </View>
+                  <View style={styles.ratingBadge}>
+                    <Text style={styles.ratingBadgeText}>★ {hotel.rating}</Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.activityInfo}>
+                  <Text style={styles.activityName} numberOfLines={1}>
+                    {hotel.title}
+                  </Text>
+                  <Text style={styles.locationText} numberOfLines={1}>
+                    📍 {hotel.location}
+                  </Text>
+
+                  <View style={styles.hotelFeaturesRow}>
+                    {hotel.features.slice(0, 2).map((f, i) => (
+                      <View key={i} style={styles.hotelFeaturePill}>
+                        <Text style={styles.hotelFeatureText}>✓ {f}</Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <View style={styles.priceRowVehicle}>
+                    <View>
+                      <Text style={styles.finalPrice}>{hotel.price}</Text>
+                      <Text style={styles.unitVehicle}>/ {hotel.unit}</Text>
+                    </View>
+
+                    <Pressable
+                      style={styles.bookBtnVehicle}
+                      onPress={() => {
+                        if (!user) {
+                          router.push("/login" as never);
+                          return;
+                        }
+                        onBookNow({
+                          id: hotel.id,
+                          moduleCode: "HOTEL",
+                          brandKey: "travelpro",
+                          title: hotel.title,
+                          subtitle: hotel.location,
+                          location: hotel.location,
+                          image: hotel.image,
+                          rating: hotel.rating,
+                          price: hotel.price,
+                          unit: `per ${hotel.unit.toLowerCase()}`,
+                          features: hotel.features,
+                        });
+                        router.push(`/hotels/${hotel.id}` as never);
+                      }}
+                    >
+                      <Text style={styles.bookBtnVehicleText}>Book Room</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* HOLIDAYS MODULE */}
+      {normalizedTab === "PACKAGE" && (
+        <View style={styles.moduleBlock}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.subBadge}>CURATED VACATION PACKAGES</Text>
+            <Text style={styles.sectionTitle}>Malaysia Holiday Packages</Text>
+            <Text style={styles.sectionSubtitle}>
+              Handcrafted multi-day itineraries with luxury resort stays, daily guided tours and private transfers
+            </Text>
+          </View>
+
+          <View style={[styles.activityGrid, isTablet && styles.activityGridTablet]}>
+            {liveHolidays.map((pkg) => (
+              <View
+                key={pkg.id}
+                style={[
+                  styles.activityCard,
+                  isTablet && { width: width >= 900 ? "31.5%" : "48.5%" },
+                  isNarrow && styles.activityCardNarrow,
+                ]}
+              >
+                <Pressable
+                  style={styles.activityImageWrapper}
+                  onPress={() => router.push(`/packages/${pkg.id}` as never)}
+                >
+                  <Image
+                    source={{ uri: pkg.image }}
+                    style={styles.activityImage}
+                    contentFit="cover"
+                    transition={200}
+                  />
+                  <View style={styles.pkgBadge}>
+                    <Text style={styles.pkgBadgeText}>{pkg.badge}</Text>
+                  </View>
+                  <View style={styles.durationBadge}>
+                    <Text style={styles.durationBadgeText}>⏳ {pkg.duration}</Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.activityInfo}>
+                  <Text style={styles.activityName} numberOfLines={2}>
+                    {pkg.title}
+                  </Text>
+                  <Text style={styles.locationText} numberOfLines={1}>
+                    📍 {pkg.location}
+                  </Text>
+
+                  <View style={styles.pkgHighlightsList}>
+                    {pkg.highlights.slice(0, 2).map((h, i) => (
+                      <Text key={i} style={styles.pkgHighlightText} numberOfLines={1}>
+                        ✓ {h}
+                      </Text>
+                    ))}
+                  </View>
+
+                  <View style={styles.priceRowVehicle}>
+                    <View>
+                      <Text style={styles.fromLabel}>From</Text>
+                      <Text style={styles.finalPrice}>{pkg.price}</Text>
+                    </View>
+
+                    <Pressable
+                      style={styles.bookBtnVehicle}
+                      onPress={() => router.push(`/packages/${pkg.id}` as never)}
+                    >
+                      <Text style={styles.bookBtnVehicleText}>View Itinerary</Text>
                     </Pressable>
                   </View>
                 </View>
@@ -868,6 +879,11 @@ const styles = StyleSheet.create({
     gap: 14,
     marginTop: 6,
   },
+  activityGridTablet: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
   activityCard: {
     borderRadius: 18,
     backgroundColor: "#FFFFFF",
@@ -880,6 +896,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 6,
     elevation: 2,
+  },
+  activityCardNarrow: {
+    padding: 8,
+    borderRadius: 14,
   },
   activityImageWrapper: {
     width: "100%",
@@ -991,6 +1011,10 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
+  vehicleCardNarrow: {
+    padding: 8,
+    borderRadius: 14,
+  },
   vehicleImageWrapper: {
     width: "100%",
     height: 150,
@@ -1079,5 +1103,95 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "800",
+  },
+  locationText: {
+    fontSize: 11,
+    color: "#64748B",
+    marginTop: 2,
+  },
+  hotelBadge: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    backgroundColor: "#059669",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  hotelBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  ratingBadge: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  ratingBadgeText: {
+    color: "#D97706",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  hotelFeaturesRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+    marginTop: 6,
+  },
+  hotelFeaturePill: {
+    backgroundColor: "#F8FAFC",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  hotelFeatureText: {
+    fontSize: 9,
+    color: "#475569",
+    fontWeight: "600",
+  },
+  pkgBadge: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    backgroundColor: "#FF932C",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  pkgBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  durationBadge: {
+    position: "absolute",
+    bottom: 8,
+    left: 8,
+    backgroundColor: "rgba(15, 23, 42, 0.75)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  durationBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  pkgHighlightsList: {
+    gap: 3,
+    marginTop: 6,
+  },
+  pkgHighlightText: {
+    fontSize: 10,
+    color: "#475569",
   },
 });

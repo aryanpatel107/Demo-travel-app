@@ -74,9 +74,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           style={[
             styles.wrapper,
             { top: Math.max(insets.top + 16, 24), opacity, transform: [{ translateY }] },
-            Platform.OS === "web" ? ({ pointerEvents: "none" } as any) : null,
+            ({ pointerEvents: "none" } as any),
           ]}
-          pointerEvents={Platform.OS !== "web" ? "none" : undefined}
         >
           <View style={styles.toastCard}>
             <View

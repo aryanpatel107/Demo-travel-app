@@ -1,164 +1,29 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
   useWindowDimensions,
+  ActivityIndicator,
 } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-
-const GUJJU_DESTINATIONS = [
-  {
-    id: "dubai",
-    title: "Dubai, UAE",
-    subtitle: "Luxury Skyline & Desert Safari",
-    rating: 4.9,
-    price: "₹34,999",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
-    badge: "Bestseller",
-  },
-  {
-    id: "maldives",
-    title: "Maldives",
-    subtitle: "Overwater Villas & Pristine Lagoons",
-    rating: 5.0,
-    price: "₹68,500",
-    days: "4 Days / 3 Nights",
-    image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=800&q=80",
-    badge: "Top Rated",
-  },
-  {
-    id: "kashmir",
-    title: "Kashmir, India",
-    subtitle: "Paradise On Earth & Dal Lake Shikara",
-    rating: 4.8,
-    price: "₹22,999",
-    days: "6 Days / 5 Nights",
-    image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=800&q=80",
-    badge: "Family Favorite",
-  },
-  {
-    id: "bali",
-    title: "Bali, Indonesia",
-    subtitle: "Tropical Beaches, Temples & Waterfalls",
-    rating: 4.9,
-    price: "₹42,000",
-    days: "7 Days / 6 Nights",
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
-    badge: "Trending",
-  },
-  {
-    id: "singapore",
-    title: "Singapore",
-    subtitle: "Marina Bay, Sentosa & Night Safari",
-    rating: 4.8,
-    price: "₹49,999",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=800&q=80",
-    badge: "Popular",
-  },
-  {
-    id: "kerala",
-    title: "Kerala, India",
-    subtitle: "Munnar Tea Hills & Alleppey Houseboat",
-    rating: 4.9,
-    price: "₹18,500",
-    days: "5 Days / 4 Nights",
-    image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80",
-    badge: "Relaxing",
-  },
-];
-
-const TRIPGO_DESTINATIONS = [
-  {
-    id: "bali",
-    title: "Bali & Nusa Penida",
-    subtitle: "Cliffside Temples, Private Villas & Surf",
-    rating: 4.9,
-    price: "$499",
-    days: "6 Days / 5 Nights",
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
-    badge: "Curated Pick",
-  },
-  {
-    id: "bangkok-phuket",
-    title: "Bangkok & Phuket, Thailand",
-    subtitle: "Grand Palace, Night Markets & Phi Phi Island",
-    rating: 4.8,
-    price: "$650",
-    days: "7 Days / 6 Nights",
-    image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=800&q=80",
-    badge: "Most Popular",
-  },
-  {
-    id: "tokyo-kyoto",
-    title: "Tokyo & Kyoto, Japan",
-    subtitle: "Shinkansen, Historic Shrines & Cherry Blossoms",
-    rating: 5.0,
-    price: "$1,299",
-    days: "8 Days / 7 Nights",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80",
-    badge: "Top Experience",
-  },
-  {
-    id: "danang",
-    title: "Da Nang & Hoi An, Vietnam",
-    subtitle: "Golden Bridge, Lantern City & Marble Mountains",
-    rating: 4.9,
-    price: "$520",
-    days: "6 Days / 5 Nights",
-    image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80",
-    badge: "Trending",
-  },
-];
-
-const TECHNO_DESTINATIONS = [
-  {
-    id: "dubai-b2b",
-    title: "Dubai Corporate Hub",
-    subtitle: "Wholesale Portfolio & Luxury Suites",
-    rating: 4.9,
-    price: "$120 / night",
-    days: "Instant XML Confirmation",
-    image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
-    badge: "Wholesale Direct",
-  },
-  {
-    id: "singapore-b2b",
-    title: "Singapore Commercial Grid",
-    subtitle: "Direct API Feeds & Net Rates",
-    rating: 4.8,
-    price: "$145 / night",
-    days: "Real-time Availability",
-    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=800&q=80",
-    badge: "Corporate Direct",
-  },
-  {
-    id: "london-b2b",
-    title: "London Central Net",
-    subtitle: "500+ Global Verified Properties",
-    rating: 4.9,
-    price: "$195 / night",
-    days: "Corporate Billing",
-    image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80",
-    badge: "Enterprise Desk",
-  },
-];
+import { useLocalization } from "@/contexts/LocalizationContext";
+import { getDestinations, type DestinationSummary } from "@/lib/moduleDataService";
 
 export default function BrandDestinations() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 768;
-  const isWide = width >= 1100;
+  const isDesktop = width >= 600;
+  const isWide = width >= 900;
 
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const { formatPrice } = useLocalization();
 
   const activeKey =
     brandKey === "travelpro"
@@ -166,6 +31,25 @@ export default function BrandDestinations() {
       : brandKey === "mytravel"
         ? "mytravel"
         : "wanderly";
+
+  const [destinations, setDestinations] = useState<DestinationSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (activeKey === "wanderly") return;
+    let mounted = true;
+    setLoading(true);
+    getDestinations(activeKey)
+      .then((list) => {
+        if (mounted) setDestinations(list.slice(0, 6));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [activeKey]);
 
   if (activeKey === "wanderly") {
     return null;
@@ -188,13 +72,6 @@ export default function BrandDestinations() {
     },
   }[activeKey];
 
-  const items =
-    activeKey === "travelpro"
-      ? TRIPGO_DESTINATIONS
-      : activeKey === "mytravel"
-        ? TECHNO_DESTINATIONS
-        : GUJJU_DESTINATIONS;
-
   return (
     <View style={styles.container}>
       {/* Header Row */}
@@ -216,82 +93,90 @@ export default function BrandDestinations() {
         </Pressable>
       </View>
 
-      {/* Destinations Responsive Grid */}
-      <View style={[styles.list, isDesktop ? styles.listDesktop : null]}>
-        {items.map((item) => {
-          const wishlisted = isWishlisted(item.id);
+      {/* Destinations Responsive Grid (Live from SQL Server) */}
+      {loading && destinations.length === 0 ? (
+        <View style={{ paddingVertical: 20, alignItems: "center" }}>
+          <ActivityIndicator size="small" color={resolvedPrimary} />
+        </View>
+      ) : (
+        <View style={[styles.list, isDesktop ? styles.listDesktop : null]}>
+          {destinations.map((item) => {
+            const wishlisted = isWishlisted(item.id);
+            const badgeText = (item.tags?.[0] || "Featured").replace(/^./, (c) => c.toUpperCase());
 
-          return (
-            <Pressable
-              key={item.id}
-              style={({ pressed }) => [
-                styles.card,
-                isWide
-                  ? { width: "31.8%" }
-                  : isDesktop
-                    ? { width: "48.5%" }
-                    : { width: "100%" },
-                pressed && { transform: [{ scale: 0.99 }] },
-              ]}
-              onPress={() => router.push("/(tabs)/destinations")}
-            >
-              <View style={styles.imageContainer}>
-                <Image
-                  source={{ uri: item.image }}
-                  style={styles.cardImage}
-                  contentFit="cover"
-                  transition={300}
-                />
-
-                {/* Badge Overlay */}
-                <View
-                  style={[
-                    styles.badge,
-                    { backgroundColor: resolvedPrimary },
-                  ]}
-                >
-                  <Text style={styles.badgeText}>{item.badge}</Text>
-                </View>
-
-                {/* Wishlist Heart Button */}
-                <Pressable
-                  style={styles.heartButton}
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    toggleWishlist(item.id);
-                  }}
-                  hitSlop={10}
-                >
-                  <Ionicons
-                    name={wishlisted ? "heart" : "heart-outline"}
-                    size={18}
-                    color={wishlisted ? "#EF4444" : "#FFFFFF"}
+            return (
+              <Pressable
+                key={item.id}
+                style={({ pressed }) => [
+                  styles.card,
+                  isWide
+                    ? { width: "31.8%" }
+                    : isDesktop
+                      ? { width: "48.5%" }
+                      : { width: "100%" },
+                  pressed && { transform: [{ scale: 0.99 }] },
+                ]}
+                onPress={() => router.push("/(tabs)/destinations")}
+              >
+                <View style={styles.imageContainer}>
+                  <Image
+                    source={{ uri: item.imageUrl }}
+                    style={styles.cardImage}
+                    contentFit="cover"
+                    transition={300}
                   />
-                </Pressable>
-              </View>
 
-              <View style={styles.cardContent}>
-                <View style={styles.metaRow}>
-                  <View style={styles.daysBadge}>
-                    <Text style={styles.daysText}>{item.days}</Text>
+                  {/* Badge Overlay */}
+                  <View
+                    style={[
+                      styles.badge,
+                      { backgroundColor: resolvedPrimary },
+                    ]}
+                  >
+                    <Text style={styles.badgeText}>{badgeText}</Text>
                   </View>
-                  <View style={styles.ratingBadge}>
-                    <Text style={styles.ratingText}>★ {item.rating}</Text>
-                  </View>
+
+                  {/* Wishlist Heart Button */}
+                  <Pressable
+                    style={styles.heartButton}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      toggleWishlist(item.id);
+                    }}
+                    hitSlop={10}
+                  >
+                    <Ionicons
+                      name={wishlisted ? "heart" : "heart-outline"}
+                      size={18}
+                      color={wishlisted ? "#EF4444" : "#FFFFFF"}
+                    />
+                  </Pressable>
                 </View>
 
-                <Text style={styles.itemTitle}>{item.title}</Text>
-                <Text style={styles.itemSubtitle} numberOfLines={1}>
-                  {item.subtitle}
-                </Text>
-
-                <View style={styles.priceRow}>
-                  <View>
-                    <Text style={styles.priceLabel}>Starting from</Text>
-                    <Text style={[styles.priceValue, { color: resolvedPrimary }]}>
-                      {item.price}
-                    </Text>
+                <View style={styles.cardContent}>
+                  <View style={styles.metaRow}>
+                    <View style={styles.daysBadge}>
+                      <Text style={styles.daysText}>{item.duration || `${item.durationDays} Days`}</Text>
+                    </View>
+                    <View style={styles.ratingBadge}>
+                      <Text style={styles.ratingText}>★ {item.rating}</Text>
+                    </View>
                   </View>
+
+                  <Text style={styles.itemTitle}>
+                    {item.name}{item.country ? `, ${item.country}` : ""}
+                  </Text>
+                  <Text style={styles.itemSubtitle} numberOfLines={1}>
+                    {item.description}
+                  </Text>
+
+                  <View style={styles.priceRow}>
+                    <View>
+                      <Text style={styles.priceLabel}>Starting from</Text>
+                      <Text style={[styles.priceValue, { color: resolvedPrimary }]}>
+                        {formatPrice(Number(item.price || 0), (item.currency || "USD") as any)}
+                      </Text>
+                    </View>
 
                   <Pressable
                     style={[styles.bookBtn, { backgroundColor: resolvedPrimary }]}
@@ -302,9 +187,10 @@ export default function BrandDestinations() {
                 </View>
               </View>
             </Pressable>
-          );
-        })}
-      </View>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }

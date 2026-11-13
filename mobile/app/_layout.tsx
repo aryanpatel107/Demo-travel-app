@@ -11,7 +11,44 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 LogBox.ignoreLogs([
   '[Reanimated] Reduced motion setting is enabled',
   '"shadow*" style props are deprecated. Use "boxShadow".',
+  'props.pointerEvents is deprecated. Use style.pointerEvents',
+  'Cannot connect to Expo CLI',
 ]);
+
+// On Web: Clean up benign warnings and handle Back-Forward Cache reconnection
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  const origWarn = console.warn;
+  console.warn = (...args: any[]) => {
+    const msg = typeof args[0] === 'string' ? args[0] : '';
+    if (
+      msg.includes('"shadow*" style props are deprecated') ||
+      msg.includes('pointerEvents is deprecated') ||
+      msg.includes('Reduced motion setting is enabled')
+    ) {
+      return;
+    }
+    origWarn.apply(console, args);
+  };
+
+  const origError = console.error;
+  console.error = (...args: any[]) => {
+    const msg = typeof args[0] === 'string' ? args[0] : '';
+    if (
+      msg.includes('Cannot connect to Expo CLI') ||
+      msg.includes('Back-Forward Cache') ||
+      msg.includes('WebSocket connection to')
+    ) {
+      return;
+    }
+    origError.apply(console, args);
+  };
+
+  window.addEventListener('pageshow', (event: any) => {
+    if (event?.persisted) {
+      window.location.reload();
+    }
+  });
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,8 +118,8 @@ export default function RootLayout() {
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
           <ToastProvider>
-            <LocalizationProvider>
-              <BrandConfigProvider>
+            <BrandConfigProvider>
+              <LocalizationProvider>
                 <AuthProvider>
                   <WishlistProvider>
                     <Stack>
@@ -90,13 +127,25 @@ export default function RootLayout() {
                       <Stack.Screen name="about" options={{ title: "About", headerShown: true }} />
                       <Stack.Screen name="contact" options={{ title: "Contact Us", headerShown: true }} />
                       <Stack.Screen name="destinations/[id]" options={{ title: "Destination", headerShown: false }} />
+                      <Stack.Screen name="hotels/index" options={{ title: "Hotels", headerShown: false }} />
                       <Stack.Screen name="hotels/[id]" options={{ title: "Hotel Details", headerShown: false }} />
+                      <Stack.Screen name="tours/index" options={{ title: "Tours", headerShown: false }} />
                       <Stack.Screen name="tours/[id]" options={{ title: "Tour Details", headerShown: false }} />
+                      <Stack.Screen name="packages/index" options={{ title: "Holiday Packages", headerShown: false }} />
                       <Stack.Screen name="packages/[id]" options={{ title: "Package Details", headerShown: false }} />
+                      <Stack.Screen name="transfers/index" options={{ title: "Transfers", headerShown: false }} />
                       <Stack.Screen name="transfers/[id]" options={{ title: "Transfer Details", headerShown: false }} />
+                      <Stack.Screen name="visas/index" options={{ title: "Visas", headerShown: false }} />
                       <Stack.Screen name="visas/[id]" options={{ title: "Visa Details", headerShown: false }} />
+                      <Stack.Screen name="car-rental/index" options={{ title: "Car Rentals", headerShown: false }} />
+                      <Stack.Screen name="car-rental/[id]" options={{ title: "Car Details", headerShown: false }} />
+                      <Stack.Screen name="cruises/index" options={{ title: "Cruises", headerShown: false }} />
+                      <Stack.Screen name="cruises/[id]" options={{ title: "Cruise Details", headerShown: false }} />
                       <Stack.Screen name="restaurants/[id]" options={{ title: "Restaurant Details", headerShown: false }} />
+                      <Stack.Screen name="flights/index" options={{ title: "Flights", headerShown: false }} />
                       <Stack.Screen name="flights/enquiry" options={{ title: "Flight Enquiry", headerShown: false }} />
+                      <Stack.Screen name="build-package" options={{ title: "Build Package", headerShown: false }} />
+                      <Stack.Screen name="cart" options={{ title: "Cart", headerShown: false }} />
                       <Stack.Screen name="trips/create" options={{ title: "Plan a Trip", headerShown: false }} />
                       <Stack.Screen name="trips/[id]/index" options={{ title: "Trip Itinerary", headerShown: false }} />
                       <Stack.Screen name="trips/[id]/payment-success" options={{ title: "Payment Status", headerShown: false }} />
@@ -106,8 +155,8 @@ export default function RootLayout() {
                     <BrandSplash />
                   </WishlistProvider>
                 </AuthProvider>
-              </BrandConfigProvider>
-            </LocalizationProvider>
+              </LocalizationProvider>
+            </BrandConfigProvider>
           </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>

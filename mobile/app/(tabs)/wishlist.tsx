@@ -36,7 +36,8 @@ const FILTER_TABS: { key: FilterType; label: string }[] = [
 export default function WishlistScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
+  const isTechnoheaven = brandKey === "mytravel";
   const { isAuthenticated } = useAuth();
   const {
     wishlist,
@@ -113,10 +114,12 @@ export default function WishlistScreen() {
         </Pressable>
         <Pressable
           style={styles.textButton}
-          onPress={() => router.push("/(tabs)/destinations")}
+          onPress={() =>
+            router.push((isTechnoheaven ? "/packages" : "/(tabs)/destinations") as never)
+          }
         >
           <Text style={[styles.textButtonLabel, { color: primary }]}>
-            Browse Destinations
+            {isTechnoheaven ? "Explore Holiday Packages" : "Browse Destinations"}
           </Text>
         </Pressable>
       </View>
@@ -126,7 +129,7 @@ export default function WishlistScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { maxWidth: 1120, width: "100%", alignSelf: "center" }]}>
         <Text style={[styles.eyebrow, { color: primary }]}>SAVED ITEMS</Text>
         <Text style={styles.title}>My Wishlist</Text>
         <Text style={styles.subtitle}>
@@ -187,7 +190,12 @@ export default function WishlistScreen() {
           }
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: Math.max(insets.bottom, 16) + 40 },
+            {
+              paddingBottom: Math.max(insets.bottom, 16) + 40,
+              maxWidth: 1120,
+              width: "100%",
+              alignSelf: "center",
+            },
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={

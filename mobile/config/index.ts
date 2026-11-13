@@ -1,6 +1,7 @@
 import ENV from "./env";
 import { Platform } from "react-native";
 import * as Device from "expo-device";
+import Constants from "expo-constants";
 import { wanderlyConfig } from "./wanderly";
 import { travelproConfig } from "./travelpro";
 import { mytravelConfig } from "./mytravel";
@@ -294,7 +295,13 @@ export function getDefaultHostname(): SupportedHostname {
             const [k, ...v] = trimmed.split("=");
             const key = k.trim();
             const val = v.join("=").trim().replace(/^['"]|['"]$/g, "");
-            if ((key === "HOSTNAME" || key === "NEXT_PUBLIC_HOSTNAME") && val) {
+            if (
+              (key === "EXPO_PUBLIC_HOSTNAME" ||
+               key === "EXPO_PUBLIC_DEFAULT_HOSTNAME" ||
+               key === "HOSTNAME" ||
+               key === "NEXT_PUBLIC_HOSTNAME") &&
+              val
+            ) {
               const validated = validateSupportedHostname(val);
               if (validated) return validated;
             }
@@ -308,7 +315,10 @@ export function getDefaultHostname(): SupportedHostname {
 
   const envVal =
     (typeof process !== "undefined" &&
-      (process.env.NEXT_PUBLIC_HOSTNAME || process.env.HOSTNAME)) ||
+      (process.env.EXPO_PUBLIC_HOSTNAME ||
+       process.env.EXPO_PUBLIC_DEFAULT_HOSTNAME ||
+       process.env.NEXT_PUBLIC_HOSTNAME ||
+       process.env.HOSTNAME)) ||
     "www.gujjutours.com";
 
   return validateSupportedHostname(envVal) || "www.gujjutours.com";
@@ -411,7 +421,14 @@ export function getStaticBrandConfig(brand: BrandName): BrandConfig {
  * Defaults to mytravel if no NEXT_PUBLIC_BRAND is set.
  */
 const environmentBrand = resolveEnvironmentBrandKey(
-  process.env.NEXT_PUBLIC_BRAND
+  process.env.EXPO_PUBLIC_BRAND ||
+  process.env.EXPO_PUBLIC_SITE_ID ||
+  process.env.NEXT_PUBLIC_BRAND ||
+  (process.env.EXPO_PUBLIC_HOSTNAME?.includes("tripgo")
+    ? "travelpro"
+    : process.env.EXPO_PUBLIC_HOSTNAME?.includes("techno")
+    ? "mytravel"
+    : undefined)
 );
 
 export const config: BrandConfig = environmentBrand
@@ -425,8 +442,8 @@ export const resolveBrandKey = (val?: string | null): BrandName =>
   resolveRemoteBrandKey(val) || resolveEnvironmentBrandKey(val) || "wanderly";
 export const getActiveHostname = (): SupportedHostname => getDefaultHostname();
 export const getStagingApiBaseUrl = (hostname?: string): string => {
-  const host = validateSupportedHostname(hostname) || "www.gujjutours.com";
-  return HOSTNAME_TO_API_BASE[host];
+  const host = validateSupportedHostname(hostname) || getDefaultHostname();
+  return HOSTNAME_TO_API_BASE[host] || "https://stagingapi.gujjutours.com";
 };
 /**
  * Platform-aware backend API URL resolution:
@@ -436,8 +453,14 @@ export const getStagingApiBaseUrl = (hostname?: string): string => {
  * - Physical Device (Android/iOS): uses EXPO_PUBLIC_API_URL (LAN IP auto-detected via scripts/detect-ip.js)
  */
 export const getApiBaseUrl = (): string => {
-  // 1. Web browser: runs on the same machine as the backend
+  // 1. Web browser: runs on the same machine as the backend (or LAN accessed from an iPad/phone browser)
   if (Platform.OS === "web") {
+    if (typeof window !== "undefined" && window.location?.hostname) {
+      const h = window.location.hostname;
+      if (h !== "localhost" && h !== "127.0.0.1") {
+        return `http://${h}:5019`;
+      }
+    }
     const webUrl =
       process.env.EXPO_PUBLIC_WEB_API_URL ||
       process.env.NEXT_PUBLIC_API_URL ||
@@ -462,16 +485,23 @@ export const getApiBaseUrl = (): string => {
   }
 
   // 4. Physical device (Android or iOS)
-  const lanUrl = ENV.API_URL;
+  // Check if Metro packager IP is available from Expo Constants
+  const expoHost = Constants.expoConfig?.hostUri?.split(":")[0] || (Constants as any)?.manifest?.debuggerHost?.split(":")[0];
+  if (expoHost && expoHost !== "localhost" && expoHost !== "127.0.0.1") {
+    return `http://${expoHost}:5019`;
+  }
 
-  if (lanUrl) {
+  const lanUrl = ENV.API_URL;
+  if (lanUrl && !lanUrl.includes("ngrok-free.dev")) {
     const cleaned = lanUrl.replace(/\/+$/, "");
     if (Device.isDevice && (cleaned.includes("localhost") || cleaned.includes("127.0.0.1"))) {
-      console.warn(
-        `⚠️ [getApiBaseUrl] Physical device detected with localhost URL (${cleaned}). Physical devices cannot reach localhost on the development machine. Ensure EXPO_PUBLIC_API_URL is configured with your LAN IP.`
-      );
+      if (expoHost) return `http://${expoHost}:5019`;
     }
     return cleaned;
+  }
+
+  if (expoHost) {
+    return `http://${expoHost}:5019`;
   }
 
   return "http://localhost:5019";

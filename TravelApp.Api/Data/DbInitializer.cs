@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using TravelApp.Api.Models;
 
 namespace TravelApp.Api.Data;
@@ -7,6 +8,7 @@ public static class DbInitializer
     public static void Initialize(AppDbContext db)
     {
         SeedUsers(db);
+        SeedDestinations(db);
         SeedHotels(db);
         SeedTours(db);
         SeedPackages(db);
@@ -52,11 +54,122 @@ public static class DbInitializer
                 UpdatedAt = DateTime.UtcNow
             });
         }
+
+        if (!db.Users.Any(u => u.Email == "member@technoheaven.com"))
+        {
+            db.Users.Add(new User
+            {
+                Id = "usr-techno-member",
+                Name = "Technoheaven Partner",
+                Email = "member@technoheaven.com",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Techno@123"),
+                BrandId = "mytravel",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+
+        if (!db.Users.Any(u => u.Email == "member@tripgoasia.com"))
+        {
+            db.Users.Add(new User
+            {
+                Id = "usr-tripgo-member",
+                Name = "TripGoAsia Member",
+                Email = "member@tripgoasia.com",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("TripGo@123"),
+                BrandId = "travelpro",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            });
+        }
+    }
+
+private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items, Func<T, string> getId, HashSet<string> existingIds) where T : class
+    {
+        var missing = items.Where(item => !existingIds.Contains(getId(item))).ToList();
+        if (missing.Count > 0)
+        {
+            db.Set<T>().AddRange(missing);
+        }
+    }
+
+    private static void UpsertCarRentals(AppDbContext db, IEnumerable<CarRental> cars)
+    {
+        foreach (var car in cars)
+        {
+            var existing = db.CarRentals.Find(car.Id);
+            if (existing == null)
+            {
+                db.CarRentals.Add(car);
+            }
+            else
+            {
+                existing.Title = car.Title;
+                existing.Subtitle = car.Subtitle;
+                existing.Category = car.Category;
+                existing.City = car.City;
+                existing.Country = car.Country;
+                existing.Location = car.Location;
+                existing.Seats = car.Seats;
+                existing.Doors = car.Doors;
+                existing.LargeBags = car.LargeBags;
+                existing.SmallBags = car.SmallBags;
+                existing.Transmission = car.Transmission;
+                existing.FuelType = car.FuelType;
+                existing.HasAirConditioning = car.HasAirConditioning;
+                existing.Mileage = car.Mileage;
+                existing.PricePerDay = car.PricePerDay;
+                existing.Currency = car.Currency;
+                existing.Rating = car.Rating;
+                existing.ReviewsCount = car.ReviewsCount;
+                existing.Badge = car.Badge;
+                existing.CancellationPolicy = car.CancellationPolicy;
+                existing.SecurityDeposit = car.SecurityDeposit;
+                existing.MinimumAge = car.MinimumAge;
+                existing.Images = car.Images;
+                existing.Features = car.Features;
+                existing.Inclusions = car.Inclusions;
+                existing.Requirements = car.Requirements;
+            }
+        }
+    }
+
+    private static void UpsertBuildPackages(AppDbContext db, IEnumerable<BuildPackageItem> packages)
+    {
+        foreach (var pkg in packages)
+        {
+            var existing = db.BuildPackageItems.Find(pkg.Id);
+            if (existing == null)
+            {
+                db.BuildPackageItems.Add(pkg);
+            }
+            else
+            {
+                existing.Title = pkg.Title;
+                existing.Subtitle = pkg.Subtitle;
+                existing.City = pkg.City;
+                existing.Country = pkg.Country;
+                existing.DurationDays = pkg.DurationDays;
+                existing.DurationNights = pkg.DurationNights;
+                existing.BasePrice = pkg.BasePrice;
+                existing.DiscountPercentage = pkg.DiscountPercentage;
+                existing.FinalPrice = pkg.FinalPrice;
+                existing.Currency = pkg.Currency;
+                existing.IncludedHotel = pkg.IncludedHotel;
+                existing.IncludedFlight = pkg.IncludedFlight;
+                existing.IncludedTransfer = pkg.IncludedTransfer;
+                existing.IncludedTours = pkg.IncludedTours;
+                existing.Highlights = pkg.Highlights;
+                existing.Images = pkg.Images;
+            }
+        }
     }
 
     private static void SeedHotels(AppDbContext db)
     {
-        if (db.Hotels.Any()) return;
+        var existingIds = new HashSet<string>(db.Hotels.AsNoTracking().Select(h => h.Id), StringComparer.OrdinalIgnoreCase);
 
         var hotels = new List<Hotel>
         {
@@ -693,16 +806,167 @@ public static class DbInitializer
                 {
                     new ModuleReview { AuthorName = "Lucas Tan", AuthorLocation = "Singapore", Rating = 4.9, Title = "Peaceful river view in busy Bangkok", Comment = "Taking the hotel's complimentary shuttle boat to ICONSIAM was super convenient. Breakfast on the riverside terrace was great.", Date = "September 2026" }
                 }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 4 B2B Luxury Hotels (USD)
+            // ==========================================
+            new Hotel
+            {
+                Id = "th-hotel-atlantis",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "Atlantis The Palm, Dubai",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                StarRating = "5★",
+                PropertyCategory = "Resort",
+                Description = "Iconic luxury beachfront resort on Palm Jumeirah featuring Aquaventure Waterpark, Lost Chambers Aquarium, and B2B wholesale rates.",
+                Address = "Crescent Road, The Palm Jumeirah, Dubai, UAE",
+                Latitude = 25.1304,
+                Longitude = 55.1171,
+                CheckInTime = "15:00",
+                CheckOutTime = "12:00",
+                PriceFrom = 385m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 420,
+                Badge = "VIP B2B Partner Rate",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                },
+                Amenities = new List<string> { "Aquaventure Waterpark Access", "Private Beach", "Lost Chambers Aquarium", "Award-Winning Fine Dining", "VIP Chauffeur Transfer" },
+                Policies = new List<string> { "Valid passport required at check-in" },
+                RoomTypes = new List<RoomType>
+                {
+                    new RoomType { Id = "th-rm-atl-ocean", Name = "Ocean King Room", Occupancy = "2 Adults", Bedding = "1 King Bed", Size = "45 sq.m", PricePerNight = 385m, Currency = "USD", CancellationRule = "Free cancellation up to 48 hours prior", ImageUrl = "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "Arabian Sea View", "Breakfast Included", "Waterpark Pass" } },
+                    new RoomType { Id = "th-rm-atl-imperial", Name = "Imperial Club Sea View Suite", Occupancy = "2 Adults, 2 Children", Bedding = "1 King + Lounge Access", Size = "94 sq.m", PricePerNight = 640m, Currency = "USD", CancellationRule = "Free cancellation up to 72 hours prior", ImageUrl = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "Imperial Club Lounge", "Airport Transfer", "Spa Access" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "James Sterling", AuthorLocation = "London, UK", Rating = 5.0, Title = "Unmatched Dubai resort hospitality", Comment = "B2B Imperial Club upgrades and instant waterpark access worked seamlessly.", Date = "October 2026" }
+                }
+            },
+            new Hotel
+            {
+                Id = "th-hotel-burj",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "Burj Al Arab Jumeirah",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                StarRating = "5★",
+                PropertyCategory = "Ultra Luxury",
+                Description = "The world's most iconic sail-shaped all-suite luxury hotel with dedicated butler service and private helicopter pad.",
+                Address = "Jumeirah St, Umm Suqeim 3, Dubai, UAE",
+                Latitude = 25.1412,
+                Longitude = 55.1852,
+                CheckInTime = "15:00",
+                CheckOutTime = "12:00",
+                PriceFrom = 1120m,
+                Currency = "USD",
+                Rating = 5.0,
+                ReviewsCount = 315,
+                Badge = "Technoheaven Signature",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
+                },
+                Amenities = new List<string> { "24-Hour Private Butler", "Rolls-Royce Transfers", "Private Sal Beach", "Talise Spa", "Hermes Bath Amenities" },
+                Policies = new List<string> { "Government photo ID required upon arrival" },
+                RoomTypes = new List<RoomType>
+                {
+                    new RoomType { Id = "th-rm-burj-duplex", Name = "Deluxe Marina Duplex Suite", Occupancy = "2 Adults", Bedding = "1 King Bed (2 Floors)", Size = "170 sq.m", PricePerNight = 1120m, Currency = "USD", CancellationRule = "Free cancellation up to 7 days prior", ImageUrl = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "Butler Service", "Champagne Breakfast", "Private Beach Cabana" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Sophia Al-Mansoor", AuthorLocation = "Abu Dhabi, UAE", Rating = 5.0, Title = "Pure perfection on every floor", Comment = "Duplex suites and dedicated butler care set the global standard.", Date = "October 2026" }
+                }
+            },
+            new Hotel
+            {
+                Id = "th-hotel-glenburn",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "The Ritz-Carlton, Kyoto",
+                City = "Kyoto",
+                Country = "Japan",
+                StarRating = "5★",
+                PropertyCategory = "Hotel",
+                Description = "Serene riverside luxury property on the banks of the Kamogawa River overlooking the Higashiyama Mountains.",
+                Address = "Kamogawa Nijo-Ohashi Hotori, Nakagyo-ku, Kyoto, Japan",
+                Latitude = 35.0135,
+                Longitude = 135.7716,
+                CheckInTime = "15:00",
+                CheckOutTime = "12:00",
+                PriceFrom = 490m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 264,
+                Badge = "Top B2B Asia",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80"
+                },
+                Amenities = new List<string> { "Kamogawa River Views", "Japanese Kaiseki Dining", "Indoor Zen Pool", "Cultural Concierge", "Pierre Herme Patisserie" },
+                Policies = new List<string> { "Passport check-in required under Japanese law" },
+                RoomTypes = new List<RoomType>
+                {
+                    new RoomType { Id = "th-rm-kyoto-deluxe", Name = "Grand Deluxe Kamogawa View", Occupancy = "2 Adults", Bedding = "1 King Bed", Size = "52 sq.m", PricePerNight = 490m, Currency = "USD", CancellationRule = "Free cancellation up to 72 hours prior", ImageUrl = "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "River Balcony", "Japanese Bath", "Breakfast Included" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Kenji Takahashi", AuthorLocation = "Tokyo, Japan", Rating = 5.0, Title = "Tranquil oasis in Kyoto", Comment = "Walkable to Gion yet deeply peaceful along the riverfront.", Date = "September 2026" }
+                }
+            },
+            new Hotel
+            {
+                Id = "th-hotel-scotland",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "The Balmoral Edinburgh",
+                City = "Edinburgh",
+                Country = "United Kingdom",
+                StarRating = "5★",
+                PropertyCategory = "Hotel",
+                Description = "Iconic landmark Rocco Forte hotel in the heart of Edinburgh offering timeless Scottish heritage, Michelin dining, and castle views.",
+                Address = "1 Princes Street, Edinburgh EH2 2EQ, United Kingdom",
+                Latitude = 55.9533,
+                Longitude = -3.1883,
+                CheckInTime = "15:00",
+                CheckOutTime = "12:00",
+                PriceFrom = 340m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 389,
+                Badge = "UK B2B Favorite",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1200&q=80"
+                },
+                Amenities = new List<string> { "Edinburgh Castle Views", "Number One Fine Dining", "SCOTCH Whisky Bar", "Irene Forte Spa", "Central Princes Street Location" },
+                Policies = new List<string> { "Photo ID required at check-in" },
+                RoomTypes = new List<RoomType>
+                {
+                    new RoomType { Id = "th-rm-balmoral-castle", Name = "Castle View Classic King", Occupancy = "2 Adults", Bedding = "1 King Bed", Size = "38 sq.m", PricePerNight = 340m, Currency = "USD", CancellationRule = "Free cancellation up to 48 hours prior", ImageUrl = "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "Castle Skyline View", "Full Scottish Breakfast", "Spa Access" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Eleanor MacLeod", AuthorLocation = "Edinburgh, UK", Rating = 5.0, Title = "Finest address in Scotland", Comment = "Afternoon tea at Palm Court and castle views from room were unforgettable.", Date = "October 2026" }
+                }
             }
         };
 
-        db.Hotels.AddRange(hotels);
+        AddMissingEntities(db, hotels, h => h.Id, existingIds);
     }
 
         private static void SeedTours(AppDbContext db)
     {
-        if (db.Tours.Count() >= 12) return;
-        db.Tours.RemoveRange(db.Tours);
+        var existingIds = new HashSet<string>(db.Tours.AsNoTracking().Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
 
         var tours = new List<Tour>
         {
@@ -1149,16 +1413,247 @@ public static class DbInitializer
                 {
                     new ModuleReview { AuthorName = "Mark Evans", AuthorLocation = "Sydney, Australia", Rating = 4.9, Title = "The bridge looks even better in person", Comment = "Cable car ride over the cloud forest was unforgettable.", Date = "October 2026" }
                 }
+            },
+            new Tour
+            {
+                Id = "act-langkawi-mangrove-kilim",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Mangrove Tour Langkawi - Explore Kilim Geoforest Park by Boat",
+                Subtitle = "Private eco-boat expedition through Bat Cave, Eagle Feeding Lagoon, and floating fish farm",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Duration = "4 Hours",
+                Price = 34m,
+                Currency = "USD",
+                Category = "Nature & Wildlife",
+                Rating = 4.9,
+                ReviewsCount = 410,
+                MeetingPoint = "Tanjung Rhu / Kilim Jetty or Langkawi hotel pickup",
+                CancellationPolicy = "Free cancellation up to 24 hours prior to tour.",
+                Images = new List<string> { "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80" },
+                Highlights = new List<string> { "Explore UNESCO Kilim Karst Geoforest Park", "Eagle watching & Bat Cave limestone chambers", "Optional floating restaurant lunch" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "09:00", Title = "Kilim Jetty Departure", Description = "Board shaded wooden eco-cruiser into mangrove channels." },
+                    new TourItineraryItem { TimeSlot = "10:00 - 12:00", Title = "Bat Cave, Eagle Feeding & Andaman Sea", Description = "Cruise through limestone canyons and open Andaman sea cove." }
+                },
+                Inclusions = new List<string> { "Life jackets & experienced naturalist skipper", "Bottled water & jetty fees" },
+                Exclusions = new List<string> { "Hotel transfers unless selected" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Siti Nurhaliza", AuthorLocation = "Kuala Lumpur, Malaysia", Rating = 5.0, Title = "Highlight of Langkawi", Comment = "Seeing sea eagles swoop against limestone cliffs was incredible.", Date = "October 2026" }
+                }
+            },
+            new Tour
+            {
+                Id = "act-langkawi-island-half-day",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi SkyCab Cable Car & Island Half Day Tour",
+                Subtitle = "Panorama gondola ascent to Gunung Mat Cincang peak, SkyBridge walk & Eagle Square",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Duration = "5 Hours",
+                Price = 42m,
+                Currency = "USD",
+                Category = "Scenic & Landmarks",
+                Rating = 4.8,
+                ReviewsCount = 325,
+                MeetingPoint = "Pickup from Pantai Cenang, Kuah & Tanjung Rhu hotels",
+                CancellationPolicy = "Free cancellation up to 24 hours prior.",
+                Images = new List<string> { "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80" },
+                Highlights = new List<string> { "World's steepest cable car over rainforest canopy", "Suspended curved SkyBridge ocean vista", "Duty-free Kuah town photo stop" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "09:30", Title = "Oriental Village & SkyCab", Description = "Ascend 708m to top station overlooking Andaman islands." }
+                },
+                Inclusions = new List<string> { "Hotel pickup & drop-off", "Standard SkyCab + SkyDome passes" },
+                Exclusions = new List<string> { "Meals" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Alex Tan", AuthorLocation = "Singapore", Rating = 4.8, Title = "Breathtaking 360 views", Comment = "Clear morning skies made the SkyBridge unforgettable.", Date = "October 2026" }
+                }
+            },
+            new Tour
+            {
+                Id = "act-kl-petronas-aquaria",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Kuala Lumpur Petronas Towers & Aquaria KLCC Pass",
+                Subtitle = "Skip-the-line 86th Floor Observation Deck Skybridge & 90m Oceanarium Tunnel",
+                City = "Kuala Lumpur",
+                Country = "Malaysia",
+                Duration = "4 Hours",
+                Price = 39m,
+                Currency = "USD",
+                Category = "City Landmarks",
+                Rating = 4.9,
+                ReviewsCount = 460,
+                MeetingPoint = "KLCC Concourse / Downtown hotel pickup",
+                CancellationPolicy = "Free cancellation up to 24 hours prior.",
+                Images = new List<string> { "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80" },
+                Highlights = new List<string> { "Level 41/42 Skybridge & Level 86 Observation Deck", "Aquaria KLCC underwater shark walk", "Evening Lake Symphony fountain show" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "14:00", Title = "Aquaria KLCC & Twin Towers", Description = "Combo timed admission without counter queues." }
+                },
+                Inclusions = new List<string> { "Petronas Twin Towers & Aquaria e-tickets" },
+                Exclusions = new List<string> { "Food & drinks" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Priya Nair", AuthorLocation = "Penang, Malaysia", Rating = 4.9, Title = "Smooth combo pass", Comment = "QR entry at both attractions saved over an hour.", Date = "October 2026" }
+                }
+            },
+            new Tour
+            {
+                Id = "act-genting-skyworlds",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Genting Highlands Awana SkyWay & SkyWorlds Day Pass",
+                Subtitle = "Glass-floor gondola ride above tropical mountains & full theme park admission",
+                City = "Genting Highlands",
+                Country = "Malaysia",
+                Duration = "9 Hours",
+                Price = 62m,
+                Currency = "USD",
+                Category = "Theme Parks",
+                Rating = 4.8,
+                ReviewsCount = 340,
+                MeetingPoint = "Kuala Lumpur City Center pickup",
+                CancellationPolicy = "Free cancellation up to 48 hours prior.",
+                Images = new List<string> { "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80" },
+                Highlights = new List<string> { "Two-way Awana SkyWay cable car ticket", "Genting SkyWorlds 9-world outdoor theme park", "Chin Swee Caves Temple stop" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "09:00", Title = "Genting Resort Ascent", Description = "Ride Awana SkyWay to 1,800m highland plateau." }
+                },
+                Inclusions = new List<string> { "2-way SkyWay gondola & 1-Day SkyWorlds ticket" },
+                Exclusions = new List<string> { "Virtual Queue Express" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Kevin Chua", AuthorLocation = "Johor Bahru, Malaysia", Rating = 4.8, Title = "Great family mountain escape", Comment = "Cool highland weather and awesome rides.", Date = "October 2026" }
+                }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 3 B2B Tours (USD)
+            // ==========================================
+            new Tour
+            {
+                Id = "th-tour-jacobite",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Jacobite Steam Train & Highlands Excursion",
+                Subtitle = "Scenic Glenfinnan Viaduct steam railway journey with Loch Shiel & Ben Nevis foothills",
+                City = "Edinburgh",
+                Country = "United Kingdom",
+                Duration = "12 Hours",
+                Price = 115m,
+                Currency = "USD",
+                Category = "Rail Heritage",
+                Rating = 4.9,
+                ReviewsCount = 310,
+                MeetingPoint = "Edinburgh Waverley Station / Princes Street",
+                CancellationPolicy = "Free cancellation up to 48 hours prior to departure.",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=1200&q=80"
+                },
+                Highlights = new List<string> { "Cross the iconic Glenfinnan Viaduct aboard steam train", "Visit Glencoe valley and Loch Lomond", "Reserved First-Class coach seating with commentary" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "07:30", Title = "Departure from Edinburgh", Description = "Board executive luxury coach toward Fort William via Glencoe." },
+                    new TourItineraryItem { TimeSlot = "10:15 - 12:30", Title = "Jacobite Steam Train Journey", Description = "Steam rail crossing over the 21-arch Glenfinnan Viaduct to Mallaig." },
+                    new TourItineraryItem { TimeSlot = "15:30 - 19:30", Title = "Highlands Return Drive", Description = "Photo stops in Lochaber and Rannoch Moor returning to Edinburgh." }
+                },
+                Inclusions = new List<string> { "Roundtrip Jacobite Steam Train ticket", "Luxury Highland coach transfers", "Licensed Scottish tour guide" },
+                Exclusions = new List<string> { "Lunch & refreshments onboard" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Claire Henderson", AuthorLocation = "Manchester, UK", Rating = 5.0, Title = "Magical Highland scenery", Comment = "Glenfinnan Viaduct crossing exceeded all expectations.", Date = "October 2026" }
+                }
+            },
+            new Tour
+            {
+                Id = "th-tour-desert",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Luxury Arabian Nights Desert Safari",
+                Subtitle = "Private 4x4 Land Cruiser dune bashing, sunset camel caravan, and gourmet Majlis BBQ dinner",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                Duration = "6 Hours",
+                Price = 75m,
+                Currency = "USD",
+                Category = "Desert Adventure",
+                Rating = 4.9,
+                ReviewsCount = 540,
+                MeetingPoint = "Hotel pickup across Dubai (Downtown, Marina, Palm)",
+                CancellationPolicy = "Free cancellation up to 24 hours prior to tour.",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1451337516015-6b6e9a44a8a3?auto=format&fit=crop&w=1200&q=80"
+                },
+                Highlights = new List<string> { "Private 4x4 Red Dunes expedition", "Falconry photography at sunset", "Five-star live grill & traditional Tanoura performance" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "15:00", Title = "VIP Hotel Pickup", Description = "Private air-conditioned 4x4 Land Cruiser collection." },
+                    new TourItineraryItem { TimeSlot = "16:15 - 18:00", Title = "Lahbab Red Dunes & Sunset", Description = "Exhilarating dune drive and falcon crest photoshoot." },
+                    new TourItineraryItem { TimeSlot = "18:30 - 21:00", Title = "Private Majlis Dinner & Shows", Description = "Chef-curated BBQ dinner with live Arabian entertainment." }
+                },
+                Inclusions = new List<string> { "Hotel pickup & drop-off", "VIP reserved Majlis seating", "Live grill dinner buffet & soft beverages" },
+                Exclusions = new List<string> { "Quad bike add-ons" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Vikram Mehta", AuthorLocation = "Mumbai, India", Rating = 4.9, Title = "Premium desert experience", Comment = "Much more refined than crowded standard desert camps.", Date = "October 2026" }
+                }
+            },
+            new Tour
+            {
+                Id = "th-tour-louvre",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Abu Dhabi Grand Mosque & Louvre Tour",
+                Subtitle = "Guided full-day cultural discovery featuring Sheikh Zayed Mosque and Louvre Abu Dhabi",
+                City = "Abu Dhabi",
+                Country = "United Arab Emirates",
+                Duration = "8 Hours",
+                Price = 89m,
+                Currency = "USD",
+                Category = "Culture & Architecture",
+                Rating = 4.8,
+                ReviewsCount = 290,
+                MeetingPoint = "Hotel pickup from Dubai or Abu Dhabi",
+                CancellationPolicy = "Free cancellation up to 24 hours prior to tour.",
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1512632578888-169bbbc64f33?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=1200&q=80"
+                },
+                Highlights = new List<string> { "Skip-the-line entry to Louvre Abu Dhabi", "Guided tour of Sheikh Zayed Grand Mosque", "Corniche waterfront drive & Emirates Palace photo stop" },
+                Itinerary = new List<TourItineraryItem>
+                {
+                    new TourItineraryItem { TimeSlot = "09:00", Title = "Departure", Description = "Executive vehicle pickup toward Abu Dhabi." },
+                    new TourItineraryItem { TimeSlot = "10:30 - 13:00", Title = "Sheikh Zayed Grand Mosque", Description = "Architectural walkthrough of marble domes and chandeliers." },
+                    new TourItineraryItem { TimeSlot = "14:00 - 16:30", Title = "Louvre Abu Dhabi", Description = "Explore the iconic Rain of Light dome and global art galleries." }
+                },
+                Inclusions = new List<string> { "Louvre Abu Dhabi timed admission ticket", "Air-conditioned transport & licensed guide", "Bottled chilled water" },
+                Exclusions = new List<string> { "Lunch & personal purchases" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Hannah Becker", AuthorLocation = "Munich, Germany", Rating = 4.8, Title = "World-class art and architecture", Comment = "Both landmarks in one well-paced day.", Date = "September 2026" }
+                }
             }
         };
 
-        db.Tours.AddRange(tours);
+        AddMissingEntities(db, tours, t => t.Id, existingIds);
     }
 
     private static void SeedPackages(AppDbContext db)
     {
-        if (db.HolidayPackages.Count() >= 12) return;
-        db.HolidayPackages.RemoveRange(db.HolidayPackages);
+        var existingIds = new HashSet<string>(db.HolidayPackages.AsNoTracking().Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
 
         var packages = new List<HolidayPackage>
         {
@@ -1577,16 +2072,160 @@ public static class DbInitializer
                 {
                     new ModuleReview { AuthorName = "Daniel & Laura Cooper", AuthorLocation = "Chicago, USA", Rating = 5, Title = "Absolute paradise for our honeymoon", Comment = "The water was glowing turquoise and staff attended to every detail.", Date = "October 2026" }
                 }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 4 B2B Packages (USD)
+            // ==========================================
+            new HolidayPackage
+            {
+                Id = "th-pkg-vietnam",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Amazing Vietnam 6 Nights Explorer",
+                Subtitle = "7 Days / 6 Nights private B2B tour through Hanoi, Ha Long Bay Overnight Cruise & Da Nang",
+                DurationDays = 7,
+                DurationNights = 6,
+                Price = 799m,
+                Currency = "USD",
+                Badge = "Top B2B Seller",
+                Rating = 4.9,
+                ReviewsCount = 185,
+                Destinations = new List<string> { "Hanoi", "Ha Long Bay", "Da Nang" },
+                HotelsIncluded = new List<string> { "5-Star Boutique Hotels & Luxury Ha Long Cruise" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80"
+                },
+                DayWiseItinerary = new List<DayItinerary>
+                {
+                    new DayItinerary { Day = 1, Title = "Arrive Hanoi & Old Quarter Tour", Description = "Private VIP pickup and evening cyclo discovery.", Meals = "Welcome Dinner", Hotel = "Melia Hanoi" },
+                    new DayItinerary { Day = 2, Title = "Ha Long Bay Luxury Junk Cruise", Description = "Sail amidst limestone karsts and visit Sung Sot Cave.", Meals = "Breakfast, Lunch, Dinner", Hotel = "Ambassador Cruise" },
+                    new DayItinerary { Day = 5, Title = "Da Nang & Ba Na Hills Golden Bridge", Description = "Fly to Da Nang and ride the cable car to the Golden Bridge.", Meals = "Breakfast, Lunch", Hotel = "Pullman Danang Beach Resort" }
+                },
+                Inclusions = new List<string> { "6 Nights accommodation with daily breakfast", "Overnight Ha Long Bay cruise", "Private English-speaking guide & airport transfers" },
+                Exclusions = new List<string> { "International airfare" },
+                DepartureDates = new List<string> { "Daily guaranteed departures" },
+                Terms = new List<string> { "Free cancellation up to 14 days prior" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Oliver Reed", AuthorLocation = "London, UK", Rating = 5.0, Title = "Seamless B2B holiday", Comment = "Every hotel and internal transfer ran on schedule.", Date = "October 2026" }
+                }
+            },
+            new HolidayPackage
+            {
+                Id = "th-pkg-france",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Luxury France & French Riviera Escape",
+                Subtitle = "6 Days / 5 Nights Paris private Seine cruise, Louvre skip-the-line & Nice Mediterranean Riviera",
+                DurationDays = 6,
+                DurationNights = 5,
+                Price = 1249m,
+                Currency = "USD",
+                Badge = "European Luxury",
+                Rating = 4.9,
+                ReviewsCount = 142,
+                Destinations = new List<string> { "Paris", "Nice", "Monaco" },
+                HotelsIncluded = new List<string> { "5-Star Parisian & Cote d'Azur Properties" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80"
+                },
+                DayWiseItinerary = new List<DayItinerary>
+                {
+                    new DayItinerary { Day = 1, Title = "Paris Arrival & Champs-Elysees", Description = "Executive Mercedes arrival and Eiffel Tower illuminated dinner cruise.", Meals = "Dinner", Hotel = "Hotel du Collectionneur Paris" },
+                    new DayItinerary { Day = 3, Title = "TGV High-Speed to Nice & Cannes", Description = "Scenic Mediterranean coastline promenade and Old Nice exploration.", Meals = "Breakfast", Hotel = "Hyatt Regency Nice" }
+                },
+                Inclusions = new List<string> { "5 Nights luxury accommodation", "First-Class TGV rail Paris to Nice", "Louvre & Eiffel Summit timed tickets" },
+                Exclusions = new List<string> { "Schengen visa fee" },
+                DepartureDates = new List<string> { "Every Wednesday & Saturday" },
+                Terms = new List<string> { "Free cancellation up to 14 days prior" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Amelie Laurent", AuthorLocation = "Geneva, Switzerland", Rating = 4.9, Title = "Effortless Paris & Riviera", Comment = "First-class TGV and private transfers saved hours.", Date = "September 2026" }
+                }
+            },
+            new HolidayPackage
+            {
+                Id = "th-pkg-india",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Royal Rajasthan & Golden Triangle",
+                Subtitle = "5 Days / 4 Nights Delhi heritage, Taj Mahal sunrise & Jaipur Amber Fort Palace experience",
+                DurationDays = 5,
+                DurationNights = 4,
+                Price = 699m,
+                Currency = "USD",
+                Badge = "Heritage Circuit",
+                Rating = 4.8,
+                ReviewsCount = 210,
+                Destinations = new List<string> { "New Delhi", "Agra", "Jaipur" },
+                HotelsIncluded = new List<string> { "5-Star Taj & Oberoi Trident Heritage Stays" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80"
+                },
+                DayWiseItinerary = new List<DayItinerary>
+                {
+                    new DayItinerary { Day = 1, Title = "Delhi Imperial Architecture", Description = "Explore Humayun's Tomb, India Gate, and Old Delhi rickshaw ride.", Meals = "Breakfast, Dinner", Hotel = "Taj Palace New Delhi" },
+                    new DayItinerary { Day = 2, Title = "Agra Taj Mahal Sunrise", Description = "Private guided Taj Mahal sunrise and Agra Fort tour.", Meals = "Breakfast", Hotel = "ITC Mughal Agra" },
+                    new DayItinerary { Day = 4, Title = "Jaipur Pink City Palaces", Description = "Amber Fort jeep ascent, Hawa Mahal, and Royal City Palace.", Meals = "Breakfast, Gala Dinner", Hotel = "Rambagh Heritage Wing" }
+                },
+                Inclusions = new List<string> { "Private air-conditioned SUV & chauffeur", "Monument entry fees & expert local guides", "Daily gourmet breakfast" },
+                Exclusions = new List<string> { "Tips & personal items" },
+                DepartureDates = new List<string> { "Daily departures" },
+                Terms = new List<string> { "Free cancellation up to 7 days prior" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Robert King", AuthorLocation = "Boston, USA", Rating = 4.9, Title = "Unforgettable Taj sunrise", Comment = "Our guide arrived early and secured clear photo vantage points.", Date = "October 2026" }
+                }
+            },
+            new HolidayPackage
+            {
+                Id = "th-pkg-uk",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Scottish Highlands & Edinburgh Heritage",
+                Subtitle = "6 Days / 5 Nights Edinburgh Royal Mile, Loch Ness cruise, Glencoe & Isle of Skye expedition",
+                DurationDays = 6,
+                DurationNights = 5,
+                Price = 1099m,
+                Currency = "USD",
+                Badge = "Signature Britain",
+                Rating = 4.9,
+                ReviewsCount = 175,
+                Destinations = new List<string> { "Edinburgh", "Inverness", "Isle of Skye" },
+                HotelsIncluded = new List<string> { "Luxury Highland Lodges & Princes Street Hotels" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80"
+                },
+                DayWiseItinerary = new List<DayItinerary>
+                {
+                    new DayItinerary { Day = 1, Title = "Edinburgh Castle & Royal Mile", Description = "Priority entrance to Edinburgh Castle and evening whisky pairing.", Meals = "Dinner", Hotel = "The Balmoral Edinburgh" },
+                    new DayItinerary { Day = 3, Title = "Glenfinnan Viaduct & Skye", Description = "Drive through Glencoe Valley across to Portree harbor.", Meals = "Breakfast, Dinner", Hotel = "Cuillin Hills Hotel" }
+                },
+                Inclusions = new List<string> { "5 Nights boutique luxury accommodation", "Full Scottish breakfast daily", "Jacobite steam rail & Loch Ness boat charter" },
+                Exclusions = new List<string> { "International flights" },
+                DepartureDates = new List<string> { "Every Monday & Friday" },
+                Terms = new List<string> { "Free cancellation up to 14 days prior" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Fiona Campbell", AuthorLocation = "Toronto, Canada", Rating = 5.0, Title = "Pure Highland magic", Comment = "Dramatic landscapes and curated boutique hotels every night.", Date = "October 2026" }
+                }
             }
         };
 
-        db.HolidayPackages.AddRange(packages);
+        AddMissingEntities(db, packages, p => p.Id, existingIds);
     }
 
     private static void SeedTransfers(AppDbContext db)
     {
-        if (db.TransferServices.Count() >= 17) return;
-        db.TransferServices.RemoveRange(db.TransferServices);
+        var existingIds = new HashSet<string>(db.TransferServices.AsNoTracking().Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
 
         var transfers = new List<TransferService>
         {
@@ -1603,10 +2242,10 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 6 hours before scheduled flight arrival time.",
                 Rating = 4.9,
                 ReviewsCount = 380,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                        new TransferVehicle { Id = "toyota-previa-family-van", VehicleModel = "Toyota Previa Family Van", Category = "Family MPV", MaxPax = 5, MaxBags = 5, Price = 2200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious 7-Seater", "Dedicated Luggage Trunk", "Gujarati-Speaking Driver Available" } },
+                        new TransferVehicle { Id = "toyota-previa-family-van", VehicleModel = "Toyota Previa Family Van", Category = "Family MPV", MaxPax = 5, MaxBags = 5, Price = 2200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious 7-Seater", "Dedicated Luggage Trunk", "Gujarati-Speaking Driver Available" } },
                         new TransferVehicle { Id = "lexus-es-300h-executive", VehicleModel = "Lexus ES 300h Executive", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 3100m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Leather Seating", "High-Speed In-Car Wi-Fi", "Quiet Hybrid Drive" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1627,10 +2266,10 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 4 hours before pickup.",
                 Rating = 4.8,
                 ReviewsCount = 290,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                        new TransferVehicle { Id = "maruti-ertiga-ac", VehicleModel = "Maruti Ertiga AC", Category = "Sedan / MPV", MaxPax = 4, MaxBags = 3, Price = 1800m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled AC", "Toll & Parking Included", "Experienced Local Driver" } },
+                        new TransferVehicle { Id = "maruti-ertiga-ac", VehicleModel = "Maruti Ertiga AC", Category = "Sedan / MPV", MaxPax = 4, MaxBags = 3, Price = 1800m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled AC", "Toll & Parking Included", "Experienced Local Driver" } },
                         new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Premium SUV", MaxPax = 6, MaxBags = 5, Price = 2600m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Captain Seats", "Generous Luggage Boot", "Complimentary Water" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1651,10 +2290,10 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 3 hours before flight touchdown.",
                 Rating = 4.8,
                 ReviewsCount = 310,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                        new TransferVehicle { Id = "maruti-dzire-ac", VehicleModel = "Maruti Dzire AC", Category = "Sedan", MaxPax = 3, MaxBags = 2, Price = 1600m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Bandra-Worli Sea Link Toll Included", "Instant Pickup" } },
+                        new TransferVehicle { Id = "maruti-dzire-ac", VehicleModel = "Maruti Dzire AC", Category = "Sedan", MaxPax = 3, MaxBags = 2, Price = 1600m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Bandra-Worli Sea Link Toll Included", "Instant Pickup" } },
                         new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Executive MPV", MaxPax = 6, MaxBags = 5, Price = 2400m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Plush Seating", "Full Family Boot Space", "Uniformed Chauffeur" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1675,7 +2314,7 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 6 hours before departure.",
                 Rating = 4.9,
                 ReviewsCount = 220,
-                Images = new List<string> { "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
                         new TransferVehicle { Id = "toyota-innova-crysta-ac", VehicleModel = "Toyota Innova Crysta AC", Category = "Hills SUV", MaxPax = 6, MaxBags = 5, Price = 3400m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Expert Hill Chauffeur", "Waterfall Photo Stops Included", "Smooth Hill Cornering" } }
@@ -1698,10 +2337,10 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 3 hours before arrival.",
                 Rating = 4.8,
                 ReviewsCount = 180,
-                Images = new List<string> { "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                        new TransferVehicle { Id = "toyota-etios-ac", VehicleModel = "Toyota Etios AC", Category = "Sedan", MaxPax = 3, MaxBags = 2, Price = 1200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Sedan", "Airport Toll Included", "Fast Navigation" } },
+                        new TransferVehicle { Id = "toyota-etios-ac", VehicleModel = "Toyota Etios AC", Category = "Sedan", MaxPax = 3, MaxBags = 2, Price = 1200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Sedan", "Airport Toll Included", "Fast Navigation" } },
                         new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Premium SUV", MaxPax = 6, MaxBags = 5, Price = 1900m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Interior", "Family Comfort", "Chilled Bottled Water" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1722,7 +2361,7 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 6 hours before departure.",
                 Rating = 4.9,
                 ReviewsCount = 260,
-                Images = new List<string> { "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
                         new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Express Cruiser", MaxPax = 6, MaxBags = 5, Price = 4200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Yamuna Expressway Fast Tag Included", "Complimentary Refreshments", "Smooth 3.5h Non-Stop Ride" } }
@@ -1745,12 +2384,12 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 6 hours before scheduled flight landing.",
                 Rating = 4.9,
                 ReviewsCount = 420,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                    new TransferVehicle { Id = "sedan-vios-lgk", VehicleModel = "Toyota Vios / Nissan Almera Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 18m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled Air Conditioning", "Flight Tracking", "Meet & Greet Signboard", "Airport Tolls Included" } },
+                    new TransferVehicle { Id = "sedan-vios-lgk", VehicleModel = "Toyota Vios / Nissan Almera Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 18m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled Air Conditioning", "Flight Tracking", "Meet & Greet Signboard", "Airport Tolls Included" } },
                     new TransferVehicle { Id = "mpv-veloz-lgk", VehicleModel = "Toyota Veloz / Perodua Alza 7-Seater", Category = "Family MPV", MaxPax = 6, MaxBags = 4, Price = 26m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Extra Luggage Room", "USB Fast Chargers", "English-Speaking Driver", "Bottled Water" } },
-                    new TransferVehicle { Id = "van-hiace-lgk", VehicleModel = "Toyota HiAce High Roof Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 42m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High-Roof Standing Cabin", "Full Luggage Trunk", "Group Friendly", "Direct Hotel Drop" } },
+                    new TransferVehicle { Id = "van-hiace-lgk", VehicleModel = "Toyota HiAce High Roof Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 42m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High-Roof Standing Cabin", "Full Luggage Trunk", "Group Friendly", "Direct Hotel Drop" } },
                     new TransferVehicle { Id = "vip-alphard-lgk", VehicleModel = "Toyota Alphard VIP Executive Lounge", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 68m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Reclining Pilot Seats", "Privacy Curtains", "VIP Chauffeur Service", "Welcome Refreshments" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1771,12 +2410,12 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 6 hours before scheduled pickup.",
                 Rating = 4.8,
                 ReviewsCount = 310,
-                Images = new List<string> { "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                    new TransferVehicle { Id = "sedan-vios-kuah", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 20m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Air Conditioned", "Meet & Greet", "Fixed Price Guarantee" } },
+                    new TransferVehicle { Id = "sedan-vios-kuah", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 20m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Air Conditioned", "Meet & Greet", "Fixed Price Guarantee" } },
                     new TransferVehicle { Id = "mpv-innova-kuah", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 30m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Captain Seats", "Generous Luggage Boot", "Free 60 min Wait Time" } },
-                    new TransferVehicle { Id = "van-hiace-kuah", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof", "Full Ferry Port Coordination", "Duty-Free Friendly" } }
+                    new TransferVehicle { Id = "van-hiace-kuah", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof", "Full Ferry Port Coordination", "Duty-Free Friendly" } }
                 },
                 Reviews = new List<ModuleReview>
                 {
@@ -1800,7 +2439,7 @@ public static class DbInitializer
                 VehicleTypes = new List<TransferVehicle>
                 {
                     new TransferVehicle { Id = "sedan-camry-datai", VehicleModel = "Toyota Camry Executive Sedan", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 38m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Plush Leather Seats", "Quiet Rainforest Drive", "Bottled Mineral Water", "High-Speed Wi-Fi" } },
-                    new TransferVehicle { Id = "mpv-innova-datai", VehicleModel = "Toyota Innova Crysta Premium", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luxury Cabin", "Hill Road Mastery", "Luggage Porterage Included" } },
+                    new TransferVehicle { Id = "mpv-innova-datai", VehicleModel = "Toyota Innova Crysta Premium", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luxury Cabin", "Hill Road Mastery", "Luggage Porterage Included" } },
                     new TransferVehicle { Id = "vip-alphard-datai", VehicleModel = "Toyota Alphard VIP Lounge", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 85m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Ottoman Reclining Seats", "Premium Cold Towels", "Dedicated Concierge Chauffeur" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1821,12 +2460,12 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 4 hours before flight touchdown.",
                 Rating = 4.9,
                 ReviewsCount = 540,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                    new TransferVehicle { Id = "sedan-vios-klia", VehicleModel = "Toyota Vios / Honda City Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 35m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "All Highway Tolls Included", "60 Mins Airport Waiting", "Flight Delay Protection" } },
+                    new TransferVehicle { Id = "sedan-vios-klia", VehicleModel = "Toyota Vios / Honda City Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 35m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "All Highway Tolls Included", "60 Mins Airport Waiting", "Flight Delay Protection" } },
                     new TransferVehicle { Id = "mpv-innova-klia", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 49m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Family Seating", "Rear Dual Aircon", "Luggage Handling Included" } },
-                    new TransferVehicle { Id = "van-hiace-klia", VehicleModel = "Toyota HiAce 10-Seater Commuter", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 72m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Ceiling", "Ample Baggage Bay", "Corporate & Group Friendly" } },
+                    new TransferVehicle { Id = "van-hiace-klia", VehicleModel = "Toyota HiAce 10-Seater Commuter", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 72m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Ceiling", "Ample Baggage Bay", "Corporate & Group Friendly" } },
                     new TransferVehicle { Id = "vip-alphard-klia", VehicleModel = "Toyota Alphard VIP Executive", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 110m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "First-Class Reclining Seats", "Complimentary Wi-Fi", "Professional Chauffeur in Suit" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1847,12 +2486,12 @@ public static class DbInitializer
                 CancellationPolicy = "Free cancellation up to 4 hours before pickup.",
                 Rating = 4.8,
                 ReviewsCount = 380,
-                Images = new List<string> { "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                    new TransferVehicle { Id = "sedan-vios-penang", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Meet & Greet Gate Exit", "Toll Included" } },
+                    new TransferVehicle { Id = "sedan-vios-penang", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Meet & Greet Gate Exit", "Toll Included" } },
                     new TransferVehicle { Id = "mpv-innova-penang", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 36m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luggage Boot", "Batu Ferringhi Coastal Drop", "Cold Drinks" } },
-                    new TransferVehicle { Id = "van-hiace-penang", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 58m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Group Luggage Support", "High Ceiling", "Heritage Guide Driver" } }
+                    new TransferVehicle { Id = "van-hiace-penang", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 58m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Group Luggage Support", "High Ceiling", "Heritage Guide Driver" } }
                 },
                 Reviews = new List<ModuleReview>
                 {
@@ -1872,10 +2511,10 @@ new TransferService
                 CancellationPolicy = "Free cancellation up to 4 hours before flight touchdown.",
                 Rating = 4.9,
                 ReviewsCount = 420,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                        new TransferVehicle { Id = "toyota-avanza-mpv", VehicleModel = "Toyota Avanza MPV", Category = "Standard MPV", MaxPax = 4, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Cold AC", "Sim Card Setup Assistance", "Airport Parking Fee Included" } },
+                        new TransferVehicle { Id = "toyota-avanza-mpv", VehicleModel = "Toyota Avanza MPV", Category = "Standard MPV", MaxPax = 4, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Cold AC", "Sim Card Setup Assistance", "Airport Parking Fee Included" } },
                         new TransferVehicle { Id = "toyota-hiace-luxury-van", VehicleModel = "Toyota HiAce Luxury Van", Category = "Large Van", MaxPax = 10, MaxBags = 8, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Ideal for Groups & Surfers", "High Roof Interior", "Cold Towels & Water" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1896,7 +2535,7 @@ new TransferService
                 CancellationPolicy = "Free cancellation up to 4 hours before landing.",
                 Rating = 4.8,
                 ReviewsCount = 360,
-                Images = new List<string> { "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
                         new TransferVehicle { Id = "toyota-camry-executive", VehicleModel = "Toyota Camry Executive", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 32m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Expressway Tolls Included", "Leather Interior", "Fast English Dispatch" } }
@@ -1919,7 +2558,7 @@ new TransferService
                 CancellationPolicy = "Free cancellation up to 2 hours before scheduled arrival.",
                 Rating = 4.9,
                 ReviewsCount = 490,
-                Images = new List<string> { "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
                         new TransferVehicle { Id = "mercedes-e-class-sedan", VehicleModel = "Mercedes E-Class Sedan", Category = "Luxury Sedan", MaxPax = 3, MaxBags = 3, Price = 38m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Immaculate Mercedes Comfort", "Flight Tracker Included", "Meet & Greet at Belt Exit" } }
@@ -1942,7 +2581,7 @@ new TransferService
                 CancellationPolicy = "Free cancellation up to 6 hours before arrival.",
                 Rating = 4.9,
                 ReviewsCount = 380,
-                Images = new List<string> { "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
                         new TransferVehicle { Id = "toyota-alphard-vip-van", VehicleModel = "Toyota Alphard VIP Van", Category = "VIP Van", MaxPax = 5, MaxBags = 5, Price = 75m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Executive Reclining Captain Seats", "Automatic Sliding Doors", "Bilingual Chauffeur" } }
@@ -1965,10 +2604,10 @@ new TransferService
                 CancellationPolicy = "Free cancellation up to 4 hours before landing.",
                 Rating = 4.8,
                 ReviewsCount = 290,
-                Images = new List<string> { "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
-                        new TransferVehicle { Id = "toyota-commuter-van", VehicleModel = "Toyota Commuter Van", Category = "Minibus", MaxPax = 9, MaxBags = 8, Price = 28m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof AC Van", "Luggage Trailer on Request", "Airport Gate Pickup" } }
+                        new TransferVehicle { Id = "toyota-commuter-van", VehicleModel = "Toyota Commuter Van", Category = "Minibus", MaxPax = 9, MaxBags = 8, Price = 28m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof AC Van", "Luggage Trailer on Request", "Airport Gate Pickup" } }
                 },
                 Reviews = new List<ModuleReview>
                 {
@@ -1988,7 +2627,7 @@ new TransferService
                 CancellationPolicy = "Free cancellation up to 3 hours before arrival.",
                 Rating = 4.9,
                 ReviewsCount = 240,
-                Images = new List<string> { "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
                 VehicleTypes = new List<TransferVehicle>
                 {
                         new TransferVehicle { Id = "hyundai-starex-ac-van", VehicleModel = "Hyundai Starex AC Van", Category = "Minivan", MaxPax = 5, MaxBags = 5, Price = 22m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Scenic 45-min Coastal Drive", "Fixed Net Price", "English-Friendly Driver" } }
@@ -1997,16 +2636,72 @@ new TransferService
                 {
                     new ModuleReview { AuthorName = "Pierre Dubois", AuthorLocation = "Lyon, France", Rating = 5, Title = "Smooth 45 minute drive to Hoi An", Comment = "Clean modern van and very pleasant driver.", Date = "October 2026" }
                 }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 2 B2B Transfers (USD)
+            // ==========================================
+            new TransferService
+            {
+                Id = "th-trf-dxb-vip",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "DXB International Airport VIP Meet & Greet",
+                Route = "Dubai International Airport (DXB) ⇄ Downtown / Palm Jumeirah / Marina",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                LuggageRules = "Up to 4 full-size suitcases + 4 cabin bags.",
+                CancellationPolicy = "Free cancellation up to 6 hours prior to flight arrival.",
+                Rating = 4.9,
+                ReviewsCount = 195,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "th-veh-dxb-merc", VehicleModel = "Mercedes V-Class Luxury Chauffeur", Category = "Executive Van", MaxPax = 6, MaxBags = 6, Price = 85m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Flight Tracking & 90 Min Free Wait", "VIP Meet & Greet at Arrival Gate", "Cold Towels & Wi-Fi Onboard" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Tariq Al-Sayed", AuthorLocation = "Riyadh, KSA", Rating = 5.0, Title = "Flawless VIP arrival", Comment = "Chauffeur waited right past baggage claim with Mercedes V-Class.", Date = "October 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "th-trf-lhr-exec",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "London Heathrow (LHR) Executive Chauffeur",
+                Route = "London Heathrow Airport (LHR) ⇄ Central London / Mayfair / Knightsbridge",
+                City = "London",
+                Country = "United Kingdom",
+                LuggageRules = "Up to 3 standard suitcases + 2 cabin bags.",
+                CancellationPolicy = "Free cancellation up to 6 hours prior to flight arrival.",
+                Rating = 4.9,
+                ReviewsCount = 160,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
+                },
+                VehicleTypes = new List<TransferVehicle>
+                {
+                    new TransferVehicle { Id = "th-veh-lhr-bmw", VehicleModel = "BMW 5 Series Executive Sedan", Category = "Luxury Sedan", MaxPax = 3, MaxBags = 3, Price = 120m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Complimentary 60 Min Terminal Waiting", "Congestion Charge Included", "Executive Uniformed Chauffeur" } }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Victoria Bennett", AuthorLocation = "London, UK", Rating = 4.9, Title = "Dependable corporate pickup", Comment = "Clean BMW sedan and punctual despite Terminal 5 delays.", Date = "October 2026" }
+                }
             }
         };
 
-        db.TransferServices.AddRange(transfers);
+        AddMissingEntities(db, transfers, t => t.Id, existingIds);
     }
 
     private static void SeedVisas(AppDbContext db)
     {
-        if (db.VisaServices.Count() >= 12) return;
-        db.VisaServices.RemoveRange(db.VisaServices);
+        var existingIds = new HashSet<string>(db.VisaServices.AsNoTracking().Select(v => v.Id), StringComparer.OrdinalIgnoreCase);
 
         var visas = new List<VisaService>
         {
@@ -2265,16 +2960,62 @@ new TransferService
                 {
                         new FaqItem { Question = "Is health insurance included?", Answer = "Yes, basic medical and emergency insurance approved by UAE immigration is included in the fee." }
                 }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 2 B2B Visas (USD)
+            // ==========================================
+            new VisaService
+            {
+                Id = "th-visa-uae",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Country = "United Arab Emirates",
+                Title = "UAE 30-Day & 60-Day Tourist e-Visa",
+                Description = "Express B2B electronic UAE entry permit with medical insurance coverage and priority immigration processing.",
+                HeroImage = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+                Rating = 4.9,
+                SuccessRate = 99,
+                VisaTypes = new List<VisaTypeDetail>
+                {
+                    new VisaTypeDetail { Id = "th-uae-30", Name = "30-Day Single Entry Tourist e-Visa", ProcessingTime = "24 to 48 Hours", Fees = 95m, Currency = "USD", Validity = "60 Days from Issue", StayDuration = "30 Days", EntryType = "Single Entry" },
+                    new VisaTypeDetail { Id = "th-uae-60", Name = "60-Day Multi-Entry Business Visa", ProcessingTime = "48 to 72 Hours", Fees = 165m, Currency = "USD", Validity = "60 Days from Issue", StayDuration = "60 Days", EntryType = "Multiple Entry" }
+                },
+                DocumentsRequired = new List<string> { "High-resolution Passport Front & Back Scan", "Digital Passport-Size Color Photo", "Confirmed Hotel Reservation / Sponsor Details" },
+                Faqs = new List<FaqItem>
+                {
+                    new FaqItem { Question = "How fast is Express UAE e-Visa processed?", Answer = "B2B applications submitted before 1:00 PM GST are typically approved within 24 working hours." }
+                }
+            },
+            new VisaService
+            {
+                Id = "th-visa-uk",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "UK Standard Visitor & Business Visa",
+                Description = "End-to-end B2B UK visa concierge covering VFS biometric slot scheduling, document verification, and invitation letters.",
+                Country = "United Kingdom",
+                HeroImage = "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80",
+                Rating = 4.9,
+                SuccessRate = 98,
+                VisaTypes = new List<VisaTypeDetail>
+                {
+                    new VisaTypeDetail { Id = "th-uk-std6m", Name = "6-Month Multiple Entry Standard Visitor", ProcessingTime = "10 to 15 Working Days", Fees = 185m, Currency = "USD", Validity = "6 Months", StayDuration = "Up to 180 Days", EntryType = "Multiple Entry" },
+                    new VisaTypeDetail { Id = "th-uk-prio", Name = "Priority 5-Day Express Visitor Concierge", ProcessingTime = "5 Working Days", Fees = 495m, Currency = "USD", Validity = "6 Months", StayDuration = "Up to 180 Days", EntryType = "Multiple Entry" }
+                },
+                DocumentsRequired = new List<string> { "Valid Passport with 2 Blank Pages", "6-Month Certified Bank Statements", "Employment / Business Registration Letter", "Flight & Hotel Reservation" },
+                Faqs = new List<FaqItem>
+                {
+                    new FaqItem { Question = "Does the fee include priority VFS slot scheduling?", Answer = "Yes, our concierge handles application filing and biometric appointment booking." }
+                }
             }
         };
 
-        db.VisaServices.AddRange(visas);
+        AddMissingEntities(db, visas, v => v.Id, existingIds);
     }
 
     private static void SeedRestaurants(AppDbContext db)
     {
-        if (db.RestaurantItems.Count() >= 12) return;
-        db.RestaurantItems.RemoveRange(db.RestaurantItems);
+        var existingIds = new HashSet<string>(db.RestaurantItems.AsNoTracking().Select(r => r.Id), StringComparer.OrdinalIgnoreCase);
 
         var restaurants = new List<RestaurantItem>
         {
@@ -2553,15 +3294,100 @@ new TransferService
                 {
                     new ModuleReview { AuthorName = "Lucia Rossi", AuthorLocation = "Milan, Italy", Rating = 4.9, Title = "Best Cao Lau in all of Vietnam", Comment = "The open kitchen shows the noodles being freshly prepared. Incredible flavors.", Date = "October 2026" }
                 }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 3 Fine Dining & Hospitality Venues (USD)
+            // ==========================================
+            new RestaurantItem
+            {
+                Id = "th-rest-ossiano-dubai",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "Ossiano Underwater Dining, Atlantis",
+                Cuisine = "Progressive Coastal Michelin Tasting Menu",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                PriceLevel = "$$$$ (Ultra Fine Dining)",
+                Address = "Atlantis The Palm, Crescent Rd, Palm Jumeirah, Dubai",
+                OpeningHours = "06:00 PM – 11:30 PM",
+                Phone = "+971 4 426 2626",
+                Rating = 4.9,
+                ReviewsCount = 415,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80"
+                },
+                MenuHighlights = new List<string> { "11-Course Underwater Degustation Menu", "Oscietra Caviar & Hokkaido Scallop", "Sommelier Wine Pairing" },
+                Features = new List<string> { "Floor-to-Ceiling Ambassador Lagoon View", "Michelin Starred", "VIP Corporate Dining" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Richard Thornton", AuthorLocation = "Zurich, Switzerland", Rating = 5.0, Title = "Extraordinary underwater setting", Comment = "Floor-to-ceiling aquarium tables with refined tasting courses.", Date = "October 2026" }
+                }
+            },
+            new RestaurantItem
+            {
+                Id = "th-rest-sketch-london",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "Sketch Mayfair Gallery & Lecture Room",
+                Cuisine = "Contemporary European Haute Cuisine & Afternoon Tea",
+                City = "London",
+                Country = "United Kingdom",
+                PriceLevel = "$$$$ (Luxury Dining)",
+                Address = "9 Conduit Street, Mayfair, London W1S 2XG",
+                OpeningHours = "11:30 AM – 11:45 PM",
+                Phone = "+44 20 7659 4500",
+                Rating = 4.8,
+                ReviewsCount = 520,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
+                },
+                MenuHighlights = new List<string> { "Three-Michelin-Starred Lecture Room Menu", "Signature Mayfair Champagne Afternoon Tea", "Artisan Patisserie Selection" },
+                Features = new List<string> { "3 Michelin Stars", "Mayfair Private Dining Suites", "Dedicated Sommelier" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Evelyn Brooks", AuthorLocation = "London, UK", Rating = 4.9, Title = "Mayfair culinary icon", Comment = "Flawless service and bespoke art interiors for VIP guests.", Date = "October 2026" }
+                }
+            },
+            new RestaurantItem
+            {
+                Id = "th-rest-kikunoi-kyoto",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Name = "Kikunoi Honten Kaiseki, Kyoto",
+                Cuisine = "Traditional Imperial Japanese Kaiseki",
+                City = "Kyoto",
+                Country = "Japan",
+                PriceLevel = "$$$$ (Three Michelin Stars)",
+                Address = "459 Shimokawaracho, Higashiyama Ward, Kyoto",
+                OpeningHours = "12:00 PM – 09:30 PM",
+                Phone = "+81 75 561 0015",
+                Rating = 5.0,
+                ReviewsCount = 280,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
+                },
+                MenuHighlights = new List<string> { "Seasonal Kyoto Kaiseki 10-Course", "Matsutake & Wagyu Dashi", "Matcha Tea Ceremony Dessert" },
+                Features = new List<string> { "Private Tatami Garden Suites", "English Concierge Menu", "Advance Corporate Booking" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Arthur Pendelton", AuthorLocation = "San Francisco, USA", Rating = 5.0, Title = "Masterpiece of Kyoto dining", Comment = "Private garden tatami room was extraordinary.", Date = "September 2026" }
+                }
             }
         };
 
-        db.RestaurantItems.AddRange(restaurants);
+        var existingRestaurantIds = new HashSet<string>(db.RestaurantItems.AsNoTracking().Select(r => r.Id), StringComparer.OrdinalIgnoreCase);
+        AddMissingEntities(db, restaurants, r => r.Id, existingRestaurantIds);
     }
 
     private static void SeedFlightOffers(AppDbContext db)
     {
-        if (db.FlightOffers.Any()) return;
+        var existingIds = new HashSet<string>(db.FlightOffers.AsNoTracking().Select(f => f.Id), StringComparer.OrdinalIgnoreCase);
 
         var flights = new List<FlightOffer>
         {
@@ -2684,15 +3510,90 @@ new TransferService
                 AvailableSeats = 32,
                 AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
                 Inclusions = new List<string> { "Express Island Shuttle Flight", "Low Carbon Fleet", "Instant Boarding Pass" }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 3 B2B Executive Flights (USD)
+            // ==========================================
+            new FlightOffer
+            {
+                Id = "th-flt-ek501",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Airline = "Emirates",
+                FlightNumber = "EK 501",
+                OriginCity = "London",
+                DestinationCity = "Dubai",
+                OriginAirport = "London Heathrow Airport (LHR)",
+                DestinationAirport = "Dubai International Airport (DXB)",
+                DepartureTime = "09:10 AM",
+                ArrivalTime = "07:55 PM",
+                Duration = "6h 45m",
+                Stops = "Non-Stop",
+                CabinClass = "Business Class",
+                Price = 2450m,
+                Currency = "USD",
+                BaggageAllowance = "40 Kg Checked + 2 Cabin Bags",
+                MealIncluded = "Gourmet Multi-Course & Onboard Lounge",
+                AvailableSeats = 12,
+                AirlineLogo = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "Chauffeur-Drive Airport Transfer", "Emirates Business Lounge Access", "Lie-Flat Suite Seat" }
+            },
+            new FlightOffer
+            {
+                Id = "th-flt-ba106",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Airline = "British Airways",
+                FlightNumber = "BA 106",
+                OriginCity = "Dubai",
+                DestinationCity = "London",
+                OriginAirport = "Dubai International Airport (DXB)",
+                DestinationAirport = "London Heathrow Airport (LHR)",
+                DepartureTime = "02:15 AM",
+                ArrivalTime = "06:45 AM",
+                Duration = "7h 30m",
+                Stops = "Non-Stop",
+                CabinClass = "Club World",
+                Price = 2190m,
+                Currency = "USD",
+                BaggageAllowance = "46 Kg Checked + 2 Cabin Bags",
+                MealIncluded = "A La Carte Dining & High Tea",
+                AvailableSeats = 14,
+                AirlineLogo = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "Club Suite Direct Aisle Access", "Galleries Lounge Access", "Fast-Track Immigration" }
+            },
+            new FlightOffer
+            {
+                Id = "th-flt-sq321",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Airline = "Singapore Airlines",
+                FlightNumber = "SQ 321",
+                OriginCity = "London",
+                DestinationCity = "Singapore",
+                OriginAirport = "London Heathrow Airport (LHR)",
+                DestinationAirport = "Singapore Changi Airport (SIN)",
+                DepartureTime = "10:05 PM",
+                ArrivalTime = "06:15 PM",
+                Duration = "13h 10m",
+                Stops = "Non-Stop",
+                CabinClass = "Business Class",
+                Price = 3120m,
+                Currency = "USD",
+                BaggageAllowance = "40 Kg Checked + 7 Kg Cabin",
+                MealIncluded = "Book The Cook Michelin Dining",
+                AvailableSeats = 8,
+                AirlineLogo = "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=300&q=80",
+                Inclusions = new List<string> { "SilverKris Lounge Access", "Book The Cook Meal Selection", "Unlimited High-Speed Wi-Fi" }
             }
         };
 
-        db.FlightOffers.AddRange(flights);
+        AddMissingEntities(db, flights, f => f.Id, existingIds);
     }
 
     private static void SeedCruises(AppDbContext db)
     {
-        if (db.Cruises.Any()) return;
+        var existingIds = new HashSet<string>(db.Cruises.AsNoTracking().Select(c => c.Id), StringComparer.OrdinalIgnoreCase);
 
         var cruises = new List<Cruise>
         {
@@ -2873,15 +3774,246 @@ new TransferService
                     new ModuleReview { AuthorName = "Alvin Tan", AuthorLocation = "Singapore", Rating = 5, Title = "Best thing we did in Langkawi", Comment = "Floating in the jacuzzi net with a cold drink while watching the golden sunset was unforgettable.", Date = "October 2026" }
                 }
             }
+,
+            new Cruise
+            {
+                Id = "cruise-cordelia-mumbai-goa-lakshadweep",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Cordelia Cruises: Mumbai - Goa - Lakshadweep Voyage",
+                Subtitle = "The Empress • Arabian Sea Island Cruise with Pure Veg & Jain Dining",
+                CruiseLine = "Cordelia Cruises",
+                ShipName = "The Empress",
+                DeparturePort = "Mumbai Port Trust, India",
+                City = "Mumbai",
+                Country = "India",
+                DurationDays = 6,
+                DurationNights = 5,
+                Price = 38500m,
+                Currency = "INR",
+                Badge = "Pure Veg Dining",
+                Rating = 4.9,
+                ReviewsCount = 420,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Mumbai", "Goa (Mormugao)", "Lakshadweep (Kadmat)", "At Sea", "Mumbai" },
+                Inclusions = new List<string> { "All 5-Star Gourmet Buffet Meals (Dedicated Pure Veg & Jain Counters)", "Access to All Broadway Theater Shows & Live Music", "Swimming Pools, Jacuzzis & Rock Climbing Wall", "Fitness Center & Jogging Track", "Port Taxes & Gratuities Included" },
+                Exclusions = new List<string> { "Shore excursions at Goa and Kadmat", "Spa wellness treatments", "Personal expenses" },
+                SailingDates = new List<string> { "Weekly departures on Mondays & Saturdays" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "cab-interior", Name = "Interior Stateroom", Occupancy = "2 Guests", Deck = "Deck 3-5", Size = "15 sq.m", PricePerPerson = 38500m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Twin/Queen Bed", "Ensuite Shower", "Interactive TV", "Safety Locker" } },
+                    new CruiseCabinType { Id = "cab-oceanview", Name = "Ocean View Stateroom", Occupancy = "2-3 Guests", Deck = "Deck 4-7", Size = "18 sq.m", PricePerPerson = 49500m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Picture Window Sea View", "Seating Sofa", "Room Service", "Mini Bar" } },
+                    new CruiseCabinType { Id = "cab-balcony", Name = "Mini Suite with Private Balcony", Occupancy = "2-4 Guests", Deck = "Deck 8-10", Size = "27 sq.m", PricePerPerson = 72000m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Private Teak Balcony", "Bathtub", "Priority Check-in", "Butler Service" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Mumbai Port Trust", Arrive = "12:00", Depart = "16:30", Activity = "Embarkation, welcome live band, and sunset sailaway over Mumbai Harbour" },
+                    new CruiseItineraryDay { Day = 2, Port = "Mormugao, Goa", Arrive = "09:00", Depart = "18:00", Activity = "Goa shore excursions, pristine beach walks, and evening pool deck party" },
+                    new CruiseItineraryDay { Day = 3, Port = "Kadmat Island, Lakshadweep", Arrive = "08:00", Depart = "17:00", Activity = "Crystal lagoon snorkeling, coral reef glass-bottom boat tour & coconut grove walk" },
+                    new CruiseItineraryDay { Day = 4, Port = "Cruising at Sea", Arrive = "00:00", Depart = "23:59", Activity = "Broadway theatrical performance, gala dinner with Jain culinary showcase & casino" },
+                    new CruiseItineraryDay { Day = 5, Port = "Mumbai Port Trust", Arrive = "08:00", Depart = "08:00", Activity = "Gourmet buffet breakfast and relaxed disembarkation at Mumbai terminal" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Kunal Patel", AuthorLocation = "Ahmedabad, India", Rating = 5, Title = "Best pure veg cruise ever", Comment = "The Jain food counter was exceptional with wide varieties, live music every night was world class.", Date = "October 2026" }
+                }
+            },
+            new Cruise
+            {
+                Id = "cruise-genting-dream-singapore",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Genting Dream: Singapore - Penang - Phuket Sailing",
+                Subtitle = "Genting Dream • Halal & Jain Certified Galleys with Waterslides & Shows",
+                CruiseLine = "Resorts World Cruises",
+                ShipName = "Genting Dream",
+                DeparturePort = "Marina Bay Cruise Centre, Singapore",
+                City = "Singapore",
+                Country = "Singapore",
+                DurationDays = 5,
+                DurationNights = 4,
+                Price = 42000m,
+                Currency = "INR",
+                Badge = "Family Bestseller",
+                Rating = 4.8,
+                ReviewsCount = 380,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Singapore", "Penang", "Phuket", "At Sea", "Singapore" },
+                Inclusions = new List<string> { "Full Board Dining (Halal & Jain Certified)", "Waterslide Park with 6 Different Slides & Ropes Course", "Zouk Beach Club & Nightly Production Shows", "Port Charges and Gratuities" },
+                Exclusions = new List<string> { "Shore excursions in Penang and Phuket", "Specialty dining", "Wi-Fi packages" },
+                SailingDates = new List<string> { "Departures every Sunday & Wednesday" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "gd-interior", Name = "Interior Stateroom", Occupancy = "2-4 Guests", Deck = "Deck 5, 8-11", Size = "14 sq.m", PricePerPerson = 42000m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Custom Bedding", "Smart TV", "Ensuite Shower", "Safe" } },
+                    new CruiseCabinType { Id = "gd-balcony", Name = "Balcony Stateroom", Occupancy = "2-4 Guests", Deck = "Deck 9-13", Size = "20 sq.m", PricePerPerson = 58000m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Private Balcony", "Ocean Front View", "Complimentary High Speed Wi-Fi" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Singapore (Marina Bay)", Arrive = "13:00", Depart = "19:00", Activity = "Boarding at Marina Bay, welcome feast and sail through the Malacca Strait" },
+                    new CruiseItineraryDay { Day = 2, Port = "Penang, Malaysia", Arrive = "15:00", Depart = "22:00", Activity = "Explore UNESCO heritage streets of George Town, street art & colonial piers" },
+                    new CruiseItineraryDay { Day = 3, Port = "Phuket, Thailand", Arrive = "08:00", Depart = "19:00", Activity = "Patong beach tour, island hopping to James Bond island or Phi Phi" },
+                    new CruiseItineraryDay { Day = 4, Port = "Cruising at Sea", Arrive = "00:00", Depart = "23:59", Activity = "Zodiac Theatre magic show, waterslide races and farewell captain's dinner" },
+                    new CruiseItineraryDay { Day = 5, Port = "Singapore (Marina Bay)", Arrive = "07:00", Depart = "07:00", Activity = "Breakfast and morning arrival in Singapore" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Rakesh Shah", AuthorLocation = "Surat, India", Rating = 5, Title = "Spectacular family sailing", Comment = "Kids loved the waterslides and we got pure vegetarian dining easily throughout the cruise.", Date = "October 2026" }
+                }
+            },
+            new Cruise
+            {
+                Id = "cruise-costa-toscana-dubai",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf",
+                Subtitle = "Costa Toscana • Ultra Luxury Mega Ship with Colosseo Acrobatics & Fine Dining",
+                CruiseLine = "Costa Cruises",
+                ShipName = "Costa Toscana",
+                DeparturePort = "Port Rashid Terminal 3, Dubai, UAE",
+                City = "Dubai",
+                Country = "UAE",
+                DurationDays = 8,
+                DurationNights = 7,
+                Price = 65000m,
+                Currency = "INR",
+                Badge = "Luxury Ocean Cruise",
+                Rating = 4.9,
+                ReviewsCount = 512,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1593699445053-71589592104b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Dubai (Port Rashid)", "Abu Dhabi", "Doha, Qatar", "Muscat, Oman", "Dubai" },
+                Inclusions = new List<string> { "Italian & International Fine Dining with Dedicated Vegetarian Selections", "Colosseo Central Show Area with Acrobatic Spectaculars", "Solemio Spa Thalassotherapy Pool Access", "Overnight Hotel-in-Port Stay in Dubai & Muscat Harbour", "All Port Authority Taxes and Daily Maritime Gratuities" },
+                Exclusions = new List<string> { "Ferrari World tour", "Specialty drinks packages", "Personal insurance" },
+                SailingDates = new List<string> { "Weekly departures on Fridays from Dubai" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "ct-interior", Name = "Standard Classic Cabin", Occupancy = "2 Guests", Deck = "Deck 4-7", Size = "16 sq.m", PricePerPerson = 65000m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Interactive TV", "Ensuite Marble Shower", "Personal Safe" } },
+                    new CruiseCabinType { Id = "ct-balcony", Name = "Balcony Stateroom with Sea Terrace", Occupancy = "2 Guests", Deck = "Deck 8-12", Size = "26 sq.m", PricePerPerson = 84000m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Private Terrace", "Sun Loungers", "Breakfast In Bed" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Dubai (Port Rashid)", Arrive = "12:00", Depart = "22:00", Activity = "Embarkation, Italian welcome aperitivo, and panoramic sail past Burj Al Arab" },
+                    new CruiseItineraryDay { Day = 2, Port = "Abu Dhabi", Arrive = "08:00", Depart = "21:00", Activity = "Visit Sheikh Zayed Grand Mosque, Yas Island & Louvre Abu Dhabi" },
+                    new CruiseItineraryDay { Day = 3, Port = "Doha, Qatar", Arrive = "08:00", Depart = "18:00", Activity = "Souq Waqif discovery, Katara Cultural Village & traditional dhow harbor" },
+                    new CruiseItineraryDay { Day = 4, Port = "Cruising at Sea", Arrive = "00:00", Depart = "23:59", Activity = "Pool deck relaxation, Colosseo acrobatic show & gourmet Italian 5-course dinner" },
+                    new CruiseItineraryDay { Day = 5, Port = "Muscat, Oman", Arrive = "07:00", Depart = "23:59", Activity = "Sultan Qaboos Grand Mosque, Mutrah Souk & dolphin watching catamaran excursion" },
+                    new CruiseItineraryDay { Day = 6, Port = "Dubai (Port Rashid)", Arrive = "13:00", Depart = "23:59", Activity = "Arrival back in Dubai with overnight stay on board, evening Marina walk" },
+                    new CruiseItineraryDay { Day = 7, Port = "Dubai (Port Rashid)", Arrive = "00:00", Depart = "23:59", Activity = "Day trip to Dubai Mall & Burj Khalifa, farewell white party on lido deck" },
+                    new CruiseItineraryDay { Day = 8, Port = "Dubai (Port Rashid)", Arrive = "08:00", Depart = "08:00", Activity = "Breakfast and relaxed disembarkation" }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Meera Desai", AuthorLocation = "Vadodara, India", Rating = 5, Title = "Unbelievable luxury", Comment = "Costa Toscana is like a floating palace. The Colosseo acrobatics show was jaw-dropping.", Date = "October 2026" }
+                }
+            },
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 2 B2B Luxury Cruises (USD)
+            // ==========================================
+            new Cruise
+            {
+                Id = "th-cruise-mediterranean",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Mediterranean Capitals & Amalfi Coast Explorer",
+                Subtitle = "7 Nights sailing Barcelona, Marseille, Genoa, Rome Civitavecchia & Naples",
+                CruiseLine = "MSC Yacht Club",
+                ShipName = "MSC World Europa",
+                DeparturePort = "Port of Barcelona Terminal",
+                City = "Barcelona",
+                Country = "Spain",
+                DurationDays = 8,
+                DurationNights = 7,
+                Price = 1290m,
+                Currency = "USD",
+                Badge = "Yacht Club B2B",
+                Rating = 4.9,
+                ReviewsCount = 340,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Barcelona", "Marseille", "Genoa", "Rome (Civitavecchia)", "Naples", "Barcelona" },
+                Inclusions = new List<string> { "24-Hour Private Butler & Concierge", "Priority Embarkation", "All-Inclusive Drinks & Thermal Spa", "Michelin Specialty Dining" },
+                Exclusions = new List<string> { "Shore excursions & flights" },
+                SailingDates = new List<string> { "Every Sunday Year-Round" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "th-ct-deluxe", Name = "Deluxe Balcony Suite", Occupancy = "2 Guests", Deck = "Deck 11-14", Size = "28 sq.m", PricePerPerson = 1290m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Private Balcony", "Breakfast In Suite", "Spa Access" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Barcelona", Arrive = "10:00", Depart = "18:00", Activity = "Priority Yacht Club check-in and champagne sailaway." },
+                    new CruiseItineraryDay { Day = 4, Port = "Rome (Civitavecchia)", Arrive = "07:00", Depart = "19:00", Activity = "Private Vatican Museums and Colosseum VIP transfer." }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Julian Vance", AuthorLocation = "London, UK", Rating = 5.0, Title = "Exceptional Mediterranean voyage", Comment = "Private Yacht Club dining room felt like a private yacht.", Date = "October 2026" }
+                }
+            },
+            new Cruise
+            {
+                Id = "th-cruise-arabian-gulf",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Dubai & Arabian Gulf Executive Winter Voyage",
+                Subtitle = "4 Nights Port Rashid Dubai, Sir Bani Yas Wildlife Reserve & Abu Dhabi",
+                CruiseLine = "Royal Caribbean International",
+                ShipName = "Anthem of the Seas",
+                DeparturePort = "Port Rashid Dubai Cruise Terminal",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                DurationDays = 5,
+                DurationNights = 4,
+                Price = 690m,
+                Currency = "USD",
+                Badge = "Winter B2B Special",
+                Rating = 4.8,
+                ReviewsCount = 265,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1593699445053-71589592104b?auto=format&fit=crop&w=1200&q=80"
+                },
+                PortsOfCall = new List<string> { "Dubai", "Abu Dhabi", "Sir Bani Yas Island", "Dubai" },
+                Inclusions = new List<string> { "Full-Board Gourmet Dining", "North Star Viewing Capsule", "Broadway Evening Productions" },
+                Exclusions = new List<string> { "Gratuities & shore tours" },
+                SailingDates = new List<string> { "Every Monday & Friday" },
+                CabinTypes = new List<CruiseCabinType>
+                {
+                    new CruiseCabinType { Id = "th-ct-oceanview", Name = "Ocean View Balcony Stateroom", Occupancy = "2 Guests", Deck = "Deck 9-12", Size = "24 sq.m", PricePerPerson = 690m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80", Amenities = new List<string> { "Sea Terrace", "24h Room Service" } }
+                },
+                Itinerary = new List<CruiseItineraryDay>
+                {
+                    new CruiseItineraryDay { Day = 1, Port = "Dubai (Port Rashid)", Arrive = "11:00", Depart = "20:00", Activity = "Embarkation and skyline cruise past Burj Khalifa & Palm." },
+                    new CruiseItineraryDay { Day = 3, Port = "Sir Bani Yas Island", Arrive = "08:00", Depart = "17:00", Activity = "Private beach cabanas and wildlife reserve jeep safari." }
+                },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Sonia Kapoor", AuthorLocation = "New Delhi, India", Rating = 4.9, Title = "Great short Gulf break", Comment = "Sir Bani Yas wildlife beach stop was the highlight.", Date = "October 2026" }
+                }
+            }
         };
 
-        db.Cruises.AddRange(cruises);
+        AddMissingEntities(db, cruises, c => c.Id, existingIds);
     }
 
     private static void SeedBuildPackages(AppDbContext db)
     {
-        if (db.BuildPackageItems.Any()) return;
-
         var packages = new List<BuildPackageItem>
         {
             new BuildPackageItem
@@ -2907,7 +4039,9 @@ new TransferService
                 Images = new List<string>
                 {
                     "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                    "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
                 },
                 Reviews = new List<ModuleReview>
                 {
@@ -2919,7 +4053,7 @@ new TransferService
                 Id = "combo-bali-romantic-villa",
                 BrandId = "wanderly",
                 IsDemo = true,
-                Title = "Custom Bali Romantic Pool Villa",
+                Title = "Custom Bali Romantic Pool Villa Combo",
                 Subtitle = "Flights + 6N Villa + Nusa Penida + Dedicated Chauffeur",
                 City = "Bali",
                 Country = "Indonesia",
@@ -2937,123 +4071,301 @@ new TransferService
                 Images = new List<string>
                 {
                     "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Anjali & Ronak Shah", AuthorLocation = "Mumbai, India", Rating = 5, Title = "Dream honeymoon combination", Comment = "The private pool villa and dedicated driver made our trip stress-free.", Date = "October 2026" }
+                    "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1200&q=80"
                 }
             },
             new BuildPackageItem
             {
-                Id = "combo-singapore-sentosa",
+                Id = "combo-singapore-family-adventure",
                 BrandId = "wanderly",
                 IsDemo = true,
-                Title = "Custom Singapore Sentosa Family Holiday",
-                Subtitle = "Flights + 4★ Hotel + Universal Studios + Mandai Safari",
+                Title = "Singapore Sentosa & Marina Bay Family Combo",
+                Subtitle = "Flights + Marina Bay Hotel + Universal Studios + Airport Chauffeur",
                 City = "Singapore",
                 Country = "Singapore",
                 DurationDays = 5,
                 DurationNights = 4,
-                BasePrice = 70700m,
+                BasePrice = 65000m,
                 DiscountPercentage = 18,
-                FinalPrice = 58000m,
+                FinalPrice = 53300m,
                 Currency = "INR",
-                IncludedHotel = "Park Hotel Clarke Quay / Shangri-La Singapore (4 Nights)",
-                IncludedFlight = "Mumbai (BOM) ⇄ Singapore Changi (SIN)",
-                IncludedTransfer = "Private Airport & Attraction Chauffeur",
-                IncludedTours = new List<string> { "Universal Studios Singapore One-Day Pass", "Mandai Night Safari Tram Tour", "Gardens by the Bay & Cloud Forest" },
-                Highlights = new List<string> { "Kids Stay & Eat Free Promotions", "Skip Ticket Lines with Direct Vouchers", "Sentosa Cable Car Round Trip" },
+                IncludedHotel = "Orchard Rendezvous Hotel (4 Nights)",
+                IncludedFlight = "Ahmedabad (AMD) ⇄ Singapore Changi (SIN) Direct",
+                IncludedTransfer = "Private Airport Van (Toyota Vellfire)",
+                IncludedTours = new List<string> { "Universal Studios Singapore One-Day Pass", "Gardens by the Bay Flower Dome & Cloud Forest", "Night Safari Tram Ride" },
+                Highlights = new List<string> { "Kids Stay Free with Family Room", "Direct Changi Airport Chauffeur", "Free Sentosa Monorail Pass" },
                 Images = new List<string>
                 {
                     "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Kunal Doshi", AuthorLocation = "Vadodara, India", Rating = 4.9, Title = "Perfect family package", Comment = "Universal Studios tickets worked instantly on phone without queueing.", Date = "October 2026" }
+                    "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1506354666786-959d6d497f1a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
                 }
             },
             new BuildPackageItem
             {
-                Id = "combo-langkawi-island-escape",
+                Id = "combo-thailand-islands-explorer",
                 BrandId = "travelpro",
                 IsDemo = true,
-                Title = "Langkawi Complete Island Escape",
-                Subtitle = "Airport Transfer + 4N Beach Resort + Self-Drive Car Rental + Sunset Cruise",
+                Title = "Phuket & Krabi Twin Island Escape",
+                Subtitle = "Flights + Beachfront Stays + Speedboat Cruises + VIP Vans",
+                City = "Phuket",
+                Country = "Thailand",
+                DurationDays = 6,
+                DurationNights = 5,
+                BasePrice = 750m,
+                DiscountPercentage = 20,
+                FinalPrice = 600m,
+                Currency = "USD",
+                IncludedHotel = "Patong Beach Resort (3N) + Krabi Cliff Resort (2N)",
+                IncludedFlight = "Bangkok (BKK) ⇄ Phuket (HKT) / Krabi (KBV)",
+                IncludedTransfer = "Private AC Commuter Van Airport & Intercity Transfer",
+                IncludedTours = new List<string> { "Phi Phi & Maya Bay Speedboat Day Cruise", "James Bond Island & Sea Canoe Adventure", "Four Islands Sunset Catamaran" },
+                Highlights = new List<string> { "Save $150 on package bundle", "Complimentary Snorkeling Equipment", "Free Hotel Buffet Breakfasts" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1589394815804-964ed0be2eb5?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80"
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-langkawi-island-getaway",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Langkawi Island Paradise & Self-Drive Pack",
+                Subtitle = "Berjaya Beach Resort + Car Rental + Mangrove Boat Tour + Cable Car",
                 City = "Langkawi",
                 Country = "Malaysia",
                 DurationDays = 5,
                 DurationNights = 4,
-                BasePrice = 615m,
+                BasePrice = 520m,
                 DiscountPercentage = 20,
-                FinalPrice = 490m,
+                FinalPrice = 416m,
                 Currency = "USD",
-                IncludedHotel = "Pelangi Beach Resort & Spa, Langkawi (4 Nights)",
-                IncludedFlight = "Kuala Lumpur (KUL) ⇄ Langkawi (LGK) AirAsia",
-                IncludedTransfer = "Airport Meet & Greet VIP Delivery",
-                IncludedTours = new List<string> { "Perodua Alza 1.5 (A) 5-Day Rental Car", "Sunset Catamaran Dinner Cruise with Jacuzzi Net", "Kilim Karst Geoforest Mangrove Safari" },
-                Highlights = new List<string> { "Free Vehicle Delivery & Airport Drop-off", "Zero Deposit Hassle", "Sunset BBQ Cruise Included" },
+                IncludedHotel = "Berjaya Langkawi Resort Chalet (4 Nights)",
+                IncludedFlight = "Kuala Lumpur (KUL) ⇄ Langkawi (LGK) AirAsia Return",
+                IncludedTransfer = "Included 5-Day Perodua Alza Self-Drive Car Rental",
+                IncludedTours = new List<string> { "Kilim Geoforest Mangrove & Eagle Feeding Boat Safari", "Langkawi SkyCab & SkyBridge VIP Express Ticket", "Sunset Dinner Cruise with Saltwater Jacuzzi" },
+                Highlights = new List<string> { "Includes 5-Day Rental Car with Unlimited Island Mileage", "Chalet Overlooking Andaman Sea", "Full Flexible Schedule" },
                 Images = new List<string>
                 {
+                    "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                    "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80"
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-kashmir-paradise-luxury",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Kashmir Royal Houseboat & Valley Combo",
+                Subtitle = "Houseboat + Luxury Resort + Gondola + Chauffeur",
+                City = "Srinagar",
+                Country = "India",
+                DurationDays = 6,
+                DurationNights = 5,
+                BasePrice = 45000m,
+                DiscountPercentage = 20,
+                FinalPrice = 36000m,
+                Currency = "INR",
+                IncludedHotel = "Luxury Dal Lake Houseboat (2N) + Khyber Gulmarg (3N)",
+                IncludedFlight = "Delhi (DEL) ⇄ Srinagar (SXR) Return",
+                IncludedTransfer = "Private Chauffeur Innova Crysta for all 6 Days",
+                IncludedTours = new List<string> { "Gulmarg Gondola Phase 1 & 2 Cable Car Ticket", "Pahalgam Betaab Valley & Aru Valley Tour", "Shikara Sunset Cruise on Dal Lake" },
+                Highlights = new List<string> { "Authentic Kashmiri Dining Care", "Dedicated Mountain Chauffeur", "VIP Gondola Queue Assistance" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-vietnam-heritage-cruise",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Vietnam Hanoi & Halong Luxury Bay Combo",
+                Subtitle = "Hanoi Old Quarter + 5★ Overnight Cruise + Transfers",
+                City = "Hanoi",
+                Country = "Vietnam",
+                DurationDays = 5,
+                DurationNights = 4,
+                BasePrice = 680m,
+                DiscountPercentage = 22,
+                FinalPrice = 530m,
+                Currency = "USD",
+                IncludedHotel = "Hanoi Pearl Hotel (3N) + Ambassador Cruise Suite (1N)",
+                IncludedFlight = "Bangkok (BKK) ⇄ Hanoi (HAN) Return",
+                IncludedTransfer = "Limousine DCar Hanoi ⇄ Halong Bay Highway Chauffeur",
+                IncludedTours = new List<string> { "Halong Bay Kayaking & Ti Top Island Hike", "Hanoi Old Quarter Street Food & Cyclo Tour", "Ninh Binh Trang An Boat Caves Safari" },
+                Highlights = new List<string> { "Private Balcony Cabin on Cruise", "Luxury DCar Highway Transit", "English Speaking Expert Guide" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-scotland-highlands-castle",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Scottish Highlands & Castles Heritage Pack",
+                Subtitle = "Edinburgh Heritage Stays + Jacobite Steam Train + Luxury Car",
+                City = "Edinburgh",
+                Country = "United Kingdom",
+                DurationDays = 5,
+                DurationNights = 4,
+                BasePrice = 1100m,
+                DiscountPercentage = 15,
+                FinalPrice = 935m,
+                Currency = "USD",
+                IncludedHotel = "The Balmoral Hotel Edinburgh (2N) + Inverness Highland Castle Lodge (2N)",
+                IncludedFlight = "London (LHR) ⇄ Edinburgh (EDI) British Airways",
+                IncludedTransfer = "Range Rover Executive Chauffeur & Self-Drive Handover",
+                IncludedTours = new List<string> { "Jacobite Steam Train & Highlands Excursion", "Edinburgh Castle VIP Morning Tour", "Loch Ness & Urquhart Castle Boat Cruise" },
+                Highlights = new List<string> { "Save 15% on curated UK B2B bundle", "Flexible Date Modification", "24/7 VIP Concierge Desk" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
                 },
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "David Lim", AuthorLocation = "Kuala Lumpur, Malaysia", Rating = 5, Title = "Great bundle deal for Langkawi", Comment = "Car was spotless and delivered right outside arrivals terminal. The sunset cruise was top class.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Sarah Whitaker", AuthorLocation = "Chicago, USA", Rating = 4.9, Title = "Hassle-free UK rail & hotel pack", Comment = "Everything coordinated from Heathrow arrival to Edinburgh castle tour.", Date = "October 2026" }
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-switzerland-alps-express",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Swiss Alps Panorama: Zurich, Interlaken & Zermatt",
+                Subtitle = "First-Class Swiss Rail + 5★ Alpine Resorts + Jungfraujoch + Mercedes Chauffeur",
+                City = "Zurich",
+                Country = "Switzerland",
+                DurationDays = 7,
+                DurationNights = 6,
+                BasePrice = 1850m,
+                DiscountPercentage = 18,
+                FinalPrice = 1517m,
+                Currency = "USD",
+                IncludedHotel = "Baur au Lac Zurich (2N) + Victoria-Jungfrau Interlaken (2N) + Mont Cervin Zermatt (2N)",
+                IncludedFlight = "London (LHR) ⇄ Zurich (ZRH) Swiss International",
+                IncludedTransfer = "Mercedes-Benz S-Class Airport & First-Class Swiss Rail Pass",
+                IncludedTours = new List<string> { "Jungfraujoch Top of Europe Cogwheel Train", "Matterhorn Glacier Paradise Cable Car", "Lake Brienz Private Steamboat Excursion" },
+                Highlights = new List<string> { "Unlimited First Class Swiss Rail Travel", "Alpine Panorama View Hotel Rooms", "VIP Concierge Booking" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"
+                }
+            },
+            new BuildPackageItem
+            {
+                Id = "combo-gujarat-heritage-statue",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Gujarat Heritage & Statue of Unity Royal Pack",
+                Subtitle = "Ahmedabad + Tent City Narmada + Sasan Gir Lion Safari + Innova Chauffeur",
+                City = "Ahmedabad",
+                Country = "India",
+                DurationDays = 5,
+                DurationNights = 4,
+                BasePrice = 38000m,
+                DiscountPercentage = 20,
+                FinalPrice = 30400m,
+                Currency = "INR",
+                IncludedHotel = "House of MG Heritage Ahmedabad (1N) + Statue Tent City 1 (2N) + Gir Safari Lodge (1N)",
+                IncludedFlight = "Mumbai / Delhi ⇄ Ahmedabad (AMD) Return",
+                IncludedTransfer = "Toyota Innova Crysta Dedicated Chauffeur for 5 Days",
+                IncludedTours = new List<string> { "Statue of Unity Viewing Gallery & Light & Sound Show", "Sasan Gir National Park Open Gypsy Safari", "Sabarmati Ashram & Adalaj Stepwell Heritage Tour" },
+                Highlights = new List<string> { "100% Pure Gujarati & Jain Food Provided", "Luxury AC Tent City Stay", "Confirmed Gir Gypsy Safari Permit" },
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
                 }
             }
         };
 
-        db.BuildPackageItems.AddRange(packages);
+        UpsertBuildPackages(db, packages);
     }
 
     private static void SeedCarRentals(AppDbContext db)
     {
-        if (db.CarRentals.Any()) return;
-
         var cars = new List<CarRental>
         {
+            // ==========================================
+            // TRAVELPRO (travelpro) - 7 Island & City Cars (USD)
+            // ==========================================
             new CarRental
             {
                 Id = "car-perodua-myvi-langkawi",
                 BrandId = "travelpro",
                 IsDemo = true,
-                Title = "Perodua Myvi 1.3 G (A)",
-                Subtitle = "Malaysia's King of Compacts • Economical & Easy to Park",
+                Title = "Perodua Myvi 1.3 G Premium (2025)",
+                Subtitle = "Malaysia's Iconic Compact Hatchback • Agile, Economical & Easy to Park",
                 Category = "Compact",
                 City = "Langkawi",
                 Country = "Malaysia",
-                Location = "Langkawi International Airport (LGK) / Kuah Jetty",
+                Location = "Langkawi International Airport (LGK) / Kuah Ferry Jetty",
                 Seats = 5,
                 Doors = 5,
-                LargeBags = 1,
+                LargeBags = 2,
                 SmallBags = 2,
-                Transmission = "Automatic",
-                FuelType = "Petrol",
+                Transmission = "Automatic D-CVT",
+                FuelType = "Petrol (21.1 km/L)",
                 HasAirConditioning = true,
-                Mileage = "Unlimited Mileage",
+                Mileage = "Unlimited Island Mileage",
                 PricePerDay = 26m,
                 Currency = "USD",
                 Rating = 4.9,
-                ReviewsCount = 210,
+                ReviewsCount = 248,
                 Badge = "Top Budget Pick",
                 CancellationPolicy = "Free cancellation up to 48 hours before pickup",
                 SecurityDeposit = 40m,
                 MinimumAge = 21,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
-                Features = new List<string> { "Touchscreen Radio with Bluetooth", "Reverse Camera & Sensors", "Keyless Push Start" },
-                Inclusions = new List<string> { "Standard Collision Damage Cover (CDW)", "24/7 Island Breakdown Support", "Unlimited Mileage" },
-                Requirements = new List<string> { "Valid Driving License (English/International)", "Passport Copy", "Minimum Age 21 Years" }
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Touchscreen Display with Bluetooth", "Reverse Camera & Parking Sensors", "Keyless Push Start Button", "Eco Idle Stop-Start System", "USB Fast Charging Ports" },
+                Inclusions = new List<string> { "Standard Collision Damage Cover (CDW)", "24/7 Island Roadside Assistance", "Unlimited Langkawi Island Mileage", "Free Airport Terminal Delivery & Collection" },
+                Requirements = new List<string> { "Valid Driving License (English or International Permit)", "Passport Copy", "Minimum Age 21 Years", "Refundable Security Deposit ($40 / RM150)" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Marcus Tan", AuthorLocation = "Singapore", Rating = 5.0, Title = "Perfect runabout for Langkawi", Comment = "Car was handed over right outside LGK arrivals clean and with a full tank. Very fuel efficient on island roads.", Date = "October 2026" },
+                    new ModuleReview { AuthorName = "Emily Watson", AuthorLocation = "Melbourne, Australia", Rating = 4.8, Title = "Great AC and super easy parking", Comment = "Drove up to Tanjung Rhu and SkyCab with zero trouble. Easy handover at Kuah Jetty when leaving.", Date = "October 2026" }
+                }
             },
             new CarRental
             {
                 Id = "car-perodua-alza-langkawi",
                 BrandId = "travelpro",
                 IsDemo = true,
-                Title = "Perodua Alza New Variant 1.5 (A)",
-                Subtitle = "Modern 7-Seater Family MPV with Spacious Interior & High Clearance",
+                Title = "Perodua Alza 1.5 AV 7-Seater (2025)",
+                Subtitle = "Modern 7-Seater Family MPV with High Ground Clearance & Smart Drive Assist",
                 Category = "MPV",
                 City = "Langkawi",
                 Country = "Malaysia",
@@ -3062,31 +4374,581 @@ new TransferService
                 Doors = 5,
                 LargeBags = 3,
                 SmallBags = 3,
-                Transmission = "Automatic",
-                FuelType = "Petrol",
+                Transmission = "Automatic D-CVT",
+                FuelType = "Petrol (18.9 km/L)",
                 HasAirConditioning = true,
-                Mileage = "Unlimited Mileage",
-                PricePerDay = 40m,
+                Mileage = "Unlimited Island Mileage",
+                PricePerDay = 42m,
                 Currency = "USD",
                 Rating = 4.9,
-                ReviewsCount = 185,
+                ReviewsCount = 195,
                 Badge = "Family Favorite",
                 CancellationPolicy = "Free cancellation up to 48 hours before pickup",
                 SecurityDeposit = 50m,
                 MinimumAge = 21,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
-                Features = new List<string> { "Apple CarPlay & Android Auto", "360-Degree Camera", "Rear AC Vents" },
-                Inclusions = new List<string> { "Comprehensive Insurance", "Airport Delivery & Drop", "Unlimited Island Kilometers" },
-                Requirements = new List<string> { "Valid Driver's License", "Credit Card / Cash Security Deposit" }
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "9-Inch Touchscreen with Apple CarPlay & Android Auto", "360-Degree Panoramic View Monitor", "Rear Passenger AC Blower Vents", "Electronic Parking Brake with Auto Hold", "Flexible Fold-Flat 3rd Row" },
+                Inclusions = new List<string> { "Comprehensive Insurance with CDW", "Free Airport / Cenang Hotel Handover", "Unlimited Kilometers Across Langkawi", "24/7 Road Support" },
+                Requirements = new List<string> { "Valid Driving License", "Passport Copy", "Minimum Age 21 Years", "Security Deposit ($50 / RM200)" },
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "David Chen", AuthorLocation = "Hong Kong", Rating = 5.0, Title = "Spacious enough for 5 adults + 4 suitcases", Comment = "Alza gave our family great comfort. Rear AC vents kept everyone cool in tropical Langkawi heat.", Date = "October 2026" }
+                }
+            },
+            new CarRental
+            {
+                Id = "car-perodua-axia-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Perodua Axia 1.0 G Eco-Drive (2025)",
+                Subtitle = "Ultra-compact eco runabout with best-in-class fuel efficiency & easy island parking",
+                Category = "Economy",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi International Airport (LGK) / Pantai Cenang",
+                Seats = 4,
+                Doors = 5,
+                LargeBags = 1,
+                SmallBags = 2,
+                Transmission = "Automatic",
+                FuelType = "Petrol (22.5 km/L)",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 24m,
+                Currency = "USD",
+                Rating = 4.8,
+                ReviewsCount = 182,
+                Badge = "Best Budget Deal",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 35m,
+                MinimumAge = 21,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1508974239320-0a029497e820?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Automatic Transmission", "Electric Power Steering", "Chilled Air Conditioning", "Bluetooth Audio & Handsfree", "ISOFIX Child Seat Anchors" },
+                Inclusions = new List<string> { "Collision Damage Waiver (CDW)", "Unlimited Mileage across Langkawi", "Free Airport Meet & Greet", "Island Road Map" },
+                Requirements = new List<string> { "Valid Driving License", "Passport Copy", "Minimum Age 21" }
+            },
+            new CarRental
+            {
+                Id = "car-toyota-veloz-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Toyota Veloz 1.5 Cross-MPV (2025)",
+                Subtitle = "Premium 7-seater crossover MPV with wireless Apple CarPlay & Toyota Safety Sense",
+                Category = "MPV",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi International Airport (LGK) / Kuah Jetty",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "Automatic CVT",
+                FuelType = "Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 52m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 156,
+                Badge = "Popular Group Pick",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 60m,
+                MinimumAge = 21,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Wireless Smartphone Charging Qi Pad", "360 Panoramic View Camera", "Digital TFT 7-Inch Gauge Cluster", "Pre-Collision System & Lane Departure Alert" },
+                Inclusions = new List<string> { "Full CDW Protection", "Free Airport Terminal Delivery", "Unlimited Kilometers", "24/7 Breakdown Hotline" },
+                Requirements = new List<string> { "Valid Driving License", "Security Deposit ($60)" }
+            },
+            new CarRental
+            {
+                Id = "car-toyota-alphard-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Toyota Alphard Executive Lounge 2.5 (2024)",
+                Subtitle = "First-class executive captain-chair MPV for VIP island touring and resort transfers",
+                Category = "Luxury",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi International Airport (LGK) / Datai & St. Regis Delivery",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 4,
+                SmallBags = 4,
+                Transmission = "Automatic",
+                FuelType = "Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Island Mileage",
+                PricePerDay = 135m,
+                Currency = "USD",
+                Rating = 5.0,
+                ReviewsCount = 112,
+                Badge = "VIP Lounge Class",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 120m,
+                MinimumAge = 23,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1563720223523-491ff04651de?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Ottoman Power Reclining Captain Chairs", "Dual Power Sliding Doors", "Rear Roof Entertainment HDMI Monitor", "JBL Premium Audio Surround", "Triple-Zone Climate Control" },
+                Inclusions = new List<string> { "VIP Terminal Apron Delivery", "Comprehensive Insurance", "Unlimited Island Mileage", "Complimentary Cold Bottled Waters" },
+                Requirements = new List<string> { "Valid International Driving Permit", "Passport Copy", "Credit Card Deposit" }
+            },
+            new CarRental
+            {
+                Id = "car-honda-city-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Honda City 1.5 V i-VTEC Sedan (2025)",
+                Subtitle = "Refined 5-passenger Japanese sedan with roomy 519L trunk & Honda SENSING safety",
+                Category = "Sedan",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi International Airport (LGK) / Kuah Town",
+                Seats = 5,
+                Doors = 4,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "Automatic CVT",
+                FuelType = "Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 35m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 140,
+                Badge = "Comfort Sedan",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 45m,
+                MinimumAge = 21,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1619682817481-e994891cd1f5?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Honda SENSING Active Safety Suite", "8-Speaker Premium Audio", "Automatic Climate Control with Rear Vents", "Cruise Control & Paddle Shifters" },
+                Inclusions = new List<string> { "Standard Insurance with CDW", "Free Airport Terminal Delivery", "Unlimited Island Kilometers" },
+                Requirements = new List<string> { "Valid Driving License", "Passport Copy" }
+            },
+            new CarRental
+            {
+                Id = "car-mazda-cx5-langkawi",
+                BrandId = "travelpro",
+                IsDemo = true,
+                Title = "Mazda CX-5 2.0 High Crossover SUV (2024)",
+                Subtitle = "Premium Japanese compact crossover with refined leather interior & Bose sound",
+                Category = "SUV",
+                City = "Langkawi",
+                Country = "Malaysia",
+                Location = "Langkawi Airport (LGK) / Tanjung Rhu Resorts",
+                Seats = 5,
+                Doors = 5,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "Automatic 6-Speed",
+                FuelType = "Petrol SkyActiv-G",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 58m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 125,
+                Badge = "Premium Crossover",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 70m,
+                MinimumAge = 22,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Soul Red Crystal Finish", "Bose 10-Speaker Surround Sound", "G-Vectoring Control Plus", "Power Tailgate with Hands-Free Kick" },
+                Inclusions = new List<string> { "Comprehensive Insurance", "Hotel or Airport Handover", "Unlimited Kilometers" },
+                Requirements = new List<string> { "Valid Driving License", "Security Deposit ($70)" }
+            },
+
+            // ==========================================
+            // GUJJUTOURS (wanderly) - 5 India & UAE Family Cars (INR)
+            // ==========================================
+            new CarRental
+            {
+                Id = "car-innova-crysta-ahmedabad",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Toyota Innova Crysta 2.4 GX (2024)",
+                Subtitle = "Preferred Indian family cruiser for Gujarat Heritage, Statue of Unity & Rajasthan circuits",
+                Category = "MPV",
+                City = "Ahmedabad",
+                Country = "India",
+                Location = "Ahmedabad Airport (AMD) / City Hotels",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 4,
+                SmallBags = 3,
+                Transmission = "Automatic",
+                FuelType = "Diesel",
+                HasAirConditioning = true,
+                Mileage = "300 Km/Day Included",
+                PricePerDay = 3800m,
+                Currency = "INR",
+                Rating = 4.9,
+                ReviewsCount = 340,
+                Badge = "Family Bestseller",
+                CancellationPolicy = "Free cancellation up to 24 hours before pickup",
+                SecurityDeposit = 0m,
+                MinimumAge = 21,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Plush Leather Captain Seats", "Dual Zone Rear Air Conditioning", "Rear USB Fast Charging Ports", "Chauffeur & Self-Drive Options" },
+                Inclusions = new List<string> { "Comprehensive Insurance Cover", "All Gujarat & National Highway Toll Guidance", "24x7 Customer Care Desk" },
+                Requirements = new List<string> { "Lead Passenger Photo ID / Driver License", "Flight Arrival Details for Airport Handover" }
+            },
+            new CarRental
+            {
+                Id = "car-hyundai-creta-surat",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Hyundai Creta SX(O) 1.5 Turbo (2025)",
+                Subtitle = "Urban luxury compact SUV with panoramic sunroof, ventilated seats & Level 2 ADAS",
+                Category = "SUV",
+                City = "Surat",
+                Country = "India",
+                Location = "Surat Airport (STV) / Surat Railway Station",
+                Seats = 5,
+                Doors = 5,
+                LargeBags = 2,
+                SmallBags = 2,
+                Transmission = "Automatic DCT",
+                FuelType = "Petrol",
+                HasAirConditioning = true,
+                Mileage = "250 Km/Day Included",
+                PricePerDay = 3200m,
+                Currency = "INR",
+                Rating = 4.8,
+                ReviewsCount = 165,
+                Badge = "Top Urban SUV",
+                CancellationPolicy = "Free cancellation up to 24 hours before pickup",
+                SecurityDeposit = 0m,
+                MinimumAge = 21,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Voice Enabled Panoramic Sunroof", "Ventilated Front Seats", "Bose Premium 8-Speaker Audio", "Wireless Smartphone Integration" },
+                Inclusions = new List<string> { "Comprehensive Insurance", "Doorstep Delivery in Surat City", "24/7 Roadside Assistance" },
+                Requirements = new List<string> { "Valid Driving License", "Aadhar / Passport Copy" }
+            },
+            new CarRental
+            {
+                Id = "car-maruti-ertiga-ahmedabad",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Maruti Suzuki Ertiga ZXi Smart Hybrid (2024)",
+                Subtitle = "Economical 7-seater family vehicle with dual AC and plush captain seating",
+                Category = "MPV",
+                City = "Ahmedabad",
+                Country = "India",
+                Location = "Ahmedabad Airport (AMD) / SG Highway",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "Automatic",
+                FuelType = "Petrol Smart Hybrid",
+                HasAirConditioning = true,
+                Mileage = "300 Km/Day Included",
+                PricePerDay = 2600m,
+                Currency = "INR",
+                Rating = 4.8,
+                ReviewsCount = 220,
+                Badge = "Budget MPV",
+                CancellationPolicy = "Free cancellation up to 24 hours before pickup",
+                SecurityDeposit = 0m,
+                MinimumAge = 21,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "SmartPlay Pro Touchscreen", "Roof Mounted Rear AC Vents", "Cruise Control & Keyless Entry" },
+                Inclusions = new List<string> { "Standard Insurance", "Free Airport Pickup", "Unlimited Assistance" },
+                Requirements = new List<string> { "Valid Driver License", "Government ID" }
+            },
+            new CarRental
+            {
+                Id = "car-toyota-fortuner-vadodara",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Toyota Fortuner 4x4 Legender (2024)",
+                Subtitle = "Heavy-duty 7-seater luxury off-roader with muscular road presence & all-terrain capability",
+                Category = "SUV",
+                City = "Vadodara",
+                Country = "India",
+                Location = "Vadodara Airport (BDQ) / Alkapuri",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 4,
+                SmallBags = 3,
+                Transmission = "Automatic 6-Speed",
+                FuelType = "Diesel 2.8L",
+                HasAirConditioning = true,
+                Mileage = "250 Km/Day Included",
+                PricePerDay = 5800m,
+                Currency = "INR",
+                Rating = 4.9,
+                ReviewsCount = 190,
+                Badge = "Power 4x4 SUV",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 5000m,
+                MinimumAge = 23,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Legender Aerodynamic Styling", "JBL 11-Speaker Audio", "Dual Zone Auto AC", "Downhill Assist & Differential Lock" },
+                Inclusions = new List<string> { "Zero-Dep Insurance", "24x7 Breakdown Coverage", "State Permit Assistance" },
+                Requirements = new List<string> { "Valid Driving License", "Passport or Aadhar Card" }
+            },
+            new CarRental
+            {
+                Id = "car-nissan-patrol-dubai",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Nissan Patrol V8 Titanium 4WD (2024)",
+                Subtitle = "Full-size 7-seater luxury UAE SUV ideal for families travelling between Dubai & Abu Dhabi",
+                Category = "SUV",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                Location = "Dubai International Airport (DXB) / Marina / Bur Dubai",
+                Seats = 7,
+                Doors = 5,
+                LargeBags = 4,
+                SmallBags = 4,
+                Transmission = "Automatic",
+                FuelType = "Petrol V8 5.6L",
+                HasAirConditioning = true,
+                Mileage = "250 Km/Day Included",
+                PricePerDay = 9200m,
+                Currency = "INR",
+                Rating = 4.9,
+                ReviewsCount = 215,
+                Badge = "UAE Family SUV",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 0m,
+                MinimumAge = 25,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Bose Premium Audio", "Integrated Center Armrest Cool Box", "Pre-installed Salik Toll Tag", "360 Around View Monitor" },
+                Inclusions = new List<string> { "Comprehensive UAE Insurance", "Free Hotel Delivery in Dubai", "24/7 Road Assistance" },
+                Requirements = new List<string> { "Valid UAE / International Driving Permit", "Passport Copy" }
+            },
+
+            // ==========================================
+            // TECHNOHEAVEN (mytravel) - 4 Executive & B2B Fleet Rentals (USD)
+            // ==========================================
+            new CarRental
+            {
+                Id = "th-car-bmw7",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "BMW 735i M Sport Executive (2024)",
+                Subtitle = "Executive flagship saloon engineered for VIP corporate roadshows and Palm Jumeirah transfers",
+                Category = "Luxury",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                Location = "Dubai International Airport (DXB) / DIFC / Palm Jumeirah",
+                Seats = 4,
+                Doors = 4,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "Automatic Steptronic",
+                FuelType = "Mild Hybrid Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 290m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 148,
+                Badge = "Executive VIP Fleet",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 250m,
+                MinimumAge = 25,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1563720223523-491ff04651de?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Rear Executive Lounge Seating with Touchscreen Remotes", "Bowers & Wilkins Diamond Surround Audio", "In-Car 5G Wi-Fi Hotspot", "BMW Theatre Screen Entertainment" },
+                Inclusions = new List<string> { "Zero-Excess Comprehensive Cover", "Complimentary Hotel or DXB Terminal Delivery", "24/7 VIP Concierge Support" },
+                Requirements = new List<string> { "Valid International Driving Permit or Chauffeur Service Request", "Corporate Booking Voucher" }
+            },
+            new CarRental
+            {
+                Id = "th-car-range-rover",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Range Rover Autobiography Long-Wheelbase (2024)",
+                Subtitle = "Signature British flagship luxury SUV for London Mayfair, Cotswolds & Scottish Highlands touring",
+                Category = "Luxury",
+                City = "London",
+                Country = "United Kingdom",
+                Location = "London Heathrow (LHR) / Mayfair Concierge",
+                Seats = 5,
+                Doors = 5,
+                LargeBags = 4,
+                SmallBags = 3,
+                Transmission = "Automatic",
+                FuelType = "Plug-in Hybrid (PHEV)",
+                HasAirConditioning = true,
+                Mileage = "Unlimited UK Mileage",
+                PricePerDay = 340m,
+                Currency = "USD",
+                Rating = 5.0,
+                ReviewsCount = 112,
+                Badge = "British Royalty Spec",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 300m,
+                MinimumAge = 25,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Semi-Aniline Heated & Ventilated Massage Seats", "Meridian Signature Sound System", "All-Wheel Highland Terrain Response 2", "Executive Split Tailgate with Leather Cushions" },
+                Inclusions = new List<string> { "Full UK Roadside Protection", "London Congestion Charge Exemption (PHEV)", "Terminal Meet & Greet" },
+                Requirements = new List<string> { "Full UK / International Driving License", "Passport Photo ID" }
+            },
+            new CarRental
+            {
+                Id = "th-car-tesla-modely",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Tesla Model Y Long Range Dual-Motor (2025)",
+                Subtitle = "All-electric premium crossover with 533 km range, Autopilot and free Supercharging access",
+                Category = "SUV",
+                City = "Edinburgh",
+                Country = "United Kingdom",
+                Location = "Edinburgh Airport (EDI) / Waverley Station",
+                Seats = 5,
+                Doors = 5,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "Single-Speed EV",
+                FuelType = "Electric",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 110m,
+                Currency = "USD",
+                Rating = 4.9,
+                ReviewsCount = 134,
+                Badge = "Zero Emissions",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 150m,
+                MinimumAge = 23,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1508974239320-0a029497e820?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "Dual Motor All-Wheel Drive", "Panoramic Tinted Glass Roof", "Premium 13-Speaker Audio", "Autopilot Convenience Features" },
+                Inclusions = new List<string> { "Tesla Supercharger Network Access", "Full Insurance Cover", "Clean Green Vehicle Handover" },
+                Requirements = new List<string> { "Valid UK / International Driving License", "Credit Card Deposit" }
+            },
+            new CarRental
+            {
+                Id = "th-car-mercedes-sclass",
+                BrandId = "mytravel",
+                IsDemo = true,
+                Title = "Mercedes-Benz S 580 4MATIC Chauffeur (2024)",
+                Subtitle = "Pinnacle German engineering with executive rear massage seats, Burmester 3D and air suspension",
+                Category = "Luxury",
+                City = "Zurich",
+                Country = "Switzerland",
+                Location = "Zurich Airport (ZRH) / Paradeplatz",
+                Seats = 4,
+                Doors = 4,
+                LargeBags = 3,
+                SmallBags = 2,
+                Transmission = "9G-TRONIC Automatic",
+                FuelType = "Mild Hybrid Petrol",
+                HasAirConditioning = true,
+                Mileage = "Unlimited Mileage",
+                PricePerDay = 320m,
+                Currency = "USD",
+                Rating = 5.0,
+                ReviewsCount = 98,
+                Badge = "VIP Chauffeur Fleet",
+                CancellationPolicy = "Free cancellation up to 48 hours before pickup",
+                SecurityDeposit = 300m,
+                MinimumAge = 25,
+                Images = new List<string>
+                {
+                    "https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1563720223523-491ff04651de?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                },
+                Features = new List<string> { "MBUX Interior Assistant & Head-Up Display", "Burmester 3D Surround Sound", "AIRMATIC Air Suspension", "Rear Tablet Controls" },
+                Inclusions = new List<string> { "Full Comprehensive Swiss Cover", "Airport VIP Handover", "Unlimited Swiss Motorway Vignette" },
+                Requirements = new List<string> { "Valid Driving License", "Security Deposit" }
             }
         };
 
-        db.CarRentals.AddRange(cars);
+        UpsertCarRentals(db, cars);
     }
 
     private static void SeedBookings(AppDbContext db)
     {
-        if (db.Bookings.Any()) return;
+        var existingIds = new HashSet<string>(db.Bookings.AsNoTracking().Select(b => b.Id), StringComparer.OrdinalIgnoreCase);
 
         var bookings = new List<Booking>
         {
@@ -3225,9 +5087,255 @@ new TransferService
                 BookingDetailsJson = "{\"port\":\"Dubai Marina Pier 7\",\"time\":\"20:30 Starlight Sail\"}",
                 CreatedAt = DateTime.UtcNow.AddDays(-1),
                 UpdatedAt = DateTime.UtcNow.AddDays(-1)
+            },
+            new Booking
+            {
+                Id = "bk-seed-005",
+                BookingReference = "TH-HTL-612044",
+                BrandId = "mytravel",
+                ModuleType = "HOTEL",
+                ItemId = "th-hotel-atlantis",
+                ItemTitle = "Atlantis The Palm, Dubai",
+                ItemSubtitle = "Crescent Road, The Palm Jumeirah, Dubai",
+                ItemImage = "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
+                CustomerName = "Technoheaven Partner",
+                CustomerEmail = "member@technoheaven.com",
+                CustomerPhone = "+971 4 426 2626",
+                SpecialRequests = "VIP Imperial Club airport arrival meet and greet.",
+                StartDate = DateTime.UtcNow.AddDays(10),
+                EndDate = DateTime.UtcNow.AddDays(13),
+                OptionName = "Ocean King Room",
+                GuestsCount = 2,
+                AdultsCount = 2,
+                ChildrenCount = 0,
+                InfantsCount = 0,
+                BasePrice = 1155m,
+                TaxesAndFees = 0m,
+                Discount = 0m,
+                TotalPrice = 1155m,
+                Currency = "USD",
+                BookingStatus = "Confirmed",
+                PaymentStatus = "Paid",
+                VoucherNumber = "VOU-TH-HTL-61204",
+                VoucherIssuedAt = DateTime.UtcNow.AddDays(-1),
+                BookingDetailsJson = "{\"city\":\"Dubai\",\"country\":\"United Arab Emirates\",\"nights\":3}",
+                CreatedAt = DateTime.UtcNow.AddDays(-1),
+                UpdatedAt = DateTime.UtcNow.AddDays(-1)
             }
         };
 
-        db.Bookings.AddRange(bookings);
+        AddMissingEntities(db, bookings, b => b.Id, existingIds);
+    }
+
+    private static void SeedDestinations(AppDbContext db)
+    {
+        var existingIds = new HashSet<string>(db.Destinations.AsNoTracking().Select(d => d.Id), StringComparer.OrdinalIgnoreCase);
+
+        var destinations = new List<Destination>
+        {
+            // TECHNOHEAVEN (mytravel)
+            new Destination
+            {
+                Id = "scotland-highlands",
+                Name = "Scotland",
+                Country = "United Kingdom",
+                Description = "Historic castles, misty glens, Jacobite steam railways, and Edinburgh heritage.",
+                LongDescription = "Experience the magic of Edinburgh's Royal Mile, cross the Glenfinnan Viaduct, and explore Loch Ness and the Isle of Skye with curated luxury properties.",
+                ImageUrl = "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=1000&q=80",
+                Price = 1099m,
+                Currency = "USD",
+                DurationDays = 6,
+                Duration = "6 Days / 5 Nights",
+                Tags = new List<string> { "heritage", "rail", "castles" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "mytravel",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "egypt-cairo-luxor",
+                Name = "Egypt",
+                Country = "Egypt",
+                Description = "Great Pyramids of Giza, Valley of the Kings, and 5-star Nile river cruising.",
+                LongDescription = "Uncover thousands of years of pharaonic history across Cairo, Luxor, and Aswan with VIP private guides and luxury Nile cruises.",
+                ImageUrl = "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1000&q=80",
+                Price = 1280m,
+                Currency = "USD",
+                DurationDays = 8,
+                Duration = "8 Days / 7 Nights",
+                Tags = new List<string> { "culture", "history", "cruise" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "mytravel",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "switzerland-alps",
+                Name = "Switzerland",
+                Country = "Switzerland",
+                Description = "Panoramic alpine rail, Jungfraujoch peaks, Lucerne lakes, and luxury chalets.",
+                LongDescription = "Journey through Zermatt, Interlaken, and Lucerne aboard Glacier Express panoramic carriages with lakeside five-star stays.",
+                ImageUrl = "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1000&q=80",
+                Price = 1490m,
+                Currency = "USD",
+                DurationDays = 7,
+                Duration = "7 Days / 6 Nights",
+                Tags = new List<string> { "alpine", "rail", "scenic" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "mytravel",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "dubai-b2b-hub",
+                Name = "Dubai Corporate Hub",
+                Country = "United Arab Emirates",
+                Description = "Wholesale portfolio, Palm Jumeirah resorts, desert safaris, and VIP airport fleet.",
+                LongDescription = "Direct B2B allotments at Atlantis The Palm, Burj Al Arab, and Downtown DIFC business suites with instant voucher fulfillment.",
+                ImageUrl = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1000&q=80",
+                Price = 385m,
+                Currency = "USD",
+                DurationDays = 4,
+                Duration = "Wholesale Direct",
+                Tags = new List<string> { "luxury", "corporate", "hub" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "mytravel",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            // TRIPGOASIA (travelpro)
+            new Destination
+            {
+                Id = "langkawi-malaysia",
+                Name = "Langkawi",
+                Country = "Malaysia",
+                Description = "UNESCO Geopark mangroves, SkyCab vistas, island hopping, and duty-free beaches.",
+                LongDescription = "24.7–32.2° tropical archipelago featuring Kilim Karst Geopark cruises, Pantai Cenang beachfront resorts, and self-drive car fleet.",
+                ImageUrl = "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1000&q=80",
+                Price = 360m,
+                Currency = "USD",
+                DurationDays = 4,
+                Duration = "4 Days / 3 Nights",
+                Tags = new List<string> { "island", "beach", "adventure" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "travelpro",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "kuala-lumpur-malaysia",
+                Name = "Kuala Lumpur",
+                Country = "Malaysia",
+                Description = "Petronas Twin Towers skyline, Batu Caves heritage, and bustling street markets.",
+                LongDescription = "Cosmopolitan Asian hub blending Bukit Bintang dining, Petronas skyline views, and effortless airport transfers.",
+                ImageUrl = "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=1000&q=80",
+                Price = 420m,
+                Currency = "USD",
+                DurationDays = 4,
+                Duration = "4 Days / 3 Nights",
+                Tags = new List<string> { "city", "skyline", "food" },
+                Rating = 4.8,
+                IsActive = true,
+                Brand = "travelpro",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "phuket-thailand",
+                Name = "Phuket",
+                Country = "Thailand",
+                Description = "Phi Phi Island speedboats, emerald lagoons, Patong nightlife, and beach resorts.",
+                LongDescription = "Thailand's premier Andaman Sea getaway with Maya Bay excursions, snorkeling reefs, and cliffside ocean resorts.",
+                ImageUrl = "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=1000&q=80",
+                Price = 540m,
+                Currency = "USD",
+                DurationDays = 5,
+                Duration = "5 Days / 4 Nights",
+                Tags = new List<string> { "beach", "islands", "cruise" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "travelpro",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "danang-vietnam",
+                Name = "Da Nang",
+                Country = "Vietnam",
+                Description = "Ba Na Hills Golden Giant Bridge, Marble Mountains, and Hoi An lantern old town.",
+                LongDescription = "Central Vietnam coastal gem combining Guinness-record mountain cable cars with UNESCO heritage streets in nearby Hoi An.",
+                ImageUrl = "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1000&q=80",
+                Price = 590m,
+                Currency = "USD",
+                DurationDays = 5,
+                Duration = "5 Days / 4 Nights",
+                Tags = new List<string> { "culture", "mountains", "coastal" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "travelpro",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            // GUJJUTOURS (wanderly)
+            new Destination
+            {
+                Id = "dubai-gujju",
+                Name = "Dubai",
+                Country = "United Arab Emirates",
+                Description = "Burj Khalifa, Desert Safari with Jain BBQ, Dubai Frame, and Marina Dhow Cruise.",
+                LongDescription = "India's #1 family holiday circuit with Indian Pure-Veg & Jain meal support, Gujarati tour managers, and 4★/5★ hotels.",
+                ImageUrl = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1000&q=80",
+                Price = 42000m,
+                Currency = "INR",
+                DurationDays = 5,
+                Duration = "5 Days / 4 Nights",
+                Tags = new List<string> { "family", "pure-veg", "shopping" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "singapore-gujju",
+                Name = "Singapore",
+                Country = "Singapore",
+                Description = "Marina Bay, Sentosa Cable Car, Universal Studios, and Night Safari family package.",
+                LongDescription = "Complete family & honeymoon holiday featuring Indian vegetarian dining, Gardens by the Bay domes, and Sentosa fun.",
+                ImageUrl = "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1000&q=80",
+                Price = 58000m,
+                Currency = "INR",
+                DurationDays = 6,
+                Duration = "6 Days / 5 Nights",
+                Tags = new List<string> { "family", "theme-parks", "city" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "abu-dhabi-gujju",
+                Name = "Abu Dhabi",
+                Country = "United Arab Emirates",
+                Description = "Sheikh Zayed Grand Mosque, Ferrari World Yas Island, and BAPS Hindu Mandir.",
+                LongDescription = "Seamless UAE day excursions and luxury Corniche stays curated for families and groups from Gujarat and across India.",
+                ImageUrl = "https://images.unsplash.com/photo-1512632578888-169bbbc64f33?auto=format&fit=crop&w=1000&q=80",
+                Price = 34500m,
+                Currency = "INR",
+                DurationDays = 4,
+                Duration = "4 Days / 3 Nights",
+                Tags = new List<string> { "culture", "theme-parks", "family" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            }
+        };
+
+        AddMissingEntities(db, destinations, d => d.Id, existingIds);
     }
 }

@@ -33,9 +33,10 @@ public class FlightsController : ControllerBase
 
         IQueryable<FlightOffer> query = _db.FlightOffers.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(f => f.BrandId == targetBrand);
+            query = query.Where(f => brandAliases.Contains(f.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(origin) && !origin.Equals("All", StringComparison.OrdinalIgnoreCase))

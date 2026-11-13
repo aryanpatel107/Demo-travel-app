@@ -8,6 +8,7 @@ import React, {
   type ReactNode,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useBrandConfig } from "@/contexts/BrandConfigContext";
 
 export type CurrencyCode = "INR" | "AED" | "USD" | "EUR" | "GBP";
 export type LanguageCode = "EN" | "HI" | "GU" | "AR";
@@ -123,7 +124,11 @@ interface LocalizationContextValue {
 const LocalizationContext = createContext<LocalizationContextValue | null>(null);
 
 export function LocalizationProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
+  const { brandKey } = useBrandConfig();
+  const isTechnoheaven = brandKey === "mytravel";
+  const [currency, setCurrencyState] = useState<CurrencyCode>(() =>
+    isTechnoheaven ? "USD" : "INR"
+  );
   const [language, setLanguageState] = useState<LanguageCode>("EN");
 
   useEffect(() => {
@@ -132,6 +137,8 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
         const savedCurr = await AsyncStorage.getItem(STORAGE_KEY_CURRENCY);
         if (savedCurr && savedCurr in CURRENCIES) {
           setCurrencyState(savedCurr as CurrencyCode);
+        } else if (isTechnoheaven) {
+          setCurrencyState("USD");
         }
         const savedLang = await AsyncStorage.getItem(STORAGE_KEY_LANG);
         if (savedLang && savedLang in LANGUAGES) {
@@ -139,7 +146,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
         }
       } catch {}
     })();
-  }, []);
+  }, [isTechnoheaven]);
 
   const setCurrency = useCallback((code: CurrencyCode) => {
     if (code in CURRENCIES) {

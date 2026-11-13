@@ -65,7 +65,7 @@ export default function ContactScreen() {
         { paddingBottom: Math.max(insets.bottom, 24) + 16 },
       ]}
     >
-      <View style={styles.card}>
+      <View style={[styles.card, { maxWidth: 960, width: "100%", alignSelf: "center" }]}>
         <Text style={[styles.kicker, { color: primary }]}>GET IN TOUCH</Text>
         <View>
           <Text style={styles.title}>Contact Us</Text>

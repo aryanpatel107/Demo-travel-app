@@ -15,9 +15,17 @@ import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { getTripsApi, type TripItem } from "@/lib/apiClient";
-import { MODULE_DEMO_ITEMS, TRAVEL_HERO_VIDEOS, type DemoModuleItem, type TravelHeroVideo } from "@/data/moduleDemoData";
+import { getBrandDemoItems } from "@/lib/moduleDataService";
+import { TRAVEL_HERO_VIDEOS, type DemoModuleItem, type TravelHeroVideo } from "@/data/moduleDemoData";
 import GujjuModuleSections from "@/components/brand/GujjuModuleSections";
 import TripGoModuleSections from "@/components/brand/TripGoModuleSections";
+import TechnoheavenMobileHero from "@/components/brand/TechnoheavenMobileHero";
+import { useToast } from "@/components/ui/Toast";
+import {
+  getHeroVideoHeight,
+  getHeroVideoObjectPosition,
+  getTripGoBannerHeight,
+} from "@/hooks/useResponsive";
 
 interface ServiceTab {
   code: string;
@@ -53,6 +61,173 @@ const BRAND_TABS: Record<string, ServiceTab[]> = {
     { code: "CARRENTAL", name: "Car Rental", icon: "car-side" },
     { code: "BUILDPACKAGE", name: "Build Package", icon: "suitcase-rolling" },
     { code: "FLIGHTHOTEL", name: "Flight+Hotel", icon: "plane-arrival" },
+  ],
+};
+
+const TRIPGO_MODULE_BANNERS: Record<
+  string,
+  Array<{
+    id: string;
+    destination: string;
+    tagline: string;
+    image: string;
+    link: string;
+    alt: string;
+  }>
+> = {
+  TOUR: [
+    {
+      id: "langkawi-eagle",
+      destination: "Langkawi",
+      tagline: "Relax in Paradise",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/8e0fab44-3b0e-4a21-a78a-43cab786b481_bannnner_langkawiiiii_R.webp",
+      link: "/tours?destination=Langkawi",
+      alt: "Travel Agency in Langkawi, Malaysia | TripgoAsia",
+    },
+    {
+      id: "bangkok-grand",
+      destination: "Bangkok",
+      tagline: "City of Angels",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/18d40f80-2164-4ce9-a51e-99576b6076bc_banngkokkkkk_R.webp",
+      link: "/tours?destination=Bangkok",
+      alt: "Explore Bangkok Tours | TripgoAsia",
+    },
+    {
+      id: "bali-temple",
+      destination: "Bali",
+      tagline: "Island of the Gods",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/cef8bcc5-a07c-4a78-9c02-e65c0a8f8489_baliiiiiiiiii_R.webp",
+      link: "/tours?destination=Bali",
+      alt: "Bali Beaches & Temple Adventures | TripgoAsia",
+    },
+    {
+      id: "sydney-harbor",
+      destination: "Sydney",
+      tagline: "Harbor & Beaches",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/66ba7c37-0db3-4122-b9af-c054138ca21a_sydneyyyy_R.webp",
+      link: "/tours?destination=Sydney",
+      alt: "Sydney Opera House & Harbor Tours | TripgoAsia",
+    },
+    {
+      id: "seoul-culture",
+      destination: "Seoul",
+      tagline: "Tradition Meets Future",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/8fad6261-0dde-4096-94ba-c3a38cff919f_seoulll_R.webp",
+      link: "/tours?destination=Seoul",
+      alt: "Seoul Palaces & Urban Excursions | TripgoAsia",
+    },
+    {
+      id: "singapore-gardens",
+      destination: "Singapore",
+      tagline: "City in Nature",
+      image: "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/BannerStaticData/imageId/6dd7d8f5-f32d-4156-8a5e-a5b1ffc04769_singaporeeeeee_R.webp",
+      link: "/tours?destination=Singapore",
+      alt: "Singapore Attractions & Marina Bay | TripgoAsia",
+    },
+  ],
+  CARRENTAL: [
+    {
+      id: "car-banner-langkawi",
+      destination: "Langkawi & Malaysia",
+      tagline: "Self-Drive Freedom Across Malaysia",
+      image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=85",
+      link: "/car-rental",
+      alt: "Car Rental in Langkawi, Malaysia | TripgoAsia",
+    },
+    {
+      id: "car-banner-thailand",
+      destination: "Thailand & Phuket",
+      tagline: "Unbeatable Daily & Weekly Car Hire",
+      image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=85",
+      link: "/car-rental",
+      alt: "Thailand Car Rental Deals | TripgoAsia",
+    },
+    {
+      id: "car-banner-mpv",
+      destination: "Family MPVs & SUVs",
+      tagline: "Spacious 7-Seaters for Group Road Trips",
+      image: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1600&q=85",
+      link: "/car-rental",
+      alt: "Family MPV Car Hire | TripgoAsia",
+    },
+  ],
+  TRANSFER: [
+    {
+      id: "transfer-banner-kl",
+      destination: "Kuala Lumpur International (KLIA)",
+      tagline: "Direct Private Airport Transfers",
+      image: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85",
+      link: "/transfers",
+      alt: "Airport Transfer Kuala Lumpur | TripgoAsia",
+    },
+    {
+      id: "transfer-banner-langkawi",
+      destination: "Langkawi Airport (LGK)",
+      tagline: "Fast & Convenient Hotel Chauffeurs",
+      image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=85",
+      link: "/transfers",
+      alt: "Langkawi Airport Transfer | TripgoAsia",
+    },
+    {
+      id: "transfer-banner-bangkok",
+      destination: "Bangkok Suvarnabhumi (BKK)",
+      tagline: "VIP Sedan & Van Airport Transfers",
+      image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1600&q=85",
+      link: "/transfers",
+      alt: "Bangkok Airport Chauffeur | TripgoAsia",
+    },
+  ],
+  HOTEL: [
+    {
+      id: "hotel-banner-bali",
+      destination: "Bali Beachfront Resorts",
+      tagline: "Luxury Villas & Ocean Suites",
+      image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=85",
+      link: "/hotels",
+      alt: "Luxury Hotels in Bali & Langkawi | TripgoAsia",
+    },
+    {
+      id: "hotel-banner-kl",
+      destination: "Kuala Lumpur Skyline Stays",
+      tagline: "5-Star Suites with Petronas Views",
+      image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1600&q=85",
+      link: "/hotels",
+      alt: "Kuala Lumpur & Singapore Luxury Hotels | TripgoAsia",
+    },
+    {
+      id: "hotel-banner-phuket",
+      destination: "Phuket Tropical Retreats",
+      tagline: "Private Pool Villas & Sandy Shores",
+      image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=85",
+      link: "/hotels",
+      alt: "Phuket Beach Resorts | TripgoAsia",
+    },
+  ],
+  PACKAGE: [
+    {
+      id: "pkg-banner-thailand",
+      destination: "Thailand Splendors",
+      tagline: "Bangkok, Phuket & Phi Phi Island Escapes",
+      image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1600&q=85",
+      link: "/packages",
+      alt: "Holiday Packages in Thailand | TripgoAsia",
+    },
+    {
+      id: "pkg-banner-bali",
+      destination: "Bali Cultural Escapes",
+      tagline: "Temples, Waterfalls & Coastal Sunsets",
+      image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1600&q=85",
+      link: "/packages",
+      alt: "Bali Holiday Packages | TripgoAsia",
+    },
+    {
+      id: "pkg-banner-malaysia",
+      destination: "Best of Malaysia",
+      tagline: "Rainforests, Islands & Heritage Streets",
+      image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=85",
+      link: "/packages",
+      alt: "Malaysia Tour Packages | TripgoAsia",
+    },
   ],
 };
 
@@ -123,11 +298,13 @@ const GUJJU_MODULE_HERO_SCENES: Record<string, {
 export default function BrandHero() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isWide = width >= 640;
-  const isDesktop = width >= 900;
-  const isTablet = width >= 640 && width < 900;
+  const isNarrow = width < 360;
+  const isWide = width >= 600;
+  const isDesktop = width >= 820;
+  const isTablet = width >= 540 && width < 820;
 
-  const { branding, primaryColor, brandKey } = useBrandConfig();
+  const { branding, primaryColor, brandKey, activeModule, setActiveModule } = useBrandConfig();
+  const { showToast } = useToast();
 
   const activeKey =
     brandKey === "travelpro"
@@ -261,9 +438,21 @@ export default function BrandHero() {
     tabsScrollRef.current?.scrollToEnd({ animated: true });
   };
 
-  // Dynamic Demo Inventory Filter
+  const [liveDemoItems, setLiveDemoItems] = useState<DemoModuleItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getBrandDemoItems(activeKey).then((items) => {
+      if (active) setLiveDemoItems(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeKey]);
+
+  // Dynamic SQL Backend Inventory Filter (100% Live)
   const filteredDemoItems = useMemo(() => {
-    return MODULE_DEMO_ITEMS.filter((item) => {
+    return liveDemoItems.filter((item) => {
       const tabUpper = activeTab.toUpperCase();
       const codeUpper = item.moduleCode.toUpperCase();
       const matchesModule =
@@ -273,10 +462,8 @@ export default function BrandHero() {
         (tabUpper.includes("TOUR") && codeUpper.includes("TOUR")) ||
         (tabUpper.includes("ACTIVITY") && codeUpper.includes("TOUR")) ||
         (tabUpper.includes("FLIGHT") && codeUpper.includes("FLIGHT")) ||
-        (tabUpper.includes("TRANSFER") &&
-          (codeUpper.includes("TRANSFER") || codeUpper.includes("CARRENTAL"))) ||
-        (tabUpper.includes("CARRENTAL") &&
-          (codeUpper.includes("TRANSFER") || codeUpper.includes("CARRENTAL"))) ||
+        (tabUpper.includes("TRANSFER") && codeUpper.includes("TRANSFER")) ||
+        (tabUpper.includes("CARRENTAL") && codeUpper.includes("CARRENTAL")) ||
         (tabUpper.includes("VISA") && codeUpper.includes("VISA")) ||
         (tabUpper.includes("RESTAURANT") && codeUpper.includes("RESTAURANT")) ||
         (tabUpper.includes("BUILDPACKAGE") && codeUpper.includes("BUILDPACKAGE")) ||
@@ -322,7 +509,7 @@ export default function BrandHero() {
 
       return true;
     });
-  }, [activeTab, activeKey, destinationQuery, toCity, selectedRating, selectedCategory]);
+  }, [liveDemoItems, activeTab, activeKey, destinationQuery, toCity, selectedRating, selectedCategory]);
 
   const featuredIds = useMemo(() => {
     return new Set([
@@ -390,14 +577,120 @@ export default function BrandHero() {
   }, [activeTab]);
 
   // Responsive object-position for HOTEL live video clip:
-  // - Desktop (>= 860px): 'center 30%' preserves the panoramic landscape & skyline framing
-  // - Tablets (500px - 859px): 'center center' perfectly centers the scene
-  // - Phones (< 500px): '20% center' guarantees the left text ("Explore more. Worry less.") has ample breathing room from the edge and is never cropped
+  // Dynamically calculated via getHeroVideoObjectPosition to guarantee the baked-in
+  // text ("Explore more. Worry less. Travel With Confidence") is NEVER cropped on any device size.
   const videoObjectPosition = useMemo(() => {
-    if (isDesktop) return "center 30%";
-    if (width < 500) return "20% center";
-    return "center center";
-  }, [isDesktop, width]);
+    return getHeroVideoObjectPosition(width);
+  }, [width]);
+
+  // TripGoAsia Hero Banner Carousel state
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+  const currentTripGoBanners = useMemo(() => {
+    const code = (activeKey === "travelpro" && activeModule ? activeModule : activeTab).toUpperCase();
+    return TRIPGO_MODULE_BANNERS[code] || TRIPGO_MODULE_BANNERS.TOUR;
+  }, [activeKey, activeModule, activeTab]);
+
+  useEffect(() => {
+    setCurrentBannerIndex(0);
+  }, [activeModule, activeTab]);
+
+  useEffect(() => {
+    if (activeKey !== "travelpro") return;
+    const interval = setInterval(() => {
+      setCurrentBannerIndex((prev) => (prev + 1) % currentTripGoBanners.length);
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [activeKey, currentTripGoBanners.length]);
+
+  if (activeKey === "travelpro") {
+    const activeCode = (activeModule || activeTab).toUpperCase();
+    const currentBanner = currentTripGoBanners[currentBannerIndex] || currentTripGoBanners[0];
+    const bannerHeight = getTripGoBannerHeight(width);
+
+    return (
+      <View style={styles.container}>
+        {/* Full Promotional Banner Slider matching Web */}
+        <View style={styles.tripGoSliderWrapper}>
+          <View style={[styles.tripGoSliderContainer, { height: bannerHeight }]}>
+            <Pressable
+              style={{ width: "100%", height: "100%" }}
+              onPress={() => {
+                if (currentBanner?.link) {
+                  router.push(currentBanner.link as any);
+                }
+              }}
+            >
+              <Image
+                key={currentBanner?.id}
+                source={{ uri: currentBanner?.image }}
+                style={{ width: "100%", height: "100%" }}
+                contentFit="cover"
+                transition={300}
+              />
+            </Pressable>
+
+            {/* Navigation Arrows */}
+            <Pressable
+              onPress={() => {
+                setCurrentBannerIndex((prev) =>
+                  prev === 0 ? currentTripGoBanners.length - 1 : prev - 1
+                );
+              }}
+              style={styles.tripGoSliderArrowLeft}
+              accessibilityLabel="Previous banner"
+            >
+              <Text style={styles.tripGoSliderArrowText}>‹</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                setCurrentBannerIndex((prev) =>
+                  (prev + 1) % currentTripGoBanners.length
+                );
+              }}
+              style={styles.tripGoSliderArrowRight}
+              accessibilityLabel="Next banner"
+            >
+              <Text style={styles.tripGoSliderArrowText}>›</Text>
+            </Pressable>
+
+            {/* Slide Dots / Indicators */}
+            <View style={styles.tripGoSliderDots}>
+              {currentTripGoBanners.map((banner, idx) => (
+                <Pressable
+                  key={banner.id}
+                  onPress={() => setCurrentBannerIndex(idx)}
+                  style={[
+                    styles.tripGoSliderDot,
+                    idx === currentBannerIndex && styles.tripGoSliderDotActive,
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* Dynamic Asian Module Content */}
+        <View style={{ marginHorizontal: isDesktop ? 24 : 12, marginTop: 12 }}>
+          <TripGoModuleSections
+            activeTab={activeCode}
+            resolvedPrimary="#FF932C"
+            demoItems={filteredDemoItems}
+            onSelectCityFilter={(city) => {
+              setDestinationQuery(city);
+            }}
+            onBookNow={(item) => {
+              showToast(`✓ Selected ${item.title} (${item.price} / ${item.unit})! Added to your booking session.`, "success");
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  if (activeKey === "mytravel") {
+    return <TechnoheavenMobileHero />;
+  }
 
   return (
     <View style={styles.container}>
@@ -405,26 +698,26 @@ export default function BrandHero() {
       <View
         style={[
           styles.heroBackgroundContainer,
-          isWide ? styles.heroBackgroundDesktop : null,
-          // For HOTEL video tab on phones: set container height = exact 16:9 ratio of screen width
-          activeKey === "wanderly" && activeTab.toUpperCase() === "HOTEL" && !isWide
+          isDesktop ? styles.heroBackgroundDesktop : null,
+          // For HOTEL video tab:
+          activeKey === "wanderly" && activeTab.toUpperCase() === "HOTEL"
             ? {
-                height: Math.round((width * 9) / 16),
-                minHeight: Math.round((width * 9) / 16),
-                maxHeight: Math.round((width * 9) / 16),
+                height: isDesktop ? 440 : getHeroVideoHeight(width),
+                minHeight: isDesktop ? 440 : getHeroVideoHeight(width),
+                maxHeight: isDesktop ? 500 : getHeroVideoHeight(width),
                 paddingTop: 0,
                 paddingBottom: 0,
                 alignItems: "flex-start",
                 justifyContent: "flex-end",
-                paddingHorizontal: 20,
+                paddingHorizontal: isNarrow ? 12 : 20,
               }
             : activeKey === "wanderly"
               ? {
                   alignItems: "flex-start",
                   justifyContent: "flex-end",
-                  paddingBottom: isWide ? 90 : 70,
-                  paddingHorizontal: isWide ? 40 : 20,
-                  minHeight: isWide ? 420 : 380,
+                  paddingBottom: isDesktop ? 90 : (isNarrow ? 50 : 70),
+                  paddingHorizontal: isDesktop ? 40 : (isNarrow ? 14 : 20),
+                  minHeight: isDesktop ? 440 : (isNarrow ? 320 : 380),
                 }
               : null,
         ]}
@@ -459,6 +752,10 @@ export default function BrandHero() {
                   objectPosition: videoObjectPosition,
                   zIndex: 1,
                   pointerEvents: "none",
+                  transform: "translate3d(0, 0, 0)",
+                  WebkitTransform: "translate3d(0, 0, 0)",
+                  backfaceVisibility: "hidden",
+                  WebkitBackfaceVisibility: "hidden",
                 },
               })
             ) : (
@@ -506,7 +803,7 @@ export default function BrandHero() {
               : null,
           ]}
         >
-          {activeKey !== "wanderly" && activeKey !== "travelpro" && (
+          {activeKey !== "wanderly" && (
             <View
               style={[
                 styles.badgePill,
@@ -528,7 +825,7 @@ export default function BrandHero() {
           )}
 
           {activeKey === "wanderly" ? (
-            activeTab.toUpperCase() !== "HOTEL" && (
+            (activeTab.toUpperCase() !== "HOTEL" || Platform.OS !== "web") && (
               <>
                 <Text
                   style={[
@@ -560,7 +857,7 @@ export default function BrandHero() {
                 </Text>
               </>
             )
-          ) : activeKey !== "travelpro" ? (
+          ) : (
             <>
               <Text
                 style={[
@@ -580,8 +877,8 @@ export default function BrandHero() {
                 {content.accent}
               </Text>
             </>
-          ) : null}
-          {activeKey !== "wanderly" && activeKey !== "travelpro" && (
+          )}
+          {activeKey !== "wanderly" && (
             <Text style={[styles.heroSubtitle, isDesktop ? styles.heroSubtitleDesktop : null]}>
               {content.subtitle}
             </Text>
@@ -590,24 +887,27 @@ export default function BrandHero() {
       </View>
 
       {/* 2) Floating Overlapping Search & Booking Card */}
-      {activeKey !== "travelpro" && (
-        <View
-          style={[
-            styles.searchCard,
-            isWide ? styles.searchCardDesktop : null,
-          ]}
-        >
+      <View
+        style={[
+          styles.searchCard,
+          isDesktop
+            ? styles.searchCardDesktop
+            : isTablet
+              ? styles.searchCardTablet
+              : isNarrow
+                ? styles.searchCardNarrow
+                : null,
+        ]}
+      >
         {/* Service Module Tabs Row with Scroll Controls */}
         <View style={styles.tabsWrapperRow}>
-          {activeKey === "mytravel" && (
-            <Pressable
-              onPress={handleScrollLeft}
-              style={styles.scrollArrowBtn}
-              accessibilityLabel="Scroll tabs left"
-            >
-              <Text style={styles.scrollArrowText}>◀</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={handleScrollLeft}
+            style={styles.scrollArrowBtn}
+            accessibilityLabel="Scroll tabs left"
+          >
+            <Text style={styles.scrollArrowText}>◀</Text>
+          </Pressable>
 
           <ScrollView
             ref={tabsScrollRef}
@@ -649,15 +949,13 @@ export default function BrandHero() {
             })}
           </ScrollView>
 
-          {activeKey === "mytravel" && (
-            <Pressable
-              onPress={handleScrollRight}
-              style={styles.scrollArrowBtn}
-              accessibilityLabel="Scroll tabs right"
-            >
-              <Text style={styles.scrollArrowText}>▶</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={handleScrollRight}
+            style={styles.scrollArrowBtn}
+            accessibilityLabel="Scroll tabs right"
+          >
+            <Text style={styles.scrollArrowText}>▶</Text>
+          </Pressable>
         </View>
 
         <View style={styles.divider} />
@@ -665,8 +963,8 @@ export default function BrandHero() {
         {/* Dynamic Input Fields based on activeTab */}
         {activeTab.includes("FLIGHT") ? (
           /* --- FLIGHT SEARCH FIELDS --- */
-          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
+          <View style={isDesktop ? styles.inputsRowDesktop : isTablet ? styles.inputsGridTablet : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.2, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>FROM (ORIGIN)</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="airplane-outline" size={16} color="#94A3B8" />
@@ -680,7 +978,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.2, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>TO (DESTINATION)</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -694,7 +992,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>DEPARTURE / RETURN</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="calendar-outline" size={15} color="#94A3B8" />
@@ -704,7 +1002,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>TRAVELERS & CLASS</Text>
               <Pressable
                 onPress={() => {
@@ -730,7 +1028,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isWide ? styles.searchSubmitButtonDesktop : null,
+                isDesktop ? styles.searchSubmitButtonDesktop : isTablet ? styles.searchSubmitButtonTablet : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -742,8 +1040,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("TRANSFER") || activeTab.includes("CARRENTAL") ? (
           /* --- TRANSFER & CAR RENTAL FIELDS --- */
-          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
+          <View style={isDesktop ? styles.inputsRowDesktop : isTablet ? styles.inputsGridTablet : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.2, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>PICKUP POINT</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -757,7 +1055,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.2, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>DROP-OFF POINT</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="flag-outline" size={16} color="#94A3B8" />
@@ -771,7 +1069,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>DATE & TIME</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="time-outline" size={15} color="#94A3B8" />
@@ -781,7 +1079,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>VEHICLE CATEGORY</Text>
               <Pressable
                 onPress={() => {
@@ -807,7 +1105,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isWide ? styles.searchSubmitButtonDesktop : null,
+                isDesktop ? styles.searchSubmitButtonDesktop : isTablet ? styles.searchSubmitButtonTablet : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -821,8 +1119,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("TOUR") || activeTab.includes("ACTIVITY") ? (
           /* --- ACTIVITIES & TOURS FIELDS --- */
-          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isWide ? { flex: 1.3, minWidth: 140 } : null]}>
+          <View style={isDesktop ? styles.inputsRowDesktop : isTablet ? styles.inputsGridTablet : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.3, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>DESTINATION</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -836,7 +1134,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>
                 {activeTab === "TOUR" ? "TOUR STYLE" : "ACTIVITY STYLE"}
               </Text>
@@ -870,7 +1168,7 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>
                 {activeTab === "TOUR" ? "TOUR DATE" : "ACTIVITY DATE"}
               </Text>
@@ -882,7 +1180,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>
                 {activeTab === "TOUR" ? "TRAVELERS" : "PARTICIPANTS"}
               </Text>
@@ -907,12 +1205,12 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={{ gap: 8, width: isWide ? "auto" : "100%" }}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0 } : isTablet ? styles.searchSubmitButtonTablet : { width: "100%" }]}>
               <Pressable
                 style={({ pressed }) => [
                   styles.searchSubmitButton,
-                  isWide ? styles.searchSubmitButtonDesktop : null,
-                  { backgroundColor: resolvedPrimary },
+                  isDesktop ? styles.searchSubmitButtonDesktop : isTablet ? { minHeight: 46, marginTop: 0 } : null,
+                  { backgroundColor: resolvedPrimary, width: "100%" },
                   pressed && { opacity: 0.85 },
                 ]}
                 onPress={handleSearchAction}
@@ -922,26 +1220,12 @@ export default function BrandHero() {
                   {activeTab === "TOUR" ? "Search Tours" : "Search Activities"}
                 </Text>
               </Pressable>
-              {activeTab === "TOUR" && (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.searchSubmitButton,
-                    isWide ? styles.searchSubmitButtonDesktop : null,
-                    { backgroundColor: "#059669", paddingVertical: 8 },
-                    pressed && { opacity: 0.85 },
-                  ]}
-                  onPress={() => router.push("/trips/create" as any)}
-                >
-                  <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
-                  <Text style={[styles.searchSubmitText, { fontSize: 13 }]}>Plan Custom Tour</Text>
-                </Pressable>
-              )}
             </View>
           </View>
         ) : activeTab.includes("VISA") ? (
           /* --- VISA SERVICES FIELDS --- */
-          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isWide ? { flex: 1.3, minWidth: 140 } : null]}>
+          <View style={isDesktop ? styles.inputsRowDesktop : isTablet ? styles.inputsGridTablet : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.3, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>COUNTRY OF TRAVEL</Text>
               <View style={styles.inputInner}>
                 <FontAwesome5 name="passport" size={15} color="#94A3B8" />
@@ -955,7 +1239,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>CITIZEN OF (PASSPORT)</Text>
               <Pressable
                 onPress={() => {
@@ -971,7 +1255,7 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>TRAVEL DATE</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="calendar-outline" size={15} color="#94A3B8" />
@@ -981,7 +1265,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>VISA CATEGORY</Text>
               <Pressable
                 onPress={() => {
@@ -1007,7 +1291,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isWide ? styles.searchSubmitButtonDesktop : null,
+                isDesktop ? styles.searchSubmitButtonDesktop : isTablet ? styles.searchSubmitButtonTablet : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -1019,8 +1303,8 @@ export default function BrandHero() {
           </View>
         ) : activeTab.includes("RESTAURANT") ? (
           /* --- RESTAURANT FIELDS --- */
-          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
-            <View style={[styles.inputField, isWide ? { flex: 1.3, minWidth: 140 } : null]}>
+          <View style={isDesktop ? styles.inputsRowDesktop : isTablet ? styles.inputsGridTablet : styles.inputsGridMobile}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.3, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>CITY / AREA</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -1034,7 +1318,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.2, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.2, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>CUISINE PREFERENCE</Text>
               <Pressable
                 onPress={() => {
@@ -1057,7 +1341,7 @@ export default function BrandHero() {
               </Pressable>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>DINING TIME</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="time-outline" size={15} color="#94A3B8" />
@@ -1067,7 +1351,7 @@ export default function BrandHero() {
               </View>
             </View>
 
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>PARTY SIZE</Text>
               <Pressable
                 onPress={() => {
@@ -1088,7 +1372,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isWide ? styles.searchSubmitButtonDesktop : null,
+                isDesktop ? styles.searchSubmitButtonDesktop : isTablet ? styles.searchSubmitButtonTablet : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -1100,9 +1384,9 @@ export default function BrandHero() {
           </View>
         ) : (
           /* --- DEFAULT: HOTELS / PACKAGES / BUILDPACKAGE / FLIGHT+HOTEL --- */
-          <View style={isWide ? styles.inputsRowDesktop : styles.inputsGridMobile}>
+          <View style={isDesktop ? styles.inputsRowDesktop : isTablet ? styles.inputsGridTablet : styles.inputsGridMobile}>
             {/* Destination Input */}
-            <View style={[styles.inputField, isWide ? { flex: 1.4, minWidth: 140 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.4, minWidth: 140 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>DESTINATION</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="location-sharp" size={16} color="#94A3B8" />
@@ -1128,7 +1412,7 @@ export default function BrandHero() {
             </View>
 
             {/* Context Field (Nationality / Departure City / Rate Type) */}
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>{content.contextLabel}</Text>
               <Pressable
                 onPress={() => {
@@ -1145,7 +1429,7 @@ export default function BrandHero() {
             </View>
 
             {/* Dates Field */}
-            <View style={[styles.inputField, isWide ? { flex: 1.1, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.1, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>CHECK-IN / OUT</Text>
               <View style={styles.inputInner}>
                 <Ionicons name="calendar-outline" size={15} color="#94A3B8" />
@@ -1156,7 +1440,7 @@ export default function BrandHero() {
             </View>
 
             {/* Guests & Rooms */}
-            <View style={[styles.inputField, isWide ? { flex: 1.0, minWidth: 130 } : null]}>
+            <View style={[styles.inputField, isDesktop ? { flex: 1.0, minWidth: 130 } : isTablet ? styles.inputFieldTabletHalf : null]}>
               <Text style={styles.inputLabel}>GUESTS & ROOMS</Text>
               <Pressable
                 onPress={() => {
@@ -1183,7 +1467,7 @@ export default function BrandHero() {
             <Pressable
               style={({ pressed }) => [
                 styles.searchSubmitButton,
-                isWide ? styles.searchSubmitButtonDesktop : null,
+                isDesktop ? styles.searchSubmitButtonDesktop : isTablet ? styles.searchSubmitButtonTablet : null,
                 { backgroundColor: resolvedPrimary },
                 pressed && { opacity: 0.85 },
               ]}
@@ -1196,7 +1480,7 @@ export default function BrandHero() {
         )}
 
         {/* Quick Filter Chips (Matching User Screenshots Exactly) */}
-        {activeKey === "mytravel" ? (
+        {(activeKey as string) === "mytravel" ? (
           /* Screenshot 3: Technoheaven Hotel Category */
           <View style={[styles.filterSection, isWide ? styles.filterSectionDesktop : null]}>
             <View style={styles.filterRow}>
@@ -1236,7 +1520,7 @@ export default function BrandHero() {
           </View>
         ) : (
           /* Screenshot 1 & 2: TripGoAsia and GujjuTours (Star Rating & Category) */
-          <View style={[styles.filterSection, isWide ? styles.filterSectionDesktop : null]}>
+          <View style={[styles.filterSection, isDesktop ? styles.filterSectionDesktop : null]}>
             <View style={styles.filterRow}>
               <Text style={styles.filterHeader}>Star Rating:</Text>
               <ScrollView
@@ -1272,7 +1556,7 @@ export default function BrandHero() {
               </ScrollView>
             </View>
 
-            <View style={[styles.filterRow, isWide ? { marginTop: 0 } : { marginTop: 8 }]}>
+            <View style={[styles.filterRow, isDesktop ? { marginTop: 0 } : { marginTop: 8 }]}>
               <Text style={styles.filterHeader}>Category:</Text>
               <ScrollView
                 horizontal
@@ -1327,7 +1611,6 @@ export default function BrandHero() {
           </View>
         )}
       </View>
-      )}
 
       {/* Booking Toast Feedback outside the search card */}
       {bookingToast && (
@@ -1443,7 +1726,7 @@ export default function BrandHero() {
           <GujjuModuleSections
             activeTab={activeTab}
             resolvedPrimary={resolvedPrimary}
-            demoItems={MODULE_DEMO_ITEMS}
+            demoItems={liveDemoItems}
             userTrips={userTrips}
             isAuthenticated={isAuthenticated}
             onSelectCityFilter={(city) => {
@@ -1472,24 +1755,6 @@ export default function BrandHero() {
               } else {
                 router.push(`/tours/${item.id}` as any);
               }
-            }}
-          />
-        </View>
-      )}
-
-      {/* TripGoAsia Themed Landing Content (outside search card) */}
-      {activeKey === "travelpro" && (
-        <View style={{ marginHorizontal: 16, marginTop: 16 }}>
-          <TripGoModuleSections
-            activeTab={activeTab}
-            resolvedPrimary={resolvedPrimary}
-            demoItems={MODULE_DEMO_ITEMS}
-            onSelectCityFilter={(city) => {
-              setDestinationQuery(city);
-            }}
-            onBookNow={(item) => {
-              setBookingToast(`✓ Selected ${item.title} (${item.price} / ${item.unit})! Added to your booking session.`);
-              setTimeout(() => setBookingToast(null), 4000);
             }}
           />
         </View>
@@ -1607,6 +1872,20 @@ const styles = StyleSheet.create({
     zIndex: 10,
     marginBottom: 20,
   },
+  searchCardNarrow: {
+    marginHorizontal: 8,
+    padding: 10,
+    borderRadius: 14,
+    marginTop: -12,
+  },
+  searchCardTablet: {
+    maxWidth: 860,
+    width: "92%",
+    alignSelf: "center",
+    marginTop: -26,
+    padding: 18,
+    borderRadius: 22,
+  },
   searchCardDesktop: {
     maxWidth: 1180,
     width: "95%",
@@ -1675,11 +1954,24 @@ const styles = StyleSheet.create({
   inputsGridMobile: {
     gap: 10,
   },
+  inputsGridTablet: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    rowGap: 12,
+  },
   inputsRowDesktop: {
     flexDirection: "row",
     alignItems: "flex-end",
     flexWrap: "wrap",
     gap: 12,
+  },
+  inputFieldTabletHalf: {
+    width: "48.5%",
+  },
+  inputFieldTabletThird: {
+    width: "31.5%",
   },
   inputField: {
     gap: 5,
@@ -1733,6 +2025,11 @@ const styles = StyleSheet.create({
   searchSubmitButtonDesktop: {
     minHeight: 46,
     marginTop: 0,
+  },
+  searchSubmitButtonTablet: {
+    width: "100%",
+    minHeight: 46,
+    marginTop: 4,
   },
   searchSubmitText: {
     color: "#FFFFFF",
@@ -2051,5 +2348,79 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "800",
+  },
+  /* TripGo Promotional Banner Slider Styles */
+  tripGoSliderWrapper: {
+    width: "100%",
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  tripGoSliderContainer: {
+    position: "relative",
+    width: "100%",
+    borderRadius: 18,
+    overflow: "hidden",
+    backgroundColor: "#0F172A",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  tripGoSliderArrowLeft: {
+    position: "absolute",
+    left: 12,
+    top: "50%",
+    transform: [{ translateY: -18 }],
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  tripGoSliderArrowRight: {
+    position: "absolute",
+    right: 12,
+    top: "50%",
+    transform: [{ translateY: -18 }],
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  tripGoSliderArrowText: {
+    color: "#FFFFFF",
+    fontSize: 22,
+    fontWeight: "700",
+    lineHeight: 26,
+  },
+  tripGoSliderDots: {
+    position: "absolute",
+    bottom: 12,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(0, 0, 0, 0.35)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    zIndex: 10,
+  },
+  tripGoSliderDot: {
+    width: 8,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255, 255, 255, 0.55)",
+  },
+  tripGoSliderDotActive: {
+    width: 22,
+    backgroundColor: "#FF932C",
   },
 });

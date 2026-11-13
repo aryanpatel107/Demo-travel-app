@@ -58,6 +58,8 @@ interface BrandConfigContextValue {
     symbol: string;
     currencyCode?: string;
   };
+  activeModule: string;
+  setActiveModule: (mod: string) => void;
   isBrandResolved: boolean;
   remoteConfig?: Record<string, unknown> | null;
 }
@@ -101,7 +103,7 @@ const DEFAULT_BRAND_INFO: Record<BrandName, MobileBranding> = {
     primaryColor: "#00aacf",
     secondaryColor: "#0088a6",
     currency: "USD",
-    phone: "+971 4 000 0000",
+    phone: "+971 4 123 4567",
     email: "contact@technoheaven.com",
     modules: [],
   },
@@ -114,23 +116,39 @@ const BrandConfigContext = createContext<BrandConfigContextValue | null>(null);
 /**
  * Resolves the fixed build/config-time brand.
  * Priority:
- * 1. ENV.DEFAULT_BRAND (wanderly | travelpro | mytravel)
- * 2. ENV.DEFAULT_HOSTNAME (mapped to brand)
- * 3. Default fallback: wanderly
+ * 1. Web URL query parameter (?hostname=... / ?brand=...) for instant previewing
+ * 2. EXPO_PUBLIC_HOSTNAME / ENV.DEFAULT_HOSTNAME (mapped to brand)
+ * 3. EXPO_PUBLIC_BRAND / ENV.DEFAULT_BRAND (wanderly | travelpro | mytravel)
+ * 4. Default fallback: wanderly
  */
 function resolveInitialBrand(): BrandName {
-  const envBrandKey = ENV.DEFAULT_BRAND?.toLowerCase().trim();
-  if (envBrandKey === "wanderly" || envBrandKey === "travelpro" || envBrandKey === "mytravel") {
-    return envBrandKey;
+  // 1. Client-side URL query param (?hostname=... or ?brand=...) in Web mode (localhost:8081)
+  if (typeof window !== "undefined" && window.location?.search) {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const q = (
+        sp.get("hostname") ||
+        sp.get("host") ||
+        sp.get("brand") ||
+        sp.get("site") ||
+        ""
+      ).toLowerCase().trim();
+      if (q.includes("tripgo") || q.includes("travelpro")) return "travelpro";
+      if (q.includes("techno") || q.includes("stagingb2b") || q.includes("mytravel")) return "mytravel";
+      if (q.includes("gujju") || q.includes("wanderly")) return "wanderly";
+    } catch {
+      // ignore
+    }
   }
-  if (envBrandKey === "gujjutours" || envBrandKey === "gujju") return "wanderly";
-  if (envBrandKey === "tripgoasia" || envBrandKey === "tripgo") return "travelpro";
-  if (envBrandKey === "technoheaven" || envBrandKey === "techno") return "mytravel";
 
+  // 2. EXPO_PUBLIC_HOSTNAME / ENV.DEFAULT_HOSTNAME (Matches user switching .env)
   const envHost = (
+    process.env.EXPO_PUBLIC_HOSTNAME ||
+    process.env.EXPO_PUBLIC_DEFAULT_HOSTNAME ||
+    ENV.HOSTNAME ||
     ENV.DEFAULT_HOSTNAME ||
-    "www.gujjutours.com"
-  ).toLowerCase();
+    ""
+  ).toLowerCase().trim();
 
   if (envHost.includes("tripgo") || envHost.includes("travelpro")) {
     return "travelpro";
@@ -138,6 +156,23 @@ function resolveInitialBrand(): BrandName {
   if (envHost.includes("techno") || envHost.includes("stagingb2b") || envHost.includes("mytravel")) {
     return "mytravel";
   }
+  if (envHost.includes("gujju") || envHost.includes("wanderly")) {
+    return "wanderly";
+  }
+
+  // 3. EXPO_PUBLIC_BRAND / ENV.DEFAULT_BRAND
+  const envBrandKey = (
+    process.env.EXPO_PUBLIC_BRAND ||
+    process.env.EXPO_PUBLIC_SITE_ID ||
+    process.env.APP_BRAND ||
+    ENV.DEFAULT_BRAND ||
+    ""
+  ).toLowerCase().trim();
+
+  if (envBrandKey === "travelpro" || envBrandKey === "tripgoasia" || envBrandKey === "tripgo") return "travelpro";
+  if (envBrandKey === "mytravel" || envBrandKey === "technoheaven" || envBrandKey === "techno") return "mytravel";
+  if (envBrandKey === "wanderly" || envBrandKey === "gujjutours" || envBrandKey === "gujju") return "wanderly";
+
   return "wanderly";
 }
 
@@ -146,6 +181,28 @@ export function BrandConfigProvider({ children }: { children: React.ReactNode })
   const brandKey = useMemo<BrandName>(() => resolveInitialBrand(), []);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [activeModule, setActiveModuleState] = useState<string>(() => {
+    if (typeof window !== "undefined" && window.location?.search) {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const m = (sp.get("module") || sp.get("tab") || "").toUpperCase();
+        if (m) {
+          if (m.includes("TOUR") || m.includes("ATTRACTION")) return "TOUR";
+          if (m.includes("CAR")) return "CARRENTAL";
+          if (m.includes("TRANSFER")) return "TRANSFER";
+          if (m.includes("HOTEL")) return "HOTEL";
+          if (m.includes("PACKAGE") || m.includes("HOLIDAY")) return "PACKAGE";
+          return m;
+        }
+      } catch { }
+    }
+    return brandKey === "travelpro" ? "TOUR" : "HOTEL";
+  });
+
+  const setActiveModule = useCallback((mod: string) => {
+    setActiveModuleState(mod.toUpperCase());
+  }, []);
 
   const activeWebsite = ACTIVE_WEBSITES[brandKey];
   const hostname = activeWebsite.defaultHostname as SupportedHostname;
@@ -216,10 +273,12 @@ export function BrandConfigProvider({ children }: { children: React.ReactNode })
         code: brandKey === "wanderly" ? "INR" : "USD",
         symbol: brandKey === "wanderly" ? "₹" : "$",
       },
+      activeModule,
+      setActiveModule,
       isBrandResolved: true,
       remoteConfig: null,
     }),
-    [brandKey, hostname, config, branding, primaryColor, secondaryColor, loading, error, refreshConfig, defaultBranding]
+    [brandKey, hostname, config, branding, primaryColor, secondaryColor, loading, error, refreshConfig, defaultBranding, activeModule, setActiveModule]
   );
 
   return (

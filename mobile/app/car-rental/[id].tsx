@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   TextInput,
   Alert,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -17,7 +19,7 @@ import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
-import { getCarRentalById, createRealBooking } from "@/lib/moduleDataService";
+import { getCarRentalById, getCarRentals, createRealBooking } from "@/lib/moduleDataService";
 import type { CarRentalDetail } from "@/data/detailedModuleData";
 
 const PICKUP_LOCATIONS = [
@@ -32,14 +34,16 @@ export default function MobileCarRentalDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { primaryColor, brandKey } = useBrandConfig();
+  const { primaryColor, brandKey, branding } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
 
   const [car, setCar] = useState<CarRentalDetail | null>(null);
+  const [relatedCars, setRelatedCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
 
   // Booking Form State
   const [pickupLoc, setPickupLoc] = useState(PICKUP_LOCATIONS[0]);
@@ -47,7 +51,7 @@ export default function MobileCarRentalDetailScreen() {
   const [pickupDate] = useState("2026-11-06");
   const [returnDate] = useState("2026-11-09");
   const [driverName, setDriverName] = useState("");
-  const [driverPhone, setDriverPhone] = useState("");
+  const [driverPhone, setDriverPhone] = useState((user as any)?.phone || "");
   const [driverEmail, setDriverEmail] = useState("");
   const [driverAgeAgreed, setDriverAgeAgreed] = useState(true);
   const [bookingSuccess, setBookingSuccess] = useState(false);
@@ -77,10 +81,19 @@ export default function MobileCarRentalDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getCarRentals(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedCars(all.filter((c) => (c.Id || c.id) !== id).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const pricePerDay = car?.PricePerDay || 35;
   const totalPrice = pricePerDay * rentalDays;
@@ -106,10 +119,10 @@ export default function MobileCarRentalDetailScreen() {
       const saved = await createRealBooking({
         moduleType: "CARRENTAL",
         itemId: car?.Id || id,
-        itemTitle: `${car?.Name || "Car Rental"} (${car?.Category || "Self-Drive"})`,
-        itemSubtitle: `${rentalDays} Days Rental • Pickup: ${pickupLoc}`,
-        itemImage: car?.Images[0] || "",
-        brandId: "wanderly",
+        itemTitle: car?.Title || car?.Name || "Car Rental",
+        itemSubtitle: `${car?.Category || "Compact"} • ${rentalDays} Days Rental • Pickup: ${pickupLoc}`,
+        itemImage: (car?.Images || [])[0] || "",
+        brandId: brandKey || "wanderly",
         userId: user.id,
         customerName: driverName.trim(),
         customerEmail: user.email,
@@ -119,16 +132,28 @@ export default function MobileCarRentalDetailScreen() {
         optionName: `${car?.Transmission || "Automatic"} • ${car?.FuelType || "Petrol"}`,
         guestsCount: car?.Seats || 4,
         clientEstimatedPrice: Number(totalPrice),
-        currency: car?.Currency || "INR",
+        currency: car?.Currency || (brandKey === "wanderly" ? "INR" : "USD"),
         bookingDetailsJson: JSON.stringify({ pickupLocation: pickupLoc, rentalDays }),
       });
 
-      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-CAR-CONFIRMED";
+      const fallbackRef =
+        brandKey === "travelpro"
+          ? "TGA-CAR-CONFIRMED"
+          : brandKey === "mytravel"
+          ? "TH-CAR-CONFIRMED"
+          : "GT-CAR-CONFIRMED";
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || fallbackRef;
       setBookingRef(ref);
       setBookingSuccess(true);
       showToast(`Car rental booked! Ref: ${ref}`, "success");
     } catch (err: any) {
-      Alert.alert("Booking Failed", err?.message || "Could not save car rental in SQL Server database.");
+      Alert.alert(
+        "Booking Failed",
+        err?.message ||
+          (brandKey === "mytravel"
+            ? "Could not complete your car rental booking."
+            : "Could not save car rental in SQL Server database.")
+      );
     } finally {
       setBookingLoading(false);
     }
@@ -155,11 +180,18 @@ export default function MobileCarRentalDetailScreen() {
   }
 
   const wishlisted = isWishlisted(car.Id);
-  const mainImg = (car.Images && car.Images[0]) || "";
+  const carImages = car.Images && car.Images.length > 0 ? car.Images : ["https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"];
+  const mainImg = carImages[activeImageIdx] || carImages[0];
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Hero Image */}
         <View style={styles.heroWrapper}>
           <Image source={{ uri: mainImg }} style={styles.heroImage} contentFit="contain" />
@@ -193,6 +225,23 @@ export default function MobileCarRentalDetailScreen() {
           </Pressable>
         </View>
 
+        {carImages.length > 1 && (
+          <View style={styles.thumbStrip}>
+            {carImages.map((img, idx) => (
+              <Pressable
+                key={idx}
+                onPress={() => setActiveImageIdx(idx)}
+                style={[
+                  styles.thumbBox,
+                  activeImageIdx === idx && { borderColor: primary, borderWidth: 2 }
+                ]}
+              >
+                <Image source={{ uri: img }} style={styles.thumbImage} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
+        )}
+
         {/* Vehicle Body Info */}
         <View style={styles.content}>
           <View style={styles.categoryRow}>
@@ -207,7 +256,7 @@ export default function MobileCarRentalDetailScreen() {
           </View>
 
           <Text style={styles.title}>{car.Title}</Text>
-          <Text style={styles.location}>📍 {car.Location || `${car.City}, Malaysia`}</Text>
+          <Text style={styles.location}>📍 {car.Location || `${car.City || "Langkawi"}, ${car.Country || "Malaysia"}`}</Text>
 
           {/* Price Block */}
           <View style={styles.priceContainer}>
@@ -325,6 +374,18 @@ export default function MobileCarRentalDetailScreen() {
                 </View>
 
                 {/* Driver Info */}
+                {!isAuthenticated && (
+                  <View style={styles.loginBanner}>
+                    <Text style={styles.loginBannerIcon}>🔒</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.loginBannerTitle}>Login Required</Text>
+                      <Text style={styles.loginBannerDesc}>
+                        Please log in to your {brandKey === "mytravel" ? "Technoheaven" : "Gujju Tours"} account to confirm this car rental booking.
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
                 <Text style={[styles.fieldLabel, { marginTop: 14 }]}>PRIMARY DRIVER NAME</Text>
                 <TextInput
                   style={styles.input}
@@ -347,7 +408,7 @@ export default function MobileCarRentalDetailScreen() {
                 <Text style={[styles.fieldLabel, { marginTop: 10 }]}>EMAIL ADDRESS</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="voucher@domain.com"
+                  placeholder="name@example.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={driverEmail}
@@ -390,14 +451,63 @@ export default function MobileCarRentalDetailScreen() {
                   style={[styles.submitBtn, { backgroundColor: primary }]}
                   onPress={handleBookCar}
                 >
-                  <Text style={styles.submitBtnText}>Confirm Car Rental (${totalPrice})</Text>
+                  <Text style={styles.submitBtnText}>
+                    {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : `Confirm Car Rental ($${totalPrice})`}
+                  </Text>
                 </Pressable>
               </View>
             )}
           </View>
+
+          {/* Related Vehicles Section */}
+          {relatedCars.length > 0 && (
+            <View style={{ marginTop: 24, marginBottom: 20 }}>
+              <Text style={styles.sectionHeader}>Similar Rental Vehicles</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 8 }}>
+                {relatedCars.map((relCar) => {
+                  const rId = relCar.Id || relCar.id;
+                  const rTitle = relCar.Title || relCar.title || "Vehicle";
+                  const rPrice = relCar.PricePerDay || relCar.pricePerDay || 30;
+                  const rImg = (relCar.Images || [])[0] || "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=600&q=80";
+                  return (
+                    <Pressable
+                      key={rId}
+                      style={{
+                        width: 220,
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        borderWidth: 1,
+                        borderColor: "#E2E8F0",
+                      }}
+                      onPress={() => router.push(`/car-rental/${rId}` as never)}
+                    >
+                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
+                      <View style={{ padding: 10 }}>
+                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
+                          {rTitle}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
+                          {relCar.Category || "Sedan"} • {relCar.Seats || 5} Seats
+                        </Text>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#CC6C15" }}>
+                            ${rPrice}/day
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
+                            View →
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -444,6 +554,26 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   heroImage: {
+    width: "100%",
+    height: "100%",
+  },
+  thumbStrip: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#F8FAFC",
+  },
+  thumbBox: {
+    width: 68,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#F1F5F9",
+  },
+  thumbImage: {
     width: "100%",
     height: "100%",
   },
@@ -803,5 +933,31 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "800",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
   },
 });

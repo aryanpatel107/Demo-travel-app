@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,27 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { DemoModuleItem } from "@/data/moduleDemoData";
+import type {
+  HotelDetail,
+  PackageDetail,
+  RestaurantDetail,
+  TourDetail,
+  TransferDetail,
+  VisaDetail,
+} from "@/data/detailedModuleData";
+import {
+  getBuildPackages,
+  getCruises,
+  getDestinations,
+  getFlightOffers,
+  getHotels,
+  getPackages,
+  getRestaurants,
+  getTours,
+  getTransfers,
+  getVisas,
+  type DestinationSummary,
+} from "@/lib/moduleDataService";
 import { TripItem } from "@/lib/apiClient";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useLocalization } from "@/contexts/LocalizationContext";
@@ -36,7 +57,8 @@ export default function GujjuModuleSections({
 }: GujjuModuleSectionsProps) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isWide = width >= 640;
+  const isWide = width >= 580;
+  const isNarrow = width < 360;
   const isDesktop = width >= 900;
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice } = useLocalization();
@@ -44,95 +66,101 @@ export default function GujjuModuleSections({
   // Filter states
   const [selectedTourCountry, setSelectedTourCountry] = useState("All");
 
+  // Live SQL Server Backend Catalog States (100% Dynamic)
+  const [sqlHotels, setSqlHotels] = useState<HotelDetail[]>([]);
+  const [sqlTours, setSqlTours] = useState<TourDetail[]>([]);
+  const [sqlPackages, setSqlPackages] = useState<PackageDetail[]>([]);
+  const [sqlFlights, setSqlFlights] = useState<any[]>([]);
+  const [sqlTransfers, setSqlTransfers] = useState<TransferDetail[]>([]);
+  const [sqlVisas, setSqlVisas] = useState<VisaDetail[]>([]);
+  const [sqlRestaurants, setSqlRestaurants] = useState<RestaurantDetail[]>([]);
+  const [sqlBuildPackages, setSqlBuildPackages] = useState<any[]>([]);
+  const [sqlCruises, setSqlCruises] = useState<any[]>([]);
+  const [sqlDestinations, setSqlDestinations] = useState<DestinationSummary[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      getHotels("wanderly"),
+      getTours("wanderly"),
+      getPackages("wanderly"),
+      getFlightOffers("wanderly"),
+      getTransfers("wanderly"),
+      getVisas("wanderly"),
+      getRestaurants("wanderly"),
+      getBuildPackages("wanderly"),
+      getCruises("wanderly"),
+      getDestinations("wanderly"),
+    ]).then(([hotels, tours, pkgs, flights, transfers, visas, restaurants, buildPkgs, cruises, dests]) => {
+      if (!active) return;
+      setSqlHotels(hotels);
+      setSqlTours(tours);
+      setSqlPackages(pkgs);
+      setSqlFlights(flights);
+      setSqlTransfers(transfers);
+      setSqlVisas(visas);
+      setSqlRestaurants(restaurants);
+      setSqlBuildPackages(buildPkgs);
+      setSqlCruises(cruises);
+      setSqlDestinations(dests);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // ==========================================
-  // 1) HOTELS MODULE CONTENT (5 Exact Dubai Hotels + Domestic Escapes)
+  // 1) HOTELS MODULE CONTENT (Live from SQL Server)
   // ==========================================
   if (activeTab === "HOTEL") {
-    const dubaiStays = [
-      {
-        id: "hotel-al-khoory-dubai",
-        title: "Al Khoory Executive Hotel",
-        subtitle: "Al Wasl, Dubai",
-        price: "₹6,800",
-        rating: 4.8,
-        stars: "4★",
-        image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80",
-      },
-      {
-        id: "hotel-intercon-marina",
-        title: "InterContinental Marina",
-        subtitle: "Dubai Marina, Dubai",
-        price: "₹18,500",
-        rating: 4.9,
-        stars: "5★",
-        image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80",
-      },
-      {
-        id: "hotel-nh-palm",
-        title: "NH Collection The Palm",
-        subtitle: "Palm Jumeirah, Dubai",
-        price: "₹22,000",
-        rating: 4.9,
-        stars: "5★",
-        image: "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=600&q=80",
-      },
-      {
-        id: "hotel-millennium-mirdif",
-        title: "Millennium Place Mirdif",
-        subtitle: "Mirdif Hills, Dubai",
-        price: "₹7,200",
-        rating: 4.6,
-        stars: "4★",
-        image: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80",
-      },
-      {
-        id: "hotel-millennium-marina",
-        title: "Millennium Place Marina",
-        subtitle: "Dubai Marina, Dubai",
-        price: "₹11,400",
-        rating: 4.7,
-        stars: "4★",
-        image: "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=600&q=80",
-      },
-    ];
+    const dubaiStays = sqlHotels
+      .filter((h) => (h.City || "").toLowerCase().includes("dubai"))
+      .slice(0, 5)
+      .map((h) => ({
+        id: h.Id,
+        title: h.Name,
+        subtitle: h.Address || `${h.City}, ${h.Country}`,
+        price: formatPrice(Number(h.PriceFrom || 0), h.Currency || "INR"),
+        rating: h.Rating || 4.8,
+        stars: h.StarRating || "4★",
+        image: h.Images?.[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80",
+      }));
 
-    const domesticStays = [
-      {
-        id: "hotel-lalit-grand-srinagar",
-        title: "The Lalit Grand Palace Srinagar",
-        subtitle: "Gupkar Road, Overlooking Dal Lake",
-        price: "₹28,000",
-        rating: 4.9,
-        image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80",
-        city: "Kashmir",
-      },
-      {
-        id: "hotel-taj-maldives",
-        title: "Taj Exotica Resort & Spa",
-        subtitle: "Emboodhu Finolhu Private Atoll",
-        price: "₹48,000",
-        rating: 5.0,
-        image: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=600&q=80",
-        city: "Maldives",
-      },
-      {
-        id: "hotel-leela-goa",
-        title: "The Leela Goa Resort",
-        subtitle: "Mobor Beach, South Goa",
-        price: "₹19,500",
-        rating: 4.9,
-        image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80",
-        city: "Goa",
-      },
-    ];
+    const domesticStays = sqlHotels
+      .filter((h) => !(h.City || "").toLowerCase().includes("dubai"))
+      .slice(0, 6)
+      .map((h) => ({
+        id: h.Id,
+        title: h.Name,
+        subtitle: h.Address || `${h.City}, ${h.Country}`,
+        price: formatPrice(Number(h.PriceFrom || 0), h.Currency || "INR"),
+        rating: h.Rating || 4.9,
+        image: h.Images?.[0] || "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80",
+        city: h.City || h.Country,
+      }));
 
-    const topCities = [
-      { name: "Dubai", count: "4,584+ Hotels", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { name: "Abu Dhabi", count: "386+ Hotels", image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=600&q=80" },
-      { name: "Bangkok", count: "2,853+ Hotels", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80" },
-      { name: "Pattaya", count: "1,126+ Hotels", image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=600&q=80" },
-      { name: "Phuket", count: "1,518+ Hotels", image: "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&w=600&q=80" },
-    ];
+    const cityBuckets = new Map<string, { name: string; count: string; image: string }>();
+    for (const h of sqlHotels) {
+      if (!h.City) continue;
+      if (!cityBuckets.has(h.City)) {
+        const count = sqlHotels.filter((x) => x.City === h.City).length;
+        cityBuckets.set(h.City, {
+          name: h.City,
+          count: `${count}+ Curated Stays`,
+          image: h.Images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
+        });
+      }
+    }
+    for (const d of sqlDestinations) {
+      if (d.name && !cityBuckets.has(d.name)) {
+        cityBuckets.set(d.name, {
+          name: d.name,
+          count: d.duration || "Featured Destination",
+          image: d.imageUrl || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
+        });
+      }
+    }
+    const topCities = Array.from(cityBuckets.values()).slice(0, 5);
 
     return (
       <View style={styles.sectionContainer}>
@@ -292,26 +320,38 @@ export default function GujjuModuleSections({
   // 2) TOUR MODULE CONTENT
   // ==========================================
   if (activeTab === "TOUR") {
-    const countries = ["All", "United Arab Emirates", "Indonesia", "Singapore", "India", "Greece", "Japan", "Thailand"];
-
-    const topWorldwideTours = [
-      { id: "tour-dubai-grand", title: "Dubai Luxury Skyline & Desert Safari Tour", price: "₹34,999", rating: 4.9, badge: "Bestseller", image: "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "tour-maldives-paradise", title: "Maldives Overwater Paradise & Lagoon Tour", price: "₹68,500", rating: 5.0, badge: "Honeymoon Special", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80", city: "Maldives" },
-      { id: "tour-kashmir-paradise", title: "Kashmir Paradise Valley & Dal Lake Tour", price: "₹22,999", rating: 4.8, badge: "Family Favorite", image: "https://images.unsplash.com/photo-1506461883276-594a12b11cf3?auto=format&fit=crop&w=600&q=80", city: "Kashmir" },
-      { id: "tour-santorini-aegean", title: "Santorini Aegean Sunset & Caldera Tour", price: "₹74,999", rating: 4.9, badge: "Top Rated", image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=600&q=80", city: "Santorini" },
+    const countries = [
+      "All",
+      ...Array.from(new Set(sqlTours.map((t) => t.Country).filter(Boolean))),
     ];
 
-    const dubaiSpotlights = [
-      { id: "act-dubai-desert-safari", title: "Dubai Red Dune Safari with BBQ Dinner", price: "₹2,999", tag: "Desert Safari", image: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-burj-khalifa", title: "Burj Khalifa 124th Level Deck", price: "₹4,890", tag: "Landmarks", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { id: "tour-dubai-marina-dhow-cruise", title: "Dubai Marina Luxury Glass Dhow Cruise", price: "₹2,660", tag: "Dinner Cruise", image: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=600&q=80" },
-    ];
+    const filteredTours =
+      selectedTourCountry === "All"
+        ? sqlTours
+        : sqlTours.filter((t) => (t.Country || "").toLowerCase() === selectedTourCountry.toLowerCase());
 
-    const singaporeSpotlights = [
-      { id: "act-singapore-night-safari", title: "Singapore Night Safari Tram Adventure", price: "₹3,450", tag: "Night Wildlife", image: "https://images.unsplash.com/photo-1534188753412-3e26d0d618d6?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-singapore-gardens", title: "Gardens by the Bay & Flower Dome", price: "₹1,850", tag: "Botanical Domes", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { id: "act-singapore-sentosa", title: "Sentosa Cable Car & Universal Studios Pass", price: "₹4,200", tag: "Theme Park", image: "https://images.unsplash.com/photo-1565967511849-76a60a516170?auto=format&fit=crop&w=600&q=80" },
-    ];
+    const mapTourCard = (t: TourDetail) => ({
+      id: t.Id,
+      title: t.Title,
+      price: formatPrice(Number(t.Price || 0), t.Currency || "INR"),
+      rating: t.Rating || 4.9,
+      badge: t.Category || "Featured Tour",
+      tag: t.Category || "Sightseeing",
+      image: t.Images?.[0] || "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=600&q=80",
+      city: t.City,
+    });
+
+    const topWorldwideTours = filteredTours.slice(0, 4).map(mapTourCard);
+
+    const dubaiSpotlights = sqlTours
+      .filter((t) => (t.City || "").toLowerCase().includes("dubai"))
+      .slice(0, 3)
+      .map(mapTourCard);
+
+    const singaporeSpotlights = sqlTours
+      .filter((t) => (t.City || "").toLowerCase().includes("singapore") || (t.Country || "").toLowerCase().includes("singapore"))
+      .slice(0, 3)
+      .map(mapTourCard);
 
     return (
       <View style={styles.sectionContainer}>
@@ -440,12 +480,15 @@ export default function GujjuModuleSections({
   // 3) PACKAGE MODULE CONTENT
   // ==========================================
   if (activeTab === "PACKAGE") {
-    const signaturePackages = [
-      { id: "pkg-dubai-grand-delight", title: "Dubai Grand Escapes & Desert Safari", days: "5D / 4N", price: "₹34,999", rating: 4.9, image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "pkg-bali-tropical-jain", title: "Bali Tropical Paradise & Private Villa", days: "6D / 5N", price: "₹42,000", rating: 4.9, image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80", city: "Bali" },
-      { id: "pkg-kashmir-paradise", title: "Kashmir Paradise Valley & Houseboat", days: "6D / 5N", price: "₹22,999", rating: 4.8, image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80", city: "Kashmir" },
-      { id: "pkg-kerala-backwaters-serenity", title: "Kerala Backwaters & Tea Hills Serenity", days: "5D / 4N", price: "₹18,500", rating: 4.9, image: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=600&q=80", city: "Kerala" },
-    ];
+    const signaturePackages = sqlPackages.slice(0, 6).map((p) => ({
+      id: p.Id,
+      title: p.Title,
+      days: `${p.DurationDays}D / ${p.DurationNights}N`,
+      price: formatPrice(Number(p.Price || 0), p.Currency || "INR"),
+      rating: p.Rating || 4.9,
+      image: p.Images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
+      city: p.Destinations?.[0] || "Dubai",
+    }));
 
     return (
       <View style={styles.sectionContainer}>
@@ -523,12 +566,15 @@ export default function GujjuModuleSections({
   // 4) FLIGHT MODULE CONTENT
   // ==========================================
   if (activeTab === "FLIGHT") {
-    const popularRoutes = [
-      { from: "Mumbai", to: "Dubai", time: "Non-stop • 3h 15m", price: "From ₹13,800", airline: "IndiGo / Emirates", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { from: "Ahmedabad", to: "Dubai", time: "Non-stop • 3h 25m", price: "From ₹14,200", airline: "SpiceJet / Emirates", image: "https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=600&q=80" },
-      { from: "Delhi", to: "Singapore", time: "Non-stop • 5h 40m", price: "From ₹18,500", airline: "Air India / Singapore Air", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { from: "Mumbai", to: "Bali", time: "1-Stop • 7h 45m", price: "From ₹21,900", airline: "VietJet / Malaysia Air", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-    ];
+    const popularRoutes = sqlFlights.slice(0, 6).map((f) => ({
+      id: f.Id || f.id,
+      from: f.OriginCity || f.originCity,
+      to: f.DestinationCity || f.destinationCity,
+      time: `${f.Stops || "Non-stop"} • ${f.Duration || ""}`,
+      price: formatPrice(Number(f.Price || 0), f.Currency || "INR"),
+      airline: f.Airline || f.airline || "Airline",
+      image: f.AirlineLogo || f.Image || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
+    }));
 
     return (
       <View style={styles.sectionContainer}>
@@ -581,12 +627,17 @@ export default function GujjuModuleSections({
   // 5) TRANSFER MODULE CONTENT
   // ==========================================
   if (activeTab === "TRANSFER") {
-    const airportTransfers = [
-      { id: "trf-dubai-airport-downtown", name: "Dubai DXB Airport ➔ City Hotels", vehicle: "Mercedes E-Class / Innova", price: "₹2,400", image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "trf-goa-airport-resorts", name: "Goa Airport ➔ Beach Resorts", vehicle: "Private AC SUV (1-5 Pax)", price: "₹1,800", image: "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=600&q=80", city: "Goa" },
-      { id: "trf-mumbai-airport-city", name: "Mumbai BOM Airport ➔ City & Suburbs", vehicle: "Executive AC Sedan (1-4 Pax)", price: "₹1,500", image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=600&q=80", city: "Mumbai" },
-      { id: "trf-cochin-airport-munnar", name: "Cochin Airport ➔ Munnar Hill Cab", vehicle: "Mountain AC Cab (1-4 Pax)", price: "₹3,200", image: "https://images.unsplash.com/photo-1506015391300-4802dc74de2e?auto=format&fit=crop&w=600&q=80", city: "Kerala" },
-    ];
+    const airportTransfers = sqlTransfers.slice(0, 4).map((t) => {
+      const baseVeh = t.VehicleTypes?.[0];
+      return {
+        id: t.Id,
+        name: t.Title,
+        vehicle: baseVeh?.VehicleModel || t.Route || "Private Chauffeur Vehicle",
+        price: formatPrice(Number(baseVeh?.Price || 1800), baseVeh?.Currency || "INR"),
+        image: t.Images?.[0] || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80",
+        city: t.City,
+      };
+    });
 
     return (
       <View style={styles.sectionContainer}>
@@ -655,12 +706,18 @@ export default function GujjuModuleSections({
   // 6) VISA MODULE CONTENT
   // ==========================================
   if (activeTab === "VISA") {
-    const visaCountries = [
-      { id: "visa-uae-dubai", name: "Dubai (UAE) 30-Day Express", time: "24-48 Hours", price: "₹7,200", badge: "Express Approval", image: "https://images.unsplash.com/photo-1546412414-e1885259563a?auto=format&fit=crop&w=600&q=80", city: "Dubai" },
-      { id: "visa-singapore-tourist", name: "Singapore 30-Day e-Visa", time: "3 Working Days", price: "₹2,900", badge: "Official E-Visa", image: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=600&q=80", city: "Singapore" },
-      { id: "visa-thailand-evisa", name: "Thailand Tourist eVisa & VIP", time: "Instant VIP Track", price: "₹2,500", badge: "VIP Fast Track", image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=600&q=80", city: "Bangkok" },
-      { id: "visa-malaysia-evisa", name: "Malaysia Tourist eVisa", time: "48 Hours", price: "₹3,400", badge: "Quick Process", image: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=600&q=80", city: "Malaysia" },
-    ];
+    const visaCountries = sqlVisas.slice(0, 5).map((v) => {
+      const baseType = v.VisaTypes?.[0];
+      return {
+        id: v.Id,
+        name: v.Title,
+        time: baseType?.ProcessingTime || "2 to 4 Working Days",
+        price: formatPrice(Number(baseType?.Fees || 2900), baseType?.Currency || "INR"),
+        badge: `${v.SuccessRate || 99}% Approval`,
+        image: v.HeroImage || "https://images.unsplash.com/photo-1546412414-e1885259563a?auto=format&fit=crop&w=600&q=80",
+        city: v.Country,
+      };
+    });
 
     return (
       <View style={styles.sectionContainer}>
@@ -729,12 +786,14 @@ export default function GujjuModuleSections({
   // 7) RESTAURANTS
   // ==========================================
   if (activeTab === "RESTAURANT") {
-    const dubaiRestaurants = [
-      { id: "rest-rasoi-ghar-dubai", name: "Rasoi Ghar Royal Thali", area: "Karama, Dubai", price: "₹850 / thali", image: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&q=80", tag: "Royal Thali" },
-      { id: "rest-maharaja-bhog-dubai", name: "Maharaja Bhog Premium Thali", area: "Karama, Dubai", price: "₹950 / thali", image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80", tag: "Bronze Platter" },
-      { id: "rest-kailash-parbat-dubai", name: "Kailash Parbat Indian Dining", area: "Bur Dubai", price: "₹750 / person", image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80", tag: "Mumbai Chaat & Jain" },
-      { id: "rest-govindas-bangkok", name: "Govinda's Sattvic Dining", area: "Bangkok, Thailand", price: "₹700 / person", image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80", tag: "Pure Sattvic" },
-    ];
+    const dubaiRestaurants = sqlRestaurants.slice(0, 5).map((r) => ({
+      id: r.Id,
+      name: r.Name,
+      area: `${r.City}, ${r.Country}`,
+      price: r.PriceLevel || "Pure Veg Dining",
+      image: r.Images?.[0] || "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&q=80",
+      tag: r.Features?.[0] || "Pure Veg",
+    }));
 
     return (
       <View style={styles.sectionContainer}>
@@ -796,12 +855,13 @@ export default function GujjuModuleSections({
   // 8) BUILDPACKAGE / MICE MODULE CONTENT
   // ==========================================
   if (activeTab === "BUILDPACKAGE") {
-    const packageCombos = [
-      { title: "Custom Dubai 5★ Combo", desc: "Flights + 5★ Resort + Safari + Private Transfers", price: "₹48,000", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80" },
-      { title: "Custom Bali Romantic Pool Villa", desc: "Flights + 6N Villa + Nusa Penida + Chauffeur", price: "₹54,500", image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80" },
-      { title: "Custom Singapore Sentosa Family", desc: "Flights + Hotel + Universal Studios + Safari", price: "₹58,000", image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=600&q=80" },
-      { title: "Custom Kashmir Heaven on Earth", desc: "Houseboat + Gulmarg Gondola + Private Sedan", price: "₹26,500", image: "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80" },
-    ];
+    const packageCombos = sqlBuildPackages.slice(0, 4).map((p) => ({
+      id: p.Id || p.id,
+      title: p.Title || p.title,
+      desc: p.Subtitle || p.subtitle || `${p.IncludedHotel} + ${p.IncludedFlight}`,
+      price: formatPrice(Number(p.FinalPrice ?? p.finalPrice ?? 0), p.Currency || "INR"),
+      image: p.Images?.[0] || p.images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
+    }));
 
     return (
       <View style={styles.sectionContainer}>
@@ -850,38 +910,16 @@ export default function GujjuModuleSections({
   // 9) CRUISES MODULE CONTENT
   // ==========================================
   if (activeTab === "CRUISE") {
-    const cruiseItems = [
-      {
-        id: "cruise-cordelia-mumbai-goa-lakshadweep",
-        title: "Cordelia Cruises: Mumbai - Goa - Lakshadweep Voyage",
-        subtitle: "The Empress • Arabian Sea Island Cruise",
-        nights: "5 Nights",
-        price: "₹38,500",
-        badge: "Pure Veg Dining",
-        rating: 4.9,
-        image: "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80",
-      },
-      {
-        id: "cruise-genting-dream-singapore",
-        title: "Genting Dream: Singapore - Penang - Phuket Sailing",
-        subtitle: "Genting Dream • Halal & Jain Certified Galleys",
-        nights: "4 Nights",
-        price: "₹42,000",
-        badge: "Family Bestseller",
-        rating: 4.8,
-        image: "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=800&q=80",
-      },
-      {
-        id: "cruise-costa-toscana-dubai",
-        title: "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf",
-        subtitle: "Costa Toscana • Ultra Luxury Mega Ship",
-        nights: "7 Nights",
-        price: "₹65,000",
-        badge: "Luxury Ocean Cruise",
-        rating: 4.9,
-        image: "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=800&q=80",
-      },
-    ];
+    const cruiseItems = sqlCruises.slice(0, 6).map((c) => ({
+      id: c.Id || c.id,
+      title: c.Title || c.title,
+      subtitle: c.Subtitle || c.subtitle || c.CruiseLine || "Ocean Cruise",
+      nights: `${c.DurationNights ?? c.durationNights ?? 4} Nights`,
+      price: formatPrice(Number(c.Price ?? c.price ?? 0), c.Currency || "INR"),
+      badge: c.Badge || c.badge || "Luxury Sailing",
+      rating: c.Rating || c.rating || 4.9,
+      image: c.Images?.[0] || c.images?.[0] || "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80",
+    }));
 
     return (
       <View style={styles.sectionContainer}>

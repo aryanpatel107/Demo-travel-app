@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getCarRentalById, createRealBooking } from "@/lib/moduleDataService";
+import { getCarRentalById, getCarRentals, createRealBooking } from "@/lib/moduleDataService";
 import type { CarRentalDetail } from "@/data/detailedModuleData";
 
 const LOCATIONS = [
@@ -33,12 +34,13 @@ export default function CarRentalDetailPage() {
   const router = useRouter();
   const slug = String(params?.slug || "");
 
-  const { branding, primaryColor, defaultCurrency } = useAppConfig();
+  const { branding, primaryColor, defaultCurrency, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
 
   const [car, setCar] = useState<CarRentalDetail | null>(null);
+  const [relatedCars, setRelatedCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
@@ -98,10 +100,19 @@ export default function CarRentalDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getCarRentals(brandKey || "travelpro")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedCars(all.filter((c) => (c.Id || c.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   // Calculate rental duration in days
   const rentalDays = useMemo(() => {
@@ -785,6 +796,126 @@ export default function CarRentalDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* ========================================================
+            RELATED VEHICLES SECTION (Same Brand / City Fleet)
+            ======================================================== */}
+        {relatedCars.length > 0 && (
+          <div className="mt-16 border-t border-slate-200 pt-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+              <div>
+                <span className="text-xs font-black uppercase tracking-wider text-[#FF932C]">
+                  More from our fleet
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                  Similar Rental Vehicles
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Compare other verified rental options available in {car?.City || "the same destination"}
+                </p>
+              </div>
+              <Link
+                href="/car-rental"
+                className="text-xs font-bold text-[#FF932C] hover:underline"
+              >
+                Browse All Vehicles →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedCars.map((relCar) => {
+                const relId = relCar.Id || relCar.id || "";
+                const relTitle = relCar.Title || relCar.title || "Rental Vehicle";
+                const relCategory = relCar.Category || relCar.category || "Economy";
+                const relPrice = Number(relCar.PricePerDay || relCar.pricePerDay || 30);
+                const relImg = relCar.Images?.[0] || "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80";
+                const relSeats = Number(relCar.Seats ?? relCar.seats ?? 5);
+                const relTrans = relCar.Transmission || relCar.transmission || "Automatic";
+                const relFuel = relCar.FuelType || relCar.fuelType || "Petrol";
+
+                return (
+                  <div
+                    key={relId}
+                    className="group flex flex-col justify-between rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <Link href={`/car-rental/${relId}`} className="block relative">
+                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
+                        <Image
+                          src={relImg}
+                          alt={relTitle}
+                          fill
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
+                        <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-sm">
+                          {relCategory}
+                        </span>
+                        <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-sm flex items-center gap-1">
+                          <span className="text-amber-500">★</span>
+                          <span>{Number(relCar.Rating || relCar.rating || 4.9).toFixed(1)}</span>
+                        </span>
+                      </div>
+
+                      <div className="p-4">
+                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+                          {relTitle}
+                        </h4>
+                        <span className="text-xs text-slate-500 mt-0.5 block truncate">
+                          📍 {relCar.City || "Langkawi"}, {relCar.Country || "Malaysia"}
+                        </span>
+
+                        <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-600">
+                          <span className="rounded bg-slate-50 border border-slate-100 px-2 py-0.5">
+                            👥 {relSeats} Seats
+                          </span>
+                          <span className="rounded bg-slate-50 border border-slate-100 px-2 py-0.5">
+                            ⚙️ {relTrans}
+                          </span>
+                          <span className="rounded bg-slate-50 border border-slate-100 px-2 py-0.5">
+                            ⛽ {relFuel.split(" ")[0]}
+                          </span>
+                        </div>
+
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <div>
+                            <span className="text-xs text-slate-400">from </span>
+                            <span className="text-base font-extrabold text-slate-900">
+                              {formatPrice(relPrice)}
+                            </span>
+                            <span className="text-xs text-slate-500"> /day</span>
+                          </div>
+                          <span className="text-xs font-bold text-[#FF932C] group-hover:translate-x-1 transition-transform">
+                            View Details →
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Floating Sticky Booking Bar for Mobile */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-2xl flex items-center justify-between">
+        <div>
+          <span className="text-[11px] text-slate-500 block">Total for {rentalDays} {rentalDays === 1 ? "day" : "days"}</span>
+          <span className="text-lg font-black text-[#CC6C15]">
+            {formatPrice(grandTotal)}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          }}
+          className="rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-md transition-all active:scale-95"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          Book Now
+        </button>
       </div>
 
       {/* Booking Confirmation Success Modal */}

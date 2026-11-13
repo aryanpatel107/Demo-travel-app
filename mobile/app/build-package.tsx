@@ -34,7 +34,7 @@ export default function MobileBuildPackageScreen() {
   const insets = useSafeAreaInsets();
   const { primaryColor, brandKey } = useBrandConfig();
   const { formatPrice } = useLocalization();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
 
   const primary = brandKey === "wanderly" ? primaryColor || "#2882c5" : primaryColor || "#2882c5";
@@ -216,6 +216,11 @@ export default function MobileBuildPackageScreen() {
 
   const handleBookPackage = async () => {
     setBookingError(null);
+    if (!isAuthenticated || !user) {
+      router.push("/login?returnUrl=/build-package" as never);
+      return;
+    }
+
     if (!leadName.trim()) {
       setBookingError("Please provide the lead traveler full name.");
       return;
@@ -253,6 +258,7 @@ export default function MobileBuildPackageScreen() {
         guestsCount: adultsCount + childrenCount,
         specialRequests: specialNotes.trim(),
         brandId: brandKey || "wanderly",
+        userId: user.id,
       };
 
       const result = await createRealBooking(payload);
@@ -637,6 +643,18 @@ export default function MobileBuildPackageScreen() {
 
           {/* Passenger Information */}
           <View style={styles.passengerInputs}>
+            {!isAuthenticated && (
+              <View style={styles.loginBanner}>
+                <Text style={styles.loginBannerIcon}>🔒</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.loginBannerTitle}>Login Required</Text>
+                  <Text style={styles.loginBannerDesc}>
+                    Please log in to your Gujju Tours account to book this custom holiday bundle.
+                  </Text>
+                </View>
+              </View>
+            )}
+
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>Departure Date *</Text>
               <TextInput
@@ -652,7 +670,7 @@ export default function MobileBuildPackageScreen() {
               <TextInput
                 value={leadName}
                 onChangeText={setLeadName}
-                placeholder="e.g. Aryan Patel"
+                placeholder="Full Name as per Passport"
                 placeholderTextColor="#94A3B8"
                 style={styles.input}
               />
@@ -663,7 +681,7 @@ export default function MobileBuildPackageScreen() {
               <TextInput
                 value={leadEmail}
                 onChangeText={setLeadEmail}
-                placeholder="e.g. guest@gujjutours.com"
+                placeholder="name@example.com"
                 placeholderTextColor="#94A3B8"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -676,7 +694,7 @@ export default function MobileBuildPackageScreen() {
               <TextInput
                 value={leadPhone}
                 onChangeText={setLeadPhone}
-                placeholder="e.g. +91 9875095616"
+                placeholder="+91 98765 43210"
                 placeholderTextColor="#94A3B8"
                 keyboardType="phone-pad"
                 style={styles.input}
@@ -710,7 +728,9 @@ export default function MobileBuildPackageScreen() {
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
               <>
-                <Text style={styles.confirmBtnText}>Confirm Custom Package & Get Tickets</Text>
+                <Text style={styles.confirmBtnText}>
+                  {!isAuthenticated ? "🔒 Sign In to Book with Gujju Tours" : "Confirm Custom Package & Get Tickets"}
+                </Text>
                 <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
               </>
             )}
@@ -1157,5 +1177,31 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "600",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
   },
 });

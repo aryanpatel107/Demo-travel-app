@@ -1,36 +1,17 @@
-import {
-  DETAILED_HOTELS,
-  DETAILED_TOURS,
-  DETAILED_PACKAGES,
-  DETAILED_TRANSFERS,
-  DETAILED_VISAS,
-  DETAILED_RESTAURANTS,
-  DETAILED_CAR_RENTALS,
-  type HotelDetail,
-  type TourDetail,
-  type PackageDetail,
-  type TransferDetail,
-  type VisaDetail,
-  type RestaurantDetail,
-  type CarRentalDetail,
+import type { DemoModuleItem } from "@/data/moduleDemoData";
+import type {
+  HotelDetail,
+  TourDetail,
+  PackageDetail,
+  TransferDetail,
+  VisaDetail,
+  RestaurantDetail,
+  CarRentalDetail,
 } from "@/data/detailedModuleData";
-import {
-  TRIPGO_DETAILED_TOURS,
-  TRIPGO_DETAILED_CARS,
-  TRIPGO_DETAILED_TRANSFERS,
-  TRIPGO_DETAILED_HOTELS,
-  TRIPGO_DETAILED_PACKAGES,
-} from "@/data/tripgoDetailedItems";
 
 import { getApiBaseUrl } from "@/config";
 import { getStoredToken } from "./authStorage";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const ALL_DETAILED_HOTELS: HotelDetail[] = [...TRIPGO_DETAILED_HOTELS, ...DETAILED_HOTELS];
-const ALL_DETAILED_TOURS: TourDetail[] = [...TRIPGO_DETAILED_TOURS, ...DETAILED_TOURS];
-const ALL_DETAILED_PACKAGES: PackageDetail[] = [...TRIPGO_DETAILED_PACKAGES, ...DETAILED_PACKAGES];
-const ALL_DETAILED_TRANSFERS: TransferDetail[] = [...TRIPGO_DETAILED_TRANSFERS, ...DETAILED_TRANSFERS];
-const ALL_DETAILED_CAR_RENTALS: CarRentalDetail[] = [...TRIPGO_DETAILED_CARS, ...DETAILED_CAR_RENTALS];
 
 const API_BASE_URL = getApiBaseUrl();
 
@@ -609,42 +590,6 @@ function normalizeRestaurant(r: any): RestaurantDetail {
 }
 
 
-export function getHotelsSync(brand?: string): HotelDetail[] {
-  const brandKey = normalizeBrand(brand);
-  return DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
-}
-
-export function getToursSync(brand?: string): TourDetail[] {
-  const brandKey = normalizeBrand(brand);
-  return DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
-}
-
-export function getPackagesSync(brand?: string): PackageDetail[] {
-  const brandKey = normalizeBrand(brand);
-  return DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
-}
-
-export function getTransfersSync(brand?: string): TransferDetail[] {
-  const brandKey = normalizeBrand(brand);
-  return DETAILED_TRANSFERS.filter((tr) => tr.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
-}
-
-export function getVisasSync(brand?: string): VisaDetail[] {
-  const brandKey = normalizeBrand(brand);
-  return DETAILED_VISAS.filter((v) => v.BrandId.toLowerCase() === brandKey).map(normalizeVisa);
-}
-
-
-export function getCarRentalsSync(brand?: string): CarRentalDetail[] {
-  const brandKey = normalizeBrand(brand || "travelpro");
-  return DETAILED_CAR_RENTALS.filter((c) => c.BrandId.toLowerCase() === brandKey || c.brandId?.toLowerCase() === brandKey).map(normalizeCarRental);
-}
-
-export function getRestaurantsSync(brand?: string): RestaurantDetail[] {
-  const brandKey = normalizeBrand(brand);
-  return DETAILED_RESTAURANTS.filter((r) => r.BrandId.toLowerCase() === brandKey).map(normalizeRestaurant);
-}
-
 // ----------------------------------------------------
 // HOTELS
 // ----------------------------------------------------
@@ -657,64 +602,10 @@ export async function getHotels(brand?: string): Promise<HotelDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeHotel);
+      if (Array.isArray(data)) return data.map(normalizeHotel);
     }
   } catch {}
-  return ALL_DETAILED_HOTELS.filter((h) => h.BrandId.toLowerCase() === brandKey).map(normalizeHotel);
-}
-
-function findBestMatch<T extends { Id?: string; id?: string; Slug?: string; slug?: string; City?: string; Name?: string; Title?: string; BrandId?: string; brandId?: string }>(
-  items: T[],
-  id: string,
-  preferredBrand?: string
-): T | undefined {
-  if (!id) return items[0];
-  const normId = id.toLowerCase().trim();
-
-  // 1. Exact match on Id or Slug
-  const exact = items.find(
-    (item) => (item.Id || item.id || item.Slug || item.slug || "").toLowerCase() === normId
-  );
-  if (exact) return exact;
-
-  // 2. Substring match
-  const sub = items.find((item) => {
-    const itemId = (item.Id || item.id || item.Slug || item.slug || "").toLowerCase();
-    return itemId === normId || (itemId.length > 5 && (itemId.includes(normId) || normId.includes(itemId)));
-  });
-  if (sub) return sub;
-
-  // 3. Significant word match
-  const words = normId.split(/[-_\s]+/).filter((w) => w.length > 2 && !["act", "car", "hotel", "pkg", "trf", "transfer", "tour", "day"].includes(w));
-  if (words.length > 0) {
-    const multiWordMatch = items.find((item) => {
-      const text = `${item.Id || ""} ${item.Name || ""} ${item.Title || ""} ${item.City || ""}`.toLowerCase();
-      const matchCount = words.filter((w) => text.includes(w)).length;
-      return matchCount >= Math.min(2, words.length);
-    });
-    if (multiWordMatch) return multiWordMatch;
-
-    const singleWordMatch = items.find((item) => {
-      const text = `${item.Id || ""} ${item.Name || ""} ${item.Title || ""} ${item.City || ""}`.toLowerCase();
-      return words.some((w) => text.includes(w));
-    });
-    if (singleWordMatch) return singleWordMatch;
-  }
-
-  // 4. City match
-  const cityMatch = items.find(
-    (item) => item.City && normId.includes(item.City.toLowerCase())
-  );
-  if (cityMatch) return cityMatch;
-
-  // 5. Brand-aware fallback: NEVER return wrong brand's item if TripGo was requested
-  const isTripGoId = normId.includes("langkawi") || normId.includes("act-") || normId.includes("tripgo") || normId.includes("malaysia") || normId.includes("thailand") || normId.includes("phuket") || normId.includes("bangkok") || normId.includes("genting") || normId.includes("alza") || normId.includes("innova") || normId.includes("veloz") || normId.includes("nbox") || normId.includes("bezza");
-  if (preferredBrand === "travelpro" || isTripGoId) {
-    const tpFallback = items.find((item) => String(item.BrandId || item.brandId || "").toLowerCase() === "travelpro");
-    if (tpFallback) return tpFallback;
-  }
-
-  return items[0];
+  return [];
 }
 
 export async function getHotelById(id: string): Promise<HotelDetail | null> {
@@ -725,8 +616,7 @@ export async function getHotelById(id: string): Promise<HotelDetail | null> {
       if (data && (data.Id || data.id)) return normalizeHotel(data);
     }
   } catch {}
-  const match = findBestMatch(ALL_DETAILED_HOTELS, id, "travelpro");
-  return match ? normalizeHotel(match) : null;
+  return null;
 }
 
 // ----------------------------------------------------
@@ -741,10 +631,10 @@ export async function getTours(brand?: string): Promise<TourDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeTour);
+      if (Array.isArray(data)) return data.map(normalizeTour);
     }
   } catch {}
-  return ALL_DETAILED_TOURS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTour);
+  return [];
 }
 
 export async function getTourById(id: string): Promise<TourDetail | null> {
@@ -755,8 +645,7 @@ export async function getTourById(id: string): Promise<TourDetail | null> {
       if (data && (data.Id || data.id)) return normalizeTour(data);
     }
   } catch {}
-  const match = findBestMatch(ALL_DETAILED_TOURS, id, "travelpro");
-  return match ? normalizeTour(match) : null;
+  return null;
 }
 
 // ----------------------------------------------------
@@ -771,23 +660,21 @@ export async function getPackages(brand?: string): Promise<PackageDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizePackage);
+      if (Array.isArray(data)) return data.map(normalizePackage);
     }
   } catch {}
-  return ALL_DETAILED_PACKAGES.filter((p) => p.BrandId.toLowerCase() === brandKey).map(normalizePackage);
+  return [];
 }
 
 export async function getPackageById(id: string): Promise<PackageDetail | null> {
-  const targetId = id === "pkg-dubai-explorer" ? "pkg-dubai-grand-delight" : id;
   try {
-    const res = await fetch(`${API_BASE_URL}/api/packages/${targetId}`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE_URL}/api/packages/${id}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       if (data && (data.Id || data.id)) return normalizePackage(data);
     }
   } catch {}
-  const match = findBestMatch(ALL_DETAILED_PACKAGES, targetId, "wanderly");
-  return match ? normalizePackage(match) : null;
+  return null;
 }
 
 // ----------------------------------------------------
@@ -802,10 +689,10 @@ export async function getTransfers(brand?: string): Promise<TransferDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeTransfer);
+      if (Array.isArray(data)) return data.map(normalizeTransfer);
     }
   } catch {}
-  return ALL_DETAILED_TRANSFERS.filter((t) => t.BrandId.toLowerCase() === brandKey).map(normalizeTransfer);
+  return [];
 }
 
 export async function getTransferById(id: string): Promise<TransferDetail | null> {
@@ -816,8 +703,7 @@ export async function getTransferById(id: string): Promise<TransferDetail | null
       if (data && (data.Id || data.id)) return normalizeTransfer(data);
     }
   } catch {}
-  const match = findBestMatch(ALL_DETAILED_TRANSFERS, id, "travelpro");
-  return match ? normalizeTransfer(match) : null;
+  return null;
 }
 
 // ----------------------------------------------------
@@ -832,10 +718,10 @@ export async function getVisas(brand?: string): Promise<VisaDetail[]> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeVisa);
+      if (Array.isArray(data)) return data.map(normalizeVisa);
     }
   } catch {}
-  return DETAILED_VISAS.filter((v) => v.BrandId.toLowerCase() === brandKey).map(normalizeVisa);
+  return [];
 }
 
 export async function getVisaById(id: string): Promise<VisaDetail | null> {
@@ -846,10 +732,7 @@ export async function getVisaById(id: string): Promise<VisaDetail | null> {
       if (data && (data.Id || data.id)) return normalizeVisa(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_VISAS, id) || DETAILED_VISAS.find(
-    (v) => v.Country.toLowerCase() === id.toLowerCase()
-  );
-  return match ? normalizeVisa(match) : null;
+  return null;
 }
 
 // ----------------------------------------------------
@@ -868,20 +751,19 @@ export async function getCarRentals(brand?: string, category?: string, city?: st
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeCarRental);
+      if (Array.isArray(data)) {
+        let items = data.map(normalizeCarRental);
+        if (category && category.toLowerCase() !== "all") {
+          items = items.filter((c) => c.Category.toLowerCase() === category.toLowerCase() || c.category?.toLowerCase() === category.toLowerCase());
+        }
+        if (city && city.toLowerCase() !== "all") {
+          items = items.filter((c) => c.City.toLowerCase().includes(city.toLowerCase()) || c.city?.toLowerCase().includes(city.toLowerCase()));
+        }
+        return items;
+      }
     }
   } catch {}
-  let items = ALL_DETAILED_CAR_RENTALS.filter((c) => c.BrandId.toLowerCase() === brandKey || c.brandId?.toLowerCase() === brandKey);
-  if (!items.length) {
-    items = ALL_DETAILED_CAR_RENTALS;
-  }
-  if (category && category.toLowerCase() !== "all") {
-    items = items.filter(c => c.Category.toLowerCase() === category.toLowerCase() || c.category?.toLowerCase() === category.toLowerCase());
-  }
-  if (city && city.toLowerCase() !== "all") {
-    items = items.filter(c => c.City.toLowerCase().includes(city.toLowerCase()) || c.city?.toLowerCase().includes(city.toLowerCase()));
-  }
-  return items.map(normalizeCarRental);
+  return [];
 }
 
 export async function getCarRentalById(id: string): Promise<CarRentalDetail | null> {
@@ -892,26 +774,7 @@ export async function getCarRentalById(id: string): Promise<CarRentalDetail | nu
       if (data && (data.Id || data.id)) return normalizeCarRental(data);
     }
   } catch {}
-  const norm = id.toLowerCase().trim();
-  const direct = ALL_DETAILED_CAR_RENTALS.find(c => {
-    const cid = (c.Id || c.id || "").toLowerCase();
-    return cid === norm || cid.includes(norm) || norm.includes(cid) ||
-      (norm.includes("alza") && cid.includes("alza")) ||
-      (norm.includes("innova") && cid.includes("innova")) ||
-      (norm.includes("veloz") && cid.includes("veloz")) ||
-      (norm.includes("nbox") && cid.includes("nbox")) ||
-      (norm.includes("myvi") && cid.includes("myvi")) ||
-      (norm.includes("axia") && cid.includes("axia")) ||
-      (norm.includes("bezza") && cid.includes("bezza")) ||
-      (norm.includes("vios") && cid.includes("vios")) ||
-      (norm.includes("alphard") && cid.includes("alphard")) ||
-      (norm.includes("serena") && cid.includes("serena")) ||
-      (norm.includes("avanza") && cid.includes("avanza")) ||
-      (norm.includes("hilux") && cid.includes("hilux"));
-  });
-  if (direct) return normalizeCarRental(direct);
-  const match = findBestMatch(ALL_DETAILED_CAR_RENTALS, id, "travelpro");
-  return match ? normalizeCarRental(match) : null;
+  return null;
 }
 
 export async function getRestaurants(brand?: string): Promise<RestaurantDetail[]> {
@@ -923,10 +786,10 @@ export async function getRestaurants(brand?: string): Promise<RestaurantDetail[]
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeRestaurant);
+      if (Array.isArray(data)) return data.map(normalizeRestaurant);
     }
   } catch {}
-  return DETAILED_RESTAURANTS.filter((r) => r.BrandId.toLowerCase() === brandKey).map(normalizeRestaurant);
+  return [];
 }
 
 export async function getRestaurantById(id: string): Promise<RestaurantDetail | null> {
@@ -937,8 +800,7 @@ export async function getRestaurantById(id: string): Promise<RestaurantDetail | 
       if (data && (data.Id || data.id)) return normalizeRestaurant(data);
     }
   } catch {}
-  const match = findBestMatch(DETAILED_RESTAURANTS, id);
-  return match ? normalizeRestaurant(match) : null;
+  return null;
 }
 
 // ----------------------------------------------------
@@ -961,40 +823,7 @@ export interface FlightEnquiryLead {
   CreatedAt: string;
 }
 
-const DEFAULT_FLIGHT_LEADS: FlightEnquiryLead[] = [
-  {
-    id: "GT-AIR-841920",
-    BrandId: "wanderly",
-    PassengerName: "Bhavin Patel",
-    Email: "bhavin.patel@gmail.com",
-    Phone: "+91 98251 44210",
-    Origin: "Ahmedabad (AMD)",
-    Destination: "Dubai (DXB)",
-    DepartureDate: "2026-11-15",
-    ReturnDate: "2026-11-20",
-    Travelers: "2 Adults, 1 Child",
-    CabinClass: "Economy",
-    Notes: "Jain pure vegetarian meal required on both sectors.",
-    Status: "New",
-    CreatedAt: "2026-10-29T10:30:00Z",
-  },
-  {
-    id: "GT-AIR-712890",
-    BrandId: "wanderly",
-    PassengerName: "Jignesh Shah",
-    Email: "jignesh.shah@yahoo.com",
-    Phone: "+91 98980 12345",
-    Origin: "Mumbai (BOM)",
-    Destination: "Maldives (MLE)",
-    DepartureDate: "2026-12-05",
-    ReturnDate: "2026-12-10",
-    Travelers: "2 Adults (Honeymoon)",
-    CabinClass: "Economy",
-    Notes: "Window seats preferred, honeymoon arrangement.",
-    Status: "Quoted",
-    CreatedAt: "2026-10-28T14:15:00Z",
-  },
-];
+const DEFAULT_FLIGHT_LEADS: FlightEnquiryLead[] = [];
 
 export async function submitFlightEnquiry(enquiry: Partial<FlightEnquiryLead>): Promise<FlightEnquiryLead> {
   const newLead: FlightEnquiryLead = {
@@ -1054,10 +883,10 @@ export async function fetchFlightEnquiries(brand?: string): Promise<FlightEnquir
     const res = await fetch(`${API_BASE_URL}/api/flight-enquiries?brand=${brandKey}`, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data;
+      if (Array.isArray(data)) return data;
     }
   } catch {}
-  return DEFAULT_FLIGHT_LEADS.filter((l) => l.BrandId.toLowerCase() === brandKey);
+  return [];
 }
 
 export function updateFlightEnquiryStatus(id: string, status: FlightEnquiryLead["Status"]): void {
@@ -1085,91 +914,7 @@ export interface CustomerEnquiryLead {
   BrandId: string;
 }
 
-const DEFAULT_CUSTOMER_LEADS: CustomerEnquiryLead[] = [
-  {
-    id: "LEAD-TGA-101",
-    CustomerName: "Nicholas Wong",
-    Email: "nicholas.w@gmail.com",
-    Phone: "+6016 789 1234",
-    ModuleType: "CARRENTAL",
-    Title: "Toyota Innova Crysta 2.0 (A) - 7-Seater Rental",
-    Destination: "Langkawi, Malaysia",
-    TravelDate: "2026-11-25",
-    ReturnDate: "2026-11-28",
-    Travelers: "6 Adults",
-    ClassOrVehicle: "7-Seater MPV (Self-Drive)",
-    Notes: "Requested airport pickup at LGK, baby booster seat required.",
-    Status: "New",
-    CreatedAt: "2026-10-31T08:30:00Z",
-    BrandId: "travelpro",
-  },
-  {
-    id: "LEAD-TGA-102",
-    CustomerName: "Amanda Clark",
-    Email: "amanda.c@outlook.com",
-    Phone: "+61 412 345 678",
-    ModuleType: "TRANSFER",
-    Title: "VIP Airport Transfer: Kuala Lumpur Airport (KLIA) to City Center",
-    Destination: "Kuala Lumpur, Malaysia",
-    TravelDate: "2026-12-02",
-    Travelers: "3 Adults, 4 Bags",
-    ClassOrVehicle: "Luxury VIP MPV (Toyota Alphard / Vellfire)",
-    Notes: "Flight arrival MH782 at 18:40. Late night check-in at Pavilion Hotel.",
-    Status: "Contacted",
-    CreatedAt: "2026-10-30T14:15:00Z",
-    BrandId: "travelpro",
-  },
-  {
-    id: "LEAD-TGA-103",
-    CustomerName: "David Chen",
-    Email: "d.chen@singnet.com.sg",
-    Phone: "+65 8234 5678",
-    ModuleType: "TOUR",
-    Title: "Langkawi UNESCO Geopark Mangrove & Island Hopping Excursion",
-    Destination: "Langkawi, Malaysia",
-    TravelDate: "2026-11-18",
-    Travelers: "4 Adults, 2 Children",
-    ClassOrVehicle: "Private Speedboat Charter",
-    Notes: "Private guide requested with eagle feeding and bat cave tour.",
-    Status: "Quoted",
-    CreatedAt: "2026-10-29T11:45:00Z",
-    BrandId: "travelpro",
-  },
-  {
-    id: "LEAD-TGA-104",
-    CustomerName: "Sarah Jenkins",
-    Email: "sarah.j@travelworld.co.uk",
-    Phone: "+44 7700 900123",
-    ModuleType: "PACKAGE",
-    Title: "Malaysia & Singapore Twin-Heritage 7D6N Holiday Package",
-    Destination: "Kuala Lumpur, Penang & Singapore",
-    TravelDate: "2026-12-15",
-    ReturnDate: "2026-12-22",
-    Travelers: "2 Adults",
-    ClassOrVehicle: "Premium 5-Star Boutique Experience",
-    Notes: "Interested in customized culinary street-food tour in Penang.",
-    Status: "Booked",
-    CreatedAt: "2026-10-28T09:00:00Z",
-    BrandId: "travelpro",
-  },
-  {
-    id: "LEAD-TGA-105",
-    CustomerName: "Kenji Sato",
-    Email: "kenji.sato@tokyo-travel.jp",
-    Phone: "+81 90 1234 5678",
-    ModuleType: "HOTEL",
-    Title: "Four Seasons Resort Langkawi Beachfront Pavilion",
-    Destination: "Langkawi, Malaysia",
-    TravelDate: "2026-11-20",
-    ReturnDate: "2026-11-24",
-    Travelers: "2 Adults",
-    ClassOrVehicle: "Beachfront Villa with Private Plunge Pool",
-    Notes: "Honeymoon anniversary trip, sunset champagne arrangement.",
-    Status: "New",
-    CreatedAt: "2026-10-31T16:20:00Z",
-    BrandId: "travelpro",
-  },
-];
+const DEFAULT_CUSTOMER_LEADS: CustomerEnquiryLead[] = [];
 
 export function getCustomerLeads(brand?: string): CustomerEnquiryLead[] {
   let list = DEFAULT_CUSTOMER_LEADS;
@@ -1178,8 +923,6 @@ export function getCustomerLeads(brand?: string): CustomerEnquiryLead[] {
       const stored = localStorage.getItem("travel_customer_leads");
       if (stored) {
         list = JSON.parse(stored);
-      } else {
-        localStorage.setItem("travel_customer_leads", JSON.stringify(DEFAULT_CUSTOMER_LEADS));
       }
     } catch {}
   }
@@ -1221,162 +964,7 @@ export interface UserReservation {
   specialRequests?: string;
 }
 
-const DEFAULT_USER_RESERVATIONS: UserReservation[] = [
-  // --- TRIPGOASIA AUTHENTIC BOOKINGS & VOUCHERS ---
-  {
-    id: "res-tga-1",
-    referenceNumber: "TGA-CAR-849102",
-    moduleType: "CARRENTAL",
-    itemName: "Perodua Alza New Variant 1.5 (A)",
-    itemSlug: "perodua-alza-new-variant-15-a",
-    city: "Langkawi, Malaysia",
-    brandKey: "travelpro",
-    travelDate: "2026-11-15",
-    returnDate: "2026-11-18",
-    travelers: "5 Passengers",
-    roomOrOption: "7-Seater Compact MPV • Automatic • Full Coverage",
-    guestName: "Marcus Tan",
-    guestEmail: "marcus.tan@example.com",
-    guestPhone: "+6012 345 6789",
-    totalPrice: 108,
-    currency: "USD",
-    status: "Voucher Issued",
-    voucherNumber: "TGA-VOU-84910",
-    issuedAt: "2026-10-28T09:30:00Z",
-    specialRequests: "Airport terminal pickup at Langkawi International (LGK) at 11:30 AM.",
-  },
-  {
-    id: "res-tga-2",
-    referenceNumber: "TGA-ACT-492104",
-    moduleType: "TOUR",
-    itemName: "Langkawi SkyCab Cable Car & SkyBridge Pass",
-    itemSlug: "langkawi-skycab-cable-car-skybridge",
-    city: "Langkawi, Malaysia",
-    brandKey: "travelpro",
-    travelDate: "2026-11-16",
-    travelers: "2 Adults",
-    roomOrOption: "VIP Express Lane Access & SkyDome",
-    guestName: "Marcus Tan",
-    guestEmail: "marcus.tan@example.com",
-    guestPhone: "+6012 345 6789",
-    totalPrice: 42,
-    currency: "USD",
-    status: "Confirmed",
-    voucherNumber: "TGA-VOU-49210",
-    issuedAt: "2026-10-28T10:15:00Z",
-    specialRequests: "Morning 10:00 AM entry slot.",
-  },
-  {
-    id: "res-tga-3",
-    referenceNumber: "TGA-HTL-193852",
-    moduleType: "HOTEL",
-    itemName: "The Datai Langkawi Luxury Beach Resort",
-    itemSlug: "the-datai-langkawi",
-    city: "Langkawi, Malaysia",
-    brandKey: "travelpro",
-    travelDate: "2026-11-15",
-    returnDate: "2026-11-18",
-    travelers: "2 Adults",
-    roomOrOption: "Rainforest Villa • King Bed • Daily Breakfast Included",
-    guestName: "Marcus Tan",
-    guestEmail: "marcus.tan@example.com",
-    guestPhone: "+6012 345 6789",
-    totalPrice: 480,
-    currency: "USD",
-    status: "Voucher Issued",
-    voucherNumber: "TGA-VOU-19385",
-    issuedAt: "2026-10-27T16:00:00Z",
-    specialRequests: "Late check-out requested.",
-  },
-  {
-    id: "res-tga-4",
-    referenceNumber: "TGA-TRF-683109",
-    moduleType: "TRANSFER",
-    itemName: "Private Airport Chauffeur Transfer (LGK to Cenang Beach)",
-    itemSlug: "transfer-langkawi-airport-to-cenang",
-    city: "Langkawi, Malaysia",
-    brandKey: "travelpro",
-    travelDate: "2026-11-15",
-    travelers: "4 Passengers",
-    roomOrOption: "Private VIP MPV (Toyota Innova or similar)",
-    guestName: "Marcus Tan",
-    guestEmail: "marcus.tan@example.com",
-    guestPhone: "+6012 345 6789",
-    totalPrice: 35,
-    currency: "USD",
-    status: "Confirmed",
-    voucherNumber: "TGA-VOU-68310",
-    issuedAt: "2026-10-28T11:00:00Z",
-    specialRequests: "Flight MH1438 arrival meet & greet with name sign at Arrival Gate 2.",
-  },
-  {
-    id: "res-tga-5",
-    referenceNumber: "TGA-PKG-912405",
-    moduleType: "PACKAGE",
-    itemName: "Langkawi 4D3N Tropical Island & Heritage Escape",
-    itemSlug: "langkawi-4d3n-tropical-island-heritage",
-    city: "Langkawi, Malaysia",
-    brandKey: "travelpro",
-    travelDate: "2026-12-05",
-    returnDate: "2026-12-08",
-    travelers: "2 Adults",
-    roomOrOption: "All-Inclusive Tour Package • 4-Star Beachfront Resort",
-    guestName: "Sophie Lee",
-    guestEmail: "sophie.lee@example.sg",
-    guestPhone: "+65 9123 4567",
-    totalPrice: 650,
-    currency: "USD",
-    status: "Voucher Issued",
-    voucherNumber: "TGA-VOU-91240",
-    issuedAt: "2026-10-29T14:20:00Z",
-    specialRequests: "Sunset catamaran cruise dietary request: seafood & vegetarian.",
-  },
-
-  // --- GUJJUTOURS DEMO BOOKINGS ---
-  {
-    id: "res-1",
-    referenceNumber: "GT-RES-782190",
-    moduleType: "HOTEL",
-    itemName: "Al Khoory Executive Hotel",
-    itemSlug: "hotel-al-khoory-dubai",
-    city: "Dubai",
-    brandKey: "wanderly",
-    travelDate: "2026-11-20",
-    returnDate: "2026-11-24",
-    travelers: "2 Adults",
-    roomOrOption: "Deluxe Room",
-    guestName: "Aryan Patel",
-    guestEmail: "booking@gujjutours.com",
-    guestPhone: "+91 9875095616",
-    totalPrice: 27200,
-    currency: "INR",
-    status: "Voucher Issued",
-    voucherNumber: "VOU-DXB-98421",
-    issuedAt: "2026-10-25T11:00:00Z",
-    specialRequests: "Jain breakfast daily, high floor room.",
-  },
-  {
-    id: "res-2",
-    referenceNumber: "GT-RES-654921",
-    moduleType: "TOUR",
-    itemName: "Evening Desert Safari with BBQ Dinner",
-    itemSlug: "act-dubai-desert-safari",
-    city: "Dubai",
-    brandKey: "wanderly",
-    travelDate: "2026-11-22",
-    travelers: "2 Adults",
-    roomOrOption: "VIP 4x4 Camp Access",
-    guestName: "Aryan Patel",
-    guestEmail: "booking@gujjutours.com",
-    guestPhone: "+91 9875095616",
-    totalPrice: 4998,
-    currency: "INR",
-    status: "Confirmed",
-    voucherNumber: "VOU-SAF-10492",
-    issuedAt: "2026-10-26T14:30:00Z",
-    specialRequests: "Pure Veg dinner table reservation.",
-  },
-];
+const DEFAULT_USER_RESERVATIONS: UserReservation[] = [];
 
 export function getUserReservations(brandKey?: string): UserReservation[] {
   let list = DEFAULT_USER_RESERVATIONS;
@@ -1385,8 +973,6 @@ export function getUserReservations(brandKey?: string): UserReservation[] {
       const stored = localStorage.getItem("travel_user_reservations");
       if (stored) {
         list = JSON.parse(stored);
-      } else {
-        localStorage.setItem("travel_user_reservations", JSON.stringify(DEFAULT_USER_RESERVATIONS));
       }
     } catch {}
   }
@@ -1430,471 +1016,6 @@ export function saveUserReservation(reservation: Omit<UserReservation, "id" | "r
 // ====================================================
 // CRUISES MODULE SERVICE
 // ====================================================
-export const FALLBACK_CRUISES = [
-  {
-    id: "cruise-cordelia-mumbai-goa-lakshadweep",
-    Id: "cruise-cordelia-mumbai-goa-lakshadweep",
-    brandId: "wanderly",
-    BrandId: "wanderly",
-    title: "Cordelia Cruises: Mumbai - Goa - Lakshadweep Voyage",
-    Title: "Cordelia Cruises: Mumbai - Goa - Lakshadweep Voyage",
-    subtitle: "The Empress • Arabian Sea Island Cruise",
-    Subtitle: "The Empress • Arabian Sea Island Cruise",
-    cruiseLine: "Cordelia Cruises",
-    CruiseLine: "Cordelia Cruises",
-    shipName: "The Empress",
-    ShipName: "The Empress",
-    departurePort: "Mumbai Port Trust, India",
-    DeparturePort: "Mumbai Port Trust, India",
-    city: "Mumbai",
-    City: "Mumbai",
-    country: "India",
-    Country: "India",
-    durationDays: 6,
-    DurationDays: 6,
-    durationNights: 5,
-    DurationNights: 5,
-    price: 38500,
-    Price: 38500,
-    currency: "INR",
-    Currency: "INR",
-    badge: "Pure Veg Dining",
-    Badge: "Pure Veg Dining",
-    rating: 4.9,
-    Rating: 4.9,
-    reviewsCount: 420,
-    ReviewsCount: 420,
-    images: [
-      "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80",
-    ],
-    Images: [
-      "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80",
-    ],
-    portsOfCall: ["Mumbai", "Goa (Mormugao)", "Lakshadweep (Kadmat)", "At Sea", "Mumbai"],
-    PortsOfCall: ["Mumbai", "Goa (Mormugao)", "Lakshadweep (Kadmat)", "At Sea", "Mumbai"],
-    inclusions: [
-      "All 5-Star Gourmet Buffet Meals (Pure Veg / Jain Counter Included)",
-      "Access to All Broadway Theater Shows & Live Music",
-      "Swimming Pools, Jacuzzis & Rock Climbing Wall",
-      "Fitness Center & Jogging Track",
-      "Port Taxes & Gratuities Included",
-    ],
-    Inclusions: [
-      "All 5-Star Gourmet Buffet Meals (Pure Veg / Jain Counter Included)",
-      "Access to All Broadway Theater Shows & Live Music",
-      "Swimming Pools, Jacuzzis & Rock Climbing Wall",
-      "Fitness Center & Jogging Track",
-      "Port Taxes & Gratuities Included",
-    ],
-    cabinTypes: [
-      {
-        id: "cab-interior",
-        Id: "cab-interior",
-        name: "Interior Stateroom",
-        Name: "Interior Stateroom",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 3-5",
-        Deck: "Deck 3-5",
-        size: "15 sq.m",
-        Size: "15 sq.m",
-        pricePerPerson: 38500,
-        PricePerPerson: 38500,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Twin / Queen Bed", "Private Shower", "24/7 Room Service", "Jain Meals Available"],
-        Amenities: ["Twin / Queen Bed", "Private Shower", "24/7 Room Service", "Jain Meals Available"],
-      },
-      {
-        id: "cab-oceanview",
-        Id: "cab-oceanview",
-        name: "Ocean View Stateroom",
-        Name: "Ocean View Stateroom",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 6-8",
-        Deck: "Deck 6-8",
-        size: "19 sq.m",
-        Size: "19 sq.m",
-        pricePerPerson: 46200,
-        PricePerPerson: 46200,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Picture Window", "Ocean Panorama", "Daily Turndown", "Priority Disembarkation"],
-        Amenities: ["Picture Window", "Ocean Panorama", "Daily Turndown", "Priority Disembarkation"],
-      },
-      {
-        id: "cab-balcony",
-        Id: "cab-balcony",
-        name: "Private Balcony Stateroom",
-        Name: "Private Balcony Stateroom",
-        occupancy: "2-3 Guests",
-        Occupancy: "2-3 Guests",
-        deck: "Deck 9-10",
-        Deck: "Deck 9-10",
-        size: "24 sq.m",
-        Size: "24 sq.m",
-        pricePerPerson: 58900,
-        PricePerPerson: 58900,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Walkout Private Verandah", "Deck Chairs", "Complimentary High Tea", "Casino Chips Voucher"],
-        Amenities: ["Walkout Private Verandah", "Deck Chairs", "Complimentary High Tea", "Casino Chips Voucher"],
-      },
-    ],
-    CabinTypes: [
-      {
-        id: "cab-interior",
-        Id: "cab-interior",
-        name: "Interior Stateroom",
-        Name: "Interior Stateroom",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 3-5",
-        Deck: "Deck 3-5",
-        size: "15 sq.m",
-        Size: "15 sq.m",
-        pricePerPerson: 38500,
-        PricePerPerson: 38500,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Twin / Queen Bed", "Private Shower", "24/7 Room Service", "Jain Meals Available"],
-        Amenities: ["Twin / Queen Bed", "Private Shower", "24/7 Room Service", "Jain Meals Available"],
-      },
-      {
-        id: "cab-oceanview",
-        Id: "cab-oceanview",
-        name: "Ocean View Stateroom",
-        Name: "Ocean View Stateroom",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 6-8",
-        Deck: "Deck 6-8",
-        size: "19 sq.m",
-        Size: "19 sq.m",
-        pricePerPerson: 46200,
-        PricePerPerson: 46200,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Picture Window", "Ocean Panorama", "Daily Turndown", "Priority Disembarkation"],
-        Amenities: ["Picture Window", "Ocean Panorama", "Daily Turndown", "Priority Disembarkation"],
-      },
-      {
-        id: "cab-balcony",
-        Id: "cab-balcony",
-        name: "Private Balcony Stateroom",
-        Name: "Private Balcony Stateroom",
-        occupancy: "2-3 Guests",
-        Occupancy: "2-3 Guests",
-        deck: "Deck 9-10",
-        Deck: "Deck 9-10",
-        size: "24 sq.m",
-        Size: "24 sq.m",
-        pricePerPerson: 58900,
-        PricePerPerson: 58900,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Walkout Private Verandah", "Deck Chairs", "Complimentary High Tea", "Casino Chips Voucher"],
-        Amenities: ["Walkout Private Verandah", "Deck Chairs", "Complimentary High Tea", "Casino Chips Voucher"],
-      },
-    ],
-  },
-  {
-    id: "cruise-genting-dream-singapore",
-    Id: "cruise-genting-dream-singapore",
-    brandId: "wanderly",
-    BrandId: "wanderly",
-    title: "Genting Dream: Singapore - Penang - Phuket Sailing",
-    Title: "Genting Dream: Singapore - Penang - Phuket Sailing",
-    subtitle: "Genting Dream • Halal & Jain Certified Galleys",
-    Subtitle: "Genting Dream • Halal & Jain Certified Galleys",
-    cruiseLine: "Resorts World Cruises",
-    CruiseLine: "Resorts World Cruises",
-    shipName: "Genting Dream",
-    ShipName: "Genting Dream",
-    departurePort: "Marina Bay Cruise Centre, Singapore",
-    DeparturePort: "Marina Bay Cruise Centre, Singapore",
-    city: "Singapore",
-    City: "Singapore",
-    country: "Singapore",
-    Country: "Singapore",
-    durationDays: 5,
-    DurationDays: 5,
-    durationNights: 4,
-    DurationNights: 4,
-    price: 42000,
-    Price: 42000,
-    currency: "INR",
-    Currency: "INR",
-    badge: "Family Bestseller",
-    Badge: "Family Bestseller",
-    rating: 4.8,
-    Rating: 4.8,
-    reviewsCount: 380,
-    ReviewsCount: 380,
-    images: [
-      "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-    ],
-    Images: [
-      "https://images.unsplash.com/photo-1599640842225-85d111c60e6b?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-    ],
-    portsOfCall: ["Singapore", "Penang", "Phuket", "Singapore"],
-    PortsOfCall: ["Singapore", "Penang", "Phuket", "Singapore"],
-    inclusions: [
-      "Full Board International & Indian Cuisine",
-      "Waterslides, Bowling Alley & Zodiac Theatre Shows",
-      "Port Charges & Entry Permits",
-    ],
-    Inclusions: [
-      "Full Board International & Indian Cuisine",
-      "Waterslides, Bowling Alley & Zodiac Theatre Shows",
-      "Port Charges & Entry Permits",
-    ],
-    cabinTypes: [
-      {
-        id: "gd-interior",
-        Id: "gd-interior",
-        name: "Interior Stateroom",
-        Name: "Interior Stateroom",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 5-8",
-        Deck: "Deck 5-8",
-        size: "14 sq.m",
-        Size: "14 sq.m",
-        pricePerPerson: 42000,
-        PricePerPerson: 42000,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Ensuite Bathroom", "Smart TV", "Safe Deposit"],
-        Amenities: ["Ensuite Bathroom", "Smart TV", "Safe Deposit"],
-      },
-      {
-        id: "gd-balcony",
-        Id: "gd-balcony",
-        name: "Balcony Deluxe Stateroom",
-        Name: "Balcony Deluxe Stateroom",
-        occupancy: "2-3 Guests",
-        Occupancy: "2-3 Guests",
-        deck: "Deck 9-13",
-        Deck: "Deck 9-13",
-        size: "22 sq.m",
-        Size: "22 sq.m",
-        pricePerPerson: 58500,
-        PricePerPerson: 58500,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Private Balcony", "Ocean Front View", "Complimentary High Speed Wi-Fi"],
-        Amenities: ["Private Balcony", "Ocean Front View", "Complimentary High Speed Wi-Fi"],
-      },
-    ],
-    CabinTypes: [
-      {
-        id: "gd-interior",
-        Id: "gd-interior",
-        name: "Interior Stateroom",
-        Name: "Interior Stateroom",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 5-8",
-        Deck: "Deck 5-8",
-        size: "14 sq.m",
-        Size: "14 sq.m",
-        pricePerPerson: 42000,
-        PricePerPerson: 42000,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Ensuite Bathroom", "Smart TV", "Safe Deposit"],
-        Amenities: ["Ensuite Bathroom", "Smart TV", "Safe Deposit"],
-      },
-      {
-        id: "gd-balcony",
-        Id: "gd-balcony",
-        name: "Balcony Deluxe Stateroom",
-        Name: "Balcony Deluxe Stateroom",
-        occupancy: "2-3 Guests",
-        Occupancy: "2-3 Guests",
-        deck: "Deck 9-13",
-        Deck: "Deck 9-13",
-        size: "22 sq.m",
-        Size: "22 sq.m",
-        pricePerPerson: 58500,
-        PricePerPerson: 58500,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Private Balcony", "Ocean Front View", "Complimentary High Speed Wi-Fi"],
-        Amenities: ["Private Balcony", "Ocean Front View", "Complimentary High Speed Wi-Fi"],
-      },
-    ],
-  },
-  {
-    id: "cruise-costa-toscana-dubai",
-    Id: "cruise-costa-toscana-dubai",
-    brandId: "wanderly",
-    BrandId: "wanderly",
-    title: "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf",
-    Title: "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf",
-    subtitle: "Costa Toscana • Ultra Luxury Mega Ship",
-    Subtitle: "Costa Toscana • Ultra Luxury Mega Ship",
-    cruiseLine: "Costa Cruises",
-    CruiseLine: "Costa Cruises",
-    shipName: "Costa Toscana",
-    ShipName: "Costa Toscana",
-    departurePort: "Port Rashid, Dubai, UAE",
-    DeparturePort: "Port Rashid, Dubai, UAE",
-    city: "Dubai",
-    City: "Dubai",
-    country: "UAE",
-    Country: "UAE",
-    durationDays: 8,
-    DurationDays: 8,
-    durationNights: 7,
-    DurationNights: 7,
-    price: 65000,
-    Price: 65000,
-    currency: "INR",
-    Currency: "INR",
-    badge: "Luxury Ocean Cruise",
-    Badge: "Luxury Ocean Cruise",
-    rating: 4.9,
-    Rating: 4.9,
-    reviewsCount: 512,
-    ReviewsCount: 512,
-    images: [
-      "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-    ],
-    Images: [
-      "https://images.unsplash.com/photo-1505705694340-019e1e335916?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-    ],
-    portsOfCall: ["Dubai (Port Rashid)", "Abu Dhabi", "Doha, Qatar", "Muscat, Oman", "Dubai"],
-    PortsOfCall: ["Dubai (Port Rashid)", "Abu Dhabi", "Doha, Qatar", "Muscat, Oman", "Dubai"],
-    inclusions: [
-      "Italian & Multi-Cuisine Fine Dining",
-      "Colosseo Central Show Area with Acrobatics",
-      "Sole Mio Spa and Thalassotherapy Pool Access",
-      "Overnight stays in Dubai and Muscat",
-    ],
-    Inclusions: [
-      "Italian & Multi-Cuisine Fine Dining",
-      "Colosseo Central Show Area with Acrobatics",
-      "Sole Mio Spa and Thalassotherapy Pool Access",
-      "Overnight stays in Dubai and Muscat",
-    ],
-    cabinTypes: [
-      {
-        id: "ct-interior",
-        Id: "ct-interior",
-        name: "Standard Cabin",
-        Name: "Standard Cabin",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 4-7",
-        Deck: "Deck 4-7",
-        size: "16 sq.m",
-        Size: "16 sq.m",
-        pricePerPerson: 65000,
-        PricePerPerson: 65000,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Interactive TV", "Ensuite Marble Shower", "Personal Safe"],
-        Amenities: ["Interactive TV", "Ensuite Marble Shower", "Personal Safe"],
-      },
-      {
-        id: "ct-balcony",
-        Id: "ct-balcony",
-        name: "Balcony Stateroom with Sea Terrace",
-        Name: "Balcony Stateroom with Sea Terrace",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 8-12",
-        Deck: "Deck 8-12",
-        size: "26 sq.m",
-        Size: "26 sq.m",
-        pricePerPerson: 84000,
-        PricePerPerson: 84000,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Private Terrace", "Sun Loungers", "Breakfast In Bed"],
-        Amenities: ["Private Terrace", "Sun Loungers", "Breakfast In Bed"],
-      },
-    ],
-    CabinTypes: [
-      {
-        id: "ct-interior",
-        Id: "ct-interior",
-        name: "Standard Cabin",
-        Name: "Standard Cabin",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 4-7",
-        Deck: "Deck 4-7",
-        size: "16 sq.m",
-        Size: "16 sq.m",
-        pricePerPerson: 65000,
-        PricePerPerson: 65000,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Interactive TV", "Ensuite Marble Shower", "Personal Safe"],
-        Amenities: ["Interactive TV", "Ensuite Marble Shower", "Personal Safe"],
-      },
-      {
-        id: "ct-balcony",
-        Id: "ct-balcony",
-        name: "Balcony Stateroom with Sea Terrace",
-        Name: "Balcony Stateroom with Sea Terrace",
-        occupancy: "2 Guests",
-        Occupancy: "2 Guests",
-        deck: "Deck 8-12",
-        Deck: "Deck 8-12",
-        size: "26 sq.m",
-        Size: "26 sq.m",
-        pricePerPerson: 84000,
-        PricePerPerson: 84000,
-        currency: "INR",
-        Currency: "INR",
-        imageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        ImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-        amenities: ["Private Terrace", "Sun Loungers", "Breakfast In Bed"],
-        Amenities: ["Private Terrace", "Sun Loungers", "Breakfast In Bed"],
-      },
-    ],
-  },
-];
-
 export function normalizeCruise(c: any): any {
   if (!c) return c;
   const images = c.Images || c.images || [];
@@ -1932,6 +1053,8 @@ export function normalizeCruise(c: any): any {
     activity: it.Activity || it.activity || "",
   }));
 
+  const basePrice = Number(c.Price ?? c.price ?? c.PriceFrom ?? c.priceFrom ?? 0);
+
   return {
     ...c,
     Id: c.Id || c.id || "",
@@ -1948,6 +1071,8 @@ export function normalizeCruise(c: any): any {
     shipName: c.ShipName || c.shipName || "",
     DeparturePort: c.DeparturePort || c.departurePort || "",
     departurePort: c.DeparturePort || c.departurePort || "",
+    Destination: c.Destination || c.destination || c.City || c.city || "Scenic Voyage",
+    destination: c.Destination || c.destination || c.City || c.city || "Scenic Voyage",
     City: c.City || c.city || "",
     city: c.City || c.city || "",
     Country: c.Country || c.country || "",
@@ -1956,8 +1081,10 @@ export function normalizeCruise(c: any): any {
     durationDays: Number(c.DurationDays ?? c.durationDays ?? 1),
     DurationNights: Number(c.DurationNights ?? c.durationNights ?? 0),
     durationNights: Number(c.DurationNights ?? c.durationNights ?? 0),
-    Price: Number(c.Price ?? c.price ?? 0),
-    price: Number(c.Price ?? c.price ?? 0),
+    Price: basePrice,
+    price: basePrice,
+    PriceFrom: basePrice,
+    priceFrom: basePrice,
     Currency: c.Currency || c.currency || "INR",
     currency: c.Currency || c.currency || "INR",
     Badge: c.Badge || c.badge || "Popular Cruise",
@@ -1994,10 +1121,10 @@ export async function getCruises(brand?: string, departurePort?: string, city?: 
     const res = await fetch(url);
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeCruise);
+      if (Array.isArray(data)) return data.map(normalizeCruise);
     }
   } catch {}
-  return FALLBACK_CRUISES.map(normalizeCruise);
+  return [];
 }
 
 export async function getCruiseById(id: string): Promise<any | null> {
@@ -2009,8 +1136,6 @@ export async function getCruiseById(id: string): Promise<any | null> {
       if (data && (data.Id || data.id)) return normalizeCruise(data);
     }
   } catch {}
-  const fallback = FALLBACK_CRUISES.find((c) => c.id === id || c.Id === id);
-  if (fallback) return normalizeCruise(fallback);
   return null;
 }
 
@@ -2163,6 +1288,8 @@ export function normalizeFlightOffer(f: any): any {
     availableSeats: Number(f.AvailableSeats ?? f.availableSeats ?? 18),
     AirlineLogo: f.AirlineLogo || f.airlineLogo || "",
     airlineLogo: f.AirlineLogo || f.airlineLogo || "",
+    Image: f.Image || f.image || f.AirlineLogo || f.airlineLogo || "",
+    image: f.Image || f.image || f.AirlineLogo || f.airlineLogo || "",
     Inclusions: f.Inclusions || f.inclusions || [],
     inclusions: f.Inclusions || f.inclusions || [],
   };
@@ -2179,7 +1306,7 @@ export async function getFlightOffers(brand?: string, origin?: string, destinati
     const res = await fetch(url);
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) return data.map(normalizeFlightOffer);
+      if (Array.isArray(data)) return data.map(normalizeFlightOffer);
     }
   } catch {}
   return [];
@@ -2399,8 +1526,10 @@ export async function createRealBooking(payload: {
   const modUpper = (payload.moduleType || "TOUR").toUpperCase();
   const prefix = modUpper === "HOTEL" ? "HTL" : modUpper === "PACKAGE" ? "PKG" : modUpper === "FLIGHT" ? "FLT" : modUpper === "TRANSFER" ? "TRF" : modUpper === "VISA" ? "VIS" : modUpper === "RESTAURANT" ? "RES" : modUpper === "CRUISE" ? "CRU" : modUpper.includes("PACKAGE") ? "BPK" : "TOU";
   const randNum = Math.floor(100000 + Math.random() * 900000);
-  const localRef = `GT-${prefix}-${randNum}`;
-  const localVoucher = `VOU-GT-${prefix}-${Math.floor(10000 + Math.random() * 90000)}`;
+  const brandPrefix = brand === "travelpro" ? "TGA" : brand === "mytravel" ? "TH" : "GT";
+  const defaultTitle = brand === "travelpro" ? "Tripgoasia Reservation" : brand === "mytravel" ? "Technoheaven Booking" : "Gujju Tours Reservation";
+  const localRef = `${brandPrefix}-${prefix}-${randNum}`;
+  const localVoucher = `VOU-${brandPrefix}-${prefix}-${Math.floor(10000 + Math.random() * 90000)}`;
 
   const fallbackBooking = {
     id: `bk-local-${Date.now()}`,
@@ -2408,13 +1537,13 @@ export async function createRealBooking(payload: {
     voucherNumber: localVoucher,
     moduleType: modUpper,
     itemId: payload.itemId,
-    itemTitle: payload.itemTitle || "Gujju Tours Reservation",
+    itemTitle: payload.itemTitle || defaultTitle,
     itemSubtitle: payload.itemSubtitle || "",
     itemImage: payload.itemImage || "",
     bookingStatus: modUpper === "VISA" ? "Application Submitted" : "Confirmed",
     paymentStatus: "Paid",
-    totalPrice: Number(payload.clientEstimatedPrice || 4999),
-    currency: payload.currency || "INR",
+    totalPrice: Number(payload.clientEstimatedPrice || (brand === "travelpro" ? 99 : 4999)),
+    currency: payload.currency || (brand === "travelpro" ? "USD" : "INR"),
     startDate: cleanStartDate || new Date().toISOString().split("T")[0],
     endDate: cleanEndDate,
     customerName: payload.customerName,
@@ -2513,5 +1642,251 @@ export async function cancelUserBooking(idOrRef: string, reason?: string): Promi
   }
 
   return { success: true, message: "Booking cancelled successfully", status: "Cancelled" };
+}
+
+export interface DestinationSummary {
+  id: string;
+  name: string;
+  country: string;
+  description: string;
+  longDescription?: string;
+  imageUrl: string;
+  price: number;
+  currency: string;
+  durationDays: number;
+  duration: string;
+  tags: string[];
+  rating: number;
+  isActive: boolean;
+  brand?: string | null;
+}
+
+export async function getDestinations(brand?: string, search?: string): Promise<DestinationSummary[]> {
+  const brandKey = normalizeBrand(brand);
+  const baseUrl = getApiBaseUrl();
+  try {
+    let url = `${baseUrl}/api/destinations?brand=${encodeURIComponent(brandKey)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    const res = await fetch(url, {
+      headers: { "X-Brand": brandKey },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) return data;
+    }
+  } catch {}
+  return [];
+}
+
+function formatDemoPrice(amount?: number, currency?: string): string {
+  const sym = (currency || "").toUpperCase() === "INR" ? "₹" : "$";
+  return `${sym}${Number(amount || 0).toLocaleString("en-IN")}`;
+}
+
+export async function getBrandDemoItems(brand?: string): Promise<DemoModuleItem[]> {
+  const normalized = normalizeBrand(brand);
+  const uiBrandKey: DemoModuleItem["brandKey"] =
+    normalized === "travelpro"
+      ? "travelpro"
+      : normalized === "mytravel"
+        ? "mytravel"
+        : "wanderly";
+
+  const [hotels, tours, packages, transfers, visas, restaurants, flights, cruises, buildPkgs, cars] =
+    await Promise.all([
+      getHotels(normalized),
+      getTours(normalized),
+      getPackages(normalized),
+      getTransfers(normalized),
+      getVisas(normalized),
+      getRestaurants(normalized),
+      getFlightOffers(normalized),
+      getCruises(normalized),
+      getBuildPackages(normalized),
+      getCarRentals(normalized),
+    ]);
+
+  return [
+    ...hotels.map((h) => ({
+      id: h.Id,
+      moduleCode: "HOTEL",
+      brandKey: uiBrandKey,
+      title: h.Name,
+      subtitle: h.Description || h.Address || `${h.City}, ${h.Country}`,
+      location: `${h.City}, ${h.Country}`,
+      image: h.Images?.[0] || "",
+      badge: h.Badge || "Featured Stay",
+      rating: h.Rating || 4.8,
+      reviewsCount: h.ReviewsCount || 180,
+      starRating: h.StarRating,
+      category: h.PropertyCategory || "Hotel",
+      price: formatDemoPrice(h.PriceFrom, h.Currency),
+      unit: "per night",
+      features: (h.Amenities || []).slice(0, 4),
+      destinationCity: h.City,
+      link: `/hotels/${h.Id}`,
+    })),
+    ...tours.map((t) => ({
+      id: t.Id,
+      moduleCode: "TOUR",
+      brandKey: uiBrandKey,
+      title: t.Title,
+      subtitle: t.Subtitle || t.City,
+      location: `${t.City}, ${t.Country}`,
+      image: t.Images?.[0] || "",
+      badge: t.Category || "Guided Tour",
+      rating: t.Rating || 4.9,
+      reviewsCount: t.ReviewsCount || 210,
+      category: t.Category,
+      price: formatDemoPrice(t.Price, t.Currency),
+      unit: "per person",
+      features: (t.Highlights || []).slice(0, 4),
+      destinationCity: t.City,
+      link: `/tours/${t.Id}`,
+    })),
+    ...packages.map((p) => ({
+      id: p.Id,
+      moduleCode: "PACKAGE",
+      brandKey: uiBrandKey,
+      title: p.Title,
+      subtitle: p.Subtitle || `${p.DurationDays}D / ${p.DurationNights}N`,
+      location: (p.Destinations || []).join(", "),
+      image: p.Images?.[0] || "",
+      badge: p.Badge || "Holiday Package",
+      rating: p.Rating || 4.9,
+      reviewsCount: p.ReviewsCount || 150,
+      price: formatDemoPrice(p.Price, p.Currency),
+      unit: "per person",
+      features: (p.Inclusions || []).slice(0, 4),
+      destinationCity: p.Destinations?.[0],
+      link: `/packages/${p.Id}`,
+    })),
+    ...transfers.map((tr) => {
+      const veh = tr.VehicleTypes?.[0];
+      return {
+        id: tr.Id,
+        moduleCode: "TRANSFER",
+        brandKey: uiBrandKey,
+        title: tr.Title,
+        subtitle: tr.Route || `${tr.City}, ${tr.Country}`,
+        location: `${tr.City}, ${tr.Country}`,
+        image: tr.Images?.[0] || veh?.ImageUrl || "",
+        badge: veh?.Category || "Private Transfer",
+        rating: tr.Rating || 4.9,
+        reviewsCount: tr.ReviewsCount || 140,
+        category: veh?.Category,
+        price: formatDemoPrice(veh?.Price || 25, veh?.Currency),
+        unit: "per vehicle",
+        features: (veh?.Features || []).slice(0, 4),
+        destinationCity: tr.City,
+        link: `/transfers/${tr.Id}`,
+      };
+    }),
+    ...visas.map((v) => {
+      const vt = v.VisaTypes?.[0];
+      return {
+        id: v.Id,
+        moduleCode: "VISA",
+        brandKey: uiBrandKey,
+        title: v.Title,
+        subtitle: v.Description,
+        location: v.Country,
+        image: v.HeroImage || "",
+        badge: `${v.SuccessRate || 99}% Success`,
+        rating: v.Rating || 4.9,
+        price: formatDemoPrice(vt?.Fees || 2900, vt?.Currency),
+        unit: "per applicant",
+        features: (v.DocumentsRequired || []).slice(0, 4),
+        destinationCity: v.Country,
+        link: `/visas/${v.Id}`,
+      };
+    }),
+    ...restaurants.map((r) => ({
+      id: r.Id,
+      moduleCode: "RESTAURANT",
+      brandKey: uiBrandKey,
+      title: r.Name,
+      subtitle: r.Cuisine,
+      location: `${r.City}, ${r.Country}`,
+      image: r.Images?.[0] || "",
+      badge: r.PriceLevel || "Dining",
+      rating: r.Rating || 4.8,
+      reviewsCount: r.ReviewsCount || 200,
+      category: r.Cuisine,
+      price: r.PriceLevel || "$$",
+      unit: "per guest",
+      features: (r.Features || []).slice(0, 4),
+      destinationCity: r.City,
+      link: `/restaurants/${r.Id}`,
+    })),
+    ...flights.map((f) => ({
+      id: f.Id || f.id,
+      moduleCode: "FLIGHT",
+      brandKey: uiBrandKey,
+      title: `${f.Airline} (${f.FlightNumber}) — ${f.OriginCity} to ${f.DestinationCity}`,
+      subtitle: `${f.Stops || "Non-Stop"} • ${f.Duration || ""} • ${f.CabinClass || "Economy"}`,
+      location: `${f.OriginCity} ➔ ${f.DestinationCity}`,
+      image: f.AirlineLogo || f.Image || "",
+      badge: f.CabinClass || "Economy",
+      rating: 4.9,
+      price: formatDemoPrice(Number(f.Price || 0), f.Currency),
+      unit: "one way",
+      features: (f.Inclusions || []).slice(0, 4),
+      departureCity: f.OriginCity,
+      destinationCity: f.DestinationCity,
+      link: `/flights/enquiry`,
+    })),
+    ...cruises.map((c) => ({
+      id: c.Id || c.id,
+      moduleCode: "CRUISE",
+      brandKey: uiBrandKey,
+      title: c.Title || c.title,
+      subtitle: c.Subtitle || c.CruiseLine || "",
+      location: `${c.City || c.DeparturePort}, ${c.Country || ""}`,
+      image: c.Images?.[0] || "",
+      badge: c.Badge || "Cruise",
+      rating: c.Rating || 4.9,
+      reviewsCount: c.ReviewsCount || 180,
+      price: formatDemoPrice(Number(c.Price || 0), c.Currency),
+      unit: "per guest",
+      features: (c.Inclusions || []).slice(0, 4),
+      destinationCity: c.City,
+      link: `/cruises/${c.Id || c.id}`,
+    })),
+    ...buildPkgs.map((bp) => ({
+      id: bp.Id || bp.id,
+      moduleCode: "BUILDPACKAGE",
+      brandKey: uiBrandKey,
+      title: bp.Title || bp.title,
+      subtitle: bp.Subtitle || "",
+      location: `${bp.City}, ${bp.Country}`,
+      image: bp.Images?.[0] || "",
+      badge: `Save ${bp.DiscountPercentage ?? 20}%`,
+      rating: 4.9,
+      price: formatDemoPrice(Number(bp.FinalPrice || bp.BasePrice || 0), bp.Currency),
+      unit: "per person",
+      features: (bp.Highlights || []).slice(0, 4),
+      destinationCity: bp.City,
+      link: `/build-package`,
+    })),
+    ...cars.map((car) => ({
+      id: car.Id,
+      moduleCode: "CARRENTAL",
+      brandKey: uiBrandKey,
+      title: car.Title,
+      subtitle: car.Subtitle || car.Location,
+      location: `${car.City}, ${car.Country}`,
+      image: car.Images?.[0] || "",
+      badge: car.Badge || car.Category,
+      rating: car.Rating || 4.9,
+      reviewsCount: car.ReviewsCount || 120,
+      category: car.Category,
+      price: formatDemoPrice(car.PricePerDay, car.Currency),
+      unit: "per day",
+      features: (car.Features || []).slice(0, 4),
+      destinationCity: car.City,
+      link: `/car-rental/${car.Id}`,
+    })),
+  ];
 }
 

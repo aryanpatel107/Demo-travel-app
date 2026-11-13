@@ -9,6 +9,8 @@ import {
   TextInput,
   Alert,
   Modal,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalization } from "@/contexts/LocalizationContext";
-import { getHotelById, createRealBooking } from "@/lib/moduleDataService";
+import { getHotelById, getHotels, createRealBooking } from "@/lib/moduleDataService";
 import type { HotelDetail, RoomType } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -27,19 +29,21 @@ export default function MobileHotelDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { formatPrice, currency } = useLocalization();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
+  const [relatedHotels, setRelatedHotels] = useState<HotelDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
   const [guestName, setGuestName] = useState(user?.name || "");
   const [guestEmail, setGuestEmail] = useState(user?.email || "");
-  const [guestPhone, setGuestPhone] = useState("+91 98750 95616");
+  const [guestPhone, setGuestPhone] = useState((user as any)?.phone || "");
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
 
@@ -70,15 +74,29 @@ export default function MobileHotelDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getHotels(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedHotels(all.filter((h) => (h.Id || h.id) !== id).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const handleBook = async () => {
-    const finalName = guestName.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (guestEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = guestPhone.trim() || "+91 9875095616";
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/hotels/${id}` as never);
+      return;
+    }
+
+    const finalName = guestName.trim() || user.name || "";
+    const finalEmail = (guestEmail.trim() || user.email || "").toLowerCase();
+    const finalPhone = guestPhone.trim() || (user as any).phone || "";
 
     if (!finalName || !finalEmail || !finalPhone) {
       Alert.alert("Details Required", "Please enter guest name, valid email, and contact phone number.");
@@ -94,8 +112,8 @@ export default function MobileHotelDetailScreen() {
         itemTitle: hotel?.Name || "Hotel Reservation",
         itemSubtitle: selectedRoom?.Name || "Standard Room",
         itemImage: hotel?.Images[0] || "",
-        brandId: "wanderly",
-        userId: user?.id,
+        brandId: brandKey || "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
@@ -104,11 +122,12 @@ export default function MobileHotelDetailScreen() {
         optionName: selectedRoom?.Name || "Standard Room",
         guestsCount: (selectedRoom as any)?.MaxGuests || (selectedRoom as any)?.Capacity || 2,
         clientEstimatedPrice: Number(roomPrice),
-        currency: hotel?.Currency || "INR",
+        currency: hotel?.Currency || (brandKey === "travelpro" ? "USD" : "INR"),
         bookingDetailsJson: JSON.stringify({ city: hotel?.City, address: hotel?.Address }),
       });
 
-      const ref = saved.bookingReference || saved.BookingReference || saved.id || "GT-HTL-CONFIRMED";
+      const fallbackRef = brandKey === "travelpro" ? "TGA-HTL-CONFIRMED" : "GT-HTL-CONFIRMED";
+      const ref = saved.bookingReference || saved.BookingReference || saved.id || fallbackRef;
       setSavedBookingRef(ref);
       showToast(`Booking confirmed! Ref: ${ref}`, "success");
       setSuccessModalVisible(true);
@@ -139,13 +158,21 @@ export default function MobileHotelDetailScreen() {
     );
   }
 
+  const hotelImages = hotel?.Images && hotel.Images.length > 0 ? hotel.Images : ["https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80"];
+
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Hero Gallery */}
         <View style={styles.heroWrapper}>
           <Image
-            source={{ uri: hotel.Images[0] }}
+            source={{ uri: hotelImages[activeImageIndex] || hotelImages[0] }}
             style={styles.heroImage}
             contentFit="cover"
             transition={300}
@@ -164,7 +191,7 @@ export default function MobileHotelDetailScreen() {
                 type: "hotel",
                 title: hotel.Name,
                 subtitle: `${hotel.PropertyCategory} in ${hotel.City}`,
-                image: hotel.Images[0] || "",
+                image: hotelImages[0] || "",
                 price: hotel.PriceFrom,
                 rating: hotel.Rating,
                 link: `/hotels/${hotel.Id}`,
@@ -179,15 +206,34 @@ export default function MobileHotelDetailScreen() {
             />
           </Pressable>
           <View style={styles.heroBadgeRow}>
-            <View style={styles.starBadge}>
-              <Text style={styles.starBadgeText}>{hotel.StarRating}</Text>
-            </View>
+            {hotel.StarRating ? (
+              <View style={styles.starBadge}>
+                <Text style={styles.starBadgeText}>{hotel.StarRating}</Text>
+              </View>
+            ) : null}
             <View style={styles.ratingBadge}>
               <Ionicons name="star" size={14} color="#f59e0b" />
               <Text style={styles.ratingText}>{Number(hotel.Rating ?? (hotel as any).rating ?? 4.8).toFixed(1)} ({hotel.ReviewsCount ?? (hotel as any).reviewsCount ?? 0})</Text>
             </View>
           </View>
         </View>
+
+        {hotelImages.length > 1 && (
+          <View style={styles.thumbStrip}>
+            {hotelImages.map((img, idx) => (
+              <Pressable
+                key={idx}
+                onPress={() => setActiveImageIndex(idx)}
+                style={[
+                  styles.thumbBox,
+                  activeImageIndex === idx && { borderColor: primary, borderWidth: 2 }
+                ]}
+              >
+                <Image source={{ uri: img }} style={styles.thumbImage} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         {/* Content Body */}
         <View style={styles.body}>
@@ -206,96 +252,118 @@ export default function MobileHotelDetailScreen() {
                 <Text style={styles.priceUnit}> / night</Text>
               </Text>
             </View>
-            <View style={styles.checkInOutBox}>
-              <Text style={styles.checkInOutText}>In: {hotel.CheckInTime}</Text>
-              <Text style={styles.checkInOutText}>Out: {hotel.CheckOutTime}</Text>
-            </View>
+            {(hotel.CheckInTime || hotel.CheckOutTime) && (
+              <View style={styles.checkInOutBox}>
+                {hotel.CheckInTime ? <Text style={styles.checkInOutText}>In: {hotel.CheckInTime}</Text> : null}
+                {hotel.CheckOutTime ? <Text style={styles.checkInOutText}>Out: {hotel.CheckOutTime}</Text> : null}
+              </View>
+            )}
           </View>
 
           {/* Description */}
-          <Text style={styles.sectionHeader}>Overview</Text>
-          <Text style={styles.descriptionText}>{hotel.Description}</Text>
+          {hotel.Description ? (
+            <>
+              <Text style={styles.sectionHeader}>Overview</Text>
+              <Text style={styles.descriptionText}>{hotel.Description}</Text>
+            </>
+          ) : null}
 
           {/* Amenities */}
-          <Text style={styles.sectionHeader}>Amenities</Text>
-          <View style={styles.amenitiesWrap}>
-            {hotel.Amenities.map((amenity, idx) => (
-              <View key={idx} style={styles.amenityChip}>
-                <Ionicons name="checkmark-circle" size={14} color="#10b981" />
-                <Text style={styles.amenityText}>{amenity}</Text>
+          {hotel.Amenities && hotel.Amenities.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Amenities</Text>
+              <View style={styles.amenitiesWrap}>
+                {hotel.Amenities.map((amenity, idx) => (
+                  <View key={idx} style={styles.amenityChip}>
+                    <Ionicons name="checkmark-circle" size={14} color="#10b981" />
+                    <Text style={styles.amenityText}>{amenity}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
 
           {/* Room Types */}
-          <Text style={styles.sectionHeader}>Select Room Type</Text>
-          {hotel.RoomTypes.map((room) => {
-            const isSelected = selectedRoom?.Name === room.Name;
-            return (
-              <Pressable
-                key={room.Name}
-                style={[
-                  styles.roomCard,
-                  isSelected && { borderColor: primary, borderWidth: 2, backgroundColor: "#f0fdfa" },
-                ]}
-                onPress={() => setSelectedRoom(room)}
-              >
-                <Image source={{ uri: room.ImageUrl || hotel.Images[0] }} style={styles.roomImage} />
-                <View style={styles.roomInfo}>
-                  <Text style={styles.roomTitle}>{room.Name}</Text>
-                  <Text style={styles.roomSub}>{room.Occupancy} • {room.Bedding}</Text>
-                  <Text style={styles.roomPrice}>
-                    {room.Currency || hotel.Currency || "₹"} {Number(room.PricePerNight ?? (room as any).pricePerNight ?? 0).toLocaleString()}{" "}
-                    <Text style={styles.priceUnit}>/ night</Text>
-                  </Text>
-                  <Text style={styles.cancellationText}>✓ {room.CancellationRule}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
+          {hotel.RoomTypes && hotel.RoomTypes.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Select Room Type</Text>
+              {hotel.RoomTypes.map((room) => {
+                const isSelected = selectedRoom?.Name === room.Name;
+                return (
+                  <Pressable
+                    key={room.Name}
+                    style={[
+                      styles.roomCard,
+                      isSelected && { borderColor: primary, borderWidth: 2, backgroundColor: "#f0fdfa" },
+                    ]}
+                    onPress={() => setSelectedRoom(room)}
+                  >
+                    <Image source={{ uri: room.ImageUrl || hotelImages[0] }} style={styles.roomImage} />
+                    <View style={styles.roomInfo}>
+                      <Text style={styles.roomTitle}>{room.Name}</Text>
+                      <Text style={styles.roomSub}>{room.Occupancy} • {room.Bedding}</Text>
+                      <Text style={styles.roomPrice}>
+                        {room.Currency || hotel.Currency || "₹"} {Number(room.PricePerNight ?? (room as any).pricePerNight ?? 0).toLocaleString()}{" "}
+                        <Text style={styles.priceUnit}>/ night</Text>
+                      </Text>
+                      {room.CancellationRule ? <Text style={styles.cancellationText}>✓ {room.CancellationRule}</Text> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </>
+          )}
 
           {/* Policies */}
-          <Text style={styles.sectionHeader}>Hotel Policies</Text>
-          {hotel.Policies.map((pol, idx) => (
-            <View key={idx} style={styles.policyRow}>
-              <Text style={styles.bullet}>•</Text>
-              <Text style={styles.policyText}>{pol}</Text>
-            </View>
-          ))}
+          {hotel.Policies && hotel.Policies.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Hotel Policies</Text>
+              {hotel.Policies.map((pol, idx) => (
+                <View key={idx} style={styles.policyRow}>
+                  <Text style={styles.bullet}>•</Text>
+                  <Text style={styles.policyText}>{pol}</Text>
+                </View>
+              ))}
+            </>
+          )}
 
           {/* Reviews */}
-          <Text style={styles.sectionHeader}>Guest Reviews ({hotel.ReviewsCount})</Text>
-          {hotel.Reviews.map((rev, idx) => (
-            <View key={idx} style={styles.reviewCard}>
-              <View style={styles.reviewHeader}>
-                <Text style={styles.reviewAuthor}>{rev.AuthorName} ({rev.AuthorLocation})</Text>
-                <Text style={styles.reviewStars}>{"★".repeat(rev.Rating)}</Text>
-              </View>
-              <Text style={styles.reviewTitle}>{rev.Title}</Text>
-              <Text style={styles.reviewComment}>{rev.Comment}</Text>
-            </View>
-          ))}
+          {hotel.Reviews && hotel.Reviews.length > 0 && (
+            <>
+              <Text style={styles.sectionHeader}>Guest Reviews ({hotel.ReviewsCount})</Text>
+              {hotel.Reviews.map((rev, idx) => (
+                <View key={idx} style={styles.reviewCard}>
+                  <View style={styles.reviewHeader}>
+                    <Text style={styles.reviewAuthor}>{rev.AuthorName} ({rev.AuthorLocation})</Text>
+                    <Text style={styles.reviewStars}>{"★".repeat(rev.Rating)}</Text>
+                  </View>
+                  <Text style={styles.reviewTitle}>{rev.Title}</Text>
+                  <Text style={styles.reviewComment}>{rev.Comment}</Text>
+                </View>
+              ))}
+            </>
+          )}
 
           {/* Quick Booking Form */}
           <Text style={styles.sectionHeader}>Guest Booking Information</Text>
 
           {!isAuthenticated && (
-            <Pressable
-              style={styles.guestLoginPrompt}
-              onPress={() => router.push(`/login?returnUrl=/hotels/${id}` as never)}
-            >
-              <Ionicons name="lock-closed" size={16} color="#0284C7" />
-              <Text style={styles.guestLoginPromptText}>
-                Please sign in to confirm booking & link to your Gujju Tours account
-              </Text>
-            </Pressable>
+            <View style={styles.loginBanner}>
+              <Text style={styles.loginBannerIcon}>🔒</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.loginBannerTitle}>Login Required</Text>
+                <Text style={styles.loginBannerDesc}>
+                  Please log in to your {branding.name || "account"} to book this hotel stay.
+                </Text>
+              </View>
+            </View>
           )}
 
           <View style={styles.formCard}>
             <Text style={styles.inputLabel}>Full Name</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="Aryan Patel"
+              placeholder="Full Name as per Passport"
               value={guestName}
               onChangeText={setGuestName}
             />
@@ -303,7 +371,7 @@ export default function MobileHotelDetailScreen() {
             <Text style={styles.inputLabel}>Email Address</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="aryanpatel769894@gmail.com"
+              placeholder="name@example.com"
               keyboardType="email-address"
               autoCapitalize="none"
               value={guestEmail}
@@ -313,12 +381,61 @@ export default function MobileHotelDetailScreen() {
             <Text style={styles.inputLabel}>WhatsApp Phone</Text>
             <TextInput
               style={styles.textInput}
-              placeholder="+91 9875095616"
+              placeholder="+91 98765 43210"
               keyboardType="phone-pad"
               value={guestPhone}
               onChangeText={setGuestPhone}
             />
           </View>
+
+          {/* Related Hotels Section */}
+          {relatedHotels.length > 0 && (
+            <View style={{ marginTop: 24, marginBottom: 20 }}>
+              <Text style={{ fontSize: 16, fontWeight: "900", color: "#0F172A", marginBottom: 12 }}>
+                Similar Hotels & Resorts
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+                {relatedHotels.map((relHotel) => {
+                  const rId = relHotel.Id;
+                  const rName = relHotel.Name || "Hotel";
+                  const rPrice = Number(relHotel.PriceFrom || 0);
+                  const rImg = (relHotel.Images || [])[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80";
+                  return (
+                    <Pressable
+                      key={rId}
+                      style={{
+                        width: 220,
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        borderWidth: 1,
+                        borderColor: "#E2E8F0",
+                      }}
+                      onPress={() => router.push(`/hotels/${rId}` as never)}
+                    >
+                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
+                      <View style={{ padding: 10 }}>
+                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
+                          {rName}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
+                          {relHotel.StarRating || "4★"} • 📍 {relHotel.City || "Dubai"}
+                        </Text>
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#2563EB" }}>
+                            {formatPrice(rPrice, relHotel.Currency || "INR")}/nt
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
+                            View →
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -339,7 +456,7 @@ export default function MobileHotelDetailScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.bottomBarBtnText}>
-              Confirm Booking
+              {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Confirm Booking"}
             </Text>
           )}
         </Pressable>
@@ -355,7 +472,7 @@ export default function MobileHotelDetailScreen() {
             <Text style={styles.successModalTitle}>Hotel Booking Confirmed!</Text>
             <Text style={styles.successModalRef}>Reference: {savedBookingRef}</Text>
             <Text style={styles.successModalDesc}>
-              Your reservation has been saved to the SQL Server database. Your official confirmation voucher is ready in My Bookings.
+              Your reservation has been confirmed and stored in database. Your official voucher is ready in My Bookings.
             </Text>
             <View style={styles.successModalActions}>
               <Pressable
@@ -380,7 +497,7 @@ export default function MobileHotelDetailScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -393,6 +510,25 @@ const styles = StyleSheet.create({
   backBtnText: { color: "#fff", fontWeight: "bold" },
   heroWrapper: { width: "100%", height: 260, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
+  thumbStrip: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#F8FAFC",
+  },
+  thumbBox: {
+    width: 68,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
   backIconBtn: {
     position: "absolute",
     left: 16,
@@ -539,6 +675,32 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
   },
 });
 

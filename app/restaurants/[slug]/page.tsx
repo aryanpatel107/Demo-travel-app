@@ -3,20 +3,23 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { getRestaurantById, createRealBooking } from "@/lib/moduleDataService";
+import { getRestaurantById, getRestaurants, createRealBooking } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 
 export default function RestaurantDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey } = useAppConfig();
+  const isTechnoheaven = brandKey === "mytravel";
   const { user } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
+  const [relatedRestaurants, setRelatedRestaurants] = useState<RestaurantDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
@@ -56,10 +59,19 @@ export default function RestaurantDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getRestaurants(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedRestaurants(all.filter((r) => (r.Id || r.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   if (loading) {
     return (
@@ -164,93 +176,106 @@ export default function RestaurantDetailPage() {
             </p>
           </div>
 
-          <div className="text-right">
-            <span className="text-xs text-slate-400 font-semibold block uppercase">Direct Reservation Desk</span>
-            <div className="text-xl font-black text-slate-900">
-              📞 {restaurant.Phone}
+          {restaurant.Phone && (
+            <div className="text-right">
+              <span className="text-xs text-slate-400 font-semibold block uppercase">Direct Reservation Desk</span>
+              <div className="text-xl font-black text-slate-900">
+                📞 {restaurant.Phone}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Gallery */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
           <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
-            <img
+            <Image
               src={restaurant.Images[activeImageIndex] || restaurant.Images[0]}
               alt={restaurant.Name}
-              className="h-full w-full object-cover transition-all duration-300"
+              fill
+              className="object-cover transition-all duration-300"
+              sizes="(max-width: 768px) 100vw, 75vw"
+              priority
             />
             <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
               Photo {activeImageIndex + 1} of {restaurant.Images.length}
             </div>
           </div>
-          <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
-            {restaurant.Images.map((imgUrl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActiveImageIndex(idx)}
-                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
-                  activeImageIndex === idx ? "ring-4 ring-offset-2 ring-emerald-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
-                }`}
-              >
-                <img src={imgUrl} alt={`Restaurant thumb ${idx + 1}`} className="h-full w-full object-cover" />
-              </button>
-            ))}
-          </div>
+          {restaurant.Images.length > 1 && (
+            <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
+              {restaurant.Images.map((imgUrl, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
+                    activeImageIndex === idx ? "ring-4 ring-offset-2 ring-emerald-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
+                  }`}
+                >
+                  <Image src={imgUrl} alt={`Restaurant thumb ${idx + 1}`} fill className="object-cover" sizes="200px" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Content & Sticky Reservation Grid */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             {/* Dining Highlights & Features */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-3">Dietary Care & Special Features</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {restaurant.Features.map((f, idx) => (
-                  <div key={idx} className="flex items-center gap-2.5 rounded-xl bg-emerald-50/70 p-3 text-xs font-bold text-emerald-900 border border-emerald-100">
-                    <span className="text-emerald-600 text-sm">🌱</span>
-                    <span>{f}</span>
-                  </div>
-                ))}
+            {restaurant.Features && restaurant.Features.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900 mb-3">Dietary Care & Special Features</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {restaurant.Features.map((f, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5 rounded-xl bg-emerald-50/70 p-3 text-xs font-bold text-emerald-900 border border-emerald-100">
+                      <span className="text-emerald-600 text-sm">🌱</span>
+                      <span>{f}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Menu Highlights */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Popular Chef Specials & Menu Highlights</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {restaurant.MenuHighlights.map((dish, idx) => (
-                  <div key={idx} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                      🍲
-                    </span>
-                    <span className="text-xs font-bold text-slate-800">{dish}</span>
-                  </div>
-                ))}
+            {restaurant.MenuHighlights && restaurant.MenuHighlights.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Popular Chef Specials & Menu Highlights</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {restaurant.MenuHighlights.map((dish, idx) => (
+                    <div key={idx} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5 border border-slate-100">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                        🍲
+                      </span>
+                      <span className="text-xs font-bold text-slate-800">{dish}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Reviews */}
-            <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">Diner Reviews</h2>
-              <div className="space-y-3">
-                {restaurant.Reviews.map((rev, idx) => (
-                  <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-100">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900">{rev.AuthorName} ({rev.AuthorLocation})</span>
-                      <span className="text-amber-500 text-xs">{"★".repeat(rev.Rating)}</span>
+            {restaurant.Reviews && restaurant.Reviews.length > 0 && (
+              <div className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Diner Reviews</h2>
+                <div className="space-y-3">
+                  {restaurant.Reviews.map((rev, idx) => (
+                    <div key={idx} className="rounded-xl bg-slate-50 p-4 border border-slate-100">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900">{rev.AuthorName} {rev.AuthorLocation ? `(${rev.AuthorLocation})` : ""}</span>
+                        <span className="text-amber-500 text-xs">{"★".repeat(rev.Rating)}</span>
+                      </div>
+                      <h5 className="mt-1 text-xs font-bold text-slate-800">{rev.Title}</h5>
+                      <p className="mt-0.5 text-xs text-slate-600">{rev.Comment}</p>
                     </div>
-                    <h5 className="mt-1 text-xs font-bold text-slate-800">{rev.Title}</h5>
-                    <p className="mt-0.5 text-xs text-slate-600">{rev.Comment}</p>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Sticky Table Reservation Form */}
-          <div className="lg:col-span-1">
+          <div id="booking-card-restaurants" className="lg:col-span-1">
             <div className="sticky top-24 rounded-3xl bg-white p-6 shadow-xl border border-slate-200">
               <span className="text-xs uppercase font-bold text-slate-400">Reserve a Table</span>
               <div className="mt-2 flex items-baseline justify-between border-b border-slate-100 pb-3">
@@ -289,7 +314,7 @@ export default function RestaurantDetailPage() {
                       itemTitle: restaurant.Name,
                       itemSubtitle: `${restaurant.Cuisine} • ${restaurant.City}`,
                       itemImage: ((restaurant as any).Images || [])[0] || "",
-                      brandId: "gujjutours",
+                      brandId: (branding as any)?.brandKey || "wanderly",
                       userId: user?.id,
                       customerName: guestName.trim(),
                       customerEmail: guestEmail.trim(),
@@ -329,7 +354,7 @@ export default function RestaurantDetailPage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to reserve a table.
+                        Please log in to your {branding.name || "account"} to reserve a table.
                       </p>
                     </div>
                   </div>
@@ -430,7 +455,7 @@ export default function RestaurantDetailPage() {
                   <input
                     type="tel"
                     required
-                    placeholder="+91 9875095616"
+                    placeholder="+91 98765 43210"
                     value={guestPhone}
                     onChange={(e) => setGuestPhone(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
@@ -446,12 +471,130 @@ export default function RestaurantDetailPage() {
                   {isSubmitting
                     ? "Confirming Table..."
                     : !user
-                    ? "🔒 Sign In to Reserve with Gujju Tours"
+                    ? `🔒 Sign In to Reserve with ${branding.name || "Us"}`
                     : "Reserve Table Now"}
                 </button>
               </form>
             </div>
           </div>
+        </div>
+
+        {/* Related Restaurants Section (Dynamic from SQL Server) */}
+        {relatedRestaurants.length > 0 && (
+          <div className="mt-16 pt-10 border-t border-slate-200">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                  Pure Veg & Jain Dining
+                </span>
+                <h2 className="text-2xl font-black text-slate-900 mt-1">
+                  Other Recommended Pure Veg Restaurants
+                </h2>
+              </div>
+              <Link
+                href="/restaurants"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
+              >
+                <span>View All Restaurants</span>
+                <span>→</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedRestaurants.map((rel) => {
+                const relImg =
+                  rel.Images?.[0] ||
+                  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80";
+                const p2 = (rel as any).PriceForTwo ?? (rel as any).priceForTwo ?? 1200;
+
+                return (
+                  <Link
+                    key={rel.Id || rel.id}
+                    href={`/restaurants/${rel.Id || rel.id}`}
+                    className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                      <Image
+                        src={relImg}
+                        alt={rel.Name}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      />
+                      <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
+                        📍 {rel.City}
+                      </div>
+                      <div className="absolute top-3 right-3 rounded-full bg-emerald-500 text-white px-2.5 py-0.5 text-[10px] font-bold">
+                        ★ {rel.Rating || 4.8}
+                      </div>
+                    </div>
+                    <div className="p-5 flex-1 flex flex-col justify-between">
+                      <div>
+                        <span className="text-xs font-bold text-emerald-600 block">
+                          {rel.Cuisine}
+                        </span>
+                        <h3 className="text-base font-bold text-slate-900 mt-1 line-clamp-2 group-hover:text-emerald-700 transition-colors">
+                          {rel.Name}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                          {(rel as any).Description || rel.Address}
+                        </p>
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                          <span className="text-[10px] text-slate-400 block font-medium">Avg for two</span>
+                          <span className="text-base font-black text-slate-900">
+                            ₹{p2.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <span
+                          className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+                          style={{ backgroundColor: resolvedPrimary }}
+                        >
+                          Book Table →
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Floating Sticky Action Bar */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
+          <div>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+              Table Reservation
+            </span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-black text-emerald-600">
+                Free Booking
+              </span>
+              <span className="text-[11px] text-slate-500 font-medium">
+                ({guestsCount} Guests)
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!user) {
+                const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+                router.push(`/login?returnUrl=${returnUrl}`);
+                return;
+              }
+              const el = document.getElementById("booking-card-restaurants");
+              if (el) {
+                el.scrollIntoView({ behavior: "smooth" });
+              }
+            }}
+            className="rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-500/20 active:scale-95 transition-transform"
+            style={{ backgroundColor: resolvedPrimary }}
+          >
+            {!user ? "Sign In to Book" : "Reserve Table Now"}
+          </button>
         </div>
 
         {/* Bottom Return to Listings */}
@@ -475,7 +618,7 @@ export default function RestaurantDetailPage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Table Reserved!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Table for {guestsCount} guests at <span className="font-bold text-slate-800">{restaurant.Name}</span> on {diningDate} at {diningTime} has been registered in SQL Server for {guestName}! Dietary note: <strong className="text-emerald-700">{specialCare}</strong> forwarded to head chef.
+              Table for {guestsCount} guests at <span className="font-bold text-slate-800">{restaurant.Name}</span> on {diningDate} at {diningTime} has been {isTechnoheaven ? "confirmed" : "registered in SQL Server"} for {guestName}! Dietary note: <strong className="text-emerald-700">{specialCare}</strong> forwarded to head chef.
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
               <div className="flex justify-between">

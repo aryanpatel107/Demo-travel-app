@@ -42,44 +42,76 @@ export default function TripDetailPage() {
   const primary = primaryColor || theme.colors.teal;
   const [realTrip, setRealTrip] = useState<ApiTripItem | null>(null);
 
+  const [items, setItems] = useState<TripItem[]>([]);
+
   React.useEffect(() => {
     if (id) {
       getTripApi(id, brandKey)
         .then((trip) => {
-          if (trip) setRealTrip(trip);
+          if (trip) {
+            setRealTrip(trip);
+            const dest = trip.destinationName || "Destination";
+            const travelNum = trip.travelers || 2;
+            const baseAmount = trip.amount || 1610;
+            setItems([
+              {
+                id: `item-${trip.id}-1`,
+                type: "flight",
+                title: `Roundtrip Flight to ${dest}`,
+                provider: "Global Air Carrier",
+                details: `Economy · ${travelNum} traveler${travelNum > 1 ? "s" : ""}`,
+                price: Math.round(baseAmount * 0.55),
+              },
+              {
+                id: `item-${trip.id}-2`,
+                type: "hotel",
+                title: `${dest} Premium Hotel & Resort`,
+                provider: "Luxury Escapes",
+                details: `Deluxe Suite · ${travelNum} guests`,
+                price: Math.round(baseAmount * 0.40),
+              },
+              {
+                id: `item-${trip.id}-3`,
+                type: "visa",
+                title: `${dest} Tourist Visa / Entry Permit`,
+                provider: "Immigration Express",
+                details: "Standard electronic entry processing",
+                price: Math.round(baseAmount * 0.05),
+              },
+            ]);
+          }
         })
         .catch(() => {
-          // Keep preview items if offline or mock id
+          // Fallback if offline
+          setItems([
+            {
+              id: "item-1",
+              type: "flight",
+              title: "Roundtrip Flight",
+              provider: "Air Carrier",
+              details: "Economy · 2 travelers",
+              price: 890,
+            },
+            {
+              id: "item-2",
+              type: "hotel",
+              title: "Resort & Spa Accommodation",
+              provider: "Hotel Partner",
+              details: "Suite · 5 nights",
+              price: 650,
+            },
+            {
+              id: "item-3",
+              type: "visa",
+              title: "Tourist Entry Permit",
+              provider: "Visa Desk",
+              details: "Electronic travel authorization",
+              price: 70,
+            },
+          ]);
         });
     }
   }, [id, brandKey]);
-
-  const [items, setItems] = useState<TripItem[]>([
-    {
-      id: "item-1",
-      type: "flight",
-      title: "Roundtrip Flight to Bali",
-      provider: "Garuda Indonesia",
-      details: "Economy · 1 stop · 2 travelers",
-      price: 890,
-    },
-    {
-      id: "item-2",
-      type: "hotel",
-      title: "Ubud Rainforest Resort & Spa",
-      provider: "Luxury Escapes",
-      details: "Villa Suite · 5 nights with breakfast",
-      price: 650,
-    },
-    {
-      id: "item-3",
-      type: "visa",
-      title: "Tourist Visa on Arrival",
-      provider: "Immigration Express",
-      details: "30-day single entry permit",
-      price: 70,
-    },
-  ]);
 
   const totalAmount = items.reduce((acc, curr) => acc + curr.price, 0);
 

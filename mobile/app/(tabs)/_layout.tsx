@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,24 +24,28 @@ export default function TabLayout() {
           borderTopColor: '#E2E8F0',
           borderTopWidth: 1,
           height: Platform.select({
-            ios: insets.bottom > 0 ? 76 + insets.bottom : 72,
-            android: insets.bottom > 0 ? 72 + insets.bottom : 68,
-            web: 76,
-            default: 70,
+            ios: insets.bottom > 0 ? 70 + insets.bottom : 66,
+            android: insets.bottom > 0 ? 68 + insets.bottom : 66,
+            web: 66,
+            default: 66,
           }),
           paddingBottom: Platform.select({
-            ios: insets.bottom > 0 ? insets.bottom + 6 : 8,
-            android: insets.bottom > 0 ? insets.bottom + 6 : 8,
+            ios: insets.bottom > 0 ? insets.bottom + 4 : 8,
+            android: insets.bottom > 0 ? insets.bottom + 4 : 8,
             web: 8,
             default: 8,
           }),
           paddingTop: 6,
           overflow: 'visible',
           elevation: 10,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: 0.06,
-          shadowRadius: 10,
+          ...(Platform.OS === 'web'
+            ? ({ boxShadow: '0px -3px 10px rgba(0, 0, 0, 0.06)' } as any)
+            : {
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: -3 },
+                shadowOpacity: 0.06,
+                shadowRadius: 10,
+              }),
         },
         tabBarItemStyle: {
           paddingVertical: 2,
@@ -49,19 +53,16 @@ export default function TabLayout() {
           alignItems: 'center',
           overflow: 'visible',
         },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '700',
-          lineHeight: 14,
-          marginTop: 2,
-          marginBottom: 2,
-          overflow: 'visible',
-        },
       }}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
+          tabBarLabel: ({ color }) => (
+            <Text style={{ fontSize: 11, fontWeight: '700', color, textAlign: 'center', marginTop: 2 }}>
+              Home
+            </Text>
+          ),
           tabBarIcon: ({ color, size }) => (
             <FontAwesome5 name="home" size={size ? size - 4 : 18} color={color} />
           ),
@@ -86,6 +87,11 @@ export default function TabLayout() {
             fontSize: 10,
             lineHeight: 14,
           },
+          tabBarLabel: ({ color }) => (
+            <Text style={{ fontSize: 11, fontWeight: '700', color, textAlign: 'center', marginTop: 2 }}>
+              Wishlist
+            </Text>
+          ),
           tabBarIcon: ({ color, size }) => (
             <FontAwesome5 name="heart" size={size ? size - 4 : 18} color={color} />
           ),
@@ -95,6 +101,11 @@ export default function TabLayout() {
         name="trips"
         options={{
           title: 'My Bookings',
+          tabBarLabel: ({ color }) => (
+            <Text style={{ fontSize: 11, fontWeight: '700', color, textAlign: 'center', marginTop: 2 }}>
+              My Bookings
+            </Text>
+          ),
           tabBarIcon: ({ color, size }) => (
             <FontAwesome5 name="ticket-alt" size={size ? size - 4 : 17} color={color} />
           ),
@@ -104,6 +115,11 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: 'Profile',
+          tabBarLabel: ({ color }) => (
+            <Text style={{ fontSize: 11, fontWeight: '700', color, textAlign: 'center', marginTop: 2 }}>
+              Profile
+            </Text>
+          ),
           tabBarIcon: ({ color, size }) => (
             <FontAwesome5 name="user-alt" size={size ? size - 4 : 17} color={color} />
           ),

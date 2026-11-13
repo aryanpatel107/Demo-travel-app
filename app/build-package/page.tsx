@@ -18,6 +18,8 @@ import {
 export default function BuildPackagePage() {
   const router = useRouter();
   const { branding, primaryColor, brandKey } = useAppConfig();
+  const isTechnoheaven = brandKey === "mytravel";
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
   const { user } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
@@ -173,7 +175,7 @@ export default function BuildPackagePage() {
         itemTitle: `Custom Holiday: ${destination} (${nights} Nights)`,
         itemSubtitle: `${selectedHotel?.Name || "4-Star Resort"} + Flights + Airport Transfers + ${selectedTourIds.length} Tours`,
         itemImage: selectedHotel?.Images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
-        brandId: "gujjutours",
+        brandId: isTechnoheaven ? "mytravel" : "gujjutours",
         userId: user?.id,
         customerName: leadName.trim(),
         customerEmail: leadEmail.trim(),
@@ -552,7 +554,7 @@ export default function BuildPackagePage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to book this custom holiday bundle.
+                        Please log in to your {portalBrandName} account to book this custom holiday bundle.
                       </p>
                     </div>
                   </div>
@@ -606,16 +608,20 @@ export default function BuildPackagePage() {
                   style={{ backgroundColor: resolvedPrimary }}
                 >
                   {isSubmitting
-                    ? "Reserving Custom Package in DB..."
+                    ? isTechnoheaven
+                      ? "Reserving Custom Package..."
+                      : "Reserving Custom Package in DB..."
                     : !user
-                    ? "🔒 Sign In to Book with Gujju Tours"
+                    ? `🔒 Sign In to Book with ${portalBrandName}`
                     : "Book Custom Holiday Bundle"}
                 </button>
               </form>
 
-              <div className="mt-3 text-center text-[10px] text-slate-400">
-                🔒 Guaranteed Net Rates • Persistent SQL Server Booking
-              </div>
+              {!isTechnoheaven && (
+                <div className="mt-3 text-center text-[10px] text-slate-400">
+                  🔒 Guaranteed Net Rates • Persistent SQL Server Booking
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -630,7 +636,7 @@ export default function BuildPackagePage() {
             </div>
             <h3 className="mt-3 text-xl font-black text-slate-900">Custom Package Booked!</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Your customized holiday package to <span className="font-bold text-slate-800">{destination}</span> is successfully confirmed and stored in SQL Server.
+              Your customized holiday package to <span className="font-bold text-slate-800">{destination}</span> is successfully confirmed{isTechnoheaven ? "." : " and stored in SQL Server."}
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
               <div className="flex justify-between">

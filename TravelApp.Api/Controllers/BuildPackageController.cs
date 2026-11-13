@@ -29,9 +29,10 @@ public class BuildPackageController : ControllerBase
 
         IQueryable<BuildPackageItem> query = _db.BuildPackageItems.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(p => p.BrandId == targetBrand);
+            query = query.Where(p => brandAliases.Contains(p.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))

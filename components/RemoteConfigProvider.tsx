@@ -949,7 +949,7 @@ export function RemoteConfigProvider({
         }
 
         if (!res?.isSuccess) {
-          console.warn(
+          console.info(
             "[RemoteConfigProvider] Remote configuration unavailable, falling back to static config:",
             res?.error ?? "Unable to load website configuration."
           );

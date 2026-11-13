@@ -9,6 +9,8 @@ import {
   TextInput,
   Alert,
   Modal,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
 import { useLocalization } from "@/contexts/LocalizationContext";
-import { getVisaById, createRealBooking } from "@/lib/moduleDataService";
+import { getVisaById, getVisas, createRealBooking } from "@/lib/moduleDataService";
 import type { VisaDetail, VisaTypeDetail } from "@/data/detailedModuleData";
 import { theme } from "@/constants/theme";
 
@@ -27,20 +29,22 @@ export default function MobileVisaDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { branding, primaryColor } = useBrandConfig();
+  const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { formatPrice } = useLocalization();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
+  const [relatedVisas, setRelatedVisas] = useState<VisaDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedType, setSelectedType] = useState<VisaTypeDetail | null>(null);
   const [applicantName, setApplicantName] = useState(user?.name || "");
   const [applicantEmail, setApplicantEmail] = useState(user?.email || "");
   const [passportNumber, setPassportNumber] = useState("");
-  const [phone, setPhone] = useState("+91 98750 95616");
+  const [phone, setPhone] = useState((user as any)?.phone || "");
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
 
@@ -52,6 +56,9 @@ export default function MobileVisaDetailScreen() {
     }
     if (user?.email && !applicantEmail) {
       setApplicantEmail(user.email);
+    }
+    if ((user as any)?.phone && !phone) {
+      setPhone((user as any).phone);
     }
   }, [user]);
 
@@ -71,19 +78,33 @@ export default function MobileVisaDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getVisas(brandKey || undefined)
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedVisas(all.filter((v) => (v.Id || v.id) !== id).slice(0, 4));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const handleApply = async () => {
-    const finalName = applicantName.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (applicantEmail.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = phone.trim() || "+91 98750 95616";
-    const finalPassport = passportNumber.trim().toUpperCase() || "A1234567";
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/visas/${id}` as never);
+      return;
+    }
 
-    if (!finalName || !finalEmail || !finalPhone) {
-      Alert.alert("Details Required", "Please enter applicant name, valid email, and contact phone.");
+    const finalName = applicantName.trim() || user.name || "";
+    const finalEmail = (applicantEmail.trim() || user.email || "").toLowerCase();
+    const finalPhone = phone.trim() || (user as any).phone || "";
+    const finalPassport = passportNumber.trim().toUpperCase();
+
+    if (!finalName || !finalEmail || !finalPhone || !finalPassport) {
+      Alert.alert("Details Required", "Please enter applicant name, valid email, contact phone, and passport number.");
       return;
     }
 
@@ -95,9 +116,9 @@ export default function MobileVisaDetailScreen() {
         itemId: visa?.Id || id,
         itemTitle: visa?.Title || "Tourist E-Visa Application",
         itemSubtitle: `${selectedType?.Name || "Standard E-Visa"} • Passport: ${finalPassport}`,
-        itemImage: (visa as any)?.Images?.[0] || (visa as any)?.BannerUrl || (visa as any)?.Image || "",
-        brandId: "wanderly",
-        userId: user?.id,
+        itemImage: visa?.HeroImage || (visa as any)?.Images?.[0] || (visa as any)?.BannerUrl || (visa as any)?.Image || "",
+        brandId: brandKey || "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
@@ -141,135 +162,218 @@ export default function MobileVisaDetailScreen() {
     );
   }
 
+  const visaImages = (visa as any).Images && (visa as any).Images.length > 0 ? (visa as any).Images : [visa.HeroImage];
+
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
-        <View style={styles.heroWrapper}>
-          <Image source={{ uri: visa.HeroImage }} style={styles.heroImage} contentFit="cover" />
-          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
-            <Ionicons name="arrow-back" size={22} color="#fff" />
-          </Pressable>
-          <Pressable
-            style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
-            onPress={() => {
-              toggleItemWishlist({
-                id: visa.Id,
-                type: "visa",
-                title: visa.Title,
-                subtitle: `${visa.Country} • ${selectedType?.Name || "Visa"}`,
-                image: visa.HeroImage || "",
-                price: selectedType?.Fees,
-                rating: 4.9,
-                link: `/visas/${visa.Id}`,
-                location: visa.Country,
-              });
-            }}
-          >
-            <Ionicons
-              name={isWishlisted(visa.Id) ? "heart" : "heart-outline"}
-              size={22}
-              color={isWishlisted(visa.Id) ? "#ef4444" : "#fff"}
-            />
-          </Pressable>
-          <View style={styles.heroBadgeRow}>
-            <View style={styles.approvalBadge}>
-              <Text style={styles.approvalBadgeText}>✓ {visa.SuccessRate}% Approval Rate</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.heroWrapper}>
+            <Image source={{ uri: visaImages[activeImageIdx] || visaImages[0] }} style={styles.heroImage} contentFit="cover" />
+            <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+              <Ionicons name="arrow-back" size={22} color="#fff" />
+            </Pressable>
+            <Pressable
+              style={[styles.wishlistIconBtn, { top: insets.top + 10 }]}
+              onPress={() => {
+                toggleItemWishlist({
+                  id: visa.Id,
+                  type: "visa",
+                  title: visa.Title,
+                  subtitle: `${visa.Country} • ${selectedType?.Name || "Visa"}`,
+                  image: visaImages[0] || "",
+                  price: selectedType?.Fees,
+                  rating: 4.9,
+                  link: `/visas/${visa.Id}`,
+                  location: visa.Country,
+                });
+              }}
+            >
+              <Ionicons
+                name={isWishlisted(visa.Id) ? "heart" : "heart-outline"}
+                size={22}
+                color={isWishlisted(visa.Id) ? "#ef4444" : "#fff"}
+              />
+            </Pressable>
+            <View style={styles.heroBadgeRow}>
+              <View style={styles.approvalBadge}>
+                <Text style={styles.approvalBadgeText}>✓ {visa.SuccessRate}% Approval Rate</Text>
+              </View>
             </View>
           </View>
-        </View>
 
-        <View style={styles.body}>
-          <Text style={styles.categoryText}>Official E-Visa Assistance</Text>
-          <Text style={styles.title}>{visa.Title}</Text>
-          <Text style={styles.desc}>{visa.Description}</Text>
-
-          {/* Visa Types */}
-          <Text style={styles.sectionHeader}>Select Visa Type</Text>
-          {visa.VisaTypes.map((vt) => {
-            const isSelected = selectedType?.Name === vt.Name;
-            return (
-              <Pressable
-                key={vt.Name}
-                style={[
-                  styles.visaTypeCard,
-                  isSelected && { borderColor: primary, borderWidth: 2, backgroundColor: "#f0fdfa" },
-                ]}
-                onPress={() => setSelectedType(vt)}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.vtName}>{vt.Name}</Text>
-                  <Text style={styles.vtMeta}>⏱ {vt.ProcessingTime} • Stay: {vt.StayDuration}</Text>
-                </View>
-                <Text style={styles.vtFee}>{vt.Currency || "₹"} {Number(vt.Fees ?? (vt as any).fees ?? 0).toLocaleString()}</Text>
-              </Pressable>
-            );
-          })}
-
-          {/* Documents Required */}
-          <Text style={styles.sectionHeader}>Documents Required</Text>
-          <View style={styles.docCard}>
-            {visa.DocumentsRequired.map((doc, idx) => (
-              <View key={idx} style={styles.docRow}>
-                <Ionicons name="document-text-outline" size={16} color={primary} />
-                <Text style={styles.docText}>{doc}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Applicant Info */}
-          <Text style={styles.sectionHeader}>Applicant Details</Text>
-
-          {!isAuthenticated && (
-            <Pressable
-              style={styles.guestLoginPrompt}
-              onPress={() => router.push(`/login?returnUrl=/visas/${id}` as never)}
-            >
-              <Ionicons name="lock-closed" size={16} color="#0284C7" />
-              <Text style={styles.guestLoginPromptText}>
-                Please sign in to submit visa application & link to your Gujju Tours account
-              </Text>
-            </Pressable>
+          {visaImages.length > 1 && (
+            <View style={styles.thumbnailRow}>
+              {visaImages.map((img: string, idx: number) => (
+                <Pressable
+                  key={idx}
+                  onPress={() => setActiveImageIdx(idx)}
+                  style={[
+                    styles.thumbnailBtn,
+                    activeImageIdx === idx && { borderColor: primary, borderWidth: 2 },
+                  ]}
+                >
+                  <Image source={{ uri: img }} style={styles.thumbnailImg} contentFit="cover" />
+                </Pressable>
+              ))}
+            </View>
           )}
 
-          <View style={styles.formCard}>
-            <Text style={styles.inputLabel}>Applicant Full Name</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="As per Passport"
-              value={applicantName}
-              onChangeText={setApplicantName}
-            />
+          <View style={styles.body}>
+            <Text style={styles.categoryText}>Official E-Visa Assistance</Text>
+            <Text style={styles.title}>{visa.Title}</Text>
+            <Text style={styles.desc}>{visa.Description}</Text>
 
-            <Text style={styles.inputLabel}>Email Address</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="aryanpatel769894@gmail.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={applicantEmail}
-              onChangeText={setApplicantEmail}
-            />
+            {/* Visa Types */}
+            {visa.VisaTypes && visa.VisaTypes.length > 0 && (
+              <>
+                <Text style={styles.sectionHeader}>Select Visa Type</Text>
+                {visa.VisaTypes.map((vt) => {
+                  const isSelected = selectedType?.Name === vt.Name;
+                  return (
+                    <Pressable
+                      key={vt.Name}
+                      style={[
+                        styles.visaTypeCard,
+                        isSelected && { borderColor: primary, borderWidth: 2, backgroundColor: "#f0fdfa" },
+                      ]}
+                      onPress={() => setSelectedType(vt)}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.vtName}>{vt.Name}</Text>
+                        <Text style={styles.vtMeta}>⏱ {vt.ProcessingTime} • Stay: {vt.StayDuration}</Text>
+                      </View>
+                      <Text style={styles.vtFee}>{vt.Currency || "₹"} {Number(vt.Fees ?? (vt as any).fees ?? 0).toLocaleString()}</Text>
+                    </Pressable>
+                  );
+                })}
+              </>
+            )}
 
-            <Text style={styles.inputLabel}>Passport Number</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="e.g. Z1234567"
-              autoCapitalize="characters"
-              value={passportNumber}
-              onChangeText={setPassportNumber}
-            />
+            {/* Documents Required */}
+            {visa.DocumentsRequired && visa.DocumentsRequired.length > 0 && (
+              <>
+                <Text style={styles.sectionHeader}>Documents Required</Text>
+                <View style={styles.docCard}>
+                  {visa.DocumentsRequired.map((doc, idx) => (
+                    <View key={idx} style={styles.docRow}>
+                      <Ionicons name="document-text-outline" size={16} color={primary} />
+                      <Text style={styles.docText}>{doc}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
 
-            <Text style={styles.inputLabel}>WhatsApp Phone</Text>
-            <TextInput
-              style={styles.textInput}
-              placeholder="+91 9875095616"
-              keyboardType="phone-pad"
-              value={phone}
-              onChangeText={setPhone}
-            />
+            {/* Applicant Info */}
+            <Text style={styles.sectionHeader}>Applicant Details</Text>
+
+            {!isAuthenticated && (
+              <View style={styles.loginBanner}>
+                <Text style={styles.loginBannerIcon}>🔒</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.loginBannerTitle}>Login Required</Text>
+                  <Text style={styles.loginBannerDesc}>
+                    Please log in to your {branding.name || "travel"} account to apply for this tourist visa.
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <View style={styles.formCard}>
+              <Text style={styles.inputLabel}>Applicant Full Name</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="As per Passport"
+                value={applicantName}
+                onChangeText={setApplicantName}
+              />
+
+              <Text style={styles.inputLabel}>Email Address</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="name@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={applicantEmail}
+                onChangeText={setApplicantEmail}
+              />
+
+              <Text style={styles.inputLabel}>Passport Number</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="e.g. Z1234567"
+                autoCapitalize="characters"
+                value={passportNumber}
+                onChangeText={setPassportNumber}
+              />
+
+              <Text style={styles.inputLabel}>WhatsApp Phone</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="+91 98765 43210"
+                keyboardType="phone-pad"
+                value={phone}
+                onChangeText={setPhone}
+              />
+            </View>
+
+            {/* Related Visas Section (Dynamic from SQL Server) */}
+            {relatedVisas.length > 0 && (
+              <View style={styles.relatedSection}>
+                <View style={styles.relatedHeaderRow}>
+                  <Text style={styles.relatedSectionTitle}>Explore Other Visas</Text>
+                  <Pressable onPress={() => router.push("/visas" as never)}>
+                    <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
+                  </Pressable>
+                </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.relatedScrollContent}
+                >
+                  {relatedVisas.map((rel) => {
+                    const relImg =
+                      rel.HeroImage ||
+                      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80";
+                    const startingFee = rel.VisaTypes?.[0]?.Fees || 3000;
+                    const processing = rel.VisaTypes?.[0]?.ProcessingTime || "3-5 Working Days";
+
+                    return (
+                      <Pressable
+                        key={rel.Id || rel.id}
+                        style={styles.relatedCard}
+                        onPress={() => router.push(`/visas/${rel.Id || rel.id}` as never)}
+                      >
+                        <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
+                        <View style={styles.relatedCardBody}>
+                          <Text style={styles.relatedCardCountry}>{rel.Country}</Text>
+                          <Text style={styles.relatedCardTitle} numberOfLines={2}>
+                            {rel.Title}
+                          </Text>
+                          <Text style={styles.relatedCardMeta}>⏱️ {processing}</Text>
+                          <View style={styles.relatedCardPriceRow}>
+                            <Text style={styles.relatedCardPriceLabel}>Fee</Text>
+                            <Text style={styles.relatedCardPrice}>
+                              {formatPrice(startingFee)}
+                            </Text>
+                          </View>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Bottom Sticky Action Bar */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 8 }]}>
@@ -288,7 +392,7 @@ export default function MobileVisaDetailScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.bottomBarBtnText}>
-              Submit Application
+              {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Submit Application"}
             </Text>
           )}
         </Pressable>
@@ -342,6 +446,27 @@ const styles = StyleSheet.create({
   backBtnText: { color: "#fff", fontWeight: "bold" },
   heroWrapper: { width: "100%", height: 230, position: "relative" },
   heroImage: { width: "100%", height: "100%" },
+  thumbnailRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  thumbnailBtn: {
+    width: 64,
+    height: 48,
+    borderRadius: 8,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+  },
+  thumbnailImg: {
+    width: "100%",
+    height: "100%",
+  },
   backIconBtn: {
     position: "absolute",
     left: 16,
@@ -467,6 +592,109 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  relatedSection: {
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  relatedHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  relatedSectionTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  relatedScrollContent: {
+    gap: 12,
+    paddingRight: 16,
+  },
+  relatedCard: {
+    width: 220,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  relatedCardImage: {
+    width: "100%",
+    height: 120,
+    backgroundColor: "#F1F5F9",
+  },
+  relatedCardBody: {
+    padding: 12,
+  },
+  relatedCardCountry: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#0284C7",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  relatedCardTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  relatedCardMeta: {
+    fontSize: 11,
+    color: "#475569",
+    marginTop: 4,
+    fontWeight: "600",
+  },
+  relatedCardPriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  relatedCardPriceLabel: {
+    fontSize: 10,
+    color: "#64748B",
+  },
+  relatedCardPrice: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: "#0F172A",
   },
 });
 

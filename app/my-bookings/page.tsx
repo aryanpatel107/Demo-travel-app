@@ -13,7 +13,10 @@ import {
 } from "@/lib/moduleDataService";
 
 export default function MyBookingsPage() {
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey } = useAppConfig();
+  const isTechnoheaven =
+    brandKey === "mytravel" || (branding.name || "").toLowerCase().includes("techno");
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
   const { user, loading: authLoading } = useAuth();
   const { formatPrice, t } = useLocalization();
   const router = useRouter();
@@ -43,7 +46,7 @@ export default function MyBookingsPage() {
     if (!user || !user.email) return;
     setLoading(true);
     try {
-      const data = await fetchUserBookings("gujjutours", user.email);
+      const data = await fetchUserBookings(isTechnoheaven ? "mytravel" : "gujjutours", user.email);
       setReservations(data);
     } catch (err) {
       console.warn("Could not load bookings from backend:", err);
@@ -121,7 +124,7 @@ export default function MyBookingsPage() {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center font-body">
         <div className="h-10 w-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" />
-        <h2 className="text-base font-bold text-slate-800">Gujju Tours Customer Portal</h2>
+        <h2 className="text-base font-bold text-slate-800">{portalBrandName} Customer Portal</h2>
         <p className="text-xs text-slate-500 mt-1">Verifying account & redirecting to login...</p>
       </div>
     );
@@ -149,7 +152,7 @@ export default function MyBookingsPage() {
                   className="rounded-lg px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white"
                   style={{ backgroundColor: resolvedPrimary }}
                 >
-                  Gujju Tours Customer Portal
+                  {portalBrandName} Customer Portal
                 </span>
                 <span className="text-xs text-slate-400">Official Confirmation Vouchers</span>
               </div>
@@ -199,11 +202,10 @@ export default function MyBookingsPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedModuleFilter(tab.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
-                  selectedModuleFilter === tab.id
-                    ? "text-white shadow-sm"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
-                }`}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${selectedModuleFilter === tab.id
+                  ? "text-white shadow-sm"
+                  : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
+                  }`}
                 style={{
                   backgroundColor: selectedModuleFilter === tab.id ? resolvedPrimary : undefined,
                 }}
@@ -229,12 +231,14 @@ export default function MyBookingsPage() {
                 Signed In as {user.name} ({user.email})
               </p>
               <p className="text-blue-800 text-[11px]">
-                Showing your confirmed reservations stored securely in SQL Server for Gujju Tours.
+                {isTechnoheaven
+                  ? `Showing your confirmed reservations for ${portalBrandName}.`
+                  : `Showing your confirmed reservations stored securely in SQL Server for ${portalBrandName}.`}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 font-bold text-blue-700 bg-white border border-blue-200 px-3 py-1.5 rounded-xl shadow-xs">
-            ✓ Verified Gujju Tours Account
+            ✓ Verified {portalBrandName} Account
           </span>
         </div>
       </div>
@@ -261,9 +265,8 @@ export default function MyBookingsPage() {
               return (
                 <div
                   key={res.id || res.referenceNumber}
-                  className={`overflow-hidden rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition-all hover:shadow-md ${
-                    isCancelled ? "border-red-200 opacity-80" : "border-slate-200"
-                  }`}
+                  className={`overflow-hidden rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition-all hover:shadow-md ${isCancelled ? "border-red-200 opacity-80" : "border-slate-200"
+                    }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100">
                     <div className="flex items-center gap-3">
@@ -393,7 +396,7 @@ export default function MyBookingsPage() {
           <div className="relative w-full max-w-2xl rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200 my-8">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <span className="rounded-md bg-emerald-50 text-emerald-700 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider border border-emerald-200">
-                Official Gujju Tours Voucher
+                Official {portalBrandName} Voucher
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -420,14 +423,18 @@ export default function MyBookingsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-2xl tracking-tight" style={{ color: resolvedPrimary }}>
-                      Gujju Tours
+                      {portalBrandName}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-1 font-medium">
-                    Corporate Office: Surat & Ahmedabad, Gujarat, India
+                    {isTechnoheaven
+                      ? "Global Tech Hub: Dubai, United Arab Emirates"
+                      : "Corporate Office: Surat & Ahmedabad, Gujarat, India"}
                   </p>
                   <p className="text-[11px] text-slate-500 font-medium">
-                    Govt. Certified Travel & Tourism Operator • GST Registered
+                    {isTechnoheaven
+                      ? "Leading Travel Technology Solution • Global Partner Portal"
+                      : "Govt. Certified Travel & Tourism Operator • GST Registered"}
                   </p>
                 </div>
                 <div className="text-right">
@@ -511,17 +518,25 @@ export default function MyBookingsPage() {
               <div className="rounded-2xl border border-dashed border-slate-300 p-4 bg-blue-50/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
                 <div>
                   <h4 className="font-bold text-blue-950">
-                    24/7 Gujju Tours Support & Traveler Assistance
+                    24/7 {portalBrandName} Support & Traveler Assistance
                   </h4>
                   <p className="text-[11px] text-blue-900 mt-0.5">
-                    Helpline / WhatsApp: <strong>+91 9875095616</strong> • Email:{" "}
-                    <strong>booking@gujjutours.com</strong>
+                    Helpline / WhatsApp:{" "}
+                    <strong>
+                      {isTechnoheaven ? "+971 4 123 4567" : "+91 9875095616"}
+                    </strong>{" "}
+                    • Email:{" "}
+                    <strong>
+                      {isTechnoheaven
+                        ? "contact@technoheaven.com"
+                        : "booking@gujjutours.com"}
+                    </strong>
                   </p>
                 </div>
                 <div className="text-right sm:shrink-0 font-mono text-[10px] text-slate-400">
                   QR Verified
                   <div className="h-10 w-10 border border-slate-300 bg-white flex items-center justify-center font-mono text-[8px] text-slate-500 mt-1 rounded-lg">
-                    [GT-QR]
+                    {isTechnoheaven ? "[TH-QR]" : "[GT-QR]"}
                   </div>
                 </div>
               </div>

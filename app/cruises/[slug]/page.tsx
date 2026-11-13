@@ -1,24 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getCruiseById, createRealBooking } from "@/lib/moduleDataService";
+import { getCruiseById, getCruises, createRealBooking } from "@/lib/moduleDataService";
 
 export default function CruiseDetailPage() {
   const params = useParams();
   const router = useRouter();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor } = useAppConfig();
+  const { branding, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
 
   const [cruise, setCruise] = useState<any | null>(null);
+  const [relatedCruises, setRelatedCruises] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCabin, setSelectedCabin] = useState<any | null>(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -38,6 +40,8 @@ export default function CruiseDetailPage() {
   const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const isTechnoheaven = brandKey === "mytravel";
+  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
 
   useEffect(() => {
     if (user) {
@@ -64,10 +68,18 @@ export default function CruiseDetailPage() {
         if (isMounted) setLoading(false);
       });
 
+    getCruises(brandKey || "wanderly")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedCruises(all.filter((c) => (c.Id || c.id) !== slug).slice(0, 3));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [slug]);
+  }, [slug, brandKey]);
 
   if (loading) {
     return (
@@ -97,12 +109,26 @@ export default function CruiseDetailPage() {
 
   const id = cruise.Id || cruise.id || slug;
   const wish = isWishlisted(id);
-  const images = cruise.Images && cruise.Images.length > 0 ? cruise.Images : [
-    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-  ];
-  const cabins = cruise.CabinTypes || [];
-  const itinerary = cruise.Itinerary || [];
-  const pricePerPerson = Number(selectedCabin?.PricePerPerson || cruise.PriceFrom || 25000);
+  const images = (cruise.Images && cruise.Images.length > 0)
+    ? cruise.Images
+    : (cruise.images && cruise.images.length > 0)
+    ? cruise.images
+    : [
+        "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
+      ];
+  const cabins = cruise.CabinTypes || cruise.cabinTypes || [];
+  const itinerary = cruise.Itinerary || cruise.itinerary || [];
+  const inclusions = cruise.Inclusions || cruise.inclusions || [];
+  const exclusions = cruise.Exclusions || cruise.exclusions || [];
+  const pricePerPerson = Number(
+    selectedCabin?.PricePerPerson ??
+    selectedCabin?.pricePerPerson ??
+    cruise.PriceFrom ??
+    cruise.priceFrom ??
+    cruise.Price ??
+    cruise.price ??
+    38500
+  );
   const grandTotal = pricePerPerson * guestCount;
 
   const handleBookingSubmit = async (e: React.FormEvent) => {
@@ -131,7 +157,7 @@ export default function CruiseDetailPage() {
         itemTitle: cruise.Title,
         itemSubtitle: `${cruise.ShipName} • ${cruise.DeparturePort} (${cruise.DurationNights} Nights)`,
         itemImage: images[0] || "",
-        brandId: "gujjutours",
+        brandId: brandKey || "wanderly",
         userId: user?.id,
         customerName: passengerName.trim(),
         customerEmail: passengerEmail.trim(),
@@ -232,16 +258,16 @@ export default function CruiseDetailPage() {
               {cruise.Title}
             </h1>
             <p className="mt-1 flex items-center gap-2 text-xs sm:text-sm text-slate-500">
-              <span>📍 Departs from: <strong className="text-slate-800">{cruise.DeparturePort}</strong></span>
+              <span>📍 Departs from: <strong className="text-slate-800">{cruise.DeparturePort || cruise.departurePort}</strong></span>
               <span>•</span>
-              <span>Destination: <strong className="text-slate-800">{cruise.Destination}</strong></span>
+              <span>Destination: <strong className="text-slate-800">{cruise.Destination || cruise.destination || cruise.City || cruise.city}</strong></span>
             </p>
           </div>
 
           <div className="text-left md:text-right">
             <span className="text-xs uppercase font-bold text-slate-400 block">Starting Fare</span>
             <span className="text-3xl font-black text-slate-900">
-              {formatPrice(cruise.PriceFrom || 0)}
+              {formatPrice(cruise.PriceFrom ?? cruise.priceFrom ?? cruise.Price ?? cruise.price ?? 0)}
             </span>
             <span className="text-xs text-slate-500 block">/ person + all meals</span>
           </div>
@@ -250,10 +276,13 @@ export default function CruiseDetailPage() {
         {/* Gallery */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-3xl overflow-hidden shadow-lg border border-slate-200">
           <div className="md:col-span-2 relative h-72 sm:h-96">
-            <img
+            <Image
               src={images[activeImageIdx] || images[0]}
               alt={cruise.Title}
-              className="h-full w-full object-cover"
+              fill
+              className="object-cover transition-all duration-300"
+              sizes="(max-width: 1024px) 100vw, 66vw"
+              priority
             />
           </div>
           <div className="grid grid-cols-2 md:grid-cols-1 gap-2 p-2 bg-slate-900/5">
@@ -262,10 +291,17 @@ export default function CruiseDetailPage() {
                 key={idx}
                 type="button"
                 onClick={() => setActiveImageIdx(idx)}
-                className={`relative h-28 sm:h-32 w-full rounded-2xl overflow-hidden border-2 transition ${activeImageIdx === idx ? "border-sky-500 ring-2 ring-sky-300" : "border-transparent opacity-80 hover:opacity-100"
-                  }`}
+                className={`relative h-28 sm:h-32 w-full rounded-2xl overflow-hidden border-2 transition ${
+                  activeImageIdx === idx ? "border-sky-500 ring-2 ring-sky-300" : "border-transparent opacity-80 hover:opacity-100"
+                }`}
               >
-                <img src={img} alt="Gallery" className="h-full w-full object-cover" />
+                <Image
+                  src={img}
+                  alt={`${cruise.Title} gallery ${idx + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="200px"
+                />
               </button>
             ))}
           </div>
@@ -375,10 +411,49 @@ export default function CruiseDetailPage() {
                 </div>
               </div>
             )}
+
+            {/* Inclusions & Exclusions */}
+            {(inclusions.length > 0 || exclusions.length > 0) && (
+              <div className="rounded-3xl bg-white p-6 shadow-sm border border-slate-200">
+                <h2 className="text-lg font-bold text-slate-900 mb-4">Voyage Inclusions & Exclusions</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {inclusions.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-3 flex items-center gap-1.5">
+                        <span>✓</span> Included in Cruise Fare
+                      </h4>
+                      <ul className="space-y-2">
+                        {inclusions.map((inc: string, idx: number) => (
+                          <li key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                            <span className="text-emerald-500 font-bold shrink-0 mt-0.5">✓</span>
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {exclusions.length > 0 && (
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-rose-700 mb-3 flex items-center gap-1.5">
+                        <span>✕</span> Not Included
+                      </h4>
+                      <ul className="space-y-2">
+                        {exclusions.map((exc: string, idx: number) => (
+                          <li key={idx} className="flex items-start gap-2 text-xs text-slate-500">
+                            <span className="text-rose-400 font-bold shrink-0 mt-0.5">✕</span>
+                            <span>{exc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Column: Sticky Booking Widget */}
-          <div className="lg:col-span-1">
+          <div id="booking-card-cruises" className="lg:col-span-1">
             <div className="sticky top-24 rounded-3xl bg-white p-6 shadow-xl border border-slate-200">
               <div className="border-b border-slate-100 pb-4">
                 <span className="text-xs uppercase font-bold text-slate-400">Selected Stateroom</span>
@@ -388,7 +463,7 @@ export default function CruiseDetailPage() {
                   </span>
                   <div className="text-right">
                     <span className="text-2xl font-black text-slate-900">
-                      {formatPrice(selectedCabin?.PricePerPerson || cruise.PriceFrom || 0)}
+                      {formatPrice(selectedCabin?.PricePerPerson ?? selectedCabin?.pricePerPerson ?? cruise.PriceFrom ?? cruise.Price ?? 0)}
                     </span>
                     <span className="text-xs text-slate-400 block">/ guest</span>
                   </div>
@@ -402,7 +477,7 @@ export default function CruiseDetailPage() {
                     <div>
                       <p className="font-bold">Login Required</p>
                       <p className="text-[11px] text-amber-800 mt-0.5">
-                        Please log in to your Gujju Tours account to book this cruise.
+                        Please log in to your {portalBrandName} account to book this cruise.
                       </p>
                     </div>
                   </div>
@@ -520,19 +595,141 @@ export default function CruiseDetailPage() {
                   {isSubmitting
                     ? "Confirming Cabin with Cruise Line..."
                     : !user
-                    ? "🔒 Sign In to Book with Gujju Tours"
+                    ? `🔒 Sign In to Book with ${portalBrandName}`
                     : "Book Cruise Cabin Now"}
                 </button>
               </form>
 
-              <div className="mt-4 flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500">
-                <span>🔒 Secure SSL Reservation</span>
-                <span>•</span>
-                <span>⚡ Real SQL Server Persistence</span>
-              </div>
+              {!isTechnoheaven && (
+                <div className="mt-4 flex items-center justify-center gap-2 text-[11px] font-medium text-slate-500">
+                  <span>🔒 Secure SSL Reservation</span>
+                  <span>•</span>
+                  <span>⚡ Real SQL Server Persistence</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Related Cruises Section (Dynamic from SQL Server) */}
+      {relatedCruises.length > 0 && (
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-16 pt-10 border-t border-slate-200">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
+                Ocean & River Voyages
+              </span>
+              <h2 className="text-2xl font-black text-slate-900 mt-1">
+                Other Popular Luxury Cruise Itineraries
+              </h2>
+            </div>
+            <Link
+              href="/cruises"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
+            >
+              <span>View All Cruises</span>
+              <span>→</span>
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {relatedCruises.map((rel) => {
+              const relImg =
+                rel.Images?.[0] ||
+                rel.HeroImage ||
+                "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80";
+              const startingFare = rel.PriceFrom ?? rel.Price ?? 24999;
+              const port = rel.DeparturePort || "Singapore / Dubai";
+              const nights = rel.DurationNights || 4;
+
+              return (
+                <Link
+                  key={rel.Id || rel.id}
+                  href={`/cruises/${rel.Id || rel.id}`}
+                  className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                    <Image
+                      src={relImg}
+                      alt={rel.Title || rel.ShipName}
+                      fill
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
+                      ⚓ {port}
+                    </div>
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+                        <span>🚢 {rel.ShipName || "Luxury Liner"}</span>
+                        <span>•</span>
+                        <span>🌙 {nights} Nights</span>
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2 group-hover:text-sky-600 transition-colors">
+                        {rel.Title || rel.ShipName}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                        {rel.Description}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block font-medium">From / person</span>
+                        <span className="text-base font-black text-slate-900">
+                          {formatPrice(startingFare)}
+                        </span>
+                      </div>
+                      <span
+                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+                        style={{ backgroundColor: resolvedPrimary }}
+                      >
+                        Explore Voyage →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Floating Sticky Action Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
+        <div>
+          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+            Total Fare ({guestCount} Guests)
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-xl font-black text-slate-900">
+              {formatPrice(grandTotal)}
+            </span>
+            <span className="text-[11px] text-slate-500 font-medium">
+              ({selectedCabin?.Name || "Standard Cabin"})
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!user) {
+              const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
+              router.push(`/login?returnUrl=${returnUrl}`);
+              return;
+            }
+            const el = document.getElementById("booking-card-cruises");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth" });
+            }
+          }}
+          className="rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-sky-500/20 active:scale-95 transition-transform"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          {!user ? "Sign In to Book" : "Book Cabin Now"}
+        </button>
       </div>
 
       {/* Confirmation Modal */}
@@ -545,7 +742,7 @@ export default function CruiseDetailPage() {
             <h3 className="mt-3 text-xl font-black text-slate-900">Cruise Voyage Confirmed!</h3>
             <p className="mt-1 text-xs text-slate-500">
               Your cabin reservation for <span className="font-bold text-slate-800">{passengerName}</span> on{" "}
-              <span className="font-bold text-slate-800">{cruise.ShipName}</span> is saved in SQL Server database.
+              <span className="font-bold text-slate-800">{cruise.ShipName}</span> is {isTechnoheaven ? "confirmed." : "saved in SQL Server database."}
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-left text-xs text-slate-700 border border-slate-200 space-y-1.5">
               <div className="flex justify-between">

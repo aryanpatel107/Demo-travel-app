@@ -99,35 +99,41 @@ export function mapRemoteConfigToBranding(result: RemoteConfig | null): MappedBr
 export async function fetchRemoteConfig(
   lang = "en",
   overrideHost?: string
-): Promise<RemoteConfig> {
+): Promise<RemoteConfig | null> {
   const envHost =
     (typeof process !== "undefined" &&
       (process.env.NEXT_PUBLIC_HOSTNAME || process.env.HOSTNAME)) ||
     undefined;
 
   const hostname = resolveCurrentHostname(overrideHost || envHost);
-  const apiBaseUrl =
-    (process.env.API_BASE_URL &&
-      (process.env.HOSTNAME === hostname ||
-        process.env.NEXT_PUBLIC_HOSTNAME === hostname))
+  const canonicalApiBaseUrl = HOSTNAME_TO_API_BASE[hostname].replace(/\/+$/, "");
+  const envApiBaseUrl =
+    process.env.API_BASE_URL &&
+    (process.env.HOSTNAME === hostname ||
+      process.env.NEXT_PUBLIC_HOSTNAME === hostname)
       ? process.env.API_BASE_URL.replace(/\/+$/, "")
-      : HOSTNAME_TO_API_BASE[hostname];
+      : "";
 
-  const url =
-    `${apiBaseUrl}/api/core/v1/config/` +
-    `${encodeURIComponent(hostname)}?lang=${encodeURIComponent(lang)}`;
+  const candidateBases = Array.from(
+    new Set([envApiBaseUrl, canonicalApiBaseUrl].filter(Boolean))
+  );
 
-  const response = await fetch(url, {
-    cache: "no-store",
-  });
+  for (const base of candidateBases) {
+    const url =
+      `${base}/api/core/v1/config/` +
+      `${encodeURIComponent(hostname)}?lang=${encodeURIComponent(lang)}`;
 
-  if (!response.ok) {
-    throw new Error(
-      `Remote configuration request failed: ${response.status}`
-    );
+    try {
+      const response = await fetch(url, {
+        cache: "no-store",
+      });
+      if (!response.ok) continue;
+      const data = await response.json();
+      return data.result ?? data;
+    } catch {
+      // Fall through to canonical host or return null
+    }
   }
 
-  const data = await response.json();
-
-  return data.result ?? data;
+  return null;
 }

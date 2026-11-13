@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Modal,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,19 +20,20 @@ import { useLocalization } from "@/contexts/LocalizationContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
-import { getCruiseById, createRealBooking } from "@/lib/moduleDataService";
+import { getCruiseById, getCruises, createRealBooking } from "@/lib/moduleDataService";
 
 export default function MobileCruiseDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { primaryColor, brandKey } = useBrandConfig();
+  const { primaryColor, brandKey, branding } = useBrandConfig();
   const { formatPrice } = useLocalization();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
 
   const [cruise, setCruise] = useState<any | null>(null);
+  const [relatedCruises, setRelatedCruises] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCabin, setSelectedCabin] = useState<any | null>(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -42,7 +44,7 @@ export default function MobileCruiseDetailScreen() {
   const [guestCount, setGuestCount] = useState(2);
   const [passengerName, setPassengerName] = useState("");
   const [passengerEmail, setPassengerEmail] = useState("");
-  const [passengerPhone, setPassengerPhone] = useState("");
+  const [passengerPhone, setPassengerPhone] = useState((user as any)?.phone || "");
   const [specialRequests, setSpecialRequests] = useState("Pure Veg Jain meals requested");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,10 +78,19 @@ export default function MobileCruiseDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
+
+    getCruises(brandKey || "wanderly")
+      .then((all) => {
+        if (isMounted && Array.isArray(all)) {
+          setRelatedCruises(all.filter((c) => (c.Id || c.id) !== id).slice(0, 4));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, brandKey]);
 
   const cabinRate = selectedCabin
     ? Number(selectedCabin.PricePerPerson ?? selectedCabin.pricePerPerson ?? cruise?.Price ?? 38500)
@@ -89,6 +100,11 @@ export default function MobileCruiseDetailScreen() {
 
   const handleBookNow = async () => {
     setBookingError(null);
+    if (!isAuthenticated || !user) {
+      router.push(`/login?returnUrl=/cruises/${id}` as never);
+      return;
+    }
+
     if (!passengerName.trim()) {
       setBookingError("Please enter the primary passenger full name.");
       return;
@@ -123,6 +139,7 @@ export default function MobileCruiseDetailScreen() {
         guestsCount: guestCount,
         specialRequests: specialRequests.trim(),
         brandId: brandKey || "wanderly",
+        userId: user.id,
       };
 
       const result = await createRealBooking(payload);
@@ -212,8 +229,16 @@ export default function MobileCruiseDetailScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Hero Image */}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Hero Image */}
         <View style={styles.imageGallery}>
           <Image
             source={{ uri: images[activeImageIdx] || images[0] }}
@@ -367,7 +392,7 @@ export default function MobileCruiseDetailScreen() {
         <View style={[styles.sectionCard, styles.bookingBox]}>
           <Text style={styles.sectionHeading}>Reserve Stateroom</Text>
           <Text style={styles.sectionSubheading}>
-            Instant confirmation with official Gujju Tours boarding voucher
+            Instant confirmation with official {branding.name || "cruise"} boarding voucher
           </Text>
 
           {/* Sailing Date */}
@@ -402,12 +427,24 @@ export default function MobileCruiseDetailScreen() {
           </View>
 
           {/* Passenger Information */}
+          {!isAuthenticated && (
+            <View style={styles.loginBanner}>
+              <Text style={styles.loginBannerIcon}>🔒</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.loginBannerTitle}>Login Required</Text>
+                <Text style={styles.loginBannerDesc}>
+                  Please log in to your {branding.name || "travel"} account to book this luxury cruise vacation.
+                </Text>
+              </View>
+            </View>
+          )}
+
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>Primary Passenger Full Name *</Text>
             <TextInput
               value={passengerName}
               onChangeText={setPassengerName}
-              placeholder="e.g. Aryan Patel"
+              placeholder="Full Name as per Passport"
               placeholderTextColor="#94A3B8"
               style={styles.input}
             />
@@ -418,7 +455,7 @@ export default function MobileCruiseDetailScreen() {
             <TextInput
               value={passengerEmail}
               onChangeText={setPassengerEmail}
-              placeholder="e.g. guest@gujjutours.com"
+              placeholder="name@example.com"
               placeholderTextColor="#94A3B8"
               keyboardType="email-address"
               autoCapitalize="none"
@@ -431,7 +468,7 @@ export default function MobileCruiseDetailScreen() {
             <TextInput
               value={passengerPhone}
               onChangeText={setPassengerPhone}
-              placeholder="e.g. +91 9875095616"
+              placeholder="+91 98765 43210"
               placeholderTextColor="#94A3B8"
               keyboardType="phone-pad"
               style={styles.input}
@@ -482,18 +519,72 @@ export default function MobileCruiseDetailScreen() {
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
               <>
-                <Text style={styles.confirmBtnText}>Confirm Stateroom & Get Tickets</Text>
+                <Text style={styles.confirmBtnText}>
+                  {!isAuthenticated ? `🔒 Sign In to Book with ${branding.name || "Us"}` : "Confirm Stateroom & Get Tickets"}
+                </Text>
                 <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
               </>
             )}
           </Pressable>
 
-          <View style={styles.securityNotes}>
-            <Text style={styles.securityText}>🔒 256-Bit SSL Instant QR Ticketing</Text>
-            <Text style={styles.securityText}>Real SQL Server Database Persistence</Text>
-          </View>
+          {brandKey !== "mytravel" && (
+            <View style={styles.securityNotes}>
+              <Text style={styles.securityText}>🔒 256-Bit SSL Instant QR Ticketing</Text>
+              <Text style={styles.securityText}>Real SQL Server Database Persistence</Text>
+            </View>
+          )}
+
+          {/* Related Cruises Section (Dynamic from SQL Server) */}
+          {relatedCruises.length > 0 && (
+            <View style={styles.relatedSection}>
+              <View style={styles.relatedHeaderRow}>
+                <Text style={styles.relatedSectionTitle}>Similar Cruise Itineraries</Text>
+                <Pressable onPress={() => router.push("/cruises" as never)}>
+                  <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
+                </Pressable>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.relatedScrollContent}
+              >
+                {relatedCruises.map((rel) => {
+                  const relImg =
+                    rel.Images?.[0] ||
+                    rel.HeroImage ||
+                    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=600&q=80";
+                  const startingFare = rel.PriceFrom ?? rel.Price ?? 24999;
+                  const port = rel.DeparturePort || "Singapore";
+
+                  return (
+                    <Pressable
+                      key={rel.Id || rel.id}
+                      style={styles.relatedCard}
+                      onPress={() => router.push(`/cruises/${rel.Id || rel.id}` as never)}
+                    >
+                      <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
+                      <View style={styles.relatedCardBody}>
+                        <Text style={styles.relatedCardPort}>⚓ {port}</Text>
+                        <Text style={styles.relatedCardTitle} numberOfLines={2}>
+                          {rel.Title || rel.ShipName}
+                        </Text>
+                        <Text style={styles.relatedCardShip}>🚢 {rel.ShipName || "Luxury Liner"}</Text>
+                        <View style={styles.relatedCardPriceRow}>
+                          <Text style={styles.relatedCardPriceLabel}>From</Text>
+                          <Text style={styles.relatedCardPrice}>
+                            {formatPrice(startingFare)}
+                          </Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Confirmation Modal */}
       <Modal visible={successModal} transparent animationType="fade">
@@ -504,7 +595,7 @@ export default function MobileCruiseDetailScreen() {
             </View>
             <Text style={styles.modalTitle}>Stateroom Reserved!</Text>
             <Text style={styles.modalSubtitle}>
-              Your cruise booking has been confirmed with Gujju Tours.
+              Your cruise booking has been confirmed with {branding.name || "us"}.
             </Text>
 
             {savedBooking && (
@@ -1065,5 +1156,108 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "600",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  relatedSection: {
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  relatedHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  relatedSectionTitle: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#0F172A",
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  relatedScrollContent: {
+    gap: 12,
+    paddingRight: 16,
+  },
+  relatedCard: {
+    width: 220,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    overflow: "hidden",
+  },
+  relatedCardImage: {
+    width: "100%",
+    height: 120,
+    backgroundColor: "#F1F5F9",
+  },
+  relatedCardBody: {
+    padding: 12,
+  },
+  relatedCardPort: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#0284C7",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  relatedCardTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginTop: 3,
+    lineHeight: 17,
+  },
+  relatedCardShip: {
+    fontSize: 11,
+    color: "#475569",
+    marginTop: 4,
+    fontWeight: "600",
+  },
+  relatedCardPriceRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  relatedCardPriceLabel: {
+    fontSize: 10,
+    color: "#64748B",
+  },
+  relatedCardPrice: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: "#0F172A",
   },
 });

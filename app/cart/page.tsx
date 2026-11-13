@@ -27,6 +27,7 @@ export default function CartPage() {
   const isTripGo =
     brandKey === "travelpro" ||
     (branding?.name || "").toLowerCase().includes("tripgo");
+  const isTechnoheaven = brandKey === "mytravel";
 
   const resolvedPrimary = isTripGo ? "#FF932C" : primaryColor || "#2882c5";
 
@@ -299,12 +300,14 @@ export default function CartPage() {
                 )}
               </button>
 
-              <div className="mt-4 flex flex-col gap-2 text-[11px] text-slate-400 text-center">
-                <div className="flex items-center justify-center gap-1.5 text-slate-500 font-medium">
-                  <span>🔒</span> Secure 256-Bit SSL Encrypted Checkout
+              {!isTechnoheaven && (
+                <div className="mt-4 flex flex-col gap-2 text-[11px] text-slate-400 text-center">
+                  <div className="flex items-center justify-center gap-1.5 text-slate-500 font-medium">
+                    <span>🔒</span> Secure 256-Bit SSL Encrypted Checkout
+                  </div>
+                  <div>Instant vouchers delivered directly to email</div>
                 </div>
-                <div>Instant vouchers delivered directly to email</div>
-              </div>
+              )}
             </div>
           </div>
         )}

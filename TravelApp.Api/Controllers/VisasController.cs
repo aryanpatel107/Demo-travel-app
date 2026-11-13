@@ -28,9 +28,10 @@ public class VisasController : ControllerBase
 
         IQueryable<VisaService> query = _db.VisaServices.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(v => v.BrandId == targetBrand);
+            query = query.Where(v => brandAliases.Contains(v.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))

@@ -20,8 +20,23 @@ export default function HotelsListingPage() {
   const [selectedStar, setSelectedStar] = useState<string>("All");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchDates, setSearchDates] = useState<{ checkIn?: string; checkOut?: string; guests?: string }>({});
 
+  const isTechnoheaven = brandKey === "mytravel";
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setSearchQuery(q.trim());
+    const checkIn = sp.get("checkIn") || undefined;
+    const checkOut = sp.get("checkOut") || undefined;
+    const guests = sp.get("guests") || undefined;
+    if (checkIn || checkOut || guests) {
+      setSearchDates({ checkIn, checkOut, guests });
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -65,8 +80,10 @@ export default function HotelsListingPage() {
         const q = searchQuery.toLowerCase();
         const matchesName = h.Name.toLowerCase().includes(q);
         const matchesCity = h.City.toLowerCase().includes(q);
+        const matchesCountry = (h.Country || "").toLowerCase().includes(q);
+        const matchesAddress = (h.Address || "").toLowerCase().includes(q);
         const matchesDesc = h.Description.toLowerCase().includes(q);
-        if (!matchesName && !matchesCity && !matchesDesc) return false;
+        if (!matchesName && !matchesCity && !matchesCountry && !matchesAddress && !matchesDesc) return false;
       }
       return true;
     });
@@ -86,8 +103,21 @@ export default function HotelsListingPage() {
             Find Top Hotels & Luxury Stays
           </h1>
           <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
-            Verified hotel inventory with curated vegetarian & family care, direct instant confirmation, and 100% transparent pricing.
+            {isTechnoheaven
+              ? "Verified global hotel inventory with luxury city, mountain, and coastal stays, direct instant confirmation, and 100% transparent pricing."
+              : "Verified hotel inventory with curated vegetarian & family care, direct instant confirmation, and 100% transparent pricing."}
           </p>
+          {(searchDates.checkIn || searchDates.guests) && (
+            <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-cyan-200 border border-white/15">
+              {searchDates.checkIn && (
+                <span>
+                  Stay: {searchDates.checkIn}
+                  {searchDates.checkOut ? ` -> ${searchDates.checkOut}` : ""}
+                </span>
+              )}
+              {searchDates.guests && <span>• {searchDates.guests}</span>}
+            </div>
+          )}
 
           {/* Quick Search Bar */}
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-4 rounded-2xl bg-white/10 p-3 backdrop-blur-md border border-white/15">

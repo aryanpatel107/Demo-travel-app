@@ -32,9 +32,10 @@ public class CruisesController : ControllerBase
 
         IQueryable<Cruise> query = _db.Cruises.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(c => c.BrandId == targetBrand);
+            query = query.Where(c => brandAliases.Contains(c.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(departurePort) && !departurePort.Equals("All", StringComparison.OrdinalIgnoreCase))

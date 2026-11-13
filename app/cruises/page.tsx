@@ -23,6 +23,13 @@ export default function CruisesListingPage() {
   const resolvedPrimary = primaryColor || branding.primaryColor || "#0284c7";
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get("destination") || sp.get("search") || "";
+    if (q.trim()) setSearchQuery(q.trim());
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     getCruises(brandKey || "wanderly")
       .then((data) => {

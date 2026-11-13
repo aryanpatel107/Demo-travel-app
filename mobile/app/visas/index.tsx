@@ -9,24 +9,30 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getVisas } from "@/lib/moduleDataService";
 import type { VisaDetail } from "@/data/detailedModuleData";
+import { useResponsive } from "@/hooks/useResponsive";
+import Footer from "@/components/Footer";
 import { theme } from "@/constants/theme";
 
 export default function MobileVisasListingScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ destination?: string; search?: string }>();
   const insets = useSafeAreaInsets();
+  const { gridColumns, cardWidth, gridGap, gridPadding, cardImageHeight, containerMaxWidth } = useResponsive();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [visas, setVisas] = useState<VisaDetail[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    params.destination || params.search || ""
+  );
 
   const primary = primaryColor || theme.colors.teal;
 
@@ -52,7 +58,8 @@ export default function MobileVisasListingScreen() {
       if (
         searchQuery &&
         !v.Title.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !v.Country.toLowerCase().includes(searchQuery.toLowerCase())
+        !v.Country.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !(v.Description || "").toLowerCase().includes(searchQuery.toLowerCase())
       ) {
         return false;
       }
@@ -64,31 +71,33 @@ export default function MobileVisasListingScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={22} color="#0F172A" />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle}>Visa Assistance Services</Text>
-            <Text style={styles.headerSubtitle}>{visas.length} official electronic visas & tourist permits</Text>
-          </View>
-        </View>
-
-        {/* Search Input */}
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={16} color="#64748B" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search destination country..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor="#94A3B8"
-          />
-          {searchQuery ? (
-            <Pressable onPress={() => setSearchQuery("")}>
-              <Ionicons name="close-circle" size={16} color="#94A3B8" />
+        <View style={{ width: "100%", maxWidth: containerMaxWidth, alignSelf: "center" }}>
+          <View style={styles.headerTop}>
+            <Pressable onPress={() => router.back()} style={styles.backBtn}>
+              <Ionicons name="arrow-back" size={22} color="#0F172A" />
             </Pressable>
-          ) : null}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.headerTitle}>Visa Assistance Services</Text>
+              <Text style={styles.headerSubtitle}>{visas.length} official electronic visas & tourist permits</Text>
+            </View>
+          </View>
+
+          {/* Search Input */}
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={16} color="#64748B" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search destination country..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholderTextColor="#94A3B8"
+            />
+            {searchQuery ? (
+              <Pressable onPress={() => setSearchQuery("")}>
+                <Ionicons name="close-circle" size={16} color="#94A3B8" />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       </View>
 
@@ -100,9 +109,20 @@ export default function MobileVisasListingScreen() {
         </View>
       ) : (
         <FlatList
+          key={`visas-grid-${gridColumns}`}
           data={filtered}
+          numColumns={gridColumns}
           keyExtractor={(item) => item.Id}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + 40 }]}
+          style={{ flex: 1 }}
+          columnWrapperStyle={
+            gridColumns > 1
+              ? { gap: gridGap, maxWidth: containerMaxWidth, width: "100%", alignSelf: "center" }
+              : undefined
+          }
+          contentContainerStyle={[
+            styles.listContent,
+            { padding: gridPadding, gap: gridGap, paddingBottom: insets.bottom + 40 },
+          ]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyBox}>
@@ -110,15 +130,34 @@ export default function MobileVisasListingScreen() {
               <Text style={styles.emptySubtitle}>Try adjusting your search terms.</Text>
             </View>
           }
+          ListFooterComponent={
+            brandKey === "mytravel" ? (
+              <View style={{ marginHorizontal: -gridPadding, marginTop: 12 }}>
+                <Footer />
+              </View>
+            ) : null
+          }
           renderItem={({ item }) => {
             const wish = isWishlisted(item.Id);
             const firstType = item.VisaTypes[0];
+            const feeCurrency = firstType?.Currency || (brandKey === "wanderly" ? "INR" : "USD");
+            const feeDisplay =
+              firstType?.Fees !== undefined
+                ? `${feeCurrency === "INR" ? "₹" : `${feeCurrency} `}${firstType.Fees}`
+                : brandKey === "mytravel"
+                ? "USD 95"
+                : "₹7,200";
             return (
               <Pressable
-                style={styles.card}
+                style={[
+                  styles.card,
+                  gridColumns > 1
+                    ? { width: cardWidth }
+                    : { maxWidth: containerMaxWidth, width: "100%", alignSelf: "center" },
+                ]}
                 onPress={() => router.push(`/visas/${item.Id}` as any)}
               >
-                <View style={styles.cardImageContainer}>
+                <View style={[styles.cardImageContainer, { height: cardImageHeight }]}>
                   <Image source={{ uri: item.HeroImage }} style={styles.cardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.heartBtn, wish && styles.heartBtnActive]}
@@ -150,7 +189,7 @@ export default function MobileVisasListingScreen() {
                   <View style={styles.cardFooter}>
                     <View>
                       <Text style={styles.pricePrefix}>Processing from</Text>
-                      <Text style={styles.priceVal}>{firstType?.Fees || "₹7,200"}</Text>
+                      <Text style={styles.priceVal}>{feeDisplay}</Text>
                     </View>
                     <View style={[styles.detailsBtn, { backgroundColor: primary }]}>
                       <Text style={styles.detailsBtnText}>Apply Now →</Text>

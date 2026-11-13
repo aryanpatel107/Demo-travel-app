@@ -29,9 +29,10 @@ public class RestaurantsController : ControllerBase
 
         IQueryable<RestaurantItem> query = _db.RestaurantItems.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand) && !targetBrand.Equals("all", StringComparison.OrdinalIgnoreCase))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(r => r.BrandId == targetBrand);
+            query = query.Where(r => brandAliases.Contains(r.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))

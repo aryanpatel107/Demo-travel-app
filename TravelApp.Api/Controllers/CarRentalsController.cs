@@ -31,9 +31,10 @@ public class CarRentalsController : ControllerBase
 
         IQueryable<CarRental> query = _db.CarRentals.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(targetBrand))
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
         {
-            query = query.Where(c => c.BrandId == targetBrand);
+            query = query.Where(c => brandAliases.Contains(c.BrandId));
         }
 
         if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))

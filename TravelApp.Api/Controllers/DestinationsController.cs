@@ -21,30 +21,23 @@ public class DestinationsController : ControllerBase
     }
 
     /// <summary>
-    /// GET /api/destinations?search=&tag=
-    /// Filtered by X-Brand header (brand sees its own places + shared places where Brand is null).
+    /// GET /api/destinations?search=&tag=&brand=
+    /// Filtered by brand query param or X-Brand header (brand sees its own places + shared places where Brand is null).
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<DestinationResponseDto>>> GetAll(
         [FromQuery] string? search = null,
-        [FromQuery] string? tag = null)
+        [FromQuery] string? tag = null,
+        [FromQuery] string? brand = null)
     {
-        var brandId = _brandContext.CurrentBrandId;
+        var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim() : _brandContext.CurrentBrandId;
+        var aliases = BrandContext.ResolveBrandAliases(targetBrand);
 
         IQueryable<Destination> query = _db.Destinations.Where(d => d.IsActive);
 
-        // Filter by X-Brand if present
-        if (!string.IsNullOrWhiteSpace(brandId))
+        if (aliases.Count > 0)
         {
-            if (brandId.Equals("mytravel", StringComparison.OrdinalIgnoreCase) ||
-                brandId.Equals("techno-b2b", StringComparison.OrdinalIgnoreCase))
-            {
-                query = query.Where(d => d.Brand == null || d.Brand == "techno-b2b" || d.Brand == "mytravel");
-            }
-            else
-            {
-                query = query.Where(d => d.Brand == null || d.Brand == brandId);
-            }
+            query = query.Where(d => d.Brand == null || aliases.Contains(d.Brand));
         }
 
         // Optional search query
@@ -65,7 +58,8 @@ public class DestinationsController : ControllerBase
         }
 
         var destinations = await query
-            .OrderBy(d => d.Id)
+            .OrderByDescending(d => d.Brand != null)
+            .ThenBy(d => d.Id)
             .ToListAsync();
 
         return Ok(destinations.Select(ToDto));
@@ -91,17 +85,8 @@ public class DestinationsController : ControllerBase
         // Verify brand visibility if brandId is specified
         if (!string.IsNullOrWhiteSpace(brandId) && destination.Brand != null)
         {
-            bool isVisible;
-            if (brandId.Equals("mytravel", StringComparison.OrdinalIgnoreCase) ||
-                brandId.Equals("techno-b2b", StringComparison.OrdinalIgnoreCase))
-            {
-                isVisible = destination.Brand.Equals("techno-b2b", StringComparison.OrdinalIgnoreCase) ||
-                            destination.Brand.Equals("mytravel", StringComparison.OrdinalIgnoreCase);
-            }
-            else
-            {
-                isVisible = destination.Brand.Equals(brandId, StringComparison.OrdinalIgnoreCase);
-            }
+            var aliases = BrandContext.ResolveBrandAliases(brandId);
+            bool isVisible = aliases.Count == 0 || aliases.Contains(destination.Brand, StringComparer.OrdinalIgnoreCase);
 
             if (!isVisible)
             {

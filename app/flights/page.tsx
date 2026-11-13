@@ -1,22 +1,42 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
-import { submitFlightEnquiry, createRealBooking } from "@/lib/moduleDataService";
+import { getFlightOffers, createRealBooking } from "@/lib/moduleDataService";
+
+interface FlightOfferItem {
+  Id?: string;
+  Airline?: string;
+  FlightNumber?: string;
+  OriginCity?: string;
+  DestinationCity?: string;
+  Stops?: string;
+  Duration?: string;
+  CabinClass?: string;
+  Price?: number;
+  Currency?: string;
+  BaggageAllowance?: string;
+  MealIncluded?: boolean;
+}
 
 export default function FlightsEnquiryPage() {
   const router = useRouter();
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { formatPrice, currency } = useLocalization();
+  const isTechnoheaven = brandKey === "mytravel";
 
   const [tripType, setTripType] = useState<"roundTrip" | "oneWay">("roundTrip");
-  const [origin, setOrigin] = useState("Ahmedabad (AMD)");
-  const [destination, setDestination] = useState("Dubai (DXB)");
+  const [origin, setOrigin] = useState(
+    isTechnoheaven ? "Dubai (DXB)" : "Ahmedabad (AMD)"
+  );
+  const [destination, setDestination] = useState(
+    isTechnoheaven ? "Edinburgh (EDI)" : "Dubai (DXB)"
+  );
   const todayStr = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
   const returnStr = new Date(Date.now() + 86400000 * 12).toISOString().split("T")[0];
   const [departDate, setDepartDate] = useState(todayStr);
@@ -25,13 +45,82 @@ export default function FlightsEnquiryPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [notes, setNotes] = useState("Pure Veg / Jain meal preference");
+  const [notes, setNotes] = useState(
+    isTechnoheaven
+      ? "Window seat preference, standard checked baggage"
+      : "Pure Veg / Jain meal preference"
+  );
+  const [flightOffers, setFlightOffers] = useState<FlightOfferItem[]>([]);
+  const [selectedOffer, setSelectedOffer] = useState<FlightOfferItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedLeadId, setSubmittedLeadId] = useState<string | null>(null);
   const [savedBooking, setSavedBooking] = useState<any>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const dest = sp.get("destination") || sp.get("search") || "";
+    const orig = sp.get("origin") || "";
+    const dep = sp.get("checkIn") || "";
+    const ret = sp.get("checkOut") || "";
+    const guestParam = sp.get("guests") || "";
+    if (orig.trim()) setOrigin(orig.trim());
+    if (dest.trim()) setDestination(dest.trim());
+    if (dep) setDepartDate(dep);
+    if (ret) setReturnDate(ret);
+    if (guestParam.trim() && guestParam.includes("1")) {
+      setTravelers("1 Adult, Economy");
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (isTechnoheaven) {
+      setOrigin((prev) => (prev === "Ahmedabad (AMD)" ? "Dubai (DXB)" : prev));
+      setNotes((prev) =>
+        prev === "Pure Veg / Jain meal preference"
+          ? "Window seat preference, standard checked baggage"
+          : prev
+      );
+    }
+    getFlightOffers(brandKey || "wanderly")
+      .then((offers) => {
+        if (active && Array.isArray(offers)) {
+          setFlightOffers(offers);
+        }
+      })
+      .catch(() => {
+        // Keep enquiry form usable even if offer feed fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [brandKey, isTechnoheaven]);
+
+  const displayedOffers = useMemo(() => {
+    if (!flightOffers.length) return [];
+    const destQuery = destination.trim().toLowerCase();
+    if (!destQuery) return flightOffers;
+    const matched = flightOffers.filter(
+      (f) =>
+        (f.DestinationCity || "").toLowerCase().includes(destQuery) ||
+        (f.OriginCity || "").toLowerCase().includes(destQuery) ||
+        (f.Airline || "").toLowerCase().includes(destQuery)
+    );
+    return matched.length > 0 ? matched : flightOffers;
+  }, [flightOffers, destination]);
+
+  function handleSelectOffer(offer: FlightOfferItem) {
+    setSelectedOffer(offer);
+    if (offer.OriginCity) setOrigin(offer.OriginCity);
+    if (offer.DestinationCity) setDestination(offer.DestinationCity);
+    if ((offer.CabinClass || "").toLowerCase().includes("business")) {
+      setTravelers("2 Adults, Business Class");
+    }
+  }
 
   useEffect(() => {
     if (user) {
@@ -61,17 +150,26 @@ export default function FlightsEnquiryPage() {
       const pax = travelers.includes("1 Adult") ? 1 : travelers.includes("Family") ? 4 : travelers.includes("Group") ? 6 : 2;
       const flightClass = travelers.includes("Business") ? "Business Class" : "Economy Class";
 
-      // Match seeded SQL flight ID
-      const flightItemId = origin.includes("BOM") || origin.toLowerCase().includes("mumbai")
-        ? "flt-ek501-bom-dxb"
-        : "flt-6e1401-amd-dxb";
+      // Match selected fare or seeded flight ID
+      const defaultFlightItemId =
+        origin.includes("BOM") || origin.toLowerCase().includes("mumbai")
+          ? "flt-ek501-bom-dxb"
+          : "flt-6e1401-amd-dxb";
+      const flightItemId = isTechnoheaven
+        ? selectedOffer?.Id || "th-flt-dxb-edi"
+        : defaultFlightItemId;
+      const unitFare = isTechnoheaven
+        ? Number(selectedOffer?.Price || 540)
+        : 18500;
 
       const realBooking = await createRealBooking({
         moduleType: "FLIGHT",
         itemId: flightItemId,
         itemTitle: `Flight Booking: ${origin} → ${destination}`,
-        itemSubtitle: `${tripType === "roundTrip" ? "Round Trip" : "One Way"} • ${travelers}`,
-        brandId: "gujjutours",
+        itemSubtitle: `${tripType === "roundTrip" ? "Round Trip" : "One Way"} • ${travelers}${
+          selectedOffer?.Airline ? ` • ${selectedOffer.Airline}` : ""
+        }`,
+        brandId: isTechnoheaven ? "mytravel" : "gujjutours",
         userId: user?.id,
         customerName: name.trim(),
         customerEmail: email.trim(),
@@ -84,8 +182,8 @@ export default function FlightsEnquiryPage() {
         adultsCount: pax,
         childrenCount: 0,
         infantsCount: 0,
-        clientEstimatedPrice: 18500 * pax,
-        currency: currency || "INR",
+        clientEstimatedPrice: unitFare * pax,
+        currency: currency || (isTechnoheaven ? "USD" : "INR"),
         bookingDetailsJson: JSON.stringify({
           origin,
           destination,
@@ -131,7 +229,71 @@ export default function FlightsEnquiryPage() {
       </div>
 
       {/* Main Enquiry Form Container */}
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 -mt-8 relative z-10">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 -mt-8 relative z-10 space-y-6">
+        {displayedOffers.length > 0 && (
+          <div className="rounded-3xl bg-white p-5 sm:p-6 shadow-xl border border-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                  Available Technoheaven Partner Fares
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Select a global fare below to auto-fill your itinerary request
+                </p>
+              </div>
+              <span className="rounded-full bg-cyan-50 px-3 py-1 text-[11px] font-bold text-cyan-700">
+                {displayedOffers.length} Live Routes
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {displayedOffers.map((offer, idx) => {
+                const isSelected = selectedOffer?.Id === offer.Id;
+                return (
+                  <div
+                    key={offer.Id || idx}
+                    className={`rounded-2xl border p-4 transition-all ${
+                      isSelected
+                        ? "border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-500/20"
+                        : "border-slate-200 bg-slate-50/60 hover:border-cyan-300"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                      <span>{offer.Airline}</span>
+                      <span className="rounded bg-white px-2 py-0.5 text-[10px] border border-slate-200">
+                        {offer.FlightNumber}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm font-extrabold text-slate-900">
+                      {offer.OriginCity} → {offer.DestinationCity}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {offer.Stops || "Direct"} • {offer.Duration} • {offer.CabinClass || "Economy"}
+                    </p>
+                    {offer.BaggageAllowance && (
+                      <p className="mt-1 text-[11px] text-emerald-700 font-medium">
+                        🧳 {offer.BaggageAllowance}
+                      </p>
+                    )}
+                    <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between">
+                      <span className="text-base font-black text-slate-900">
+                        {formatPrice(offer.Price || 540)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectOffer(offer)}
+                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white transition-transform hover:scale-105"
+                        style={{ backgroundColor: resolvedPrimary }}
+                      >
+                        {isSelected ? "Selected ✓" : "Select Fare →"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="rounded-3xl bg-white p-6 sm:p-8 shadow-xl border border-slate-200">
           {submittedLeadId ? (
             <div className="text-center py-12">
@@ -140,7 +302,7 @@ export default function FlightsEnquiryPage() {
               </div>
               <h2 className="mt-4 text-2xl font-black text-slate-900">Flight Booking Confirmed!</h2>
               <p className="mt-2 text-sm text-slate-600 max-w-md mx-auto">
-                Your flight request from <strong>{origin}</strong> to <strong>{destination}</strong> for {name} is confirmed and recorded in SQL Server.
+                Your flight request from <strong>{origin}</strong> to <strong>{destination}</strong> for {name} is {isTechnoheaven ? "confirmed." : "confirmed and recorded in SQL Server."}
               </p>
               <div className="mt-5 rounded-2xl bg-slate-50 p-4 max-w-sm mx-auto text-left text-xs border border-slate-200 space-y-1.5">
                 <div className="flex justify-between">
@@ -159,7 +321,12 @@ export default function FlightsEnquiryPage() {
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-1.5 font-bold">
                   <span>Estimated Total:</span>
-                  <span>{formatPrice(savedBooking?.totalPrice || 18500)}</span>
+                  <span>
+                    {formatPrice(
+                      savedBooking?.totalPrice ||
+                        (isTechnoheaven ? Number(selectedOffer?.Price || 540) : 18500)
+                    )}
+                  </span>
                 </div>
               </div>
               <div className="mt-6 flex justify-center gap-3">
@@ -187,7 +354,7 @@ export default function FlightsEnquiryPage() {
                   <div>
                     <p className="font-bold">Login Required</p>
                     <p className="text-[11px] text-amber-800 mt-0.5">
-                      Please log in to your Gujju Tours account to submit this flight booking.
+                      Please log in to your {isTechnoheaven ? "Technoheaven" : "Gujju Tours"} account to submit this flight booking.
                     </p>
                   </div>
                 </div>
@@ -231,7 +398,11 @@ export default function FlightsEnquiryPage() {
                     required
                     value={origin}
                     onChange={(e) => setOrigin(e.target.value)}
-                    placeholder="e.g. Mumbai (BOM) or Ahmedabad (AMD)"
+                    placeholder={
+                      isTechnoheaven
+                        ? "e.g. Dubai (DXB) or London (LHR)"
+                        : "e.g. Mumbai (BOM) or Ahmedabad (AMD)"
+                    }
                     className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -245,7 +416,11 @@ export default function FlightsEnquiryPage() {
                     required
                     value={destination}
                     onChange={(e) => setDestination(e.target.value)}
-                    placeholder="e.g. Dubai (DXB) or Bangkok (BKK)"
+                    placeholder={
+                      isTechnoheaven
+                        ? "e.g. Edinburgh (EDI) or Cairo (CAI)"
+                        : "e.g. Dubai (DXB) or Bangkok (BKK)"
+                    }
                     className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -356,7 +531,11 @@ export default function FlightsEnquiryPage() {
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="e.g. Pure Veg Jain meal, extra baggage, wheelchair assistance"
+                    placeholder={
+                      isTechnoheaven
+                        ? "e.g. Window seat, wheelchair assistance, dietary meal"
+                        : "e.g. Pure Veg Jain meal, extra baggage, wheelchair assistance"
+                    }
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none"
                   />
                 </div>
@@ -371,7 +550,7 @@ export default function FlightsEnquiryPage() {
                 {submitting
                   ? "Submitting Flight Request..."
                   : !user
-                  ? "🔒 Sign In to Book with Gujju Tours"
+                  ? `🔒 Sign In to Book with ${isTechnoheaven ? "Technoheaven" : "Gujju Tours"}`
                   : "Request Best Airfare Quotes"}
               </button>
             </form>

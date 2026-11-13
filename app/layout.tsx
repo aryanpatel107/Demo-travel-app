@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 
 import "./globals.css";
+import "@/styles/technoheaven-figma.css";
 
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";

@@ -10,37 +10,78 @@ import {
   Modal,
   ActivityIndicator,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/components/ui/Toast";
-import { submitFlightEnquiry, createRealBooking } from "@/lib/moduleDataService";
+import {
+  getFlightOffers,
+  submitFlightEnquiry,
+  createRealBooking,
+} from "@/lib/moduleDataService";
 import { theme } from "@/constants/theme";
 
 export default function MobileFlightEnquiryScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ destination?: string; origin?: string }>();
   const insets = useSafeAreaInsets();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
+  const isTechnoheaven = brandKey === "mytravel";
 
   const [tripType, setTripType] = useState<"round" | "one">("round");
-  const [origin, setOrigin] = useState("Mumbai (BOM)");
-  const [destination, setDestination] = useState("Dubai (DXB)");
+  const [origin, setOrigin] = useState(
+    params.origin?.trim() || (isTechnoheaven ? "Dubai (DXB)" : "Mumbai (BOM)")
+  );
+  const [destination, setDestination] = useState(
+    params.destination?.trim() || (isTechnoheaven ? "Edinburgh (EDI)" : "Dubai (DXB)")
+  );
   const [departDate, setDepartDate] = useState("2026-11-10");
   const [returnDate, setReturnDate] = useState("2026-11-17");
   const [travelers, setTravelers] = useState("2 Adults, Economy");
   const [name, setName] = useState(user?.name || "");
   const [email, setEmail] = useState(user?.email || "");
-  const [phone, setPhone] = useState("+91 98750 95616");
-  const [notes, setNotes] = useState("Vegetarian Jain meal requested");
+  const [phone, setPhone] = useState(isTechnoheaven ? "" : "+91 98750 95616");
+  const [notes, setNotes] = useState(
+    isTechnoheaven ? "Window seat preference" : "Vegetarian Jain meal requested"
+  );
+  const [flightOffers, setFlightOffers] = useState<any[]>([]);
+  const [selectedOffer, setSelectedOffer] = useState<any | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [savedBookingRef, setSavedBookingRef] = useState("");
 
   const primary = primaryColor || theme.colors.teal;
+
+  useEffect(() => {
+    let mounted = true;
+    getFlightOffers(brandKey || "wanderly")
+      .then((offers) => {
+        if (mounted && Array.isArray(offers)) {
+          setFlightOffers(offers);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [brandKey]);
+
+  const filteredOffers = React.useMemo(() => {
+    if (!flightOffers.length) return [];
+    const q = destination.trim().toLowerCase();
+    if (!q) return flightOffers;
+    const matched = flightOffers.filter(
+      (f) =>
+        (f.DestinationCity || "").toLowerCase().includes(q) ||
+        (f.OriginCity || "").toLowerCase().includes(q) ||
+        (f.Airline || "").toLowerCase().includes(q)
+    );
+    return matched.length > 0 ? matched : flightOffers;
+  }, [flightOffers, destination]);
 
   useEffect(() => {
     if (user?.name && !name) {
@@ -52,9 +93,14 @@ export default function MobileFlightEnquiryScreen() {
   }, [user]);
 
   const handleSubmit = async () => {
-    const finalName = name.trim() || user?.name?.trim() || "Aryan Patel";
-    const finalEmail = (email.trim() || user?.email?.trim() || "aryanpatel769894@gmail.com").toLowerCase();
-    const finalPhone = phone.trim() || "+91 98750 95616";
+    if (!isAuthenticated || !user) {
+      router.push("/login?returnUrl=/flights/enquiry" as never);
+      return;
+    }
+
+    const finalName = name.trim() || user.name || "";
+    const finalEmail = (email.trim() || user.email || "").toLowerCase();
+    const finalPhone = phone.trim() || (user as any).phone || "";
 
     if (!finalName || !finalEmail || !finalPhone) {
       Alert.alert("Details Required", "Please enter passenger name, valid email, and phone number.");
@@ -81,22 +127,29 @@ export default function MobileFlightEnquiryScreen() {
       } catch {}
 
       // 2. Also register official flight booking in database
+      const unitPrice = isTechnoheaven
+        ? Number(selectedOffer?.Price || 540)
+        : 18500;
       const saved = await createRealBooking({
         moduleType: "FLIGHT",
-        itemId: `flight-${origin.toLowerCase().slice(0, 3)}-${destination.toLowerCase().slice(0, 3)}`,
+        itemId:
+          (isTechnoheaven && selectedOffer?.Id) ||
+          `flight-${origin.toLowerCase().slice(0, 3)}-${destination.toLowerCase().slice(0, 3)}`,
         itemTitle: `Flight Enquiry: ${origin} ➔ ${destination}`,
-        itemSubtitle: `${tripType === "round" ? "Round Trip" : "One Way"} • ${travelers}`,
-        brandId: "wanderly",
-        userId: user?.id,
+        itemSubtitle: `${tripType === "round" ? "Round Trip" : "One Way"} • ${travelers}${
+          selectedOffer?.Airline ? ` • ${selectedOffer.Airline}` : ""
+        }`,
+        brandId: isTechnoheaven ? "mytravel" : "wanderly",
+        userId: user.id,
         customerName: finalName,
         customerEmail: finalEmail,
         customerPhone: finalPhone,
         startDate: departDate,
         endDate: tripType === "round" ? returnDate : undefined,
-        optionName: "Net Direct Airline Desk",
+        optionName: isTechnoheaven ? "Technoheaven Partner Fare Desk" : "Net Direct Airline Desk",
         guestsCount: 2,
-        clientEstimatedPrice: 18500,
-        currency: "INR",
+        clientEstimatedPrice: unitPrice,
+        currency: isTechnoheaven ? "USD" : "INR",
         bookingDetailsJson: JSON.stringify({ origin, destination, tripType, notes }),
       });
 
@@ -122,15 +175,65 @@ export default function MobileFlightEnquiryScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 80 }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: 16,
+          paddingBottom: insets.bottom + 80,
+          maxWidth: 960,
+          width: "100%",
+          alignSelf: "center",
+        }}
+      >
         {/* Banner */}
         <View style={styles.banner}>
-          <Text style={styles.bannerTag}>✈️ AIRLINE DESK</Text>
+          <Text style={styles.bannerTag}>
+            {isTechnoheaven ? "✈️ GLOBAL AIRLINE DESK" : "✈️ AIRLINE DESK"}
+          </Text>
           <Text style={styles.bannerTitle}>Best Airfare Guaranteed</Text>
           <Text style={styles.bannerSub}>
-            Direct net fares, extra luggage options, and pure vegetarian meal confirmation.
+            {isTechnoheaven
+              ? "Verified global carrier fares, flexible multi-city connections, and instant voucher support."
+              : "Direct net fares, extra luggage options, and pure vegetarian meal confirmation."}
           </Text>
         </View>
+
+        {filteredOffers.length > 0 && (
+          <View style={{ marginBottom: 16 }}>
+            <Text style={styles.sectionHeader}>Available Partner Fares</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {filteredOffers.map((offer, idx) => {
+                const isSelected = selectedOffer?.Id === offer.Id;
+                return (
+                  <Pressable
+                    key={offer.Id || idx}
+                    onPress={() => {
+                      setSelectedOffer(offer);
+                      if (offer.OriginCity) setOrigin(offer.OriginCity);
+                      if (offer.DestinationCity) setDestination(offer.DestinationCity);
+                    }}
+                    style={[
+                      styles.fareCard,
+                      isSelected && { borderColor: primary, backgroundColor: "#ecfeff" },
+                    ]}
+                  >
+                    <Text style={styles.fareAirline}>
+                      {offer.Airline} • {offer.FlightNumber}
+                    </Text>
+                    <Text style={styles.fareRoute}>
+                      {offer.OriginCity} → {offer.DestinationCity}
+                    </Text>
+                    <Text style={styles.fareMeta}>
+                      {offer.Stops || "Direct"} • {offer.Duration}
+                    </Text>
+                    <Text style={[styles.farePrice, { color: primary }]}>
+                      ${offer.Price || 540} {offer.Currency || "USD"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
 
         {/* Trip Type Tabs */}
         <View style={styles.tabsRow}>
@@ -199,22 +302,22 @@ export default function MobileFlightEnquiryScreen() {
         <Text style={styles.sectionHeader}>Passenger Information</Text>
 
         {!isAuthenticated && (
-          <Pressable
-            style={styles.guestLoginPrompt}
-            onPress={() => router.push("/login?returnUrl=/flights/enquiry" as never)}
-          >
-            <Ionicons name="lock-closed" size={16} color="#0284C7" />
-            <Text style={styles.guestLoginPromptText}>
-              Please sign in to link flight enquiry to your Gujju Tours account & SQL database
-            </Text>
-          </Pressable>
+          <View style={styles.loginBanner}>
+            <Text style={styles.loginBannerIcon}>🔒</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.loginBannerTitle}>Login Required</Text>
+              <Text style={styles.loginBannerDesc}>
+                Please log in to your {isTechnoheaven ? "Technoheaven" : "Gujju Tours"} account to submit this flight enquiry.
+              </Text>
+            </View>
+          </View>
         )}
 
         <View style={styles.card}>
           <Text style={styles.inputLabel}>Full Name</Text>
           <TextInput
             style={styles.textInput}
-            placeholder="Aryan Patel"
+            placeholder="Full Name as per Passport"
             value={name}
             onChangeText={setName}
           />
@@ -222,7 +325,7 @@ export default function MobileFlightEnquiryScreen() {
           <Text style={styles.inputLabel}>Email Address</Text>
           <TextInput
             style={styles.textInput}
-            placeholder="aryanpatel769894@gmail.com"
+            placeholder="name@example.com"
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
@@ -232,7 +335,7 @@ export default function MobileFlightEnquiryScreen() {
           <Text style={styles.inputLabel}>WhatsApp Mobile</Text>
           <TextInput
             style={styles.textInput}
-            placeholder="+91 9875095616"
+            placeholder={isTechnoheaven ? "+971 50 123 4567" : "+91 98765 43210"}
             keyboardType="phone-pad"
             value={phone}
             onChangeText={setPhone}
@@ -243,7 +346,9 @@ export default function MobileFlightEnquiryScreen() {
             style={styles.textInput}
             value={notes}
             onChangeText={setNotes}
-            placeholder="e.g. Vegetarian Jain meal"
+            placeholder={
+              isTechnoheaven ? "e.g. Window seat, dietary meal" : "e.g. Vegetarian Jain meal"
+            }
           />
         </View>
 
@@ -256,7 +361,9 @@ export default function MobileFlightEnquiryScreen() {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <Text style={styles.submitBtnText}>
-              Request Best Airfares
+              {!isAuthenticated
+                ? `🔒 Sign In to Book with ${isTechnoheaven ? "Technoheaven" : "Gujju Tours"}`
+                : "Request Best Airfares"}
             </Text>
           )}
         </Pressable>
@@ -322,6 +429,18 @@ const styles = StyleSheet.create({
   sectionHeader: { fontSize: 15, fontWeight: "bold", color: "#0f172a", marginBottom: 8 },
   submitBtn: { borderRadius: 14, paddingVertical: 14, alignItems: "center", marginTop: 8 },
   submitBtnText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
+  fareCard: {
+    width: 220,
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: "#e2e8f0",
+  },
+  fareAirline: { fontSize: 11, fontWeight: "700", color: "#64748b" },
+  fareRoute: { fontSize: 13, fontWeight: "800", color: "#0f172a", marginTop: 4 },
+  fareMeta: { fontSize: 11, color: "#64748b", marginTop: 2 },
+  farePrice: { fontSize: 15, fontWeight: "900", marginTop: 6 },
   guestLoginPrompt: {
     flexDirection: "row",
     alignItems: "center",
@@ -403,6 +522,32 @@ const styles = StyleSheet.create({
     color: "#64748B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  loginBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#FFFBEB",
+    borderColor: "#FDE68A",
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 10,
+  },
+  loginBannerIcon: {
+    fontSize: 18,
+    lineHeight: 22,
+  },
+  loginBannerTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#92400E",
+  },
+  loginBannerDesc: {
+    fontSize: 11,
+    color: "#B45309",
+    marginTop: 2,
+    lineHeight: 15,
   },
 });
 

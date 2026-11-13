@@ -13,7 +13,6 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { getDestinations } from "@/lib/apiClient";
-import { getDestinationsByBrand } from "@/data/destinations";
 import type { Destination } from "@/types/destination";
 import SearchBar from "@/components/SearchBar";
 import DestinationCard from "@/components/DestinationCard";
@@ -42,13 +41,10 @@ export default function DestinationsScreen() {
     try {
       setError(null);
       const data = await getDestinations(undefined, brandKey);
-      if (Array.isArray(data) && data.length > 0) {
-        setDestinationsList(data);
-      } else {
-        setDestinationsList(getDestinationsByBrand(brandKey || undefined));
-      }
-    } catch {
-      setDestinationsList(getDestinationsByBrand(brandKey || undefined));
+      setDestinationsList(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load destinations from backend.");
+      setDestinationsList([]);
     } finally {
       setLoading(false);
       setRefreshing(false);

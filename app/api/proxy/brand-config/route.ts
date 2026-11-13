@@ -31,22 +31,28 @@ function makeAbsolute(
 function getSiteFromRequest(request: NextRequest): {
   hostname: SupportedHostname;
   apiBaseUrl: string;
+  canonicalApiBaseUrl: string;
 } {
   const hostname = resolveCurrentHostname({
     url: request.nextUrl,
     headers: request.headers,
   });
 
-  const apiBaseUrl =
-    (process.env.API_BASE_URL &&
-      (process.env.HOSTNAME === hostname ||
-        process.env.NEXT_PUBLIC_HOSTNAME === hostname))
+  const canonicalApiBaseUrl = HOSTNAME_TO_API_BASE[hostname].replace(/\/+$/, "");
+
+  const envApiBaseUrl =
+    process.env.API_BASE_URL &&
+    (process.env.HOSTNAME === hostname ||
+      process.env.NEXT_PUBLIC_HOSTNAME === hostname)
       ? process.env.API_BASE_URL.replace(/\/+$/, "")
-      : HOSTNAME_TO_API_BASE[hostname];
+      : "";
+
+  const apiBaseUrl = envApiBaseUrl || canonicalApiBaseUrl;
 
   return {
     hostname,
     apiBaseUrl,
+    canonicalApiBaseUrl,
   };
 }
 
@@ -56,34 +62,51 @@ export async function GET(request: NextRequest) {
       request.nextUrl.searchParams.get("lang") || "en";
 
     const site = getSiteFromRequest(request);
-
-    const apiBaseUrl = site.apiBaseUrl.replace(/\/+$/, "");
     const hostname = site.hostname;
 
-    const targetUrl =
-      `${apiBaseUrl}/api/core/v1/config/` +
-      `${encodeURIComponent(hostname)}` +
-      `?lang=${encodeURIComponent(lang)}`;
-
-    console.log(
-      `[brand-config] selectedHostname: ${hostname} -> ${apiBaseUrl}`
+    const candidateBases = Array.from(
+      new Set([site.apiBaseUrl, site.canonicalApiBaseUrl].filter(Boolean))
     );
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    let response: Response | null = null;
+    let lastError: unknown = null;
 
-    let response: Response;
-    try {
-      response = await fetch(targetUrl, {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-        },
-        cache: "no-store",
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeoutId);
+    for (const base of candidateBases) {
+      const targetUrl =
+        `${base}/api/core/v1/config/` +
+        `${encodeURIComponent(hostname)}` +
+        `?lang=${encodeURIComponent(lang)}`;
+
+      console.log(
+        `[brand-config] selectedHostname: ${hostname} -> ${base}`
+      );
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+      try {
+        const res = await fetch(targetUrl, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        response = res;
+        if (res.ok) break;
+      } catch (err) {
+        lastError = err;
+        response = null;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    if (!response) {
+      throw lastError instanceof Error
+        ? lastError
+        : new Error("Failed to reach external configuration API");
     }
 
     const data = await response.json().catch(() => null);
@@ -92,13 +115,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           isSuccess: false,
+          fallback: true,
           result: null,
           error:
             data?.error ||
             data?.message ||
             `External configuration API returned ${response.status}`,
         },
-        { status: response.status }
+        { status: 200 }
       );
     }
 
@@ -223,11 +247,12 @@ export async function GET(request: NextRequest) {
         error.message.toLowerCase().includes("abort") ||
         error.message.toLowerCase().includes("timeout"));
 
-    console.warn("[brand-config]", isTimeout ? "Proxy request timed out" : error);
+    console.warn("[brand-config]", isTimeout ? "Proxy request timed out" : "Using static config fallback:", error instanceof Error ? error.message : error);
 
     return NextResponse.json(
       {
         isSuccess: false,
+        fallback: true,
         result: null,
         error: isTimeout
           ? "The external configuration API request timed out."
@@ -235,7 +260,7 @@ export async function GET(request: NextRequest) {
             ? error.message
             : "Failed to load configuration"),
       },
-      { status: isTimeout ? 504 : 500 }
+      { status: 200 }
     );
   }
 }
