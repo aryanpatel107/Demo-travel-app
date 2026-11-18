@@ -21,6 +21,7 @@ public class CarRentalsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CarRental>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? city = null,
         [FromQuery] string? category = null,
         [FromQuery] string? brand = null)
@@ -28,6 +29,16 @@ public class CarRentalsController : ControllerBase
         var targetBrand = !string.IsNullOrWhiteSpace(brand)
             ? brand.Trim().ToLower()
             : (_brandContext.CurrentBrandId ?? "travelpro");
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "carrental", "car_rental", "car", "cars" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
+
 
         IQueryable<CarRental> query = _db.CarRentals.AsNoTracking();
 

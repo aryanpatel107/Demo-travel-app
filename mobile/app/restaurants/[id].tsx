@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -28,7 +29,8 @@ import { theme } from "@/constants/theme";
 export default function MobileRestaurantDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "RESTAURANT").toUpperCase();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
@@ -36,7 +38,6 @@ export default function MobileRestaurantDetailScreen() {
   const { formatPrice } = useLocalization();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
-  const [relatedRestaurants, setRelatedRestaurants] = useState<RestaurantDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -74,14 +75,6 @@ export default function MobileRestaurantDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getRestaurants(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedRestaurants(all.filter((r) => (r.Id || r.id) !== id).slice(0, 4));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -148,7 +141,7 @@ export default function MobileRestaurantDetailScreen() {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={styles.notFoundTitle}>Restaurant Not Found</Text>
-        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
           <Text style={styles.backBtnText}>Go Back</Text>
         </Pressable>
       </View>
@@ -171,7 +164,7 @@ export default function MobileRestaurantDetailScreen() {
               style={styles.heroImage}
               contentFit="cover"
             />
-            <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+            <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
               <Ionicons name="arrow-back" size={22} color="#fff" />
             </Pressable>
             <Pressable
@@ -309,53 +302,6 @@ export default function MobileRestaurantDetailScreen() {
                 onChangeText={setGuestPhone}
               />
             </View>
-
-            {/* Related Restaurants Section (Dynamic from SQL Server) */}
-            {relatedRestaurants.length > 0 && (
-              <View style={styles.relatedSection}>
-                <View style={styles.relatedHeaderRow}>
-                  <Text style={styles.relatedSectionTitle}>Similar Dining Places</Text>
-                  <Pressable onPress={() => router.push("/restaurants" as never)}>
-                    <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
-                  </Pressable>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.relatedScrollContent}
-                >
-                  {relatedRestaurants.map((rel) => {
-                    const relImg =
-                      rel.Images?.[0] ||
-                      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80";
-                    const p2 = (rel as any).PriceForTwo ?? (rel as any).priceForTwo ?? 1200;
-
-                    return (
-                      <Pressable
-                        key={rel.Id || rel.id}
-                        style={styles.relatedCard}
-                        onPress={() => router.push(`/restaurants/${rel.Id || rel.id}` as never)}
-                      >
-                        <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
-                        <View style={styles.relatedCardBody}>
-                          <Text style={styles.relatedCardCity}>📍 {rel.City}</Text>
-                          <Text style={styles.relatedCardTitle} numberOfLines={2}>
-                            {rel.Name}
-                          </Text>
-                          <Text style={styles.relatedCardCuisine}>{rel.Cuisine}</Text>
-                          <View style={styles.relatedCardPriceRow}>
-                            <Text style={styles.relatedCardPriceLabel}>For Two</Text>
-                            <Text style={styles.relatedCardPrice}>
-                              ₹{p2.toLocaleString("en-IN")}
-                            </Text>
-                          </View>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -603,83 +549,6 @@ const styles = StyleSheet.create({
     color: "#B45309",
     marginTop: 2,
     lineHeight: 15,
-  },
-  relatedSection: {
-    marginTop: 24,
-    marginBottom: 16,
-  },
-  relatedHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  relatedSectionTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#0F172A",
-  },
-  seeAllText: {
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  relatedScrollContent: {
-    gap: 12,
-    paddingRight: 16,
-  },
-  relatedCard: {
-    width: 220,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    overflow: "hidden",
-  },
-  relatedCardImage: {
-    width: "100%",
-    height: 120,
-    backgroundColor: "#F1F5F9",
-  },
-  relatedCardBody: {
-    padding: 12,
-  },
-  relatedCardCity: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#059669",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  relatedCardTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#0F172A",
-    marginTop: 3,
-    lineHeight: 17,
-  },
-  relatedCardCuisine: {
-    fontSize: 11,
-    color: "#475569",
-    marginTop: 4,
-    fontWeight: "600",
-  },
-  relatedCardPriceRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 4,
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
-  },
-  relatedCardPriceLabel: {
-    fontSize: 10,
-    color: "#64748B",
-  },
-  relatedCardPrice: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#0F172A",
   },
 });
 

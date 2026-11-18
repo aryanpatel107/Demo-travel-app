@@ -1,5 +1,7 @@
 "use client";
 
+import CrossSellBlock from "@/components/home/CrossSellBlock";
+
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
@@ -7,6 +9,7 @@ import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getHotels } from "@/lib/moduleDataService";
 import type { HotelDetail } from "@/data/detailedModuleData";
+import { handleImageError, getModulePlaceholder } from "@/lib/images";
 
 export default function HotelsListingPage() {
   const { branding, primaryColor, brandKey } = useAppConfig();
@@ -223,9 +226,10 @@ export default function HotelsListingPage() {
                   className="relative h-52 w-full overflow-hidden bg-slate-100 block"
                 >
                   <img
-                    src={hotel.Images[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80"}
+                    src={hotel.Images?.[0] || getModulePlaceholder("hotel")}
                     alt={hotel.Name}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    onError={(e) => handleImageError(e, "hotel")}
                   />
                   <div className="absolute top-3 left-3 flex gap-1.5">
                     <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
@@ -330,6 +334,7 @@ export default function HotelsListingPage() {
           </div>
         )}
       </div>
+      <CrossSellBlock resolvedPrimary={resolvedPrimary} />
     </div>
   );
 }

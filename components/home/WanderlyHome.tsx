@@ -96,7 +96,7 @@ export default function WanderlyHome() {
                 className="h-[420px] w-full bg-cover bg-center"
                 style={{
                   backgroundImage:
-                    "url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=80')",
+                    "linear-gradient(135deg, #1e293b, #0f172a)",
                 }}
               />
             </div>
@@ -193,19 +193,19 @@ export default function WanderlyHome() {
               title: "Wild coastlines",
               meta: "Bali · 7 days",
               image:
-                "https://images.unsplash.com/photo-1507525428034-b723cf961d3e",
+                "/placeholders/default.svg",
             },
             {
               title: "Mountain trails",
               meta: "Patagonia · 10 days",
               image:
-                "https://images.unsplash.com/photo-1519681393784-d120267933ba",
+                "/placeholders/default.svg",
             },
             {
               title: "Temple mornings",
               meta: "Kyoto · 6 days",
               image:
-                "https://images.unsplash.com/photo-1493246507139-91e8fad9978e",
+                "/placeholders/default.svg",
             },
           ].map((experience) => (
             <article

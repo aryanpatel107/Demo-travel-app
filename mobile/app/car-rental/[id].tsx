@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -33,14 +34,14 @@ const PICKUP_LOCATIONS = [
 export default function MobileCarRentalDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "CARRENTAL").toUpperCase();
   const { primaryColor, brandKey, branding } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
 
   const [car, setCar] = useState<CarRentalDetail | null>(null);
-  const [relatedCars, setRelatedCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -81,14 +82,6 @@ export default function MobileCarRentalDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getCarRentals(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedCars(all.filter((c) => (c.Id || c.id) !== id).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -172,7 +165,7 @@ export default function MobileCarRentalDetailScreen() {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={styles.notFoundTitle}>Vehicle Not Found</Text>
-        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
           <Text style={styles.backBtnText}>Go Back</Text>
         </Pressable>
       </View>
@@ -197,7 +190,7 @@ export default function MobileCarRentalDetailScreen() {
           <Image source={{ uri: mainImg }} style={styles.heroImage} contentFit="contain" />
 
           {/* Header Buttons */}
-          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
             <Ionicons name="arrow-back" size={22} color="#0F172A" />
           </Pressable>
 
@@ -331,7 +324,7 @@ export default function MobileCarRentalDetailScreen() {
                 </Text>
                 <Pressable
                   style={[styles.doneBtn, { backgroundColor: primary }]}
-                  onPress={() => router.back()}
+                  onPress={() => handleMobileDetailBack(router, currentModule)}
                 >
                   <Text style={styles.doneBtnText}>Back to Fleet</Text>
                 </Pressable>
@@ -458,53 +451,6 @@ export default function MobileCarRentalDetailScreen() {
               </View>
             )}
           </View>
-
-          {/* Related Vehicles Section */}
-          {relatedCars.length > 0 && (
-            <View style={{ marginTop: 24, marginBottom: 20 }}>
-              <Text style={styles.sectionHeader}>Similar Rental Vehicles</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 8 }}>
-                {relatedCars.map((relCar) => {
-                  const rId = relCar.Id || relCar.id;
-                  const rTitle = relCar.Title || relCar.title || "Vehicle";
-                  const rPrice = relCar.PricePerDay || relCar.pricePerDay || 30;
-                  const rImg = (relCar.Images || [])[0] || "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=600&q=80";
-                  return (
-                    <Pressable
-                      key={rId}
-                      style={{
-                        width: 220,
-                        backgroundColor: "#FFFFFF",
-                        borderRadius: 16,
-                        overflow: "hidden",
-                        borderWidth: 1,
-                        borderColor: "#E2E8F0",
-                      }}
-                      onPress={() => router.push(`/car-rental/${rId}` as never)}
-                    >
-                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
-                      <View style={{ padding: 10 }}>
-                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
-                          {rTitle}
-                        </Text>
-                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
-                          {relCar.Category || "Sedan"} • {relCar.Seats || 5} Seats
-                        </Text>
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#CC6C15" }}>
-                            ${rPrice}/day
-                          </Text>
-                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
-                            View →
-                          </Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

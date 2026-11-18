@@ -10,7 +10,7 @@ import {
   Platform,
 } from "react-native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { useBrandConfig } from "@/contexts/BrandConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -368,8 +368,34 @@ export default function BrandHero() {
   const tabs = BRAND_TABS[activeKey] || BRAND_TABS.wanderly;
   const tabsScrollRef = useRef<ScrollView>(null);
 
-  // Active module tab
-  const [activeTab, setActiveTab] = useState<string>(tabs[0].code);
+  const localParams = useLocalSearchParams<{ module?: string; tab?: string }>();
+
+  // Active module tab initialized from route parameter if available
+  const initialTab = useMemo(() => {
+    const raw = (localParams.module || localParams.tab || "").toUpperCase();
+    if (raw) {
+      const match = tabs.find(
+        (t) => t.code.toUpperCase() === raw || t.code.toUpperCase().includes(raw)
+      );
+      if (match) return match.code;
+    }
+    return tabs[0].code;
+  }, [localParams.module, localParams.tab, tabs]);
+
+  const [activeTab, setActiveTab] = useState<string>(initialTab);
+
+  // Sync activeTab when returning from a detail screen or switching tabs via route params
+  useEffect(() => {
+    const raw = (localParams.module || localParams.tab || "").toUpperCase();
+    if (raw) {
+      const match = tabs.find(
+        (t) => t.code.toUpperCase() === raw || t.code.toUpperCase().includes(raw)
+      );
+      if (match && match.code !== activeTab) {
+        setActiveTab(match.code);
+      }
+    }
+  }, [localParams.module, localParams.tab, tabs, activeTab]);
 
   // Form Inputs for standard Hotel / Package
   const [destinationQuery, setDestinationQuery] = useState("");
@@ -923,6 +949,7 @@ export default function BrandHero() {
                   onPress={() => {
                     setActiveTab(tab.code);
                     setBookingToast(null);
+                    router.setParams({ module: tab.code });
                   }}
                   style={[
                     styles.tabButton,

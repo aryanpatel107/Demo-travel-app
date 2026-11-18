@@ -1,0 +1,586 @@
+{
+  "Hotel": [
+    {
+      "id": "hotel-al-khoory-dubai",
+      "title": "Al Khoory Executive Hotel"
+    },
+    {
+      "id": "hotel-intercon-marina",
+      "title": "InterContinental Dubai Marina"
+    },
+    {
+      "id": "hotel-nh-palm",
+      "title": "NH Collection Dubai The Palm"
+    },
+    {
+      "id": "hotel-millennium-mirdif",
+      "title": "Millennium Place Mirdif"
+    },
+    {
+      "id": "hotel-millennium-marina",
+      "title": "Millennium Place Marina"
+    },
+    {
+      "id": "hotel-taj-maldives",
+      "title": "Taj Exotica Resort & Spa"
+    },
+    {
+      "id": "hotel-leela-goa",
+      "title": "The Leela Goa Resort"
+    },
+    {
+      "id": "hotel-lalit-grand-srinagar",
+      "title": "The Lalit Grand Palace Srinagar"
+    },
+    {
+      "id": "hotel-ayana-bali",
+      "title": "AYANA Resort & Spa Bali"
+    },
+    {
+      "id": "hotel-banyan-bangkok",
+      "title": "Banyan Tree Bangkok"
+    },
+    {
+      "id": "hotel-marinabay-sands",
+      "title": "Marina Bay Sands Singapore"
+    },
+    {
+      "id": "hotel-keio-tokyo",
+      "title": "Keio Plaza Hotel Tokyo"
+    },
+    {
+      "id": "hotel-katathani-phuket",
+      "title": "Katathani Phuket Beach Resort"
+    },
+    {
+      "id": "hotel-intercon-danang",
+      "title": "InterContinental Danang Sun Peninsula Resort"
+    },
+    {
+      "id": "hotel-soneva-fushi",
+      "title": "Soneva Fushi Maldives"
+    },
+    {
+      "id": "hotel-shangri-la-bangkok",
+      "title": "Shangri-La Bangkok Riverside"
+    },
+    {
+      "id": "th-hotel-atlantis",
+      "title": "Atlantis The Palm, Dubai"
+    },
+    {
+      "id": "th-hotel-burj",
+      "title": "Burj Al Arab Jumeirah"
+    },
+    {
+      "id": "th-hotel-glenburn",
+      "title": "The Ritz-Carlton, Kyoto"
+    },
+    {
+      "id": "th-hotel-scotland",
+      "title": "The Balmoral Edinburgh"
+    }
+  ],
+  "Tour": [
+    {
+      "id": "act-dubai-desert-safari",
+      "title": "Premium Evening Desert Safari with BBQ Dinner"
+    },
+    {
+      "id": "act-burj-khalifa",
+      "title": "Burj Khalifa: At the Top (Levels 124 & 125)"
+    },
+    {
+      "id": "tour-dubai-grand",
+      "title": "Dubai Luxury Skyline & Desert Safari Tour"
+    },
+    {
+      "id": "act-goa-catamaran",
+      "title": "Luxury Catamaran Cruise & Dolphin Safari"
+    },
+    {
+      "id": "act-udaipur-boat",
+      "title": "Royal Lake Pichola Private Boat Tour & Jagmandir Island"
+    },
+    {
+      "id": "act-singapore-universal-studios",
+      "title": "Universal Studios Singapore One-Day Pass"
+    },
+    {
+      "id": "act-singapore-gardens-bay",
+      "title": "Gardens by the Bay: Flower Dome & Cloud Forest"
+    },
+    {
+      "id": "act-singapore-night-safari",
+      "title": "Singapore Night Safari Tram Adventure"
+    },
+    {
+      "id": "act-singapore-sentosa-cable-car",
+      "title": "Sentosa Mount Faber Cable Car Sky Pass"
+    },
+    {
+      "id": "act-singapore-marina-skypark",
+      "title": "Marina Bay Sands SkyPark Observation Deck"
+    },
+    {
+      "id": "act-singapore-river-cruise",
+      "title": "Singapore River Clarke Quay Historic Bumboats Cruise"
+    },
+    {
+      "id": "act-bali-nusa-penida",
+      "title": "Nusa Penida West Island Speedboat Day Tour & Kelingking Cliff"
+    },
+    {
+      "id": "act-bali-ubud-swing",
+      "title": "Ubud Jungle Swing & Tegalalang Rice Terraces Experience"
+    },
+    {
+      "id": "act-bali-mount-batur-trek",
+      "title": "Mount Batur Sunrise 4WD Jeep Trek & Natural Hot Spring"
+    },
+    {
+      "id": "act-bali-tanah-lot-sunset",
+      "title": "Tanah Lot & Uluwatu Sunset Temple Tour with Kecak Fire Dance"
+    },
+    {
+      "id": "act-bali-benoa-watersports",
+      "title": "Tanjung Benoa Watersports: Parasailing, Jet Ski & Banana Boat"
+    },
+    {
+      "id": "act-bali-ulun-danu-temple",
+      "title": "Ulun Danu Beratan Lake Temple & Handara Iconic Gate Tour"
+    },
+    {
+      "id": "act-bangkok-cruise",
+      "title": "Chao Phraya Princess Luxury Buffet Dinner Cruise"
+    },
+    {
+      "id": "act-tokyo-mt-fuji",
+      "title": "Mount Fuji 5th Station & Lake Kawaguchi Sightseeing Day Trip"
+    },
+    {
+      "id": "tour-phuket-phi-phi-maya-catamaran",
+      "title": "Phi Phi Islands & Maya Bay Luxury Speed Catamaran with Snorkel"
+    },
+    {
+      "id": "tour-danang-ba-na-golden-bridge",
+      "title": "Ba Na Hills Cable Car & Golden Giant Hands Bridge Private Tour"
+    },
+    {
+      "id": "th-tour-desert",
+      "title": "Techno Luxury Arabian Nights Desert Safari"
+    },
+    {
+      "id": "th-tour-louvre",
+      "title": "Abu Dhabi Grand Mosque & Louvre Private Tour"
+    }
+  ],
+  "HolidayPackage": [
+    {
+      "id": "pkg-dubai-grand-delight",
+      "title": "Dubai Grand Delight: Stays, Desert Safari & Burj Khalifa"
+    },
+    {
+      "id": "pkg-kashmir-paradise",
+      "title": "Kashmir Paradise: Srinagar, Gulmarg & Pahalgam Family Holiday"
+    },
+    {
+      "id": "pkg-kerala-backwaters-serenity",
+      "title": "Kerala Backwaters & Hill Serenity: Munnar, Thekkady & Alleppey"
+    },
+    {
+      "id": "pkg-royal-rajasthan",
+      "title": "Royal Rajasthan Heritage: Jaipur, Jodhpur & Udaipur Palace Trail"
+    },
+    {
+      "id": "pkg-singapore-malaysia-twin",
+      "title": "Singapore & Kuala Lumpur Family Explorer"
+    },
+    {
+      "id": "pkg-bali-tropical-jain",
+      "title": "Bali Tropical Delight with Guaranteed Pure Veg & Jain Dining"
+    },
+    {
+      "id": "pkg-bali-island-explorer",
+      "title": "Bali & Nusa Penida: Island Explorer & Cliffside Villas"
+    },
+    {
+      "id": "pkg-japan-golden-route",
+      "title": "Tokyo & Kyoto: Imperial Heritage & Bullet Train Odyssey"
+    },
+    {
+      "id": "pkg-thailand-twin-cities",
+      "title": "Bangkok & Phuket Tropical Highlights"
+    },
+    {
+      "id": "pkg-singapore-sentosa-luxury",
+      "title": "Singapore & Sentosa Island Luxury Discovery"
+    },
+    {
+      "id": "pkg-vietnam-wonders",
+      "title": "Vietnam Wonders: Hanoi, Ha Long Bay & Da Nang"
+    },
+    {
+      "id": "pkg-maldives-overwater-retreat",
+      "title": "Maldives Romantic Overwater Villa Escape"
+    },
+    {
+      "id": "th-pkg-vietnam",
+      "title": "Amazing Vietnam 6 Nights Explorer"
+    },
+    {
+      "id": "th-pkg-france",
+      "title": "Luxury France & French Riviera Escape"
+    },
+    {
+      "id": "th-pkg-india",
+      "title": "Royal Rajasthan & Golden Triangle"
+    },
+    {
+      "id": "th-pkg-uk",
+      "title": "Scottish Highlands & Edinburgh Heritage"
+    },
+    {
+      "id": "pkg-varanasi-kashi-ayodhya",
+      "title": "Kashi Vishwanath, Ayodhya Ram Mandir & Prayagraj Triveni Sangam Yatra"
+    },
+    {
+      "id": "pkg-rishikesh-haridwar-char-dham",
+      "title": "Haridwar Har Ki Pauri Ganga Aarti & Rishikesh Ashram Spiritual Retreat"
+    },
+    {
+      "id": "pkg-dwarka-somnath-gujarat",
+      "title": "Dwarka Jagat Mandir & Somnath Jyotirlinga Darshan Tour"
+    },
+    {
+      "id": "pkg-tirupati-balaji-south",
+      "title": "Tirupati Balaji VIP Sheegra Darshan & Kanipakam Temple Tour"
+    },
+    {
+      "id": "pkg-shirdi-sai-shani-shingnapur",
+      "title": "Shirdi Sai Baba Samadhi & Shani Shingnapur Darshan Yatra"
+    },
+    {
+      "id": "pkg-palitana-shatrunjaya-jain",
+      "title": "Palitana Shatrunjaya Tirth & Girnar Jain Pilgrimage Yatra"
+    },
+    {
+      "id": "pkg-vaishno-devi-helicopter",
+      "title": "Mata Vaishno Devi Katra VIP Helicopter & Bhawan Darshan"
+    }
+  ],
+  "TransferService": [
+    {
+      "id": "trf-dubai-airport-downtown",
+      "title": "Dubai Airport (DXB) to Downtown / Marina Private Transfer"
+    },
+    {
+      "id": "trf-goa-airport-resorts",
+      "title": "Goa Dabolim / Mopa Airport to Beach Resorts"
+    },
+    {
+      "id": "trf-cochin-airport-munnar",
+      "title": "Cochin Airport (COK) to Munnar Hill Station Private Cab Transfer"
+    },
+    {
+      "id": "trf-mumbai-pune-expressway",
+      "title": "Mumbai Airport (BOM) to Pune City Chauffeur Cab via Expressway"
+    },
+    {
+      "id": "trf-ahmedabad-statue-unity",
+      "title": "Ahmedabad Airport (AMD) to Kevadia Statue of Unity Private Transfer"
+    },
+    {
+      "id": "trf-bali-denpasar-ubud",
+      "title": "Bali Ngurah Rai Airport (DPS) to Ubud / Seminyak Private Chauffeur"
+    },
+    {
+      "id": "trf-singapore-changi-hotel",
+      "title": "Singapore Changi Airport (SIN) to City / Sentosa Executive Van"
+    },
+    {
+      "id": "trf-bangkok-suvarnabhumi-pattaya",
+      "title": "Bangkok Suvarnabhumi Airport (BKK) to Pattaya Hotel Private Transfer"
+    }
+  ],
+  "VisaService": [
+    {
+      "id": "visa-uae-dubai",
+      "title": "Dubai / UAE Express Tourist eVisa"
+    },
+    {
+      "id": "visa-singapore-tourist",
+      "title": "Singapore Tourist eVisa (Level 1 Authorized Submission)"
+    },
+    {
+      "id": "visa-thailand-evisa",
+      "title": "Thailand Tourist eVisa & Fast-Track Assistance"
+    },
+    {
+      "id": "visa-sri-lanka-eta",
+      "title": "Sri Lanka Electronic Travel Authorization (ETA)"
+    },
+    {
+      "id": "visa-indonesia-voa",
+      "title": "Indonesia / Bali Electronic Visa on Arrival (e-VoA)"
+    },
+    {
+      "id": "visa-vietnam-evisa",
+      "title": "Vietnam 30-Day / 90-Day Electronic Tourist Visa"
+    },
+    {
+      "id": "visa-malaysia-evisa",
+      "title": "Malaysia eNTRI / Tourist eVisa & MDAC Registration"
+    },
+    {
+      "id": "visa-united-kingdom",
+      "title": "UK Standard Visitor Visa (6 Months / 2 Years)"
+    },
+    {
+      "id": "visa-schengen-europe",
+      "title": "Schengen European Tourist Visa (29 Countries Access)"
+    },
+    {
+      "id": "visa-japan-tourist",
+      "title": "Japan Short-Term Tourist eVisa & Stamped Visa"
+    }
+  ],
+  "RestaurantItem": [
+    {
+      "id": "rest-rasoi-ghar-dubai",
+      "title": "Rasoi Ghar Restaurant Dubai"
+    },
+    {
+      "id": "rest-maharaja-bhog-dubai",
+      "title": "Maharaja Bhog Dubai"
+    },
+    {
+      "id": "rest-kailash-parbat-dubai",
+      "title": "Kailash Parbat Dubai"
+    },
+    {
+      "id": "rest-govindas-dubai",
+      "title": "Govinda's Pure Veg & Sattvic Restaurant"
+    },
+    {
+      "id": "rest-saras-bangkok",
+      "title": "Saras Pure Vegetarian Indian Restaurant"
+    },
+    {
+      "id": "rest-dosa-king-bangkok",
+      "title": "Dosa King Bangkok"
+    },
+    {
+      "id": "rest-live-india-phuket",
+      "title": "Live India Pure Veg & Jain Restaurant Phuket"
+    },
+    {
+      "id": "rest-ananda-bhavan-singapore",
+      "title": "Ananda Bhavan Restaurant"
+    },
+    {
+      "id": "rest-komala-vilas-singapore",
+      "title": "Komala Vilas Vegetarian Restaurant"
+    },
+    {
+      "id": "rest-shiv-sagar-singapore",
+      "title": "Shiv Sagar Pure Veg Restaurant"
+    },
+    {
+      "id": "rest-queen-tandoor-bali",
+      "title": "Queen's of India Bali"
+    },
+    {
+      "id": "rest-gourmet-sayan-ubud",
+      "title": "Moksa Ubud Permaculture & Plant-Based Garden Cafe"
+    },
+    {
+      "id": "rest-little-india-seminyak",
+      "title": "Little India Bali (Seminyak & Kuta)"
+    }
+  ],
+  "FlightOffer": [
+    {
+      "id": "flt-6e1401-amd-dxb",
+      "title": "6E 1401"
+    },
+    {
+      "id": "flt-sq421-bom-sin",
+      "title": "SQ 421"
+    },
+    {
+      "id": "flt-tg316-del-bkk",
+      "title": "TG 316"
+    },
+    {
+      "id": "flt-mh187-bom-dps",
+      "title": "MH 187"
+    },
+    {
+      "id": "flt-qp1342-amd-gox",
+      "title": "QP 1342"
+    },
+    {
+      "id": "flt-ra206-del-ktm",
+      "title": "RA 206"
+    },
+    {
+      "id": "flt-ba138-bom-lhr",
+      "title": "BA 138"
+    },
+    {
+      "id": "flt-ix197-stv-dxb",
+      "title": "IX 197"
+    },
+    {
+      "id": "flt-ek511-del-dxb",
+      "title": "EK 511"
+    },
+    {
+      "id": "flt-ek501-bom-dxb",
+      "title": "EK 501"
+    }
+  ],
+  "Cruise": [
+    {
+      "id": "cruise-dubai-marina-glass-dhow",
+      "title": "Dubai Marina Luxury Glass Dhow Cruise & Jain Buffet"
+    },
+    {
+      "id": "cruise-costa-toscana-dubai",
+      "title": "Costa Toscana: Dubai, Abu Dhabi & Muscat Arabian Gulf"
+    },
+    {
+      "id": "cruise-alleppey-houseboat",
+      "title": "Alleppey Houseboat Day Cruise & Backwaters Experience"
+    },
+    {
+      "id": "cruise-cordelia-mumbai-goa",
+      "title": "Cordelia Cruises: Mumbai - Goa Weekend Sailing"
+    },
+    {
+      "id": "cruise-genting-dream-singapore",
+      "title": "Genting Dream: Singapore - Penang - Phuket Sailing"
+    },
+    {
+      "id": "cruise-spectrum-seas-singapore",
+      "title": "Spectrum of the Seas: Singapore & Malaysia Luxury Sailing"
+    },
+    {
+      "id": "cruise-halong-paradise",
+      "title": "Paradise Grand Luxury Cruise Ha Long Bay"
+    },
+    {
+      "id": "cruise-nile-pharaoh-egypt",
+      "title": "Mövenpick Royal Lily: Nile River 4-Night Luxury Cruise"
+    }
+  ],
+  "BuildPackageItem": [
+    {
+      "id": "combo-dubai-luxury-5star",
+      "title": "Custom Dubai 5★ Combo"
+    },
+    {
+      "id": "combo-bali-romantic-villa",
+      "title": "Custom Bali Romantic Pool Villa Combo"
+    },
+    {
+      "id": "combo-singapore-family-adventure",
+      "title": "Singapore Sentosa & Marina Bay Family Combo"
+    },
+    {
+      "id": "combo-thailand-islands-explorer",
+      "title": "Phuket & Krabi Twin Island Escape"
+    },
+    {
+      "id": "combo-langkawi-island-getaway",
+      "title": "Langkawi Island Paradise & Self-Drive Pack"
+    },
+    {
+      "id": "combo-kashmir-paradise-luxury",
+      "title": "Kashmir Royal Houseboat & Valley Combo"
+    },
+    {
+      "id": "combo-vietnam-heritage-cruise",
+      "title": "Vietnam Hanoi & Halong Luxury Bay Combo"
+    },
+    {
+      "id": "combo-scotland-highlands-castle",
+      "title": "Scottish Highlands & Castles Heritage Pack"
+    },
+    {
+      "id": "combo-switzerland-alps-express",
+      "title": "Swiss Alps Panorama: Zurich, Interlaken & Zermatt"
+    },
+    {
+      "id": "combo-gujarat-heritage-statue",
+      "title": "Gujarat Heritage & Statue of Unity Royal Pack"
+    }
+  ],
+  "CarRental": [
+    {
+      "id": "car-perodua-myvi-langkawi",
+      "title": "Perodua Myvi 1.3 G Premium (2025)"
+    },
+    {
+      "id": "car-perodua-alza-langkawi",
+      "title": "Perodua Alza 1.5 AV 7-Seater (2025)"
+    },
+    {
+      "id": "car-perodua-axia-langkawi",
+      "title": "Perodua Axia 1.0 G Eco-Drive (2025)"
+    },
+    {
+      "id": "car-toyota-veloz-langkawi",
+      "title": "Toyota Veloz 1.5 Cross-MPV (2025)"
+    },
+    {
+      "id": "car-toyota-alphard-langkawi",
+      "title": "Toyota Alphard Executive Lounge 2.5 (2024)"
+    },
+    {
+      "id": "car-honda-city-langkawi",
+      "title": "Honda City 1.5 V i-VTEC Sedan (2025)"
+    },
+    {
+      "id": "car-mazda-cx5-langkawi",
+      "title": "Mazda CX-5 2.0 High Crossover SUV (2024)"
+    },
+    {
+      "id": "car-innova-crysta-ahmedabad",
+      "title": "Toyota Innova Crysta 2.4 GX (2024)"
+    },
+    {
+      "id": "car-hyundai-creta-surat",
+      "title": "Hyundai Creta SX(O) 1.5 Turbo (2025)"
+    },
+    {
+      "id": "car-maruti-ertiga-ahmedabad",
+      "title": "Maruti Suzuki Ertiga ZXi Smart Hybrid (2024)"
+    },
+    {
+      "id": "car-toyota-fortuner-vadodara",
+      "title": "Toyota Fortuner 4x4 Legender (2024)"
+    },
+    {
+      "id": "car-nissan-patrol-dubai",
+      "title": "Nissan Patrol V8 Titanium 4WD (2024)"
+    },
+    {
+      "id": "th-car-bmw7",
+      "title": "BMW 735i M Sport Executive (2024)"
+    },
+    {
+      "id": "th-car-range-rover",
+      "title": "Range Rover Autobiography Long-Wheelbase (2024)"
+    },
+    {
+      "id": "th-car-tesla-modely",
+      "title": "Tesla Model Y Long Range Dual-Motor (2025)"
+    },
+    {
+      "id": "th-car-mercedes-sclass",
+      "title": "Mercedes-Benz S 580 4MATIC Chauffeur (2024)"
+    }
+  ]
+}

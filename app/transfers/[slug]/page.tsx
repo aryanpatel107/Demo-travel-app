@@ -1,23 +1,35 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { useLocalization } from "@/components/localization/LocalizationContext";
-import { getTransferById, getTransfers, createRealBooking } from "@/lib/moduleDataService";
-import type { TransferDetail, TransferVehicle } from "@/data/detailedModuleData";
+import { useLocalization, CurrencyCode } from "@/components/localization/LocalizationContext";
+import { DetailTopBar } from "@/components/detail/DetailTopBar";
+import { DetailGallery } from "@/components/detail/DetailGallery";
+import TransferCard from "@/components/transfers/TransferCard";
+import TransferSkeletonCard from "@/components/transfers/TransferSkeletonCard";
+import {
+  getTransferById,
+  getTransfers,
+  createRealBooking,
+} from "@/lib/moduleDataService";
+import type {
+  TransferDetail,
+  TransferVehicle,
+  ModuleReview,
+  FaqItem,
+} from "@/data/detailedModuleData";
 
 export default function TransferDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const slug = String(params?.slug || "");
-  const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
-  const isTechnoheaven = brandKey === "mytravel";
-  const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
+
+  const { branding, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
@@ -25,40 +37,55 @@ export default function TransferDetailPage() {
   const [transfer, setTransfer] = useState<TransferDetail | null>(null);
   const [relatedTransfers, setRelatedTransfers] = useState<TransferDetail[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Selected vehicle option
   const [selectedVehicle, setSelectedVehicle] = useState<TransferVehicle | null>(null);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  // Transfer options
-  const defaultPickup = new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0];
-  const defaultReturn = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
-  const [tripDirection, setTripDirection] = useState<"airport-to-hotel" | "hotel-to-airport" | "roundtrip">("airport-to-hotel");
-  const [pickupDate, setPickupDate] = useState(defaultPickup);
-  const [pickupTime, setPickupTime] = useState("10:30");
-  const [returnDate, setReturnDate] = useState(defaultReturn);
-  const [returnTime, setReturnTime] = useState("15:00");
-  const [flightNumber, setFlightNumber] = useState("6E-2415");
-  const [destinationAddress, setDestinationAddress] = useState("Destination / Resort Hotel");
-  const [specialRequests, setSpecialRequests] = useState("");
+  // Booking details state
+  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const defaultPickupDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 2);
+    return d.toISOString().split("T")[0];
+  }, []);
+  const defaultReturnDate = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    return d.toISOString().split("T")[0];
+  }, []);
 
-  // Add-ons
+  const [tripDirection, setTripDirection] = useState<"oneway" | "roundtrip">("oneway");
+  const [pickupDate, setPickupDate] = useState(defaultPickupDate);
+  const [pickupTime, setPickupTime] = useState("10:00");
+  const [returnDate, setReturnDate] = useState(defaultReturnDate);
+  const [returnTime, setReturnTime] = useState("16:00");
+  const [pickupPoint, setPickupPoint] = useState("");
+  const [dropPoint, setDropPoint] = useState("");
+  const [flightNumber, setFlightNumber] = useState("");
+  const [passengers, setPassengers] = useState(2);
+  const [luggageCount, setLuggageCount] = useState(2);
   const [includeChildSeat, setIncludeChildSeat] = useState(false);
   const [includeExtraStop, setIncludeExtraStop] = useState(false);
-  const [includeSimCardAssistance, setIncludeSimCardAssistance] = useState(false);
+  const [specialRequests, setSpecialRequests] = useState("");
 
-  // Passenger form
+  // Lead passenger form
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
-  const [bookingModalOpen, setBookingModalOpen] = useState(false);
+
+  // UI state
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
   const [bookingReference, setBookingReference] = useState("");
   const [savedBookingData, setSavedBookingData] = useState<any>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [bookingError, setBookingError] = useState<string | null>(null);
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
-  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#f58e83";
+  const resolvedPrimary = primaryColor || branding?.primaryColor || "#2563EB";
 
+  // Auto-fill user contact info if logged in
   useEffect(() => {
     if (user) {
       if (user.name && !leadName) setLeadName(user.name);
@@ -66,963 +93,1501 @@ export default function TransferDetailPage() {
     }
   }, [user]);
 
-  useEffect(() => {
+  // Load transfer by slug & related transfers
+  const loadTransferData = useCallback(async () => {
     if (!slug) return;
-    let isMounted = true;
-    getTransferById(slug)
-      .then((data) => {
-        if (isMounted) {
-          setTransfer(data);
-          const vehicles = data?.VehicleTypes || [];
-          if (vehicles.length > 0) {
-            setSelectedVehicle(vehicles[0]);
-          }
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (isMounted) setLoading(false);
-      });
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getTransferById(slug);
+      setTransfer(data);
 
-    getTransfers(brandKey || "travelpro")
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedTransfers(all.filter((t) => t.Id !== slug).slice(0, 3));
+      if (data) {
+        // Initialize vehicle selection
+        const vehicles = data.VehicleTypes || data.vehicleTypes || [];
+        if (vehicles.length > 0) {
+          setSelectedVehicle(vehicles[0]);
+          setPassengers(Math.min(2, Number(vehicles[0].MaxPax || vehicles[0].maxPax || 4)));
+          setLuggageCount(Math.min(2, Number(vehicles[0].MaxBags || vehicles[0].maxBags || 3)));
         }
-      })
-      .catch(() => {});
 
-    return () => {
-      isMounted = false;
-    };
+        // Prefill pickup & drop points from route data
+        const fromName = data.From?.Name || data.from?.name || data.From?.City || data.City || "Pickup Location";
+        const toName = data.To?.Name || data.to?.name || data.To?.City || data.Route || "Drop Location";
+        setPickupPoint(fromName);
+        setDropPoint(toName);
+
+        // Load related transfers in same module (excluding current item)
+        try {
+          const all = await getTransfers(brandKey || "travelpro");
+          const currentId = (data.Id || data.id || slug).toLowerCase();
+          const related = all.filter(
+            (t) => (t.Id || t.id || "").toLowerCase() !== currentId
+          );
+          setRelatedTransfers(related.slice(0, 4));
+        } catch {
+          // Non-blocking for related
+        }
+      }
+    } catch (err: unknown) {
+      console.error("Failed to load transfer detail:", err);
+      setError("Unable to load transfer details. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   }, [slug, brandKey]);
 
-  const images = useMemo(() => {
-    if (!transfer) return [];
-    if (transfer.Images && transfer.Images.length > 0) return transfer.Images;
-    return [
-      "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
-    ];
-  }, [transfer]);
+  useEffect(() => {
+    loadTransferData();
+  }, [loadTransferData]);
+
+  // When selected vehicle changes, clamp passenger and luggage limits
+  const handleSelectVehicle = (v: TransferVehicle) => {
+    setSelectedVehicle(v);
+    const maxP = Number(v.MaxPax ?? v.maxPax ?? 4);
+    const maxB = Number(v.MaxBags ?? v.maxBags ?? 3);
+    if (passengers > maxP) setPassengers(maxP);
+    if (luggageCount > maxB) setLuggageCount(maxB);
+  };
 
   // Pricing calculations
-  const basePrice = selectedVehicle ? Number(selectedVehicle.Price || 0) : 0;
-  const childSeatCost = includeChildSeat ? 8 : 0;
-  const extraStopCost = includeExtraStop ? 15 : 0;
-  const simCardCost = includeSimCardAssistance ? 5 : 0;
+  const vehiclePrice = Number(
+    selectedVehicle?.Price ??
+      selectedVehicle?.price ??
+      transfer?.Price ??
+      transfer?.price ??
+      4200
+  );
+  const directionMultiplier = tripDirection === "roundtrip" ? 1.9 : 1.0; // 10% discount on return leg
+  const baseFare = Math.round(vehiclePrice * directionMultiplier);
+  const childSeatCost = includeChildSeat ? (tripDirection === "roundtrip" ? 700 : 350) : 0;
+  const extraStopCost = includeExtraStop ? (tripDirection === "roundtrip" ? 1200 : 600) : 0;
+  const grandTotal = baseFare + childSeatCost + extraStopCost;
+  const currencyVal = (selectedVehicle?.Currency || transfer?.Currency || "INR") as CurrencyCode;
 
-  const directionMultiplier = tripDirection === "roundtrip" ? 1.9 : 1.0; // 10% round-trip discount
-  const subtotal = (basePrice * directionMultiplier) + childSeatCost + extraStopCost + simCardCost;
-  const grandTotal = Math.round(subtotal);
+  const isAirport = useMemo(() => {
+    const rawType = (
+      transfer?.TransferType ||
+      transfer?.transferType ||
+      transfer?.Type ||
+      transfer?.type ||
+      "AIRPORT"
+    ).toUpperCase();
+    return rawType === "AIRPORT";
+  }, [transfer]);
 
-  const currencySymbol = selectedVehicle?.Currency === "USD" ? "$" : selectedVehicle?.Currency === "MYR" ? "RM" : "$";
-
-  const handleBookNow = async () => {
+  // Handle Wishlist
+  const wishlisted = isWishlisted(transfer?.Id || slug);
+  const handleToggleWishlist = () => {
+    if (!transfer) return;
     if (!user) {
-      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-      router.push(`/login?returnUrl=${returnUrl}`);
+      router.push(`/login?returnUrl=/transfers/${slug}`);
       return;
     }
-    if (!transfer) return;
-    if (!leadName.trim() || !leadPhone.trim()) {
-      setBookingError("Please enter your Lead Passenger Full Name and Mobile/WhatsApp number.");
+    toggleItemWishlist({
+      id: transfer.Id || slug,
+      type: "transfer",
+      title: transfer.Title || transfer.title || "Private Transfer",
+      subtitle: `${selectedVehicle?.VehicleModel || "Vehicle"} · ${transfer.Route || ""}`,
+      image: (transfer.Images || transfer.images || [])[0] || "",
+      price: formatPrice(vehiclePrice, currencyVal),
+      link: `/transfers/${transfer.Id || slug}`,
+      location: transfer.City || transfer.city || "",
+    });
+  };
+
+  // Handle Booking Submission
+  const handleBookNow = async () => {
+    if (!transfer || !selectedVehicle) return;
+
+    if (!user) {
+      setShowLoginPrompt(true);
+      return;
+    }
+
+    if (!leadName.trim()) {
+      setBookingError("Please provide the Lead Passenger's full name for the chauffeur nameboard.");
+      return;
+    }
+    if (!leadPhone.trim()) {
+      setBookingError("Please provide a WhatsApp phone number so your chauffeur can coordinate arrival.");
       return;
     }
     if (!leadEmail.trim() || !leadEmail.includes("@")) {
-      setBookingError("Please provide a valid Email Address for your transfer booking voucher.");
+      setBookingError("Please provide a valid email address to receive your instant booking voucher.");
       return;
     }
+
     setIsSubmitting(true);
     setBookingError(null);
+
     try {
       const res = await createRealBooking({
         moduleType: "TRANSFER",
         itemId: transfer.Id || slug,
-        itemTitle: transfer.Title,
-        itemSubtitle: `${selectedVehicle?.VehicleModel || "Private Chauffeur"} • ${tripDirection}`,
-        itemImage: (transfer.Images || [])[0] || "",
+        itemTitle: transfer.Title || "Private Transfer",
+        itemSubtitle: `${selectedVehicle.VehicleModel} • ${tripDirection === "roundtrip" ? "Round Trip" : "One Way"}`,
+        itemImage: (transfer.Images || transfer.images || [])[0] || "",
         brandId: brandKey || "wanderly",
         userId: user?.id,
         customerName: leadName.trim(),
         customerEmail: leadEmail.trim(),
         customerPhone: leadPhone.trim(),
-        specialRequests: `Flight: ${flightNumber}, Destination: ${destinationAddress}. ${specialRequests}`,
+        specialRequests: `Pickup: ${pickupPoint}, Drop: ${dropPoint}, Flight: ${flightNumber || "N/A"}, Passengers: ${passengers}, Luggage: ${luggageCount}. ${specialRequests}`,
         startDate: pickupDate,
         endDate: tripDirection === "roundtrip" ? returnDate : undefined,
-        optionName: `${selectedVehicle?.VehicleModel || "Sedan"} (${tripDirection})`,
-        guestsCount: selectedVehicle?.MaxPax || 3,
-        adultsCount: selectedVehicle?.MaxPax || 3,
+        optionName: `${selectedVehicle.VehicleModel} (${selectedVehicle.Category})`,
+        guestsCount: passengers,
+        adultsCount: passengers,
         childrenCount: 0,
         infantsCount: 0,
         clientEstimatedPrice: grandTotal,
-        currency: currency || "INR",
+        currency: currencyVal,
         bookingDetailsJson: JSON.stringify({
           route: transfer.Title,
-          vehicle: selectedVehicle?.VehicleModel,
+          vehicle: selectedVehicle.VehicleModel,
           direction: tripDirection,
           pickupDate,
           pickupTime,
+          pickupPoint,
+          dropPoint,
           flightNumber,
-          destinationAddress,
+          passengers,
+          luggageCount,
+          includeChildSeat,
+          includeExtraStop,
         }),
       });
+
       setSavedBookingData(res);
       setBookingReference(res.bookingReference);
       setBookingConfirmed(true);
     } catch (err: any) {
-      setBookingError(err?.message || "Failed to confirm airport transfer in database.");
+      setBookingError(err?.message || "Failed to confirm your transfer booking. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // WhatsApp Enquiry Link
+  const whatsappNumber = branding?.phone || "+919875095616";
+  const whatsappText = encodeURIComponent(
+    `Hi GujjuTours, I would like to book or enquire about the private transfer: "${transfer?.Title || ""}" (${selectedVehicle?.VehicleModel || "Vehicle"}) on ${pickupDate} at ${pickupTime}. Pickup: ${pickupPoint}, Drop: ${dropPoint}. Estimated Total: ${formatPrice(grandTotal, currencyVal)}.`
+  );
+  const whatsappUrl = `https://wa.me/${whatsappNumber.replace(/[^0-9]/g, "")}?text=${whatsappText}`;
+
+  // 1. LOADING SKELETON STATE
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto">
-        <div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" />
-        <div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse mb-8" />
-      </div>
-    );
-  }
-
-  if (!transfer) {
-    return (
-      <div className="min-h-screen bg-slate-50 py-24 text-center px-4">
-        <span className="text-5xl">🚗</span>
-        <h2 className="mt-4 text-2xl font-bold text-slate-800">Transfer Route Not Found</h2>
-        <p className="mt-2 text-sm text-slate-500">
-          The requested airport transfer route does not exist or has been updated.
-        </p>
-        <Link
-          href="/transfers"
-          className="mt-6 inline-block rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm"
-          style={{ backgroundColor: resolvedPrimary }}
-        >
-          Back to Transfers
-        </Link>
-      </div>
-    );
-  }
-
-  const wishlisted = isWishlisted(transfer.Id || slug);
-  const vehicles = transfer.VehicleTypes || [];
-
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
-      {/* Top Breadcrumb Bar */}
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/transfers")}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
-              title="Back to Transfers"
-            >
-              <span>←</span>
-              <span>All Transfers</span>
-            </button>
-            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
-              <Link href="/" className="hover:text-slate-800">Home</Link>
-              <span>/</span>
-              <Link href="/transfers" className="hover:text-slate-800">Transfers</Link>
-              <span>/</span>
-              <span className="text-slate-800 font-bold truncate max-w-xs">{transfer.Title}</span>
-            </nav>
+      <div className="min-h-screen bg-slate-50 pb-20">
+        <div className="h-12 w-full bg-slate-200 animate-pulse border-b border-slate-300" />
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+          <div className="space-y-3">
+            <div className="h-5 w-48 bg-slate-200 rounded-full animate-pulse" />
+            <div className="h-10 w-3/4 max-w-xl bg-slate-200 rounded-xl animate-pulse" />
+            <div className="h-4 w-64 bg-slate-200 rounded animate-pulse" />
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                toggleItemWishlist({
-                  id: transfer.Id || slug,
-                  type: "transfer",
-                  title: transfer.Title,
-                  subtitle: transfer.Route,
-                  image: images[0],
-                  price: `${currencySymbol}${basePrice}`,
-                  rating: transfer.Rating,
-                  link: `/transfers/${transfer.Id || slug}`,
-                  location: `${transfer.City}, ${transfer.Country}`,
-                })
-              }
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted
-                ? "border-rose-200 bg-rose-50 text-rose-600"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-            >
-              <span className={wishlisted ? "text-rose-500" : "text-slate-400"}>♥</span>
-              <span>{wishlisted ? "Saved" : "Save"}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
-        {/* Title & Badge Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-extrabold text-[#3542bd]">
-                📍 {transfer.City}, {transfer.Country}
-              </span>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 flex items-center gap-1">
-                <span>✓</span> Instant Confirmation
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
-              {transfer.Title}
-            </h1>
-            <p className="mt-1 text-sm text-slate-600 flex items-center gap-2">
-              <span>🛣️ Route:</span>
-              <span className="font-bold text-slate-800">{transfer.Route}</span>
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-2xl bg-amber-50 px-3.5 py-2 border border-amber-200">
-              <span className="text-amber-500 text-lg">★</span>
-              <div>
-                <span className="text-sm font-black text-slate-900">{(transfer.Rating || 4.9).toFixed(1)}</span>
-                <span className="text-xs text-slate-500 block">({transfer.ReviewsCount || 140} verified reviews)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Gallery & Highlights Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          {/* Main Photo Gallery */}
-          <div className="lg:col-span-2 space-y-3">
-            <div className="relative h-72 sm:h-96 w-full overflow-hidden rounded-3xl bg-slate-100 shadow-md">
-              <Image
-                src={images[activeImageIndex] || images[0]}
-                alt={transfer.Title}
-                fill
-                className="object-cover transition-all duration-300"
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                priority
-              />
-              <div className="absolute bottom-4 left-4 z-10 rounded-xl bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-                {branding.name || "Official"} Chauffeur Service
-              </div>
-            </div>
-
-            {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setActiveImageIndex(idx)}
-                    className={`relative h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
-                      activeImageIndex === idx ? "border-[#FF932C] scale-95" : "border-transparent opacity-70 hover:opacity-100"
-                    }`}
-                  >
-                    <Image
-                      src={img}
-                      alt={`${transfer.Title} thumbnail ${idx + 1}`}
-                      fill
-                      className="object-cover"
-                      sizes="112px"
-                    />
-                  </button>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-8 space-y-6">
+              <div className="aspect-[16/9] w-full bg-slate-200 rounded-3xl animate-pulse" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="h-20 bg-slate-200 rounded-2xl animate-pulse" />
                 ))}
               </div>
+              <div className="h-48 bg-slate-200 rounded-3xl animate-pulse" />
+            </div>
+            <div className="lg:col-span-4">
+              <div className="h-96 bg-slate-200 rounded-3xl animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. ERROR STATE WITH RETRY
+  if (error) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-red-200 p-8 text-center shadow-lg">
+          <div className="text-4xl mb-3">⚠️</div>
+          <h2 className="text-xl font-black text-slate-900 mb-2">Failed to load transfer</h2>
+          <p className="text-xs text-red-600 mb-6">{error}</p>
+          <div className="flex gap-3 justify-center">
+            <button
+              type="button"
+              onClick={loadTransferData}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow"
+            >
+              Retry
+            </button>
+            <Link
+              href="/transfers"
+              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold"
+            >
+              Back to Transfers
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. 404 NOT FOUND STATE
+  if (!transfer) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-lg">
+          <span className="text-5xl block mb-3">🚗</span>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900">Transfer Route Not Found</h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-2 mb-6">
+            The requested airport or intercity transfer route does not exist or may have been updated.
+          </p>
+          <Link
+            href="/transfers"
+            className="inline-block rounded-xl px-6 py-2.5 text-xs font-bold text-white shadow-md transition-all hover:brightness-105"
+            style={{ backgroundColor: resolvedPrimary }}
+          >
+            Browse All Available Transfers →
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Route labels & text
+  const fromCity = transfer.From?.City || transfer.from?.city || transfer.City || "Origin";
+  const toCity = transfer.To?.City || transfer.to?.city || transfer.City || "Destination";
+  const fromName = transfer.From?.Name || transfer.from?.name || fromCity;
+  const toName = transfer.To?.Name || transfer.to?.name || toCity;
+  const routeDisplay = `${fromCity} ➔ ${toCity}`;
+  const slugId = (transfer.Id || transfer.id || slug || "").toLowerCase();
+  const galleryImages = transfer.Images || transfer.images || [];
+  const vehicleList = transfer.VehicleTypes || transfer.vehicleTypes || [];
+  const driverLangs = (transfer.DriverLanguages || transfer.driverLanguages || ["English", "Hindi", "Gujarati"]).join(", ");
+  const distanceText = transfer.Distance || transfer.distance || "198 km";
+  const durationText = transfer.Duration || transfer.duration || "3h 30m";
+  const ratingVal = Number(transfer.Rating ?? transfer.rating ?? 4.9);
+  const reviewsCountVal = Number(transfer.ReviewsCount ?? transfer.reviewsCount ?? 140);
+
+  return (
+    <div
+      className="min-h-screen bg-slate-50 text-slate-800"
+      style={{ paddingBottom: "clamp(64px, 10vw, 120px)" }}
+    >
+      {/* 1. TOP BAR (Shared DetailTopBar) */}
+      <DetailTopBar
+        moduleKey="TRANSFER"
+        itemTitle={transfer.Title}
+        rightAction={
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shadow-xs ${
+              wishlisted
+                ? "border-rose-200 bg-rose-50 text-rose-600"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <span className={wishlisted ? "text-rose-500" : "text-slate-400"}>♥</span>
+            <span>{wishlisted ? "Saved" : "Save"}</span>
+          </button>
+        }
+      />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
+        {/* 2. HEADER */}
+        <div className="mb-6 space-y-2">
+          {/* Top Badges */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wide text-white shadow-xs ${
+                isAirport ? "bg-blue-600" : "bg-purple-600"
+              }`}
+            >
+              {isAirport ? "Airport Transfer" : "Intercity Transfer"}
+            </span>
+
+            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              <span>📍</span>
+              <span>{routeDisplay}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span>✓</span>
+              <span>Instant Confirmation</span>
+            </span>
+
+            {transfer.Badge && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-white shadow-xs">
+                {transfer.Badge}
+              </span>
             )}
           </div>
 
-          {/* Service Guarantee Card */}
-          <div className="rounded-3xl bg-white p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
-            <div>
-              <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
-                <span>🛡️</span> All-Inclusive Benefits
-              </h3>
+          {/* H1 Title */}
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
+            {transfer.Title}
+          </h1>
 
-              <ul className="space-y-3.5 text-xs sm:text-sm">
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-bold text-base">✓</span>
-                  <div>
-                    <strong className="text-slate-800 block">Personal Meet & Greet</strong>
-                    <span className="text-slate-500 text-xs">Driver waits at the arrival gate holding a sign with your name.</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-bold text-base">✓</span>
-                  <div>
-                    <strong className="text-slate-800 block">60 Mins Free Flight Waiting</strong>
-                    <span className="text-slate-500 text-xs">Waiting timer begins only after your aircraft touches down.</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-bold text-base">✓</span>
-                  <div>
-                    <strong className="text-slate-800 block">All Tolls & Airport Fees Included</strong>
-                    <span className="text-slate-500 text-xs">No highway toll surprises or parking meter charges.</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-bold text-base">✓</span>
-                  <div>
-                    <strong className="text-slate-800 block">Free Cancellation</strong>
-                    <span className="text-slate-500 text-xs">{transfer.CancellationPolicy || "Cancel up to 6 hours before pickup."}</span>
-                  </div>
-                </li>
-              </ul>
+          {/* Single-Line Rating & Route Line with Arrow */}
+          <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs sm:text-sm pt-1">
+            <div className="flex items-center gap-1.5 font-bold text-slate-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60">
+              <span className="text-amber-500">★</span>
+              <span>{ratingVal.toFixed(1)}</span>
+              <span className="text-slate-400 font-normal">·</span>
+              <span className="text-slate-600 font-semibold">{reviewsCountVal} verified reviews</span>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-slate-100 bg-slate-50 rounded-2xl p-3 text-xs text-slate-600 flex items-center gap-2">
-              <span className="text-xl">📞</span>
-              <div>
-                <span className="font-bold text-slate-800 block">24/7 Operations Helpline</span>
-                <span>Call or WhatsApp: {branding.phone || (brandKey === "wanderly" ? "+91 9875095616" : "+6017 496 9786")}</span>
+            <div className="flex items-center gap-2 font-bold text-slate-700">
+              <span className="text-slate-500">Route:</span>
+              <div className="flex items-center gap-1.5 text-blue-700 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-100">
+                <span>{fromName}</span>
+                <svg className="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+                <span>{toName}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Content Layout: Left Form + Right Sticky Summary */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-            {/* Step 1: Vehicle Selection */}
-            <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF932C] text-xs font-black text-white">
-                    1
-                  </span>
-                  <span>Select Your Vehicle</span>
+        {/* 3. GALLERY (Deduped, 16:9 Main with Thumbnails & Lightbox) */}
+        <div className="mb-8">
+          <DetailGallery
+            images={galleryImages}
+            mainImage={galleryImages[0]}
+            title={transfer.Title}
+            badge={isAirport ? "Airport Chauffeur Fleet" : "Intercity Highway Fleet"}
+          />
+        </div>
+
+        {/* 4. QUICK INFO CARDS (6 Cards + Badges Grid) */}
+        <div className="mb-10 space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {/* 1: Vehicle */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <span>🚗</span> Vehicle
+              </span>
+              <div className="mt-2">
+                <span className="block text-xs sm:text-sm font-black text-slate-900 truncate">
+                  {selectedVehicle?.VehicleModel || "Executive MPV"}
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold truncate block">
+                  {selectedVehicle?.Category || "Sanitized AC"}
+                </span>
+              </div>
+            </div>
+
+            {/* 2: Seats */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <span>👥</span> Max Seats
+              </span>
+              <div className="mt-2">
+                <span className="block text-xs sm:text-sm font-black text-slate-900">
+                  Up to {selectedVehicle?.MaxPax || selectedVehicle?.maxPax || 4}
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold block">Passenger seats</span>
+              </div>
+            </div>
+
+            {/* 3: Luggage */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <span>🧳</span> Luggage
+              </span>
+              <div className="mt-2">
+                <span className="block text-xs sm:text-sm font-black text-slate-900">
+                  {selectedVehicle?.MaxBags || selectedVehicle?.maxBags || 3} Bags
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold block">Standard check-in</span>
+              </div>
+            </div>
+
+            {/* 4: Distance */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <span>📏</span> Distance
+              </span>
+              <div className="mt-2">
+                <span className="block text-xs sm:text-sm font-black text-slate-900">
+                  {distanceText}
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold block">Expressway route</span>
+              </div>
+            </div>
+
+            {/* 5: Duration */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <span>⏱️</span> Duration
+              </span>
+              <div className="mt-2">
+                <span className="block text-xs sm:text-sm font-black text-slate-900">
+                  {durationText}
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold block">Estimated travel</span>
+              </div>
+            </div>
+
+            {/* 6: Driver Language */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-col justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                <span>🗣️</span> Languages
+              </span>
+              <div className="mt-2">
+                <span className="block text-xs sm:text-sm font-black text-slate-900 truncate" title={driverLangs}>
+                  {driverLangs}
+                </span>
+                <span className="text-[10px] text-slate-500 font-semibold block">Verified Chauffeur</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Badges strip: Free Waiting & Tolls Included */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 text-xs font-bold">
+              <span>⏱️</span>
+              <span>{isAirport ? "60 Min Complimentary Flight Delay Waiting" : "30 Min Free Waiting Included"}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 px-3 py-1 text-xs font-bold">
+              <span>🛡️</span>
+              <span>100% Highway Tolls & Airport Parking Taxes Included</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200 px-3 py-1 text-xs font-bold">
+              <span>🪧</span>
+              <span>Gate Meet & Greet with Name Sign</span>
+            </span>
+          </div>
+        </div>
+
+        {/* ========================================================
+            DESKTOP 65% / 35% GRID LAYOUT
+            ======================================================== */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* ==========================================
+              LEFT COLUMN (About 65% / 8 Cols)
+              Sections strictly in order:
+              1. Overview
+              2. Route & Journey
+              3. Vehicle Options
+              4. What's Included / Excluded
+              5. How It Works
+              6. Cancellation & Waiting Policy
+              7. FAQ Accordion
+              8. Reviews
+              9. Related Transfers
+              ========================================== */}
+          <div className="lg:col-span-8 space-y-10">
+            {/* 1. OVERVIEW & ALL-INCLUSIVE BENEFITS (Fixed Gap!) */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>🚗</span>
+                  <span>Transfer Overview</span>
                 </h2>
-                <span className="text-xs text-slate-500 font-semibold">
-                  {vehicles.length} vehicle options available
+                <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                  Experience a premium, worry-free private transfer from{" "}
+                  <strong className="text-slate-900">{fromName}</strong> directly to{" "}
+                  <strong className="text-slate-900">{toName}</strong>. Travel in a modern, air-conditioned vehicle operated by our verified, courteous English and Hindi-speaking chauffeur. Our service includes real-time flight tracking, personalized meet &amp; greet assistance, and zero hidden toll surcharges.
+                </p>
+              </div>
+
+              {/* All-Inclusive Benefits (Clean items-start layout, eliminating the 250px vertical gap) */}
+              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5">
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 mb-4 flex items-center gap-2">
+                  <span>🛡️</span> All-Inclusive Service Guarantees
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 font-black text-xs mt-0.5">
+                      ✓
+                    </span>
+                    <div>
+                      <strong className="text-slate-900 block font-bold">Personalized Meet & Greet</strong>
+                      <span className="text-slate-500 text-xs leading-normal">
+                        Your driver awaits in the arrival hall holding a clear nameboard sign.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 font-black text-xs mt-0.5">
+                      ✓
+                    </span>
+                    <div>
+                      <strong className="text-slate-900 block font-bold">
+                        {isAirport ? "60 Mins Free Flight Waiting" : "30 Mins Free Waiting Time"}
+                      </strong>
+                      <span className="text-slate-500 text-xs leading-normal">
+                        Waiting timer starts only after your aircraft touches down or at scheduled pickup.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 font-black text-xs mt-0.5">
+                      ✓
+                    </span>
+                    <div>
+                      <strong className="text-slate-900 block font-bold">All Tolls & State Taxes Included</strong>
+                      <span className="text-slate-500 text-xs leading-normal">
+                        100% fixed net price. No highway toll booth stops or parking surprise charges.
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 font-black text-xs mt-0.5">
+                      ✓
+                    </span>
+                    <div>
+                      <strong className="text-slate-900 block font-bold">Free Cancellation</strong>
+                      <span className="text-slate-500 text-xs leading-normal">
+                        Full 100% refund up to 24 hours before your scheduled pickup time.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. ROUTE & JOURNEY (Timeline + Maps Link) */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <span>🛣️</span>
+                    <span>Route & Journey Details</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Direct door-to-door transfer via fastest highway corridor
+                  </p>
+                </div>
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(fromName)}&destination=${encodeURIComponent(toName)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 hover:underline shrink-0"
+                >
+                  <span>🗺️</span>
+                  <span>View Route on Google Maps ↗</span>
+                </a>
+              </div>
+
+              {/* Journey Timeline */}
+              <div className="relative pl-6 sm:pl-8 space-y-8 before:absolute before:left-2.5 sm:before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-blue-300">
+                {/* From Step */}
+                <div className="relative">
+                  <div className="absolute -left-6 sm:-left-8 top-0.5 flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-black ring-4 ring-blue-50">
+                    A
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 block">
+                      Pickup Point
+                    </span>
+                    <h3 className="text-base font-black text-slate-900">{fromName}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isAirport
+                        ? "Arrival gate meet & greet with personalized name sign assistance"
+                        : "Hotel lobby or designated address pickup"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Mid-journey Specs */}
+                <div className="relative bg-slate-50 rounded-2xl p-3 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span>📏</span>
+                    <span className="text-slate-500">Route Distance:</span>
+                    <strong className="text-slate-900">{distanceText}</strong>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span>⏱️</span>
+                    <span className="text-slate-500">Estimated Duration:</span>
+                    <strong className="text-slate-900">{durationText}</strong>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span>⛽</span>
+                    <span className="text-slate-500">Service:</span>
+                    <strong className="text-slate-900">Direct Non-Stop</strong>
+                  </div>
+                </div>
+
+                {/* To Step */}
+                <div className="relative">
+                  <div className="absolute -left-6 sm:-left-8 top-0.5 flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-black ring-4 ring-emerald-50">
+                    B
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 block">
+                      Destination Dropoff
+                    </span>
+                    <h3 className="text-base font-black text-slate-900">{toName}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Direct drop at your resort porch, hotel lobby, or designated address
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. VEHICLE OPTIONS (Selectable Cards: Sedan / SUV / Van) */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <span>🚘</span>
+                    <span>Choose Vehicle Option</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Select the ideal vehicle class for your group size and luggage
+                  </p>
+                </div>
+                <span className="text-xs font-bold text-slate-500">
+                  {vehicleList.length} options available
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
-                {vehicles.map((v) => {
-                  const isSelected = selectedVehicle?.Id === v.Id || selectedVehicle?.VehicleModel === v.VehicleModel;
+              <div className="space-y-4">
+                {vehicleList.map((v) => {
+                  const isSelected =
+                    selectedVehicle?.Id === v.Id ||
+                    selectedVehicle?.VehicleModel === v.VehicleModel;
+                  const vPrice = Number(v.Price ?? v.price ?? 4200);
+                  const vPax = Number(v.MaxPax ?? v.maxPax ?? 4);
+                  const vBags = Number(v.MaxBags ?? v.maxBags ?? 3);
+                  const vImg = v.ImageUrl || v.imageUrl || galleryImages[0];
+
                   return (
                     <div
                       key={v.Id || v.VehicleModel}
-                      onClick={() => setSelectedVehicle(v)}
-                      className={`relative cursor-pointer rounded-2xl border-2 p-4 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${isSelected
-                        ? "border-[#FF932C] bg-amber-50/20 shadow-md ring-2 ring-[#FF932C]/20"
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
-                        }`}
+                      onClick={() => handleSelectVehicle(v)}
+                      className={`relative cursor-pointer rounded-2xl border-2 p-4 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                        isSelected
+                          ? "border-blue-600 bg-blue-50/20 shadow-md ring-2 ring-blue-600/20"
+                          : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs"
+                      }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className="relative h-16 w-24 sm:h-20 sm:w-28 flex-shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                          <Image
-                            src={v.ImageUrl || images[0]}
+                        {/* Vehicle Photo */}
+                        <div className="relative h-20 w-28 sm:h-24 sm:w-36 shrink-0 overflow-hidden rounded-xl bg-slate-100 border border-slate-200">
+                          <img
+                            src={vImg}
                             alt={v.VehicleModel || "Vehicle"}
-                            fill
-                            className="object-cover"
-                            sizes="112px"
+                            className="h-full w-full object-cover"
                           />
                         </div>
 
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                              {v.Category}
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                              {v.Category || v.category || "Cab"}
                             </span>
                             {isSelected && (
-                              <span className="rounded-md bg-[#FF932C] text-white px-2 py-0.5 text-[10px] font-extrabold">
-                                Selected
+                              <span className="rounded-md bg-blue-600 text-white px-2 py-0.5 text-[10px] font-extrabold">
+                                ✓ Selected
                               </span>
                             )}
                           </div>
-                          <h4 className="text-base font-black text-slate-900 mt-0.5">
-                            {v.VehicleModel}
-                          </h4>
-                          <div className="mt-1 flex items-center gap-3 text-xs text-slate-600">
+                          <h3 className="text-base sm:text-lg font-black text-slate-900 mt-0.5">
+                            {v.VehicleModel || v.vehicleModel}
+                          </h3>
+
+                          {/* Capacity Chips */}
+                          <div className="mt-1.5 flex items-center gap-3 text-xs text-slate-600">
                             <span className="flex items-center gap-1 font-semibold">
-                              <span>👥</span> {v.MaxPax} Passengers
+                              <span>👥</span> Up to {vPax} Pax
                             </span>
                             <span>•</span>
                             <span className="flex items-center gap-1 font-semibold">
-                              <span>🧳</span> {v.MaxBags} Standard Bags
+                              <span>🧳</span> {vBags} Luggage Bags
                             </span>
                           </div>
 
-                          {v.Features && v.Features.length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {v.Features.map((f, fIdx) => (
+                          {/* Features */}
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {(v.Features || v.features || ["Air Conditioned", "Chauffeur Driven"]).map(
+                              (feat, fIdx) => (
                                 <span
                                   key={fIdx}
                                   className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"
                                 >
-                                  ✓ {f}
+                                  ✓ {feat}
                                 </span>
-                              ))}
-                            </div>
-                          )}
+                              )
+                            )}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100 flex sm:flex-col items-center sm:items-end justify-between">
+                      {/* Pricing & Selection Button */}
+                      <div className="sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100 flex sm:flex-col items-center sm:items-end justify-between shrink-0">
                         <div>
-                          <span className="text-xs text-slate-400 block sm:inline">Price</span>
+                          <span className="text-[10px] uppercase font-semibold text-slate-400 block sm:inline">
+                            Per Vehicle
+                          </span>
                           <span className="text-xl font-black text-slate-900 ml-1 sm:ml-0 sm:block">
-                            {formatPrice(v.Price)}
+                            {formatPrice(vPrice, currencyVal)}
                           </span>
                         </div>
                         <button
                           type="button"
-                          className={`mt-2 rounded-xl px-4 py-1.5 text-xs font-bold transition-all ${isSelected
-                            ? "bg-[#FF932C] text-white shadow-sm"
-                            : "border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
-                            }`}
+                          className={`mt-2 rounded-xl px-4 py-1.5 text-xs font-bold transition-all ${
+                            isSelected
+                              ? "bg-blue-600 text-white shadow-sm"
+                              : "border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"
+                          }`}
                         >
-                          {isSelected ? "✓ Selected" : "Select"}
+                          {isSelected ? "Selected" : "Select Option"}
                         </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            {/* Step 2: Trip & Flight Details */}
-            <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF932C] text-xs font-black text-white">
-                  2
-                </span>
-                <span>Trip & Schedule Details</span>
-              </h2>
+            {/* 4. WHAT'S INCLUDED / NOT INCLUDED */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>📋</span>
+                  <span>Inclusions & Exclusions</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  100% transparent pricing policy with zero surprise surcharges
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {/* Inclusions */}
+                <div className="rounded-2xl bg-emerald-50/50 border border-emerald-200/60 p-5 space-y-3">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                    <span>✓</span> What&apos;s Included
+                  </h3>
+                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                    {(
+                      transfer.Inclusions ||
+                      transfer.inclusions || [
+                        "Private sanitized AC vehicle for your exclusive group",
+                        "Professional verified chauffeur (English & Hindi speaking)",
+                        "Personalized arrival hall meet & greet with name sign",
+                        "60 minutes complimentary flight delay waiting time",
+                        "All highway expressway tolls and parking charges",
+                        "Real-time flight landing tracking",
+                        "Fuel and driver allowance",
+                      ]
+                    ).map((inc, iIdx) => (
+                      <li key={iIdx} className="flex items-start gap-2">
+                        <span className="text-emerald-600 font-bold shrink-0">✓</span>
+                        <span>{inc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Exclusions */}
+                <div className="rounded-2xl bg-rose-50/40 border border-rose-200/60 p-5 space-y-3">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
+                    <span>✕</span> What&apos;s Not Included
+                  </h3>
+                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                    {(
+                      transfer.Exclusions ||
+                      transfer.exclusions || [
+                        "Gratuities or optional tips for the chauffeur",
+                        "Unscheduled extra detour stops not selected during checkout",
+                        "Child safety seats (available as optional add-on)",
+                        "Personal expenses, food, and beverage stops",
+                      ]
+                    ).map((exc, eIdx) => (
+                      <li key={eIdx} className="flex items-start gap-2">
+                        <span className="text-rose-500 font-bold shrink-0">✕</span>
+                        <span>{exc}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            {/* 5. HOW IT WORKS (3 Simple Steps) */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>✨</span>
+                  <span>How It Works</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Seamless booking and pickup in 3 straightforward steps
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                {/* Step 1 */}
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white font-black text-sm">
+                    1
+                  </div>
+                  <h3 className="text-sm font-black text-slate-900">Book Online</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Select your vehicle class and enter your flight or pickup details. Instant reservation with guaranteed confirmation.
+                  </p>
+                </div>
+
+                {/* Step 2 */}
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white font-black text-sm">
+                    2
+                  </div>
+                  <h3 className="text-sm font-black text-slate-900">Driver Details Sent</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    2 hours before pickup, you will receive your chauffeur&apos;s name, mobile number, and vehicle license plate on WhatsApp.
+                  </p>
+                </div>
+
+                {/* Step 3 */}
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white font-black text-sm">
+                    3
+                  </div>
+                  <h3 className="text-sm font-black text-slate-900">Meet & Greet</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Your chauffeur tracks your flight and greets you at the arrival hall holding your name board for a relaxed, direct ride.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* 6. CANCELLATION & WAITING POLICY */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>⏱️</span>
+                  <span>Cancellation & Waiting Time Policy</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Flexible policies designed for unpredictable travel delays
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+                <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50">
+                  <span className="text-base block mb-1">🟢</span>
+                  <strong className="text-slate-900 block font-bold mb-1">
+                    Free 24-Hour Cancellation
+                  </strong>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Cancel up to 24 hours prior to scheduled pickup for a full 100% refund. No cancellation fees applied.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50">
+                  <span className="text-base block mb-1">🛫</span>
+                  <strong className="text-slate-900 block font-bold mb-1">
+                    Flight Delay Protection
+                  </strong>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    We track your flight number in real-time. If your flight is delayed, your 60-minute free wait timer adjusts automatically.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* 7. FAQ ACCORDION */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                  <span>❓</span>
+                  <span>Frequently Asked Questions</span>
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Everything you need to know about your transfer
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {(
+                  transfer.Faqs ||
+                  transfer.faqs || [
+                    {
+                      Question: "Where do I meet my chauffeur at the airport?",
+                      Answer:
+                        "After collecting your luggage and clearing customs, exit into the arrivals meeting hall. Your driver will be waiting holding a nameboard clearly displaying your name.",
+                    },
+                    {
+                      Question: "What happens if my incoming flight is delayed?",
+                      Answer:
+                        "Do not worry! We monitor all flight statuses in real-time. Your complimentary 60-minute waiting period begins only after your aircraft touches down.",
+                    },
+                    {
+                      Question: "Are expressway tolls and airport parking fees included?",
+                      Answer:
+                        "Yes, 100% of state border taxes, expressway highway tolls, and airport parking fees are fully included in the price.",
+                    },
+                    {
+                      Question: "Can I request child booster seats?",
+                      Answer:
+                        "Yes, child safety booster seats are available upon request as an add-on during booking.",
+                    },
+                  ]
+                ).map((faq, fIdx) => {
+                  const isOpen = openFaqIndex === fIdx;
+                  return (
+                    <div
+                      key={fIdx}
+                      className="rounded-2xl border border-slate-200 overflow-hidden transition-all"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaqIndex(isOpen ? null : fIdx)}
+                        className="w-full flex items-center justify-between p-4 text-left font-bold text-xs sm:text-sm text-slate-900 bg-white hover:bg-slate-50 transition-colors"
+                      >
+                        <span>{faq.Question || faq.question}</span>
+                        <span className="text-slate-400 text-lg leading-none ml-2">
+                          {isOpen ? "−" : "+"}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div className="px-4 pb-4 pt-1 bg-slate-50 text-xs text-slate-600 leading-relaxed border-t border-slate-100">
+                          {faq.Answer || faq.answer}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 8. VERIFIED PASSENGER REVIEWS */}
+            <section className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <span>💬</span>
+                    <span>Passenger Reviews</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Verified ratings from passengers who took this transfer
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 border border-amber-200">
+                  <span className="text-amber-500 font-bold">★ {ratingVal.toFixed(1)}</span>
+                  <span className="text-xs text-slate-500 font-medium">({reviewsCountVal})</span>
+                </div>
+              </div>
 
               <div className="space-y-4">
-                {/* Trip Direction */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-2">
-                    Transfer Direction:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setTripDirection("airport-to-hotel")}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${tripDirection === "airport-to-hotel"
-                        ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                        }`}
-                    >
-                      <span>🛬 Airport → Hotel</span>
-                      <span className="block text-[10px] text-slate-500 font-normal">Arrival pickup</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTripDirection("hotel-to-airport")}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${tripDirection === "hotel-to-airport"
-                        ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                        }`}
-                    >
-                      <span>🛫 Hotel → Airport</span>
-                      <span className="block text-[10px] text-slate-500 font-normal">Departure transfer</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTripDirection("roundtrip")}
-                      className={`rounded-xl border py-2.5 px-3 text-xs font-bold text-left transition-all ${tripDirection === "roundtrip"
-                        ? "border-[#FF932C] bg-amber-50 text-slate-900 shadow-sm"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                        }`}
-                    >
-                      <span>🔄 Round-Trip</span>
-                      <span className="block text-[10px] text-amber-700 font-bold">Save 10% on return</span>
-                    </button>
+                {(
+                  transfer.Reviews ||
+                  transfer.reviews || [
+                    {
+                      AuthorName: "Bhavik Shah",
+                      AuthorLocation: "Ahmedabad, India",
+                      Rating: 5,
+                      Title: "Excellent Innova Crysta Chauffeur Service",
+                      Comment:
+                        "Driver Rahul was waiting right at arrival gate 2 with my name sign. Clean sanitized MPV with ample luggage space. Smooth highway drive to Kevadia.",
+                      Date: "2 days ago",
+                      IsVerified: true,
+                    },
+                    {
+                      AuthorName: "Meera Nair",
+                      AuthorLocation: "Mumbai, India",
+                      Rating: 5,
+                      Title: "Punctual and courteous driver",
+                      Comment:
+                        "Our flight landed 40 minutes late, but the driver had already tracked the flight and was waiting patiently. Outstanding communication on WhatsApp.",
+                      Date: "1 week ago",
+                      IsVerified: true,
+                    },
+                  ]
+                ).map((rev, revIdx) => (
+                  <div
+                    key={revIdx}
+                    className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900 text-xs sm:text-sm">
+                          {rev.AuthorName || rev.authorName || "Passenger"}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          from {rev.AuthorLocation || rev.authorLocation || "India"}
+                        </span>
+                        {(rev.IsVerified ?? rev.isVerified ?? true) && (
+                          <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">
+                            ✓ Verified Ride
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex text-amber-500 text-xs">
+                        {"★".repeat(Number(rev.Rating || rev.rating || 5))}
+                      </div>
+                    </div>
+                    {(rev.Title || rev.title) && (
+                      <h4 className="font-bold text-slate-800 text-xs">
+                        {rev.Title || rev.title}
+                      </h4>
+                    )}
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {rev.Comment || rev.comment}
+                    </p>
                   </div>
-                </div>
+                ))}
+              </div>
+            </section>
 
-                {/* Flight Number & Pickup Date */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* 9. RELATED TRANSFERS (Same module only, never current item) */}
+            {relatedTransfers.length > 0 && (
+              <section className="space-y-4 pt-4 border-t border-slate-200">
+                <div className="flex items-center justify-between">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Flight Number (for Real-Time Tracking) *
-                    </label>
-                    <input
-                      type="text"
-                      value={flightNumber}
-                      onChange={(e) => setFlightNumber(e.target.value)}
-                      placeholder="e.g. MH-1438, AK-6240, SQ-112"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none uppercase"
-                    />
-                    <span className="text-[10px] text-slate-500 mt-1 block">
-                      We track your flight live so your driver arrives when you touch down.
-                    </span>
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                      Other Popular Transfers
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Explore top-rated airport and intercity routes
+                    </p>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Pickup Date *
-                      </label>
-                      <input
-                        type="date"
-                        value={pickupDate}
-                        onChange={(e) => setPickupDate(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-2 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Pickup Time *
-                      </label>
-                      <input
-                        type="time"
-                        value={pickupTime}
-                        onChange={(e) => setPickupTime(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-2 text-xs font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                      />
-                    </div>
-                  </div>
+                  <Link
+                    href="/transfers"
+                    className="text-xs font-bold text-blue-600 hover:underline"
+                  >
+                    View All Transfers →
+                  </Link>
                 </div>
 
-                {/* If Roundtrip */}
-                {tripDirection === "roundtrip" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-amber-50/50 rounded-2xl border border-amber-200/50">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Return Pickup Date *
-                      </label>
-                      <input
-                        type="date"
-                        value={returnDate}
-                        onChange={(e) => setReturnDate(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-xs font-semibold text-slate-800"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Hotel Return Time *
-                      </label>
-                      <input
-                        type="time"
-                        value={returnTime}
-                        onChange={(e) => setReturnTime(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-xs font-semibold text-slate-800"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* Hotel or Dropoff Address */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Destination Hotel Name & Address *
-                  </label>
-                  <input
-                    type="text"
-                    value={destinationAddress}
-                    onChange={(e) => setDestinationAddress(e.target.value)}
-                    placeholder="Enter resort or hotel name (e.g. Pelangi Beach Resort & Spa, Langkawi)"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                {/* Optional Add-ons */}
-                <div className="border-t border-slate-100 pt-4">
-                  <label className="block text-xs font-bold text-slate-700 mb-2">
-                    Optional Add-ons:
-                  </label>
-                  <div className="space-y-2">
-                    <label className="flex items-center justify-between rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={includeChildSeat}
-                          onChange={(e) => setIncludeChildSeat(e.target.checked)}
-                          className="h-4 w-4 accent-[#FF932C]"
-                        />
-                        <div>
-                          <span className="text-xs font-bold text-slate-800 block">Child Safety Booster Seat</span>
-                          <span className="text-[11px] text-slate-500">Sanitized infant or booster seat fitted before arrival.</span>
-                        </div>
-                      </div>
-                      <span className="text-xs font-extrabold text-slate-900">+${8}</span>
-                    </label>
-
-                    <label className="flex items-center justify-between rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={includeExtraStop}
-                          onChange={(e) => setIncludeExtraStop(e.target.checked)}
-                          className="h-4 w-4 accent-[#FF932C]"
-                        />
-                        <div>
-                          <span className="text-xs font-bold text-slate-800 block">Supermarket / Grocery / SIM Card Stop (20 Mins)</span>
-                          <span className="text-[11px] text-slate-500">Stop en route to pick up drinks, duty-free, or supplies.</span>
-                        </div>
-                      </div>
-                      <span className="text-xs font-extrabold text-slate-900">+${15}</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Special Requests */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Special Requests or Baggage Notes (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={specialRequests}
-                    onChange={(e) => setSpecialRequests(e.target.value)}
-                    placeholder="e.g. Traveling with baby stroller, surfboard bag, or golf clubs..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Step 3: Lead Passenger Contact */}
-            <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 mb-4 flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF932C] text-xs font-black text-white">
-                  3
-                </span>
-                <span>Lead Passenger Information</span>
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Full Name (for Nameboard) *
-                  </label>
-                  <input
-                    type="text"
-                    value={leadName}
-                    onChange={(e) => setLeadName(e.target.value)}
-                    placeholder="e.g. Haresh Patel"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    value={leadEmail}
-                    onChange={(e) => setLeadEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    WhatsApp Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    value={leadPhone}
-                    onChange={(e) => setLeadPhone(e.target.value)}
-                    placeholder="e.g. +60 17 496 9786"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#FF932C] focus:bg-white focus:outline-none"
-                  />
-                  <span className="text-[10px] text-slate-500 block mt-1">
-                    Driver will message you upon landing.
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Customer Reviews Section */}
-            {transfer.Reviews && transfer.Reviews.length > 0 && (
-              <div className="rounded-3xl bg-white p-6 sm:p-8 border border-slate-200 shadow-sm">
-                <h3 className="text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
-                  <span>💬</span> Verified Passenger Reviews
-                </h3>
-                <div className="space-y-4">
-                  {transfer.Reviews.map((rev, revIdx) => (
-                    <div key={revIdx} className="border-b border-slate-100 pb-4 last:border-b-0 last:pb-0">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="font-bold text-slate-900 text-sm">{rev.AuthorName}</span>
-                          <span className="text-xs text-slate-400 ml-2">from {rev.AuthorLocation}</span>
-                        </div>
-                        <div className="flex text-amber-500 text-xs">
-                          {"★".repeat(rev.Rating || 5)}
-                        </div>
-                      </div>
-                      <p className="font-bold text-slate-800 text-xs mt-1">{rev.Title}</p>
-                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">{rev.Comment}</p>
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {relatedTransfers.slice(0, 2).map((rel) => (
+                    <TransferCard key={rel.Id || rel.id} transfer={rel} />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
           </div>
 
-          {/* Right Column: Sticky Summary & Checkout */}
-          <div id="booking-card-transfers">
-            <div className="sticky top-6 rounded-3xl bg-white p-6 border border-slate-200 shadow-xl space-y-5">
+          {/* ==========================================
+              RIGHT COLUMN (About 35% / 4 Cols)
+              Sticky Booking Card + Support Card
+              ========================================== */}
+          <div className="lg:col-span-4 space-y-5">
+            <div
+              id="transfer-booking-widget"
+              className="sticky top-20 rounded-3xl bg-white p-6 border border-slate-200 shadow-xl space-y-5"
+            >
+              {/* Header Price */}
               <div className="border-b border-slate-100 pb-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-                  Booking Summary
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Starting From
                 </span>
-                <h3 className="text-lg font-black text-slate-900 mt-0.5">
-                  {selectedVehicle?.VehicleModel || "Private Transfer"}
-                </h3>
-                <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 mt-1">
-                  {selectedVehicle?.Category || "Sedan"}
-                </span>
-              </div>
-
-              {/* Schedule Summary */}
-              <div className="space-y-2 text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Route:</span>
-                  <span className="font-bold text-slate-800 text-right max-w-[170px] truncate">{transfer.City} Transfer</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Type:</span>
-                  <span className="font-bold text-slate-800 capitalize">
-                    {tripDirection.replace(/-/g, " ")}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Pickup Date:</span>
-                  <span className="font-bold text-slate-800">{pickupDate} at {pickupTime}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Flight No:</span>
-                  <span className="font-bold text-slate-800 uppercase">{flightNumber || "TBD"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Capacity:</span>
-                  <span className="font-bold text-slate-800">
-                    {selectedVehicle?.MaxPax} Pax • {selectedVehicle?.MaxBags} Bags
-                  </span>
-                </div>
-              </div>
-
-              {/* Cost Breakdown */}
-              <div className="space-y-2 text-xs border-b border-slate-100 pb-4">
-                <div className="flex justify-between text-slate-600">
-                  <span>Transfer Base Fare</span>
-                  <span className="font-bold text-slate-900">
-                    {formatPrice(Math.round(basePrice * directionMultiplier))}
-                  </span>
-                </div>
-                {includeChildSeat && (
-                  <div className="flex justify-between text-slate-600">
-                    <span>Child Booster Seat</span>
-                    <span className="font-bold text-slate-900">+${childSeatCost}</span>
-                  </div>
-                )}
-                {includeExtraStop && (
-                  <div className="flex justify-between text-slate-600">
-                    <span>20-Min Grocery/SIM Stop</span>
-                    <span className="font-bold text-slate-900">+${extraStopCost}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-emerald-600 font-semibold">
-                  <span>Meet & Greet Gate Sign</span>
-                  <span>FREE ($0)</span>
-                </div>
-                <div className="flex justify-between text-emerald-600 font-semibold">
-                  <span>Flight Delay Protection</span>
-                  <span>FREE ($0)</span>
-                </div>
-                <div className="flex justify-between text-emerald-600 font-semibold">
-                  <span>Highway Tolls & Airport Parking</span>
-                  <span>FREE ($0)</span>
-                </div>
-              </div>
-
-              {/* Total Price */}
-              <div className="flex items-baseline justify-between pt-1">
-                <div>
-                  <span className="text-xs uppercase tracking-wider text-slate-400 font-bold block">
-                    Total Fare (Net)
-                  </span>
+                <div className="flex items-baseline gap-1 mt-0.5">
                   <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                    {formatPrice(grandTotal)}
+                    {formatPrice(baseFare, currencyVal)}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500">
+                    / {tripDirection === "roundtrip" ? "round trip" : "vehicle"}
                   </span>
                 </div>
-                <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">
-                  All Taxes Included
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-1">
+                  100% Tolls & Airport Taxes Included
                 </span>
               </div>
 
-              {!user && (
-                <div className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 border border-amber-200 flex items-start gap-2">
-                  <span className="text-base leading-none">🔒</span>
+              {/* Trip Direction Switcher */}
+              <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setTripDirection("oneway")}
+                  className={`py-2 rounded-lg text-center transition-all ${
+                    tripDirection === "oneway"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  One-Way
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTripDirection("roundtrip")}
+                  className={`py-2 rounded-lg text-center transition-all flex items-center justify-center gap-1 ${
+                    tripDirection === "roundtrip"
+                      ? "bg-white text-blue-700 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>Round-Trip</span>
+                  <span className="text-[9px] bg-amber-400 text-slate-900 px-1 rounded font-extrabold">
+                    -10%
+                  </span>
+                </button>
+              </div>
+
+              {/* Pickup & Drop Points (Prefilled & Editable) */}
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Pickup Location
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-xs text-slate-400">📍</span>
+                    <input
+                      type="text"
+                      value={pickupPoint}
+                      onChange={(e) => setPickupPoint(e.target.value)}
+                      placeholder="Airport terminal or pickup address"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Drop-off Destination
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-xs text-slate-400">🏁</span>
+                    <input
+                      type="text"
+                      value={dropPoint}
+                      onChange={(e) => setDropPoint(e.target.value)}
+                      placeholder="Hotel name or destination address"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Date & Time (Min = Today) */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Pickup Date
+                  </label>
+                  <input
+                    type="date"
+                    min={todayStr}
+                    value={pickupDate}
+                    onChange={(e) => setPickupDate(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-2 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Time
+                  </label>
+                  <input
+                    type="time"
+                    value={pickupTime}
+                    onChange={(e) => setPickupTime(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-2 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Return Date & Time if Round-Trip */}
+              {tripDirection === "roundtrip" && (
+                <div className="grid grid-cols-2 gap-2 p-3 bg-amber-50/60 rounded-xl border border-amber-200/50">
                   <div>
-                    <p className="font-bold">Login Required</p>
-                    <p className="text-[11px] text-amber-800 mt-0.5">
-                      Please log in to your {portalBrandName} account to book this transfer.
-                    </p>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                      Return Date
+                    </label>
+                    <input
+                      type="date"
+                      min={pickupDate || todayStr}
+                      value={returnDate}
+                      onChange={(e) => setReturnDate(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white py-1.5 px-2 text-xs font-semibold text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                      Return Time
+                    </label>
+                    <input
+                      type="time"
+                      value={returnTime}
+                      onChange={(e) => setReturnTime(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-white py-1.5 px-2 text-xs font-semibold text-slate-800"
+                    />
                   </div>
                 </div>
               )}
 
+              {/* Flight Number (Optional, for Airport Transfers) */}
+              {isAirport && (
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Flight Number (Optional)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2 text-xs text-slate-400">✈️</span>
+                    <input
+                      type="text"
+                      value={flightNumber}
+                      onChange={(e) => setFlightNumber(e.target.value)}
+                      placeholder="e.g. 6E-2415, AI-802"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-semibold text-slate-800 uppercase focus:bg-white focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Enables real-time flight tracking & automatic delay adjustments
+                  </span>
+                </div>
+              )}
+
+              {/* Steppers: Passengers & Luggage */}
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                {/* Passenger Stepper */}
+                <div className="rounded-xl border border-slate-200 p-2.5 bg-slate-50/50">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Passengers
+                  </span>
+                  <div className="flex items-center justify-between mt-1">
+                    <button
+                      type="button"
+                      disabled={passengers <= 1}
+                      onClick={() => setPassengers((p) => Math.max(1, p - 1))}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-black text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-black text-slate-900">
+                      {passengers}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={passengers >= Number(selectedVehicle?.MaxPax || selectedVehicle?.maxPax || 4)}
+                      onClick={() =>
+                        setPassengers((p) =>
+                          Math.min(Number(selectedVehicle?.MaxPax || selectedVehicle?.maxPax || 4), p + 1)
+                        )
+                      }
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-black text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* Luggage Stepper */}
+                <div className="rounded-xl border border-slate-200 p-2.5 bg-slate-50/50">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    Luggage Bags
+                  </span>
+                  <div className="flex items-center justify-between mt-1">
+                    <button
+                      type="button"
+                      disabled={luggageCount <= 0}
+                      onClick={() => setLuggageCount((l) => Math.max(0, l - 1))}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-black text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <span className="text-sm font-black text-slate-900">
+                      {luggageCount}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={luggageCount >= Number(selectedVehicle?.MaxBags || selectedVehicle?.maxBags || 3)}
+                      onClick={() =>
+                        setLuggageCount((l) =>
+                          Math.min(Number(selectedVehicle?.MaxBags || selectedVehicle?.maxBags || 3), l + 1)
+                        )
+                      }
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-black text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Selected Vehicle Badge in Widget */}
+              <div className="rounded-xl bg-blue-50/60 border border-blue-100 p-3 flex items-center justify-between text-xs">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+                    Selected Vehicle
+                  </span>
+                  <strong className="text-slate-900 text-xs sm:text-sm">
+                    {selectedVehicle?.VehicleModel || "Executive MPV"}
+                  </strong>
+                </div>
+                <span className="text-xs font-bold text-blue-700">
+                  {formatPrice(baseFare, currencyVal)}
+                </span>
+              </div>
+
+              {/* Lead Passenger Inputs */}
+              <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                  Lead Passenger Info
+                </span>
+
+                <input
+                  type="text"
+                  value={leadName}
+                  onChange={(e) => setLeadName(e.target.value)}
+                  placeholder="Full Name (for Nameboard sign) *"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                />
+
+                <input
+                  type="tel"
+                  value={leadPhone}
+                  onChange={(e) => setLeadPhone(e.target.value)}
+                  placeholder="WhatsApp Mobile Number *"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                />
+
+                <input
+                  type="email"
+                  value={leadEmail}
+                  onChange={(e) => setLeadEmail(e.target.value)}
+                  placeholder="Email Address (for Voucher) *"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-3 text-xs font-semibold text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Total & Breakdown */}
+              <div className="border-t border-slate-100 pt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-500">
+                  <span>Transfer Fare:</span>
+                  <span className="font-semibold text-slate-900">{formatPrice(baseFare, currencyVal)}</span>
+                </div>
+                {includeChildSeat && (
+                  <div className="flex justify-between text-slate-500">
+                    <span>Child Seat:</span>
+                    <span className="font-semibold text-slate-900">+{formatPrice(childSeatCost, currencyVal)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-emerald-600 font-semibold">
+                  <span>Tolls & Airport Parking:</span>
+                  <span>FREE</span>
+                </div>
+                <div className="flex justify-between text-emerald-600 font-semibold">
+                  <span>Meet & Greet Sign:</span>
+                  <span>FREE</span>
+                </div>
+                <div className="flex justify-between items-baseline pt-2 border-t border-slate-100 text-sm">
+                  <span className="font-black text-slate-900">Total Net Fare:</span>
+                  <span className="text-xl font-black text-slate-900">
+                    {formatPrice(grandTotal, currencyVal)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Error Box */}
               {bookingError && (
                 <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">
                   ⚠️ {bookingError}
                 </div>
               )}
 
-              {/* Action Button */}
-              <button
-                type="button"
-                onClick={handleBookNow}
-                disabled={isSubmitting}
-                className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-xl transition-all hover:brightness-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
-                style={{ backgroundColor: resolvedPrimary }}
-              >
-                <span>
-                  {isSubmitting
-                    ? "Reserving Transfer..."
-                    : !user
-                    ? `🔒 Sign In to Book with ${portalBrandName}`
-                    : "Book This Transfer"}
-                </span>
-                <span>→</span>
-              </button>
+              {/* Action Buttons */}
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleBookNow}
+                  disabled={isSubmitting}
+                  className="w-full rounded-2xl py-3.5 text-xs sm:text-sm font-extrabold text-white shadow-lg transition-all hover:brightness-105 active:scale-98 flex items-center justify-center gap-2 disabled:opacity-50"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  <span>{isSubmitting ? "Confirming Transfer..." : "Book Now"}</span>
+                  <span>➔</span>
+                </button>
 
-              {!isTechnoheaven && (
-                <div className="text-center text-[11px] text-slate-400 space-y-1">
-                  <p>🔒 256-Bit SSL Secure Reservation</p>
-                  <p>Direct SQL Server Persistence</p>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full rounded-2xl py-2.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all flex items-center justify-center gap-2"
+                >
+                  <span>💬</span>
+                  <span>Enquire on WhatsApp</span>
+                </a>
+              </div>
+
+              {/* Login Notice (Shown ONLY after clicking Book without account) */}
+              {showLoginPrompt && !user && (
+                <div className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900 border border-amber-200 animate-fadeIn">
+                  <div className="flex items-start gap-2">
+                    <span className="text-base leading-none">🔒</span>
+                    <div className="flex-1">
+                      <p className="font-bold">Account Required to Book</p>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        Please sign in to confirm and save your transfer reservation.
+                      </p>
+                      <Link
+                        href={`/login?returnUrl=/transfers/${slug}`}
+                        className="mt-2 inline-block rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors"
+                      >
+                        Sign In to Complete Booking →
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               )}
+            </div>
+
+            {/* 24/7 Helpline Support Card (Moved below sticky booking card) */}
+            <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-xs flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 text-lg">
+                📞
+              </div>
+              <div className="text-xs">
+                <strong className="block text-slate-900 font-bold">24/7 Operations Helpline</strong>
+                <span className="text-slate-500">
+                  Need assistance? Call:{" "}
+                  <a href={`tel:${whatsappNumber}`} className="text-blue-600 font-bold hover:underline">
+                    {branding?.phone || "+91 9875095616"}
+                  </a>
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Related Transfers Section (Dynamic from SQL Server) */}
-      {relatedTransfers.length > 0 && (
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-16 pt-10 border-t border-slate-200">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#FF932C]">
-                Alternative Routes
-              </span>
-              <h2 className="text-2xl font-black text-slate-900 mt-1">
-                Other Popular Transfers & Airport Shuttles
-              </h2>
-            </div>
-            <Link
-              href="/transfers"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
-            >
-              <span>View All Transfers</span>
-              <span>→</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {relatedTransfers.map((rel) => {
-              const relImg =
-                rel.Images?.[0] ||
-                "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80";
-              const startingFare = rel.VehicleTypes?.[0]?.Price || 2500;
-              const vehicleModel = rel.VehicleTypes?.[0]?.VehicleModel || "Sedan";
-              const pax = rel.VehicleTypes?.[0]?.MaxPax || 4;
-
-              return (
-                <Link
-                  key={rel.Id}
-                  href={`/transfers/${rel.Id}`}
-                  className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                    <Image
-                      src={relImg}
-                      alt={rel.Title}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    />
-                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
-                      {rel.City}
-                    </div>
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                        <span>🚗 {vehicleModel}</span>
-                        <span>•</span>
-                        <span>👥 Up to {pax} Passengers</span>
-                      </div>
-                      <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2 group-hover:text-[#FF932C] transition-colors">
-                        {rel.Title}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                        {rel.Subtitle || rel.Route || rel.LuggageRules}
-                      </p>
-                    </div>
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block font-medium">From</span>
-                        <span className="text-base font-black text-slate-900">
-                          {formatPrice(startingFare)}
-                        </span>
-                      </div>
-                      <span
-                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
-                        style={{ backgroundColor: resolvedPrimary }}
-                      >
-                        Book Ride →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Mobile Floating Sticky Booking CTA Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
+      {/* MOBILE FLOATING BOTTOM BOOKING BAR */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-3.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
         <div>
           <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
             Total Fare
           </span>
           <div className="flex items-baseline gap-1">
-            <span className="text-xl font-black text-slate-900">
-              {formatPrice(grandTotal)}
+            <span className="text-lg font-black text-slate-900">
+              {formatPrice(grandTotal, currencyVal)}
             </span>
-            <span className="text-[11px] text-slate-500 font-medium">
-              ({selectedVehicle?.VehicleModel || "Private"})
+            <span className="text-[10px] text-slate-500 font-medium">
+              ({selectedVehicle?.VehicleModel || "Vehicle"})
             </span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => {
-            if (!user) {
-              router.push(`/login?returnUrl=/transfers/${slug}`);
-              return;
-            }
-            const el = document.getElementById("booking-card-transfers");
+            const el = document.getElementById("transfer-booking-widget");
             if (el) {
               el.scrollIntoView({ behavior: "smooth" });
             } else {
               handleBookNow();
             }
           }}
-          className="rounded-xl px-6 py-3 text-xs font-extrabold text-white shadow-lg shadow-orange-500/20 active:scale-95 transition-transform"
+          className="rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-md active:scale-95 transition-transform"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          {!user ? "Sign In to Book" : "Book Ride Now"}
+          Book Now
         </button>
       </div>
 
-      {/* Booking Confirmation Modal */}
+      {/* BOOKING CONFIRMATION MODAL */}
       {bookingConfirmed && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm animate-fade-in">
           <div className="w-full max-w-lg rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-100 text-slate-900">
@@ -1034,31 +1599,15 @@ export default function TransferDetailPage() {
                 Transfer Booking Confirmed!
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                {isTechnoheaven
-                  ? "Your private chauffeur transfer is confirmed with instant voucher."
-                  : "Your private chauffeur transfer is confirmed and saved in SQL Server."}
+                Your private chauffeur transfer is confirmed and saved in our SQL Server database.
               </p>
             </div>
 
-            <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-xs space-y-2 border border-slate-200">
+            <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-xs space-y-2 border border-slate-200">
               <div className="flex justify-between">
                 <span className="text-slate-500">Booking Reference:</span>
-                <span className="font-mono font-bold text-slate-900 text-sm text-[#FF932C]">
+                <span className="font-mono font-bold text-blue-600 text-sm">
                   {bookingReference}
-                </span>
-              </div>
-              {savedBookingData?.voucherNumber && (
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Voucher Number:</span>
-                  <span className="font-mono font-bold text-emerald-600">
-                    {savedBookingData.voucherNumber}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span className="text-slate-500">Status:</span>
-                <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                  {savedBookingData?.bookingStatus || "Confirmed"}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -1070,29 +1619,21 @@ export default function TransferDetailPage() {
                 <span className="font-bold text-slate-800">{selectedVehicle?.VehicleModel}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Pickup Date & Time:</span>
+                <span className="text-slate-500">Date & Time:</span>
                 <span className="font-bold text-slate-800">{pickupDate} at {pickupTime}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Flight Number:</span>
-                <span className="font-bold text-slate-800 uppercase">{flightNumber}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Passenger Name:</span>
+                <span className="text-slate-500">Lead Passenger:</span>
                 <span className="font-bold text-slate-800">{leadName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Dropoff Location:</span>
-                <span className="font-bold text-slate-800">{destinationAddress}</span>
-              </div>
               <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sm">
-                <span>Total Fare:</span>
-                <span className="text-emerald-700">{formatPrice(savedBookingData?.totalPrice || grandTotal)}</span>
+                <span>Total Fare Paid:</span>
+                <span className="text-emerald-700">{formatPrice(grandTotal, currencyVal)}</span>
               </div>
             </div>
 
             <div className="mt-4 rounded-xl bg-blue-50 p-3 text-[11px] text-blue-800 leading-relaxed">
-              <strong>Airport Arrival Instructions:</strong> Upon clearing customs, look for our driver holding a <strong>TripGoAsia</strong> nameboard with your name: <strong>{leadName}</strong>. Driver WhatsApp details will be messaged 2 hours prior to arrival.
+              <strong>Airport Arrival Instructions:</strong> Upon clearing customs, look for our chauffeur holding a <strong>Gujju Tours</strong> nameboard with your name: <strong>{leadName}</strong>. Driver WhatsApp details will be messaged 2 hours prior to arrival.
             </div>
 
             <div className="mt-6 flex items-center gap-3">

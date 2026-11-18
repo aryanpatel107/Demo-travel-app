@@ -1,6 +1,10 @@
 "use client";
+import { handleDetailBack, getModuleDisplayName, normalizeModuleKey } from "@/lib/navigation";
+import { DetailGallery } from "@/components/detail/DetailGallery";
+import { DetailTopBar } from "@/components/detail/DetailTopBar";
+import { handleImageError } from "@/lib/images";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo , Suspense } from "react";
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -28,10 +32,12 @@ const TIME_SLOTS = [
   "06:00 PM", "07:00 PM", "08:00 PM", "09:00 PM", "10:00 PM",
 ];
 
-export default function CarRentalDetailPage() {
+function CarRentalDetailPageContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const currentModule = normalizeModuleKey(searchParams?.get("module")) || "CARRENTAL";
+
   const slug = String(params?.slug || "");
 
   const { branding, primaryColor, defaultCurrency, brandKey } = useAppConfig();
@@ -40,7 +46,6 @@ export default function CarRentalDetailPage() {
   const { formatPrice, currency } = useLocalization();
 
   const [car, setCar] = useState<CarRentalDetail | null>(null);
-  const [relatedCars, setRelatedCars] = useState<CarRentalDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
@@ -100,14 +105,6 @@ export default function CarRentalDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getCarRentals(brandKey || "travelpro")
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedCars(all.filter((c) => (c.Id || c.id) !== slug).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -180,7 +177,7 @@ export default function CarRentalDetailPage() {
   const cancellation = car.CancellationPolicy || car.cancellationPolicy || "Free cancellation up to 48 hours before pickup.";
 
   const images = car.Images || car.images || [
-    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
+    "/placeholders/car-rental.svg",
   ];
 
   const features = car.Features || car.features || [];
@@ -258,60 +255,14 @@ export default function CarRentalDetailPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-body pb-24">
-      {/* Top Breadcrumb Bar */}
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/car-rental")}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
-              title="Back to Car Rentals"
-            >
-              <span>←</span>
-              <span>Back to Car Rentals</span>
-            </button>
-            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
-              <Link href="/" className="hover:text-slate-800">
-                Home
-              </Link>
-              <span>/</span>
-              <Link href="/car-rental" className="hover:text-slate-800">
-                Car Rental
-              </Link>
-              <span>/</span>
-              <span className="font-semibold text-slate-900 truncate max-w-xs">{title}</span>
-            </nav>
-          </div>
+      {/* Shared Single-Line Top Bar */}
+      <DetailTopBar
+        moduleKey={currentModule}
+        itemTitle={title}
+        chip={<span className="rounded-full bg-slate-900 px-3 py-1 text-white font-bold">{category} • Verified Fleet</span>}
+      />
 
-          <button
-            type="button"
-            onClick={() => {
-              toggleItemWishlist({
-                id,
-                type: "carrental",
-                title,
-                subtitle,
-                image: images[0],
-                price: `${currencySymbol} ${pricePerDay}/day`,
-                rating,
-                link: `/car-rental/${id}`,
-                location: "Langkawi, Malaysia",
-              });
-            }}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm transition-all ${
-              wish
-                ? "bg-rose-50 text-rose-600 border border-rose-200 font-bold"
-                : "border border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            <span className={wish ? "text-rose-500" : "text-slate-400"}>❤️</span>
-            <span>{wish ? "Saved to Wishlist" : "Save Vehicle"}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-6">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6">
         {/* Title Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div>
@@ -351,39 +302,13 @@ export default function CarRentalDetailPage() {
               LEFT COLUMN (2/3 width): Photos, Specs, Inclusions, Reviews
               ======================================================== */}
           <div className="lg:col-span-2 space-y-8">
-            {/* Gallery Card */}
-            <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
-              <div className="relative h-72 sm:h-96 w-full bg-slate-100">
-                <img
-                  src={images[activeImageIdx] || images[0]}
-                  alt={title}
-                  className="h-full w-full object-cover transition-all duration-300"
-                />
-                <div className="absolute top-4 left-4 rounded-full bg-slate-900/80 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                  Photo {activeImageIdx + 1} of {images.length}
-                </div>
-              </div>
-
-              {/* Thumbnails */}
-              {images.length > 1 && (
-                <div className="flex items-center gap-3 p-3 bg-slate-50 border-t border-slate-100 overflow-x-auto">
-                  {images.map((img, idx) => (
-                    <button
-                      key={img + idx}
-                      type="button"
-                      onClick={() => setActiveImageIdx(idx)}
-                      className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
-                        activeImageIdx === idx
-                          ? "border-[#FF932C] scale-105 shadow-md"
-                          : "border-transparent opacity-70 hover:opacity-100"
-                      }`}
-                    >
-                      <img src={img} alt={`Thumb ${idx + 1}`} className="h-full w-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Unified Deduplicated Gallery */}
+            <DetailGallery
+              images={images}
+              mainImage={images[0]}
+              title={title}
+              badge={car.Category || "Car Rental"}
+            />
 
             {/* Vehicle Specs Grid */}
             <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
@@ -797,105 +722,6 @@ export default function CarRentalDetailPage() {
           </div>
         </div>
 
-        {/* ========================================================
-            RELATED VEHICLES SECTION (Same Brand / City Fleet)
-            ======================================================== */}
-        {relatedCars.length > 0 && (
-          <div className="mt-16 border-t border-slate-200 pt-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#FF932C]">
-                  More from our fleet
-                </span>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
-                  Similar Rental Vehicles
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Compare other verified rental options available in {car?.City || "the same destination"}
-                </p>
-              </div>
-              <Link
-                href="/car-rental"
-                className="text-xs font-bold text-[#FF932C] hover:underline"
-              >
-                Browse All Vehicles →
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {relatedCars.map((relCar) => {
-                const relId = relCar.Id || relCar.id || "";
-                const relTitle = relCar.Title || relCar.title || "Rental Vehicle";
-                const relCategory = relCar.Category || relCar.category || "Economy";
-                const relPrice = Number(relCar.PricePerDay || relCar.pricePerDay || 30);
-                const relImg = relCar.Images?.[0] || "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80";
-                const relSeats = Number(relCar.Seats ?? relCar.seats ?? 5);
-                const relTrans = relCar.Transmission || relCar.transmission || "Automatic";
-                const relFuel = relCar.FuelType || relCar.fuelType || "Petrol";
-
-                return (
-                  <div
-                    key={relId}
-                    className="group flex flex-col justify-between rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                  >
-                    <Link href={`/car-rental/${relId}`} className="block relative">
-                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
-                        <Image
-                          src={relImg}
-                          alt={relTitle}
-                          fill
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                        />
-                        <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-sm">
-                          {relCategory}
-                        </span>
-                        <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-sm flex items-center gap-1">
-                          <span className="text-amber-500">★</span>
-                          <span>{Number(relCar.Rating || relCar.rating || 4.9).toFixed(1)}</span>
-                        </span>
-                      </div>
-
-                      <div className="p-4">
-                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
-                          {relTitle}
-                        </h4>
-                        <span className="text-xs text-slate-500 mt-0.5 block truncate">
-                          📍 {relCar.City || "Langkawi"}, {relCar.Country || "Malaysia"}
-                        </span>
-
-                        <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-600">
-                          <span className="rounded bg-slate-50 border border-slate-100 px-2 py-0.5">
-                            👥 {relSeats} Seats
-                          </span>
-                          <span className="rounded bg-slate-50 border border-slate-100 px-2 py-0.5">
-                            ⚙️ {relTrans}
-                          </span>
-                          <span className="rounded bg-slate-50 border border-slate-100 px-2 py-0.5">
-                            ⛽ {relFuel.split(" ")[0]}
-                          </span>
-                        </div>
-
-                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                          <div>
-                            <span className="text-xs text-slate-400">from </span>
-                            <span className="text-base font-extrabold text-slate-900">
-                              {formatPrice(relPrice)}
-                            </span>
-                            <span className="text-xs text-slate-500"> /day</span>
-                          </div>
-                          <span className="text-xs font-bold text-[#FF932C] group-hover:translate-x-1 transition-transform">
-                            View Details →
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Floating Sticky Booking Bar for Mobile */}
@@ -983,3 +809,10 @@ export default function CarRentalDetailPage() {
   );
 }
 
+export default function CarRentalDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto"><div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" /><div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse" /></div>}>
+      <CarRentalDetailPageContent />
+    </Suspense>
+  );
+}

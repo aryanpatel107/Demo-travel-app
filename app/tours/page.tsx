@@ -1,35 +1,39 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import CrossSellBlock from "@/components/home/CrossSellBlock";
+
+import React, { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { getTours } from "@/lib/moduleDataService";
 import type { TourDetail } from "@/data/detailedModuleData";
+import { handleImageError, getModulePlaceholder } from "@/lib/images";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
 
-export default function ToursListingPage() {
-  const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
+function ToursListingContent() {
+  const { branding, primaryColor, brandKey } = useAppConfig();
+  const searchParams = useSearchParams();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   const [tours, setTours] = useState<TourDetail[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCity, setSelectedCity] = useState("All");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  // Filters initialized from searchParams
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams?.get("destination") || searchParams?.get("search") || searchParams?.get("q") || ""
+  );
+  const [selectedCity, setSelectedCity] = useState(
+    () => searchParams?.get("city") || "All"
+  );
+  const [selectedCategory, setSelectedCategory] = useState(
+    () => searchParams?.get("category") || "All"
+  );
   const [selectedDuration, setSelectedDuration] = useState("All");
   const [sortBy, setSortBy] = useState<"recommended" | "price-asc" | "price-desc" | "rating" | "reviews">("recommended");
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#FF932C";
-  const resolvedSecondary = secondaryColor || branding.secondaryColor || "#3542bd";
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const q = sp.get("destination") || sp.get("search") || "";
-    if (q.trim()) setSearchQuery(q.trim());
-  }, []);
+  const resolvedPrimary = primaryColor || branding?.primaryColor || "#FF932C";
 
   useEffect(() => {
     let isMounted = true;
@@ -68,7 +72,7 @@ export default function ToursListingPage() {
 
   // Filtered and sorted tours
   const filteredTours = useMemo(() => {
-    let result = tours.filter((t) => {
+    const result = tours.filter((t) => {
       // City filter
       if (selectedCity !== "All" && t.City.toLowerCase() !== selectedCity.toLowerCase()) {
         return false;
@@ -115,6 +119,18 @@ export default function ToursListingPage() {
 
     return result;
   }, [tours, selectedCity, selectedCategory, selectedDuration, searchQuery, sortBy]);
+
+  // Active filter check - if no active filters & no search params, render GujjuTours ModuleHomePage
+  const hasActiveFilters = Boolean(
+    searchQuery.trim().length > 0 ||
+    selectedCity !== "All" ||
+    selectedCategory !== "All" ||
+    selectedDuration !== "All"
+  );
+
+  if (!hasActiveFilters && (!searchParams || searchParams.toString().length === 0)) {
+    return <ModuleHomePage module="TOUR" resolvedPrimary={resolvedPrimary} />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
@@ -238,11 +254,10 @@ export default function ToursListingPage() {
               key={city}
               type="button"
               onClick={() => setSelectedCity(city)}
-              className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
-                selectedCity === city
-                  ? "text-white shadow-md"
-                  : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-              }`}
+              className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap shadow-sm ${selectedCity === city
+                ? "text-white shadow-md"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+                }`}
               style={{ backgroundColor: selectedCity === city ? resolvedPrimary : undefined }}
             >
               {city === "All" ? "🌏 All Destinations" : `📍 ${city}`}
@@ -328,13 +343,19 @@ export default function ToursListingPage() {
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTours.map((tour) => {
-              const coverImage = tour.Images?.[0] || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80";
+              const coverImage = tour.Images?.[0] || getModulePlaceholder("tour");
               const targetSlug = tour.Slug || tour.Id;
               const currency = tour.Currency || "USD";
               const currencySymbol = currency === "USD" ? "$" : currency === "MYR" ? "RM" : "$";
               const priceNum = Number(tour.Price || 0);
-              const rating = Number(tour.Rating || 4.9);
-              const reviewsCount = Number(tour.ReviewsCount || 100);
+              const rating =
+                tour.Rating !== undefined && tour.Rating !== null && Number(tour.Rating) > 0
+                  ? Number(tour.Rating)
+                  : null;
+              const reviewsCount =
+                tour.ReviewsCount !== undefined && tour.ReviewsCount !== null && Number(tour.ReviewsCount) > 0
+                  ? Number(tour.ReviewsCount)
+                  : null;
 
               return (
                 <div
@@ -347,12 +368,15 @@ export default function ToursListingPage() {
                       src={coverImage}
                       alt={tour.Title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      onError={(e) => handleImageError(e, "tour")}
                     />
 
                     {/* Duration Badge */}
-                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md shadow-sm">
-                      ⏱ {tour.Duration}
-                    </div>
+                    {tour.Duration ? (
+                      <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md shadow-sm">
+                        ⏱ {tour.Duration}
+                      </div>
+                    ) : null}
 
                     {/* Wishlist Button */}
                     <button
@@ -367,17 +391,16 @@ export default function ToursListingPage() {
                           subtitle: `${tour.City}, ${tour.Country}`,
                           image: coverImage,
                           price: `${currencySymbol}${priceNum}`,
-                          rating,
+                          rating: rating ?? undefined,
                           link: `/tours/${targetSlug}`,
                           badge: tour.Category,
                           location: `${tour.City}, ${tour.Country}`,
                         });
                       }}
-                      className={`absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full shadow-md backdrop-blur-md transition-all ${
-                        isWishlisted(tour.Id)
-                          ? "bg-rose-500 text-white"
-                          : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
-                      }`}
+                      className={`absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full shadow-md backdrop-blur-md transition-all ${isWishlisted(tour.Id)
+                        ? "bg-rose-500 text-white"
+                        : "bg-white/90 text-slate-600 hover:bg-white hover:text-rose-500"
+                        }`}
                       title={isWishlisted(tour.Id) ? "Remove from Wishlist" : "Add to Wishlist"}
                     >
                       <svg
@@ -396,11 +419,15 @@ export default function ToursListingPage() {
                     </button>
 
                     {/* Star Rating Overlay */}
-                    <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md backdrop-blur-sm flex items-center gap-1">
-                      <span className="text-amber-500">★</span>
-                      <span>{rating.toFixed(1)}</span>
-                      <span className="text-slate-400 font-normal">({reviewsCount})</span>
-                    </div>
+                    {rating !== null && (
+                      <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md backdrop-blur-sm flex items-center gap-1">
+                        <span className="text-amber-500">★</span>
+                        <span>{rating.toFixed(1)}</span>
+                        {reviewsCount !== null && (
+                          <span className="text-slate-400 font-normal">({reviewsCount})</span>
+                        )}
+                      </div>
+                    )}
 
                     {/* Instant Confirmation Badge */}
                     <div className="absolute bottom-3 left-3 rounded-lg bg-emerald-600/90 text-white px-2 py-0.5 text-[10px] font-bold backdrop-blur-sm">
@@ -568,6 +595,21 @@ export default function ToursListingPage() {
           </div>
         </div>
       </div>
+      <CrossSellBlock resolvedPrimary={resolvedPrimary} />
     </div>
+  );
+}
+
+export default function ToursListingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <div className="animate-spin h-8 w-8 rounded-full border-b-2 border-orange-500"></div>
+        </div>
+      }
+    >
+      <ToursListingContent />
+    </Suspense>
   );
 }

@@ -14,7 +14,10 @@ public class AppDbContext : DbContext
     {
         base.OnConfiguring(optionsBuilder);
         optionsBuilder.ConfigureWarnings(w =>
-            w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+        {
+            w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning);
+            w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.CollectionWithoutComparer);
+        });
     }
 
     public DbSet<Brand> Brands => Set<Brand>();
@@ -30,6 +33,7 @@ public class AppDbContext : DbContext
     public DbSet<Tour> Tours => Set<Tour>();
     public DbSet<HolidayPackage> HolidayPackages => Set<HolidayPackage>();
     public DbSet<TransferService> TransferServices => Set<TransferService>();
+    public DbSet<TransferVehicleMaster> Vehicles => Set<TransferVehicleMaster>();
     public DbSet<VisaService> VisaServices => Set<VisaService>();
     public DbSet<RestaurantItem> RestaurantItems => Set<RestaurantItem>();
     public DbSet<FlightEnquiry> FlightEnquiries => Set<FlightEnquiry>();
@@ -38,6 +42,20 @@ public class AppDbContext : DbContext
     public DbSet<Cruise> Cruises => Set<Cruise>();
     public DbSet<BuildPackageItem> BuildPackageItems => Set<BuildPackageItem>();
     public DbSet<Booking> Bookings => Set<Booking>();
+
+    // ============================================================
+    // MEDIA & LOCATION MASTER DBSETS
+    // ============================================================
+    public DbSet<TourMedia> TourMedias => Set<TourMedia>();
+    public DbSet<TransferVehicleMedia> TransferVehicleMedias => Set<TransferVehicleMedia>();
+    public DbSet<PackageMedia> PackageMedias => Set<PackageMedia>();
+    public DbSet<HotelMedia> HotelMedias => Set<HotelMedia>();
+    public DbSet<FlightMedia> FlightMedias => Set<FlightMedia>();
+    public DbSet<VisaMedia> VisaMedias => Set<VisaMedia>();
+    public DbSet<RestaurantMedia> RestaurantMedias => Set<RestaurantMedia>();
+    public DbSet<CruiseMedia> CruiseMedias => Set<CruiseMedia>();
+    public DbSet<BuildPackageMedia> BuildPackageMedias => Set<BuildPackageMedia>();
+    public DbSet<LocationImage> LocationImages => Set<LocationImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -1019,17 +1037,73 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(t => t.Id);
             entity.HasIndex(t => t.BrandId);
-            entity.Property(t => t.Images).HasConversion(
-                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                v => System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+
+            entity.Property(t => t.Title).IsRequired(false);
+            entity.Property(t => t.Route).IsRequired(false);
+            entity.Property(t => t.City).IsRequired(false);
+            entity.Property(t => t.Country).IsRequired(false);
+            entity.Property(t => t.TransferType).IsRequired(false);
+            entity.Property(t => t.Distance).IsRequired(false);
+            entity.Property(t => t.Duration).IsRequired(false);
+            entity.Property(t => t.Currency).IsRequired(false);
+            entity.Property(t => t.Badge).IsRequired(false);
+            entity.Property(t => t.LuggageRules).IsRequired(false);
+            entity.Property(t => t.CancellationPolicy).IsRequired(false);
+
+            entity.Property(t => t.From).IsRequired(false).HasConversion(
+                v => v == null ? "{}" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new TransferLocation() : System.Text.Json.JsonSerializer.Deserialize<TransferLocation>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new TransferLocation()
             );
-            entity.Property(t => t.VehicleTypes).HasConversion(
-                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                v => System.Text.Json.JsonSerializer.Deserialize<List<TransferVehicle>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<TransferVehicle>()
+            entity.Property(t => t.To).IsRequired(false).HasConversion(
+                v => v == null ? "{}" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new TransferLocation() : System.Text.Json.JsonSerializer.Deserialize<TransferLocation>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new TransferLocation()
             );
-            entity.Property(t => t.Reviews).HasConversion(
-                v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
-                v => System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            entity.Property(t => t.DriverLanguages).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<string>() : System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Inclusions).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<string>() : System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Exclusions).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<string>() : System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.Faqs).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<FaqItem>() : System.Text.Json.JsonSerializer.Deserialize<List<FaqItem>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<FaqItem>()
+            );
+            entity.Property(t => t.Images).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<string>() : System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(t => t.VehicleTypes).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<TransferVehicle>() : System.Text.Json.JsonSerializer.Deserialize<List<TransferVehicle>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<TransferVehicle>()
+            );
+            entity.Property(t => t.Reviews).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<ModuleReview>() : System.Text.Json.JsonSerializer.Deserialize<List<ModuleReview>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<ModuleReview>()
+            );
+        });
+
+        // ============================================================
+        // TRANSFER VEHICLE MASTER
+        // ============================================================
+        modelBuilder.Entity<TransferVehicleMaster>(entity =>
+        {
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.Name).IsRequired(false);
+            entity.Property(v => v.Category).IsRequired(false);
+            entity.Property(v => v.Image).IsRequired(false);
+            entity.Property(v => v.Gallery).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<string>() : System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
+            );
+            entity.Property(v => v.Features).IsRequired(false).HasConversion(
+                v => v == null ? "[]" : System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                v => string.IsNullOrEmpty(v) ? new List<string>() : System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()
             );
         });
 
@@ -1214,6 +1288,20 @@ public class AppDbContext : DbContext
             entity.HasIndex(b => b.BookingStatus);
             entity.HasIndex(b => b.CreatedAt);
         });
+
+        // ============================================================
+        // MODULE MEDIA & LOCATION MASTER INDICES
+        // ============================================================
+        modelBuilder.Entity<TourMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<TransferVehicleMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<PackageMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<HotelMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<FlightMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<VisaMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<RestaurantMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<CruiseMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<BuildPackageMedia>().HasIndex(m => m.EntityId);
+        modelBuilder.Entity<LocationImage>().HasIndex(m => m.DestinationKey);
 
         // Apply decimal precision across all decimal properties for SQL Server
         foreach (var property in modelBuilder.Model.GetEntityTypes()

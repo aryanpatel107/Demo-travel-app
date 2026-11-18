@@ -1,7 +1,10 @@
 "use client";
+import { handleDetailBack, getModuleDisplayName, normalizeModuleKey } from "@/lib/navigation";
+import { DetailGallery } from "@/components/detail/DetailGallery";
+import { DetailTopBar } from "@/components/detail/DetailTopBar";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, useMemo, Suspense } from "react";
+import { useParams, useRouter , useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
@@ -10,17 +13,19 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { getRestaurantById, getRestaurants, createRealBooking } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 
-export default function RestaurantDetailPage() {
+function RestaurantDetailPageContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const currentModule = normalizeModuleKey(searchParams?.get("module")) || "RESTAURANT";
+
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
   const { user } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
-  const [relatedRestaurants, setRelatedRestaurants] = useState<RestaurantDetail[]>([]);
-  const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const todayStr = new Date().toISOString().split("T")[0];
@@ -44,6 +49,10 @@ export default function RestaurantDetailPage() {
   }, [user]);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+  const galleryImages = useMemo(() => {
+    if (!restaurant) return [];
+    return restaurant.Images || (restaurant as any).images || [];
+  }, [restaurant, slug]);
   const { isWishlisted, toggleItemWishlist } = useWishlist();
 
   useEffect(() => {
@@ -59,14 +68,6 @@ export default function RestaurantDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getRestaurants(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedRestaurants(all.filter((r) => (r.Id || r.id) !== slug).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -108,7 +109,7 @@ export default function RestaurantDetailPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => router.push("/restaurants")}
+              onClick={() => handleDetailBack(router, currentModule)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
               title="Back to Restaurants"
             >
@@ -116,9 +117,9 @@ export default function RestaurantDetailPage() {
               <span>Back to Restaurants</span>
             </button>
             <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
-              <Link href="/" className="hover:text-slate-800">Home</Link>
+              <Link href={`/?module=${currentModule}`} className="hover:text-slate-800">Home</Link>
               <span>/</span>
-              <Link href="/restaurants" className="hover:text-slate-800">Restaurants</Link>
+              <Link href={`/?module=${currentModule}`} className="hover:text-slate-800">{getModuleDisplayName(currentModule)}</Link>
               <span>/</span>
               <span className="text-slate-900 font-semibold truncate max-w-xs">{restaurant.Name}</span>
             </nav>
@@ -172,7 +173,7 @@ export default function RestaurantDetailPage() {
               {restaurant.Name}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              📍 {restaurant.Address}, {restaurant.City}, {restaurant.Country} • 🕒 {restaurant.OpeningHours}
+              📍 {restaurant.Address.includes(restaurant.City) ? `${restaurant.Address}, ${restaurant.Country}` : `${restaurant.Address}, ${restaurant.City}, ${restaurant.Country}`} • 🕒 {restaurant.OpeningHours}
             </p>
           </div>
 
@@ -186,38 +187,45 @@ export default function RestaurantDetailPage() {
           )}
         </div>
 
-        {/* Gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
-          <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
-            <Image
-              src={restaurant.Images[activeImageIndex] || restaurant.Images[0]}
-              alt={restaurant.Name}
-              fill
-              className="object-cover transition-all duration-300"
-              sizes="(max-width: 768px) 100vw, 75vw"
-              priority
-            />
-            <div className="absolute bottom-4 left-4 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
-              Photo {activeImageIndex + 1} of {restaurant.Images.length}
+        
+        {/* Key Specifications Grid */}
+        <div id="rest-key-specs" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-xl text-orange-600">🍲</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Cuisine Type</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{restaurant.Cuisine || "Indian Multi-Cuisine"}</strong>
             </div>
           </div>
-          {restaurant.Images.length > 1 && (
-            <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
-              {restaurant.Images.map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveImageIndex(idx)}
-                  className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${
-                    activeImageIndex === idx ? "ring-4 ring-offset-2 ring-emerald-600 scale-[0.98]" : "opacity-75 hover:opacity-100"
-                  }`}
-                >
-                  <Image src={imgUrl} alt={`Restaurant thumb ${idx + 1}`} fill className="object-cover" sizes="200px" />
-                </button>
-              ))}
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-600">🌱</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Dietary Care</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{restaurant.Features?.[0] || "Pure Veg & Jain Options"}</strong>
             </div>
-          )}
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">⏰</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Opening Hours</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{restaurant.OpeningHours || "11:30 AM - 11:00 PM"}</strong>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-xl text-rose-600">📍</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">City Location</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{restaurant.City || "Prime Downtown"}</strong>
+            </div>
+          </div>
         </div>
+
+        {/* Unified Deduplicated Gallery */}
+        <DetailGallery
+          images={galleryImages}
+          title={restaurant.Name}
+          badge={restaurant.PriceLevel || "Pure Veg"}
+        />
 
         {/* Content & Sticky Reservation Grid */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -479,90 +487,7 @@ export default function RestaurantDetailPage() {
           </div>
         </div>
 
-        {/* Related Restaurants Section (Dynamic from SQL Server) */}
-        {relatedRestaurants.length > 0 && (
-          <div className="mt-16 pt-10 border-t border-slate-200">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-                  Pure Veg & Jain Dining
-                </span>
-                <h2 className="text-2xl font-black text-slate-900 mt-1">
-                  Other Recommended Pure Veg Restaurants
-                </h2>
-              </div>
-              <Link
-                href="/restaurants"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
-              >
-                <span>View All Restaurants</span>
-                <span>→</span>
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {relatedRestaurants.map((rel) => {
-                const relImg =
-                  rel.Images?.[0] ||
-                  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80";
-                const p2 = (rel as any).PriceForTwo ?? (rel as any).priceForTwo ?? 1200;
-
-                return (
-                  <Link
-                    key={rel.Id || rel.id}
-                    href={`/restaurants/${rel.Id || rel.id}`}
-                    className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                  >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                      <Image
-                        src={relImg}
-                        alt={rel.Name}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                      />
-                      <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
-                        📍 {rel.City}
-                      </div>
-                      <div className="absolute top-3 right-3 rounded-full bg-emerald-500 text-white px-2.5 py-0.5 text-[10px] font-bold">
-                        ★ {rel.Rating || 4.8}
-                      </div>
-                    </div>
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <span className="text-xs font-bold text-emerald-600 block">
-                          {rel.Cuisine}
-                        </span>
-                        <h3 className="text-base font-bold text-slate-900 mt-1 line-clamp-2 group-hover:text-emerald-700 transition-colors">
-                          {rel.Name}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                          {(rel as any).Description || rel.Address}
-                        </p>
-                      </div>
-                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-medium">Avg for two</span>
-                          <span className="text-base font-black text-slate-900">
-                            ₹{p2.toLocaleString("en-IN")}
-                          </span>
-                        </div>
-                        <span
-                          className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
-                          style={{ backgroundColor: resolvedPrimary }}
-                        >
-                          Book Table →
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Mobile Floating Sticky Action Bar */}
+      {/* Mobile Floating Sticky Action Bar */}
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
@@ -601,7 +526,7 @@ export default function RestaurantDetailPage() {
         <div className="mt-12 text-center pt-8 border-t border-slate-200">
           <button
             type="button"
-            onClick={() => router.push("/restaurants")}
+            onClick={() => handleDetailBack(router, currentModule)}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 transition-all"
           >
             <span>←</span>
@@ -657,3 +582,10 @@ export default function RestaurantDetailPage() {
   );
 }
 
+export default function RestaurantDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto"><div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" /><div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse" /></div>}>
+      <RestaurantDetailPageContent />
+    </Suspense>
+  );
+}

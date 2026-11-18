@@ -1,29 +1,48 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import CrossSellBlock from "@/components/home/CrossSellBlock";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getVisas } from "@/lib/moduleDataService";
+import { handleImageError } from "@/lib/images";
 import type { VisaDetail } from "@/data/detailedModuleData";
 
-export default function VisasListingPage() {
+function VisasListingContent() {
+  const searchParams = useSearchParams();
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
-  const { formatPrice, t } = useLocalization();
+  const { formatPrice } = useLocalization();
   const [visas, setVisas] = useState<VisaDetail[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+
+  const [searchQuery, setSearchQuery] = useState(() => {
+    return (
+      searchParams?.get("destination") ||
+      searchParams?.get("search") ||
+      searchParams?.get("country") ||
+      ""
+    );
+  });
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const q = sp.get("destination") || sp.get("search") || "";
-    if (q.trim()) setSearchQuery(q.trim());
-  }, []);
+    if (!searchParams) return;
+    const q =
+      searchParams.get("destination") ||
+      searchParams.get("search") ||
+      searchParams.get("country") ||
+      "";
+    if (q.trim() && q !== "All") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSearchQuery(q.trim());
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let isMounted = true;
@@ -44,7 +63,7 @@ export default function VisasListingPage() {
 
   const filteredVisas = useMemo(() => {
     return visas.filter((v) => {
-      if (searchQuery.trim()) {
+      if (searchQuery.trim() && searchQuery !== "All") {
         const q = searchQuery.toLowerCase();
         return (
           v.Country.toLowerCase().includes(q) ||
@@ -55,6 +74,18 @@ export default function VisasListingPage() {
       return true;
     });
   }, [visas, searchQuery]);
+
+  const hasActiveFilters = Boolean(
+    searchParams?.get("destination") ||
+    searchParams?.get("search") ||
+    searchParams?.get("country") ||
+    searchParams?.get("nationality") ||
+    searchParams?.get("livingCountry")
+  );
+
+  if (!hasActiveFilters && (!searchParams || searchParams.toString().length === 0)) {
+    return <ModuleHomePage module="VISA" resolvedPrimary={resolvedPrimary} />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
@@ -106,8 +137,12 @@ export default function VisasListingPage() {
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
             {filteredVisas.map((visa) => {
-              const lowestFee = Math.min(...visa.VisaTypes.map((vt) => vt.Fees));
-              const firstType = visa.VisaTypes[0];
+              const visaTypes = Array.isArray(visa.VisaTypes) ? visa.VisaTypes : [];
+              const lowestFee =
+                visaTypes.length > 0
+                  ? Math.min(...visaTypes.map((vt) => vt.Fees || 0))
+                  : 0;
+              const firstType = visaTypes[0];
               return (
                 <div
                   key={visa.Id}
@@ -121,6 +156,7 @@ export default function VisasListingPage() {
                       src={visa.HeroImage}
                       alt={visa.Country}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      onError={(e) => handleImageError(e, "VISA")}
                     />
                     <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
                       {visa.Country} Tourist E-Visa
@@ -171,7 +207,7 @@ export default function VisasListingPage() {
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {visa.VisaTypes.map((vt, vidx) => (
+                      {visaTypes.map((vt, vidx) => (
                         <span key={vidx} className="rounded-lg bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 border border-slate-100">
                           🛂 {vt.Name} ({vt.ProcessingTime})
                         </span>
@@ -202,6 +238,22 @@ export default function VisasListingPage() {
           </div>
         )}
       </div>
+      <CrossSellBlock resolvedPrimary={resolvedPrimary} />
     </div>
   );
 }
+
+export default function VisasListingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <div className="animate-spin h-8 w-8 rounded-full border-b-2 border-blue-500"></div>
+        </div>
+      }
+    >
+      <VisasListingContent />
+    </Suspense>
+  );
+}
+

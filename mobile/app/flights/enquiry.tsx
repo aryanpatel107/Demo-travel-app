@@ -64,7 +64,7 @@ export default function MobileFlightEnquiryScreen() {
           setFlightOffers(offers);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       mounted = false;
     };
@@ -124,7 +124,7 @@ export default function MobileFlightEnquiryScreen() {
           CabinClass: "Economy",
           Notes: notes,
         });
-      } catch {}
+      } catch { }
 
       // 2. Also register official flight booking in database
       const unitPrice = isTechnoheaven
@@ -136,9 +136,8 @@ export default function MobileFlightEnquiryScreen() {
           (isTechnoheaven && selectedOffer?.Id) ||
           `flight-${origin.toLowerCase().slice(0, 3)}-${destination.toLowerCase().slice(0, 3)}`,
         itemTitle: `Flight Enquiry: ${origin} ➔ ${destination}`,
-        itemSubtitle: `${tripType === "round" ? "Round Trip" : "One Way"} • ${travelers}${
-          selectedOffer?.Airline ? ` • ${selectedOffer.Airline}` : ""
-        }`,
+        itemSubtitle: `${tripType === "round" ? "Round Trip" : "One Way"} • ${travelers}${selectedOffer?.Airline ? ` • ${selectedOffer.Airline}` : ""
+          }`,
         brandId: isTechnoheaven ? "mytravel" : "wanderly",
         userId: user.id,
         customerName: finalName,

@@ -21,6 +21,7 @@ public class CruisesController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Cruise>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? departurePort = null,
         [FromQuery] string? city = null,
         [FromQuery] string? brand = null,
@@ -30,18 +31,22 @@ public class CruisesController : ControllerBase
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "cruise", "cruises" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
+
+
         IQueryable<Cruise> query = _db.Cruises.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
         if (brandAliases.Count > 0)
         {
             query = query.Where(c => brandAliases.Contains(c.BrandId));
-        }
-
-        if (!string.IsNullOrWhiteSpace(departurePort) && !departurePort.Equals("All", StringComparison.OrdinalIgnoreCase))
-        {
-            var p = departurePort.Trim().ToLower();
-            query = query.Where(c => c.DeparturePort.ToLower().Contains(p) || c.PortsOfCall.Any(x => x.ToLower().Contains(p)));
         }
 
         if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -63,6 +68,16 @@ public class CruisesController : ControllerBase
         };
 
         var results = await query.ToListAsync();
+
+        if (!string.IsNullOrWhiteSpace(departurePort) && !departurePort.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var p = departurePort.Trim().ToLower();
+            results = results.Where(c =>
+                (c.DeparturePort != null && c.DeparturePort.ToLower().Contains(p)) ||
+                (c.PortsOfCall != null && c.PortsOfCall.Any(x => x != null && x.ToLower().Contains(p)))
+            ).ToList();
+        }
+
         return Ok(results);
     }
 

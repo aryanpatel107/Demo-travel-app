@@ -1,17 +1,27 @@
 export interface ModuleReview {
   Id?: string;
-  AuthorName: string;
-  AuthorLocation: string;
+  id?: string;
+  AuthorName?: string;
+  authorName?: string;
+  AuthorLocation?: string;
+  authorLocation?: string;
   Rating: number;
-  Title: string;
-  Comment: string;
-  Date: string;
+  rating?: number;
+  Title?: string;
+  title?: string;
+  Comment?: string;
+  comment?: string;
+  Date?: string;
+  date?: string;
   IsVerified?: boolean;
+  isVerified?: boolean;
 }
 
 export interface FaqItem {
-  Question: string;
-  Answer: string;
+  Question?: string;
+  question?: string;
+  Answer?: string;
+  answer?: string;
 }
 
 export interface RoomType {
@@ -129,47 +139,119 @@ export interface PackageDetail {
   Reviews: ModuleReview[];
 }
 
+export interface TransferLocation {
+  name: string;
+  city: string;
+  code?: string;
+  Name?: string;
+  City?: string;
+  Code?: string;
+}
+
 export interface TransferVehicle {
   Id?: string;
+  id?: string;
   VehicleModel?: string;
+  vehicleModel?: string;
   VehicleType?: string;
+  vehicleType?: string;
   Name?: string;
   name?: string;
   Category: string;
+  category?: string;
   MaxPax?: number;
+  maxPax?: number;
   MaxBags?: number;
+  maxBags?: number;
   Capacity?: string | number;
   Luggage?: string | number;
+  seats?: number;
+  bags?: number;
   Price: number;
+  price?: number;
   Currency: string;
+  currency?: string;
   ImageUrl: string;
+  imageUrl?: string;
   Features?: string[];
+  features?: string[];
 }
 
 export interface TransferDetail {
   Id: string;
+  id?: string;
   Slug?: string;
+  slug?: string;
   BrandId: string;
+  brandId?: string;
   IsDemo: boolean;
+  isDemo?: boolean;
   Title: string;
+  title?: string;
   Subtitle?: string;
+  subtitle?: string;
   Route: string;
-  Origin?: string;
-  Destination?: string;
+  route?: string;
+  TransferType?: "AIRPORT" | "INTERCITY";
+  transferType?: "AIRPORT" | "INTERCITY";
+  Type?: "AIRPORT" | "INTERCITY";
+  type?: "AIRPORT" | "INTERCITY";
+  From?: TransferLocation;
+  from?: TransferLocation;
+  To?: TransferLocation;
+  to?: TransferLocation;
+  Distance?: string;
+  distance?: string;
   Duration?: string;
+  duration?: string;
+  Price?: number;
+  price?: number;
+  Currency?: string;
+  currency?: string;
+  Origin?: string;
+  origin?: string;
+  Destination?: string;
+  destination?: string;
   City: string;
+  city?: string;
   Country: string;
-  Badge?: string;
-  LuggageRules: string;
-  CancellationPolicy: string;
-  Rating: number;
-  ReviewsCount: number;
-  Images: string[];
-  Highlights?: string[];
+  country?: string;
+  Badge?: string | null;
+  badge?: string | null;
+  MeetAndGreet?: boolean;
+  meetAndGreet?: boolean;
+  FlightTracking?: boolean;
+  flightTracking?: boolean;
+  FreeWaitingMinutes?: number;
+  freeWaitingMinutes?: number;
+  TollsIncluded?: boolean;
+  tollsIncluded?: boolean;
+  DriverLanguages?: string[];
+  driverLanguages?: string[];
   Inclusions?: string[];
+  inclusions?: string[];
   Exclusions?: string[];
+  exclusions?: string[];
+  LuggageRules: string;
+  luggageRules?: string;
+  CancellationPolicy: string;
+  cancellationPolicy?: string;
+  Rating: number;
+  rating?: number;
+  ReviewsCount: number;
+  reviewsCount?: number;
+  Images: string[];
+  images?: string[];
+  Highlights?: string[];
+  highlights?: string[];
   VehicleTypes: TransferVehicle[];
+  vehicleTypes?: TransferVehicle[];
+  VehicleOptions?: TransferVehicle[];
+  vehicleOptions?: TransferVehicle[];
+  Faqs?: FaqItem[];
+  faqs?: FaqItem[];
   Reviews: ModuleReview[];
+  reviews?: ModuleReview[];
 }
 
 export interface VisaTypeDetail {

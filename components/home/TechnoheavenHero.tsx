@@ -143,14 +143,14 @@ const MODULE_META_MAP: Record<string, ModuleConfigMeta> = {
 };
 
 const MODULE_FALLBACK_IMAGES: Record<string, string> = {
-  HOTEL: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-  TOUR: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
-  PACKAGE: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
-  FLIGHT: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=80",
-  TRANSFER: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80",
-  CARRENTAL: "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
-  CRUISE: "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80",
-  VISA: "https://images.unsplash.com/photo-1534430480872-3498386e7856?auto=format&fit=crop&w=800&q=80",
+  HOTEL: "/placeholders/hotel.svg",
+  TOUR: "/placeholders/tour.svg",
+  PACKAGE: "/placeholders/package.svg",
+  FLIGHT: "/placeholders/flight.svg",
+  TRANSFER: "/placeholders/transfer.svg",
+  CARRENTAL: "/placeholders/car-rental.svg",
+  CRUISE: "/placeholders/cruise.svg",
+  VISA: "/placeholders/visa.svg",
 };
 
 const INITIAL_CARDS: HeroCardItem[] = [

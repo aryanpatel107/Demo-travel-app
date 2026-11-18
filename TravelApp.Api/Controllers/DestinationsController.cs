@@ -50,17 +50,17 @@ public class DestinationsController : ControllerBase
                 d.Description.ToLower().Contains(s));
         }
 
-        // Optional tag filter
-        if (!string.IsNullOrWhiteSpace(tag))
-        {
-            var t = tag.Trim().ToLower();
-            query = query.Where(d => d.Tags.Any(item => item.ToLower() == t));
-        }
-
         var destinations = await query
             .OrderByDescending(d => d.Brand != null)
             .ThenBy(d => d.Id)
             .ToListAsync();
+
+        // Optional tag filter
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            var t = tag.Trim().ToLower();
+            destinations = destinations.Where(d => d.Tags != null && d.Tags.Any(item => item != null && item.ToLower() == t)).ToList();
+        }
 
         return Ok(destinations.Select(ToDto));
     }

@@ -28,7 +28,7 @@ export default function BrandHero({
         }
       : {
           background:
-            "linear-gradient(135deg, rgba(15,23,42,0.88), rgba(15,118,110,0.9)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80') center/cover",
+            "linear-gradient(135deg, rgba(15,23,42,0.88), rgba(15,118,110,0.9))",
           color: "#ffffff",
         };
 

@@ -235,7 +235,7 @@ export default function WishlistPage() {
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       onError={(e) => {
                         e.currentTarget.src =
-                          "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80";
+                          "/placeholders/default.svg";
                       }}
                     />
                     {item.badge && (

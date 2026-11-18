@@ -81,7 +81,7 @@ export default function TechnoheavenModuleSections({ resolvedPrimary }: Technohe
             : packages.map((pkg) => {
                 const pkgImage =
                   pkg.Images?.[0] ||
-                  "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=800&q=80";
+                  "/placeholders/default.svg";
                 const daysText = `${pkg.DurationDays} Days / ${pkg.DurationNights} Nights`;
                 const locationText = pkg.Destinations?.join(", ") || pkg.Title;
                 const tags = (pkg.Inclusions?.length ? pkg.Inclusions : pkg.Destinations || []).slice(0, 3);
@@ -172,7 +172,7 @@ export default function TechnoheavenModuleSections({ resolvedPrimary }: Technohe
               className="group relative h-48 overflow-hidden rounded-2xl border border-white/20 shadow-md transition hover:scale-105"
             >
               <Image
-                src={dest.imageUrl || "https://images.unsplash.com/photo-1506377585622-bedcbb027afc?auto=format&fit=crop&w=600&q=80"}
+                src={dest.imageUrl || "/placeholders/default.svg"}
                 alt={dest.name}
                 fill
                 className="object-cover brightness-[0.75] transition duration-500 group-hover:scale-110 group-hover:brightness-90"

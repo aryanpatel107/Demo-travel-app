@@ -1,33 +1,78 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import CrossSellBlock from "@/components/home/CrossSellBlock";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
+import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getCruises } from "@/lib/moduleDataService";
+import { handleImageError, getModulePlaceholder } from "@/lib/images";
 
-export default function CruisesListingPage() {
+function CruisesContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
-  const { formatPrice, t } = useLocalization();
+  const { formatPrice } = useLocalization();
 
-  const [cruises, setCruises] = useState<any[]>([]);
+  const destinationParam = searchParams.get("destination") || searchParams.get("search") || searchParams.get("city") || "";
+  const departurePortParam = searchParams.get("departurePort") || searchParams.get("port") || "";
+  const durationParam = searchParams.get("duration") || "";
+
+  interface CruiseItem {
+    Id?: string;
+    id?: string;
+    Title?: string;
+    title?: string;
+    Subtitle?: string;
+    subtitle?: string;
+    CruiseLine?: string;
+    cruiseLine?: string;
+    ShipName?: string;
+    shipName?: string;
+    DeparturePort?: string;
+    departurePort?: string;
+    Destination?: string;
+    destination?: string;
+    City?: string;
+    city?: string;
+    DurationDays?: number;
+    durationDays?: number;
+    DurationNights?: number;
+    durationNights?: number;
+    Price?: number;
+    price?: number;
+    PriceFrom?: number;
+    priceFrom?: number;
+    Currency?: string;
+    currency?: string;
+    Badge?: string;
+    badge?: string;
+    Rating?: number;
+    rating?: number;
+    ReviewsCount?: number;
+    reviewsCount?: number;
+    Images?: string[];
+    images?: string[];
+  }
+
+  const [cruises, setCruises] = useState<CruiseItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPort, setSelectedPort] = useState("All");
-  const [selectedDuration, setSelectedDuration] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedPort, setSelectedPort] = useState(() => departurePortParam || "All");
+  const [selectedDuration, setSelectedDuration] = useState(() => durationParam || "All");
+  const [searchQuery, setSearchQuery] = useState(() => destinationParam);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#0284c7";
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const q = sp.get("destination") || sp.get("search") || "";
-    if (q.trim()) setSearchQuery(q.trim());
-  }, []);
+  const hasActiveFilters = Boolean(
+    (searchQuery && searchQuery.trim().length > 0) ||
+    (selectedPort && selectedPort !== "All") ||
+    (selectedDuration && selectedDuration !== "All") ||
+    (searchParams.toString().length > 0)
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -68,11 +113,16 @@ export default function CruisesListingPage() {
         c.Title?.toLowerCase().includes(q) ||
         c.ShipName?.toLowerCase().includes(q) ||
         c.DeparturePort?.toLowerCase().includes(q) ||
-        c.Destination?.toLowerCase().includes(q);
+        c.Destination?.toLowerCase().includes(q) ||
+        c.City?.toLowerCase().includes(q);
 
       return matchPort && matchDuration && matchSearch;
     });
   }, [cruises, selectedPort, selectedDuration, searchQuery]);
+
+  if (!hasActiveFilters) {
+    return <ModuleHomePage module="CRUISE" resolvedPrimary={resolvedPrimary} />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 font-body">
@@ -82,7 +132,7 @@ export default function CruisesListingPage() {
           <nav className="text-xs text-sky-200 mb-2 flex items-center gap-2">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
             <span>/</span>
-            <span className="text-white font-medium">Cruises & Ocean Voyages</span>
+            <span className="text-white font-medium">Cruises &amp; Ocean Voyages</span>
           </nav>
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -91,10 +141,10 @@ export default function CruisesListingPage() {
                 🚢 Premium Cruise Vacations
               </span>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight mt-2 text-white">
-                All-Inclusive Ocean & Island Cruises
+                All-Inclusive Ocean &amp; Island Cruises
               </h1>
               <p className="text-xs sm:text-sm text-sky-100/80 mt-1 max-w-2xl">
-                Experience world-class sailing across Singapore, Dubai Arabian Gulf, Goa & Lakshadweep, and the Mediterranean with full dining and live entertainment.
+                Experience world-class sailing across Singapore, Dubai Arabian Gulf, Goa &amp; Lakshadweep, and the Mediterranean with full dining and live entertainment.
               </p>
             </div>
 
@@ -109,7 +159,7 @@ export default function CruisesListingPage() {
           <div className="mt-8 rounded-2xl bg-white/10 backdrop-blur-md p-3 sm:p-4 border border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">
-                Search Ships & Destinations
+                Search Ships &amp; Destinations
               </label>
               <input
                 type="text"
@@ -176,6 +226,7 @@ export default function CruisesListingPage() {
                 setSelectedPort("All");
                 setSelectedDuration("All");
                 setSearchQuery("");
+                router.push("/cruises");
               }}
               className="mt-4 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm"
               style={{ backgroundColor: resolvedPrimary }}
@@ -186,9 +237,10 @@ export default function CruisesListingPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCruises.map((cruise) => {
-              const id = cruise.Id || cruise.id;
-              const img = (cruise.Images && cruise.Images[0]) || "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80";
+              const id = String(cruise.Id || cruise.id || "");
+              const img = cruise.Images?.[0] || getModulePlaceholder("cruise");
               const isSaved = isWishlisted(id);
+              const priceVal = Number(cruise.Price ?? cruise.PriceFrom ?? cruise.price ?? 0);
 
               return (
                 <div
@@ -200,11 +252,12 @@ export default function CruisesListingPage() {
                     <div className="relative h-52 w-full overflow-hidden bg-slate-100">
                       <img
                         src={img}
-                        alt={cruise.Title}
+                        alt={cruise.Title || "Cruise"}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        onError={(e) => handleImageError(e, "cruise")}
                       />
                       <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                        {cruise.DurationNights} Nights • {cruise.CruiseLine}
+                        {cruise.DurationNights || 3} Nights • {cruise.CruiseLine || "Cruise"}
                       </span>
                       {cruise.Badge && (
                         <span className="absolute top-3 right-3 rounded-full bg-amber-500 text-white px-2.5 py-1 text-[10px] font-bold shadow-md">
@@ -217,10 +270,10 @@ export default function CruisesListingPage() {
                           toggleItemWishlist({
                             id,
                             type: "tour",
-                            title: cruise.Title,
-                            subtitle: `${cruise.ShipName} • ${cruise.DeparturePort}`,
+                            title: cruise.Title || "Cruise Sailing",
+                            subtitle: `${cruise.ShipName || "Cruise Ship"} • ${cruise.DeparturePort || "Port"}`,
                             image: img,
-                            price: `${cruise.Currency || "₹"} ${Number(cruise.PriceFrom || 0).toLocaleString()}`,
+                            price: `${cruise.Currency || "₹"} ${priceVal.toLocaleString()}`,
                             rating: cruise.Rating,
                             link: `/cruises/${id}`,
                           })
@@ -235,21 +288,31 @@ export default function CruisesListingPage() {
                     {/* Content */}
                     <div className="p-5">
                       <div className="flex items-center gap-1.5 text-xs text-sky-700 font-semibold mb-1">
-                        <span>⚓ {cruise.ShipName}</span>
-                        <span className="text-slate-300">•</span>
-                        <span>{cruise.DeparturePort}</span>
+                        <span>⚓ {cruise.ShipName || "Cruise Liner"}</span>
+                        {cruise.DeparturePort && (
+                          <>
+                            <span className="text-slate-300">•</span>
+                            <span>{cruise.DeparturePort}</span>
+                          </>
+                        )}
                       </div>
                       <h3 className="font-extrabold text-base text-slate-900 group-hover:text-sky-600 transition-colors line-clamp-2">
                         {cruise.Title}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-500 line-clamp-2">
-                        {cruise.Subtitle}
-                      </p>
+                      {cruise.Subtitle && (
+                        <p className="mt-1 text-xs text-slate-500 line-clamp-2">
+                          {cruise.Subtitle}
+                        </p>
+                      )}
 
-                      <div className="mt-3 flex items-center gap-1 text-xs font-bold text-amber-500">
-                        <span>★ {Number(cruise.Rating || 4.8).toFixed(1)}</span>
-                        <span className="text-slate-400 font-normal">({cruise.ReviewsCount || 45} reviews)</span>
-                      </div>
+                      {cruise.Rating !== undefined && cruise.Rating !== null && cruise.Rating > 0 && (
+                        <div className="mt-3 flex items-center gap-1 text-xs font-bold text-amber-500">
+                          <span>★ {Number(cruise.Rating).toFixed(1)}</span>
+                          {cruise.ReviewsCount !== undefined && cruise.ReviewsCount !== null && cruise.ReviewsCount > 0 && (
+                            <span className="text-slate-400 font-normal">({cruise.ReviewsCount} reviews)</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -258,7 +321,7 @@ export default function CruisesListingPage() {
                     <div>
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Starting From</span>
                       <span className="text-lg font-black text-slate-900">
-                        {formatPrice(cruise.PriceFrom || 0)}
+                        {formatPrice(priceVal)}
                       </span>
                       <span className="text-[10px] text-slate-400 block">/ guest</span>
                     </div>
@@ -278,7 +341,15 @@ export default function CruisesListingPage() {
           </div>
         )}
       </div>
+      <CrossSellBlock resolvedPrimary={resolvedPrimary} />
     </div>
   );
 }
 
+export default function CruisesListingPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <CruisesContent />
+    </Suspense>
+  );
+}

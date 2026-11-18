@@ -1,13 +1,19 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { getTrips } from "@/lib/apiClient";
 import { getBrandDemoItems } from "@/lib/moduleDataService";
 import { TRAVEL_HERO_VIDEOS, type DemoModuleItem, type TravelHeroVideo } from "@/data/moduleDemoData";
+import {
+  normalizeModuleKey,
+  saveModuleScroll,
+  restoreModuleScroll,
+  VALID_MODULES,
+} from "@/lib/navigation";
 import GujjuModuleSections from "@/components/home/GujjuModuleSections";
 import TravelProModuleSections from "@/components/home/TravelProModuleSections";
 import TechnoheavenHero from "@/components/home/TechnoheavenHero";
@@ -93,63 +99,63 @@ const GUJJU_MODULE_HERO_SCENES: Record<string, ModuleHeroScene> = {
     videoUrl: "/videos/gujju-hero-clip.mp4",
     backupVideoUrl: "/videos/sea-island.mp4",
     underlayImage: "/banners/hotel-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "", // Clip already features "Explore more. Worry less." - kept empty to avoid duplicate display
     accent: "Travel With Confidence",
     badge: "Verified Hotel Deals",
   },
   TOUR: {
     underlayImage: "/banners/activities-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Sightseeing & Desert Safaris",
   },
   PACKAGE: {
     underlayImage: "/banners/packages-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Top Holiday Escapes",
   },
   ACTIVITY: {
     underlayImage: "/banners/activities-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Theme Parks & Tours",
   },
   FLIGHT: {
     underlayImage: "/banners/flight-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Instant Airfare Assistance",
   },
   TRANSFER: {
     underlayImage: "/banners/transfer-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Private Chauffeur Fleet",
   },
   VISA: {
     underlayImage: "/banners/visa-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Fast Document Assistance",
   },
   RESTAURANT: {
     underlayImage: "/banners/restaurant-search.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Curated Indian Restaurants",
   },
   BUILDPACKAGE: {
     underlayImage: "/banners/mice-packages.webp",
-    fallbackImage: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80",
+    fallbackImage: "/placeholders/default.svg",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Custom Holiday Builder",
@@ -260,7 +266,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "car-banner-langkawi",
       destination: "Langkawi & Malaysia",
       tagline: "Self-Drive Freedom Across Malaysia",
-      image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/car-rental",
       alt: "Car Rental in Langkawi, Malaysia | TripgoAsia",
     },
@@ -268,7 +274,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "car-banner-thailand",
       destination: "Phuket & Thailand",
       tagline: "Explore Scenic Coastal Roads",
-      image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/car-rental",
       alt: "Thailand Car Rental Deals | TripgoAsia",
     },
@@ -276,7 +282,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "car-banner-family-mpv",
       destination: "Kuala Lumpur & Beyond",
       tagline: "Spacious 7-Seater Family MPVs & SUVs",
-      image: "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/car-rental",
       alt: "Family MPV Car Hire | TripgoAsia",
     },
@@ -286,7 +292,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "transfer-banner-klia",
       destination: "KLIA & Kuala Lumpur",
       tagline: "Airport Transfer - Direct Pickups & Drops",
-      image: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/transfers",
       alt: "Airport Transfer Kuala Lumpur | TripgoAsia",
     },
@@ -294,7 +300,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "transfer-banner-langkawi",
       destination: "Langkawi Airport (LGK)",
       tagline: "Hassle-Free Island Hotel Transfers",
-      image: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/transfers",
       alt: "Langkawi Airport Transfer | TripgoAsia",
     },
@@ -302,7 +308,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "transfer-banner-bangkok",
       destination: "Bangkok & Phuket",
       tagline: "VIP Chauffeur & Private Minivans",
-      image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/transfers",
       alt: "Bangkok Airport Chauffeur | TripgoAsia",
     },
@@ -312,7 +318,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "hotel-banner-bali-villas",
       destination: "Bali & Langkawi",
       tagline: "Luxury Beach Resorts & Pool Villas",
-      image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/hotels",
       alt: "Luxury Hotels in Bali & Langkawi | TripgoAsia",
     },
@@ -320,7 +326,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "hotel-banner-kl-skyline",
       destination: "Singapore & Kuala Lumpur",
       tagline: "Iconic City Stays with Infinity Pools",
-      image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/hotels",
       alt: "Kuala Lumpur & Singapore Luxury Hotels | TripgoAsia",
     },
@@ -328,7 +334,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "hotel-banner-phuket-resort",
       destination: "Phuket & Krabi",
       tagline: "Tropical Island Hideaways & Private Beaches",
-      image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/hotels",
       alt: "Phuket Beach Resorts | TripgoAsia",
     },
@@ -338,7 +344,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "package-banner-thailand",
       destination: "Thailand Twin Cities",
       tagline: "Handcrafted Multi-Day Holidays",
-      image: "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/packages",
       alt: "Holiday Packages in Thailand | TripgoAsia",
     },
@@ -346,7 +352,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "package-banner-bali",
       destination: "Bali Magical Odyssey",
       tagline: "All-Inclusive Tropical Escapes",
-      image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/packages",
       alt: "Bali Holiday Packages | TripgoAsia",
     },
@@ -354,7 +360,7 @@ const TRIPGO_MODULE_BANNERS: Record<
       id: "package-banner-malaysia",
       destination: "Malaysia Splendors",
       tagline: "KL, Genting & Langkawi Family Getaways",
-      image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=85",
+      image: "/placeholders/default.svg",
       link: "/packages",
       alt: "Malaysia Tour Packages | TripgoAsia",
     },
@@ -421,7 +427,7 @@ function ModuleTabIcon({
   );
 }
 
-export default function HomePage() {
+function HomePageContent() {
   const { branding, remoteConfig, config, contacts, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const router = useRouter();
@@ -549,49 +555,40 @@ export default function HomePage() {
     [rawModules]
   );
 
-  const [activeTab, setActiveTab] = useState<string>("HOTEL");
+  const searchParams = useSearchParams();
+  const queryModule = useMemo(() => {
+    return normalizeModuleKey(searchParams?.get("module") || searchParams?.get("tab"));
+  }, [searchParams]);
 
-  // Sync tab with URL search parameter (?module=TOUR / HOTEL / TRANSFER / PACKAGE / CARRENTAL) and Navbar module clicks
+  // URL is the single source of truth for the active module
+  const [activeTab, setActiveTab] = useState<string>(() => queryModule || "HOTEL");
+
+  // Keep activeTab strictly in sync with URL searchParams (browser back/forward, deep links)
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const modParam = (params.get("module") || params.get("tab") || "").toUpperCase();
-      if (modParam) {
-        if (modParam.includes("TOUR") || modParam.includes("ATTRACTION")) setActiveTab("TOUR");
-        else if (modParam.includes("HOTEL")) setActiveTab("HOTEL");
-        else if (modParam.includes("TRANSFER")) setActiveTab("TRANSFER");
-        else if (modParam.includes("CAR") || modParam.includes("CARRENTAL")) setActiveTab("CARRENTAL");
-        else if (modParam.includes("PACKAGE") || modParam.includes("HOLIDAY")) setActiveTab("PACKAGE");
-      }
-    } catch {
-      // ignore
+    if (queryModule && queryModule !== activeTab) {
+      setActiveTab(queryModule);
     }
+  }, [queryModule, activeTab]);
 
+  // Sync with Navbar or external module switch events
+  useEffect(() => {
     const handleCustomModule = (e: Event) => {
       const ce = e as CustomEvent<{ module: string }>;
-      if (ce.detail?.module) {
-        setActiveTab(ce.detail.module.toUpperCase());
+      const mapped = normalizeModuleKey(ce.detail?.module);
+      if (mapped) {
+        saveModuleScroll(activeTab);
+        setActiveTab(mapped);
+        router.push(`/?module=${mapped}`, { scroll: false });
       }
     };
     window.addEventListener("tripgo_module_change", handleCustomModule);
     return () => window.removeEventListener("tripgo_module_change", handleCustomModule);
-  }, []);
+  }, [activeTab, router]);
 
+  // Restore scroll position when returning from detail page or switching module
   useEffect(() => {
-    if (modulesList.length > 0) {
-      const exists = modulesList.some(
-        (m) => String(m.serviceCode ?? m.code ?? "").toUpperCase() === activeTab
-      );
-      if (!exists) {
-        const hotelMod = modulesList.find((m) => String(m.serviceCode ?? m.code ?? "").toUpperCase().includes("HOTEL"));
-        const targetCode = hotelMod
-          ? String(hotelMod.serviceCode ?? hotelMod.code ?? "").toUpperCase()
-          : String(modulesList[0].serviceCode ?? modulesList[0].code ?? "").toUpperCase();
-        if (targetCode) setActiveTab(targetCode);
-      }
-    }
-  }, [modulesList, activeTab]);
+    restoreModuleScroll(activeTab);
+  }, [activeTab]);
 
   const [userTrips, setUserTrips] = useState<BookedTripItem[]>([]);
   const [loadingUserTrips, setLoadingUserTrips] = useState(false);
@@ -622,9 +619,42 @@ export default function HomePage() {
   // Search State
   const [destination, setDestination] = useState<string>("");
   const [nationality, setNationality] = useState<string>("India");
-  const [checkInDate] = useState<string>("2026-10-01");
-  const [checkOutDate] = useState<string>("2026-10-06");
+
+  // Dynamic date calculation: today/tomorrow onwards, formatted nicely ("01 Dec - 05 Dec")
+  const getDynamicDateInfo = () => {
+    const today = new Date();
+    const checkIn = new Date(today);
+    checkIn.setDate(today.getDate() + 1);
+    const checkOut = new Date(checkIn);
+    checkOut.setDate(checkIn.getDate() + 5);
+
+    const fmtDisplay = (d: Date) => {
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = d.toLocaleString("en-US", { month: "short" });
+      return `${day} ${month}`;
+    };
+    const fmtIso = (d: Date) => d.toISOString().split("T")[0];
+
+    return {
+      todayIso: fmtIso(today),
+      checkInIso: fmtIso(checkIn),
+      checkOutIso: fmtIso(checkOut),
+      displayRange: `${fmtDisplay(checkIn)} - ${fmtDisplay(checkOut)}`,
+      displaySingle: fmtDisplay(checkIn),
+    };
+  };
+
+  const [dateInfo] = useState(getDynamicDateInfo);
+  const [checkInDate, setCheckInDate] = useState<string>(dateInfo.checkInIso);
+  const [checkOutDate, setCheckOutDate] = useState<string>(dateInfo.checkOutIso);
+  const [displayDateRange, setDisplayDateRange] = useState<string>(dateInfo.displayRange);
+  const [displaySingleDate, setDisplaySingleDate] = useState<string>(dateInfo.displaySingle);
   const [guestRooms, setGuestRooms] = useState<string>("2 Guests, 1 Room");
+  const [cruisePort, setCruisePort] = useState<string>("Dubai Marina / Port Rashid");
+  const [cruiseMonth, setCruiseMonth] = useState<string>("Next 30 Days");
+  const [cruiseNights, setCruiseNights] = useState<string>("3-5 Nights");
+  const [cruiseGuests, setCruiseGuests] = useState<string>("2 Guests");
+  const [buildBudget, setBuildBudget] = useState<string>("Premium Luxury");
   const [selectedStar, setSelectedStar] = useState<string>("All");
   const [selectedCategory, setSelectedCategory] = useState<string>("Hotel");
   const [selectedStyle, setSelectedStyle] = useState<string>("All");
@@ -876,8 +906,7 @@ export default function HomePage() {
       accent: "Travel With Confidence",
       subtitle:
         "Handcrafted holiday packages, best hotel rates, seamless visa services, and 24/7 on-ground assistance for unforgettable memories.",
-      bgImage:
-        "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2000&q=80",
+      bgImage: "",
       searchTitle: "Where are you going?",
       searchPlaceholder: "Search Goa, Dubai, Maldives, Kashmir...",
       ctaLabel: "Explore Packages",
@@ -894,8 +923,7 @@ export default function HomePage() {
       accent: "Authentic Asian Escapes",
       subtitle:
         "Curated itineraries across Thailand, Bali, Japan, Vietnam, and Singapore with local insider guides and complete booking flexibility.",
-      bgImage:
-        "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80",
+      bgImage: "",
       searchTitle: "Where in Asia?",
       searchPlaceholder: "Search Bali, Bangkok, Tokyo, Da Nang...",
       ctaLabel: "Explore Asia",
@@ -912,8 +940,7 @@ export default function HomePage() {
       accent: "B2B Wholesale Travel Engine",
       subtitle:
         "Advanced booking engines connecting wholesale hotel inventory, global flight feeds, and real-time XML/API solutions for travel professionals.",
-      bgImage:
-        "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2000&q=80",
+      bgImage: "",
       searchTitle: "Search Global Inventory",
       searchPlaceholder: "Search city, hotel code, or airport...",
       ctaLabel: "Search Inventory",
@@ -929,7 +956,7 @@ export default function HomePage() {
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     subtitle: "Handcrafted holiday packages and best hotel rates for unforgettable memories.",
-    bgImage: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2000&q=80",
+    bgImage: "",
     searchTitle: "Where are you going?",
     searchPlaceholder: "Search destination...",
     ctaLabel: "Search",
@@ -942,7 +969,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full bg-slate-50 font-body text-slate-900">
+    <div className="relative min-h-screen w-full bg-slate-50 font-body text-slate-900 pb-20 sm:pb-28">
       {/* ========================================================
           1) BRAND-SPECIFIC HERO SECTION
           ======================================================== */}
@@ -1150,7 +1177,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => tabsScrollRef.current?.scrollBy({ left: -220, behavior: "smooth" })}
-              className="flex shrink-0 items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors mr-2 shadow-sm text-xs"
+              className="hidden sm:flex shrink-0 items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors mr-2 shadow-sm text-xs"
               aria-label="Scroll left"
             >
               ◀
@@ -1171,16 +1198,13 @@ export default function HomePage() {
                     key={`module-${index}-${code}`}
                     type="button"
                     onClick={() => {
+                      saveModuleScroll(activeTab);
                       setActiveTab(code);
+                      router.push(`/?module=${code}`, { scroll: false });
                       setIsSearching(true);
                       setTimeout(() => setIsSearching(false), 200);
-                      if (typeof window !== "undefined") {
-                        const url = new URL(window.location.href);
-                        url.searchParams.set("module", code);
-                        window.history.replaceState({}, "", url.toString());
-                      }
                     }}
-                    className={`flex shrink-0 min-h-10 sm:min-h-11 items-center gap-2 sm:gap-2.5 rounded-full px-5 py-2 sm:px-6 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 ${
+                    className={`flex shrink-0 min-h-10 sm:min-h-11 items-center gap-2 sm:gap-2.5 rounded-full px-5 py-2 sm:px-6 sm:py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 outline-none focus:outline-none focus-visible:outline-none focus:ring-0 select-none ${
                       isActive
                         ? "text-white shadow-md ring-2 ring-black/5"
                         : "bg-white border border-slate-200/90 text-slate-800 hover:bg-slate-50 hover:border-slate-300"
@@ -1203,7 +1227,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => tabsScrollRef.current?.scrollBy({ left: 220, behavior: "smooth" })}
-              className="flex shrink-0 items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors ml-2 shadow-sm text-xs"
+              className="hidden sm:flex shrink-0 items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors ml-2 shadow-sm text-xs"
               aria-label="Scroll right"
             >
               ▶
@@ -1648,50 +1672,46 @@ export default function HomePage() {
           ) : (
             /* ========================================================
                DEFAULT OTHER BRANDS (Wanderly / Technoheaven)
+               Module-Specific Search Forms for every module
                ======================================================== */
             activeTab.includes("FLIGHT") ? (
+              /* --- FLIGHT SEARCH: From, To, Departure/Return, Travelers & Class --- */
               <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    From (Origin)
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">From (Origin)</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">🛫</span>
                     <input
                       type="text"
                       value={originCity}
                       onChange={(e) => setOriginCity(e.target.value)}
-                      placeholder="Departure city or airport..."
+                      placeholder="Origin e.g. Mumbai, Ahmedabad..."
                       className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    To (Destination)
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">To (Destination)</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">🛬</span>
                     <input
                       type="text"
                       value={toCity}
                       onChange={(e) => setToCity(e.target.value)}
-                      placeholder="Arrival city or airport..."
+                      placeholder="Destination e.g. Dubai, London..."
                       className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Departure / Return
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Departure / Return</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">📅</span>
                     <input
                       type="text"
-                      value={`${checkInDate} - ${checkOutDate}`}
+                      value={displayDateRange}
                       readOnly
                       className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
                     />
@@ -1699,9 +1719,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Travelers & Class
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travelers & Class</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">👤</span>
                     <select
@@ -1722,15 +1740,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (activeBrandKey === "wanderly") {
-                        router.push(`/flights?origin=${encodeURIComponent(originCity)}&destination=${encodeURIComponent(toCity)}`);
-                      } else {
-                        setIsSearching(true);
-                        setTimeout(() => {
-                          setIsSearching(false);
-                          resultsRef.current?.scrollIntoView({ behavior: "smooth" });
-                        }, 300);
-                      }
+                      router.push(`/flights?origin=${encodeURIComponent(originCity)}&destination=${encodeURIComponent(toCity)}`);
                     }}
                     className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
                     style={{ backgroundColor: resolvedPrimary }}
@@ -1739,28 +1749,520 @@ export default function HomePage() {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Destination
-                  </label>
+            ) : activeTab === "TOUR" ? (
+              /* --- TOUR SEARCH: Destination, Travel Date, Travelers --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex flex-col lg:col-span-2">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Destination</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">📍</span>
                     <input
                       type="text"
                       value={destination}
                       onChange={(e) => setDestination(e.target.value)}
-                      placeholder="Search Goa, Dubai, Bali..."
+                      placeholder="Dubai, Singapore, Bali, Goa..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travel Date</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📅</span>
+                    <input
+                      type="text"
+                      value={displayDateRange}
+                      readOnly
+                      className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travelers</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">👥</span>
+                    <select
+                      value={guestRooms}
+                      onChange={(e) => setGuestRooms(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="2 Guests, 1 Room">2 Adults</option>
+                      <option value="1 Guest, 1 Room">1 Adult (Solo)</option>
+                      <option value="Family">Family (2 Adults, 2 Kids)</option>
+                      <option value="Group">Group (6+ Guests)</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end lg:col-span-4 mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/tours${destination ? `?destination=${encodeURIComponent(destination)}` : ""}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Search Attractions & Sightseeing</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === "PACKAGE" ? (
+              /* --- PACKAGE SEARCH: Destination, Travel Date, Travelers --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex flex-col lg:col-span-2">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Destination</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🏖️</span>
+                    <input
+                      type="text"
+                      value={destination}
+                      onChange={(e) => setDestination(e.target.value)}
+                      placeholder="Dubai, Bali, Thailand, Kashmir, Varanasi..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travel Dates</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📅</span>
+                    <input
+                      type="text"
+                      value={displayDateRange}
+                      readOnly
+                      className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travelers</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">👥</span>
+                    <select
+                      value={holidayTravelers}
+                      onChange={(e) => setHolidayTravelers(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="2 Adults">2 Adults (Couple)</option>
+                      <option value="1 Adult">1 Adult (Solo)</option>
+                      <option value="Family">Family (2 Adults, 2 Kids)</option>
+                      <option value="Group">Group (6+ Guests)</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end lg:col-span-4 mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/packages${destination ? `?destination=${encodeURIComponent(destination)}` : ""}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Search Holiday Packages</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === "TRANSFER" ? (
+              /* --- TRANSFER SEARCH: Pickup, Drop, Date & Time, Passengers, Vehicle Type --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Pickup Location</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📍</span>
+                    <input
+                      type="text"
+                      value={pickupLocation}
+                      onChange={(e) => setPickupLocation(e.target.value)}
+                      placeholder="Airport, Hotel or Station..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Drop Location</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🏁</span>
+                    <input
+                      type="text"
+                      value={dropoffLocation}
+                      onChange={(e) => setDropoffLocation(e.target.value)}
+                      placeholder="Hotel, Resort or City..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Date & Time</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">⏰</span>
+                    <input
+                      type="text"
+                      value={`${displaySingleDate}, ${pickupTime}`}
+                      readOnly
+                      className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Vehicle Type</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🚐</span>
+                    <select
+                      value={vehicleClass}
+                      onChange={(e) => setVehicleClass(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="Private Sedan (1-3 Pax)">Sedan (1-3 Pax)</option>
+                      <option value="Luxury MPV (4-6 Pax)">Luxury MPV (4-6 Pax)</option>
+                      <option value="Executive Minivan (7-10 Pax)">VIP Minivan (7-10 Pax)</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/transfers?pickup=${encodeURIComponent(pickupLocation)}&dropoff=${encodeURIComponent(dropoffLocation)}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Search Transfers</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === "VISA" ? (
+              /* --- VISA SEARCH: Country, Nationality, Travel Date (NO ROOMS!) --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Destination Country</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🛂</span>
+                    <input
+                      type="text"
+                      value={visaCountry}
+                      onChange={(e) => setVisaCountry(e.target.value)}
+                      placeholder="Dubai, Singapore, Sri Lanka..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Passport Nationality</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🌐</span>
+                    <select
+                      value={nationality}
+                      onChange={(e) => setNationality(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="India">India (IN)</option>
+                      <option value="United Arab Emirates">UAE (AE)</option>
+                      <option value="United States">USA (US)</option>
+                      <option value="United Kingdom">UK (GB)</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Intended Travel Date</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📅</span>
+                    <input
+                      type="text"
+                      value={displaySingleDate}
+                      readOnly
+                      className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/visas${visaCountry ? `?country=${encodeURIComponent(visaCountry)}` : ""}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Check Requirements</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === "RESTAURANT" ? (
+              /* --- RESTAURANT SEARCH: City, Date, Time, Guests (NO ROOMS!) --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">City / Destination</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🍴</span>
+                    <input
+                      type="text"
+                      value={destination || "Dubai"}
+                      onChange={(e) => setDestination(e.target.value)}
+                      placeholder="Dubai, Bangkok, Bali..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Dining Date</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📅</span>
+                    <input
+                      type="text"
+                      value={displaySingleDate}
+                      readOnly
+                      className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Dining Time</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">⏰</span>
+                    <select
+                      value={diningTime}
+                      onChange={(e) => setDiningTime(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="Lunch: 1:00 PM">Lunch: 1:00 PM</option>
+                      <option value="Dinner: 7:30 PM">Dinner: 7:30 PM</option>
+                      <option value="Dinner: 8:30 PM">Dinner: 8:30 PM</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Guests</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">👥</span>
+                    <select
+                      value={partySize}
+                      onChange={(e) => setPartySize(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="2 Guests">2 Guests</option>
+                      <option value="4 Guests">4 Guests</option>
+                      <option value="6 Guests">6 Guests</option>
+                      <option value="8+ Family Group">8+ Family Group</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/restaurants${destination ? `?city=${encodeURIComponent(destination)}` : ""}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Find Restaurants</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === "CRUISE" ? (
+              /* --- CRUISE SEARCH: Departure Port / Destination, Month, Nights, Guests --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Port / Destination</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">🚢</span>
+                    <input
+                      type="text"
+                      value={cruisePort}
+                      onChange={(e) => setCruisePort(e.target.value)}
+                      placeholder="Dubai Marina, Singapore, Halong..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Sailing Month</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📅</span>
+                    <select
+                      value={cruiseMonth}
+                      onChange={(e) => setCruiseMonth(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="Next 30 Days">Next 30 Days</option>
+                      <option value="December 2026">December 2026</option>
+                      <option value="January 2027">January 2027</option>
+                      <option value="Summer 2027">Summer 2027</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Duration</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">⚓</span>
+                    <select
+                      value={cruiseNights}
+                      onChange={(e) => setCruiseNights(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="Day Cruise">Day Cruise / Evening</option>
+                      <option value="2-4 Nights">2-4 Nights Short Cruise</option>
+                      <option value="5-7 Nights">5-7 Nights Ocean Voyage</option>
+                      <option value="8+ Nights">8+ Nights Grand Voyage</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Guests</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">👥</span>
+                    <select
+                      value={cruiseGuests}
+                      onChange={(e) => setCruiseGuests(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="2 Guests">2 Guests (1 Cabin)</option>
+                      <option value="1 Guest">1 Guest Solo</option>
+                      <option value="Family (4 Guests)">Family (4 Guests)</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/cruises${cruisePort ? `?destination=${encodeURIComponent(cruisePort)}` : ""}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Find Cruises</span>
+                  </button>
+                </div>
+              </div>
+            ) : activeTab === "BUILDPACKAGE" ? (
+              /* --- BUILDPACKAGE SEARCH: Destination, Dates, Travelers, Budget --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Destination</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📍</span>
+                    <input
+                      type="text"
+                      value={destination || "Dubai"}
+                      onChange={(e) => setDestination(e.target.value)}
+                      placeholder="Dubai, Bali, Langkawi..."
+                      className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travel Dates</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📅</span>
+                    <input
+                      type="text"
+                      value={displayDateRange}
+                      readOnly
+                      className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Travelers</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">👥</span>
+                    <select
+                      value={holidayTravelers}
+                      onChange={(e) => setHolidayTravelers(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="2 Adults">2 Adults</option>
+                      <option value="1 Adult">1 Adult Solo</option>
+                      <option value="Family">Family (4 Pax)</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Budget Tier</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">💎</span>
+                    <select
+                      value={buildBudget}
+                      onChange={(e) => setBuildBudget(e.target.value)}
+                      className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
+                    >
+                      <option value="Economy Plus">Economy Plus (3★ - 4★)</option>
+                      <option value="Premium Luxury">Premium Luxury (4★ - 5★)</option>
+                      <option value="Ultra Luxury">Ultra VIP & 5★ Palaces</option>
+                    </select>
+                    <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(`/build-package${destination ? `?destination=${encodeURIComponent(destination)}` : ""}`);
+                    }}
+                    className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    <span>Build Package</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* --- HOTEL SEARCH (DEFAULT): Destination, Nationality, Dates, Guests & Rooms --- */
+              <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="flex flex-col">
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Destination</label>
+                  <div className="relative flex items-center">
+                    <span className="absolute left-3 text-slate-400">📍</span>
+                    <input
+                      type="text"
+                      value={destination}
+                      onChange={(e) => setDestination(e.target.value)}
+                      placeholder="Dubai, Goa, Bali..."
                       className="w-full min-h-11 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 placeholder-slate-400 transition-colors focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Nationality
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Nationality</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">🌐</span>
                     <select
@@ -1777,14 +2279,12 @@ export default function HomePage() {
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Dates
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Dates</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">📅</span>
                     <input
                       type="text"
-                      value={`${checkInDate} - ${checkOutDate}`}
+                      value={displayDateRange}
                       readOnly
                       className="w-full min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-3 text-xs font-semibold text-slate-800 transition-colors focus:bg-white focus:outline-none"
                     />
@@ -1792,9 +2292,7 @@ export default function HomePage() {
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Guests
-                  </label>
+                  <label className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Guests & Rooms</label>
                   <div className="relative flex items-center">
                     <span className="absolute left-3 text-slate-400">👥</span>
                     <select
@@ -1804,6 +2302,7 @@ export default function HomePage() {
                     >
                       <option value="2 Guests, 1 Room">2 Guests, 1 Room</option>
                       <option value="1 Guest, 1 Room">1 Guest, 1 Room</option>
+                      <option value="Family, 2 Rooms">Family, 2 Rooms</option>
                     </select>
                     <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
                   </div>
@@ -1813,20 +2312,12 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (activeBrandKey === "wanderly") {
-                        router.push(`/hotels${destination ? `?destination=${encodeURIComponent(destination)}` : ""}`);
-                      } else {
-                        setIsSearching(true);
-                        setTimeout(() => {
-                          setIsSearching(false);
-                          resultsRef.current?.scrollIntoView({ behavior: "smooth" });
-                        }, 300);
-                      }
+                      router.push(`/hotels${destination ? `?destination=${encodeURIComponent(destination)}` : ""}`);
                     }}
                     className="flex min-h-11 h-11 sm:h-[46px] w-full items-center justify-center gap-2 rounded-xl font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.02] hover:opacity-95"
                     style={{ backgroundColor: resolvedPrimary }}
                   >
-                    <span>Search</span>
+                    <span>Search Hotels</span>
                   </button>
                 </div>
               </div>
@@ -2020,5 +2511,13 @@ export default function HomePage() {
         />
       )}
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <HomePageContent />
+    </Suspense>
   );
 }

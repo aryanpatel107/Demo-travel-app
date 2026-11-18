@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -28,7 +29,8 @@ import { theme } from "@/constants/theme";
 export default function MobileHotelDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "HOTEL").toUpperCase();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
@@ -36,7 +38,6 @@ export default function MobileHotelDetailScreen() {
   const { formatPrice, currency } = useLocalization();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
-  const [relatedHotels, setRelatedHotels] = useState<HotelDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -74,14 +75,6 @@ export default function MobileHotelDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getHotels(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedHotels(all.filter((h) => (h.Id || h.id) !== id).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -151,7 +144,7 @@ export default function MobileHotelDetailScreen() {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={styles.notFoundTitle}>Hotel Not Found</Text>
-        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
           <Text style={styles.backBtnText}>Go Back</Text>
         </Pressable>
       </View>
@@ -179,7 +172,7 @@ export default function MobileHotelDetailScreen() {
           />
           <Pressable
             style={[styles.backIconBtn, { top: insets.top + 10 }]}
-            onPress={() => router.back()}
+            onPress={() => handleMobileDetailBack(router, currentModule)}
           >
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
@@ -387,55 +380,6 @@ export default function MobileHotelDetailScreen() {
               onChangeText={setGuestPhone}
             />
           </View>
-
-          {/* Related Hotels Section */}
-          {relatedHotels.length > 0 && (
-            <View style={{ marginTop: 24, marginBottom: 20 }}>
-              <Text style={{ fontSize: 16, fontWeight: "900", color: "#0F172A", marginBottom: 12 }}>
-                Similar Hotels & Resorts
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
-                {relatedHotels.map((relHotel) => {
-                  const rId = relHotel.Id;
-                  const rName = relHotel.Name || "Hotel";
-                  const rPrice = Number(relHotel.PriceFrom || 0);
-                  const rImg = (relHotel.Images || [])[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80";
-                  return (
-                    <Pressable
-                      key={rId}
-                      style={{
-                        width: 220,
-                        backgroundColor: "#FFFFFF",
-                        borderRadius: 16,
-                        overflow: "hidden",
-                        borderWidth: 1,
-                        borderColor: "#E2E8F0",
-                      }}
-                      onPress={() => router.push(`/hotels/${rId}` as never)}
-                    >
-                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
-                      <View style={{ padding: 10 }}>
-                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
-                          {rName}
-                        </Text>
-                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
-                          {relHotel.StarRating || "4★"} • 📍 {relHotel.City || "Dubai"}
-                        </Text>
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#2563EB" }}>
-                            {formatPrice(rPrice, relHotel.Currency || "INR")}/nt
-                          </Text>
-                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
-                            View →
-                          </Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
         </View>
       </ScrollView>
 

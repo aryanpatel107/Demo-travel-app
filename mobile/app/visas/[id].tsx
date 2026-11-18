@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -28,7 +29,8 @@ import { theme } from "@/constants/theme";
 export default function MobileVisaDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "VISA").toUpperCase();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
@@ -36,7 +38,6 @@ export default function MobileVisaDetailScreen() {
   const { formatPrice } = useLocalization();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
-  const [relatedVisas, setRelatedVisas] = useState<VisaDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -78,14 +79,6 @@ export default function MobileVisaDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getVisas(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedVisas(all.filter((v) => (v.Id || v.id) !== id).slice(0, 4));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -155,7 +148,7 @@ export default function MobileVisaDetailScreen() {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={styles.notFoundTitle}>Visa Service Not Found</Text>
-        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
           <Text style={styles.backBtnText}>Go Back</Text>
         </Pressable>
       </View>
@@ -176,7 +169,7 @@ export default function MobileVisaDetailScreen() {
         >
           <View style={styles.heroWrapper}>
             <Image source={{ uri: visaImages[activeImageIdx] || visaImages[0] }} style={styles.heroImage} contentFit="cover" />
-            <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+            <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
               <Ionicons name="arrow-back" size={22} color="#fff" />
             </Pressable>
             <Pressable
@@ -323,54 +316,6 @@ export default function MobileVisaDetailScreen() {
                 onChangeText={setPhone}
               />
             </View>
-
-            {/* Related Visas Section (Dynamic from SQL Server) */}
-            {relatedVisas.length > 0 && (
-              <View style={styles.relatedSection}>
-                <View style={styles.relatedHeaderRow}>
-                  <Text style={styles.relatedSectionTitle}>Explore Other Visas</Text>
-                  <Pressable onPress={() => router.push("/visas" as never)}>
-                    <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
-                  </Pressable>
-                </View>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.relatedScrollContent}
-                >
-                  {relatedVisas.map((rel) => {
-                    const relImg =
-                      rel.HeroImage ||
-                      "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80";
-                    const startingFee = rel.VisaTypes?.[0]?.Fees || 3000;
-                    const processing = rel.VisaTypes?.[0]?.ProcessingTime || "3-5 Working Days";
-
-                    return (
-                      <Pressable
-                        key={rel.Id || rel.id}
-                        style={styles.relatedCard}
-                        onPress={() => router.push(`/visas/${rel.Id || rel.id}` as never)}
-                      >
-                        <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
-                        <View style={styles.relatedCardBody}>
-                          <Text style={styles.relatedCardCountry}>{rel.Country}</Text>
-                          <Text style={styles.relatedCardTitle} numberOfLines={2}>
-                            {rel.Title}
-                          </Text>
-                          <Text style={styles.relatedCardMeta}>⏱️ {processing}</Text>
-                          <View style={styles.relatedCardPriceRow}>
-                            <Text style={styles.relatedCardPriceLabel}>Fee</Text>
-                            <Text style={styles.relatedCardPrice}>
-                              {formatPrice(startingFee)}
-                            </Text>
-                          </View>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -618,83 +563,6 @@ const styles = StyleSheet.create({
     color: "#B45309",
     marginTop: 2,
     lineHeight: 15,
-  },
-  relatedSection: {
-    marginTop: 24,
-    marginBottom: 16,
-  },
-  relatedHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  relatedSectionTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#0F172A",
-  },
-  seeAllText: {
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  relatedScrollContent: {
-    gap: 12,
-    paddingRight: 16,
-  },
-  relatedCard: {
-    width: 220,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    overflow: "hidden",
-  },
-  relatedCardImage: {
-    width: "100%",
-    height: 120,
-    backgroundColor: "#F1F5F9",
-  },
-  relatedCardBody: {
-    padding: 12,
-  },
-  relatedCardCountry: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#0284C7",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  relatedCardTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#0F172A",
-    marginTop: 3,
-    lineHeight: 17,
-  },
-  relatedCardMeta: {
-    fontSize: 11,
-    color: "#475569",
-    marginTop: 4,
-    fontWeight: "600",
-  },
-  relatedCardPriceRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 4,
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
-  },
-  relatedCardPriceLabel: {
-    fontSize: 10,
-    color: "#64748B",
-  },
-  relatedCardPrice: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#0F172A",
   },
 });
 

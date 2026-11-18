@@ -134,6 +134,13 @@ public class HolidayPackage
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+public class TransferLocation
+{
+    public string Name { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string? Code { get; set; }
+}
+
 public class TransferVehicle
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -147,6 +154,22 @@ public class TransferVehicle
     public List<string> Features { get; set; } = new();
 }
 
+public class TransferVehicleMaster
+{
+    [Key]
+    public string Id { get; set; } = string.Empty; // e.g. "veh-sedan", "veh-innova-crysta"
+    public string Name { get; set; } = string.Empty;
+    public string Category { get; set; } = "Sedan"; // Sedan, SUV, MPV, Ertiga, Van, Minibus, Luxury
+    public int Seats { get; set; } = 4;
+    public int Luggage { get; set; } = 3;
+    public bool Ac { get; set; } = true;
+    public string Image { get; set; } = string.Empty;
+    public List<string> Gallery { get; set; } = new();
+    public List<string> Features { get; set; } = new();
+    public decimal BaseRatePerKm { get; set; } = 14.0m;
+    public decimal MinimumFare { get; set; } = 1200.0m;
+}
+
 public class TransferService
 {
     [Key]
@@ -157,12 +180,30 @@ public class TransferService
     public string Route { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
     public string Country { get; set; } = string.Empty;
+    public string TransferType { get; set; } = "AIRPORT"; // 'AIRPORT' | 'INTERCITY'
+    public TransferLocation From { get; set; } = new();
+    public TransferLocation To { get; set; } = new();
+    public string Distance { get; set; } = string.Empty;
+    public string Duration { get; set; } = string.Empty;
+    public int DistanceKm { get; set; } = 0;
+    public int DurationMinutes { get; set; } = 0;
+    public decimal Price { get; set; }
+    public string Currency { get; set; } = "INR";
+    public string? Badge { get; set; }
+    public bool MeetAndGreet { get; set; } = true;
+    public bool FlightTracking { get; set; } = true;
+    public int FreeWaitingMinutes { get; set; } = 60;
+    public bool TollsIncluded { get; set; } = true;
+    public List<string> DriverLanguages { get; set; } = new() { "English", "Hindi" };
+    public List<string> Inclusions { get; set; } = new();
+    public List<string> Exclusions { get; set; } = new();
     public string LuggageRules { get; set; } = "Standard 1 check-in bag + 1 cabin handbag per passenger.";
-    public string CancellationPolicy { get; set; } = "Free cancellation up to 6 hours before scheduled pickup time.";
+    public string CancellationPolicy { get; set; } = "Free cancellation up to 24 hours before scheduled pickup time.";
     public double Rating { get; set; } = 4.8;
     public int ReviewsCount { get; set; } = 85;
     public List<string> Images { get; set; } = new();
     public List<TransferVehicle> VehicleTypes { get; set; } = new();
+    public List<FaqItem> Faqs { get; set; } = new();
     public List<ModuleReview> Reviews { get; set; } = new();
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
@@ -467,6 +508,44 @@ public class Booking
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// ==========================================
+// MODULE MEDIA & LOCATION MASTER ENTITIES
+// ==========================================
+public class EntityMedia
+{
+    [Key]
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string EntityId { get; set; } = string.Empty;
+    public string Module { get; set; } = string.Empty; // "HOTEL", "TOUR", "PACKAGE", "TRANSFER", "FLIGHT", "VISA", "RESTAURANT", "BUILDPACKAGE", "CRUISE"
+    public string Role { get; set; } = "gallery"; // "main" | "gallery"
+    public int SortOrder { get; set; } = 0;
+    public string Url { get; set; } = string.Empty;
+    public string Alt { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+}
+
+public class TourMedia : EntityMedia { }
+public class TransferVehicleMedia : EntityMedia { }
+public class PackageMedia : EntityMedia { }
+public class HotelMedia : EntityMedia { }
+public class FlightMedia : EntityMedia { }
+public class VisaMedia : EntityMedia { }
+public class RestaurantMedia : EntityMedia { }
+public class CruiseMedia : EntityMedia { }
+public class BuildPackageMedia : EntityMedia { }
+
+public class LocationImage
+{
+    [Key]
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string DestinationKey { get; set; } = string.Empty; // e.g. "dwarka-somnath", "varanasi", "dubai", "bali"
+    public string Name { get; set; } = string.Empty;
+    public string Country { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string Alt { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
 }
 
 

@@ -145,8 +145,8 @@ export default function MobileVisasListingScreen() {
               firstType?.Fees !== undefined
                 ? `${feeCurrency === "INR" ? "₹" : `${feeCurrency} `}${firstType.Fees}`
                 : brandKey === "mytravel"
-                ? "USD 95"
-                : "₹7,200";
+                  ? "USD 95"
+                  : "₹7,200";
             return (
               <Pressable
                 style={[

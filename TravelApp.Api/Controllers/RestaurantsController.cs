@@ -21,11 +21,22 @@ public class RestaurantsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<RestaurantItem>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? city = null,
         [FromQuery] string? cuisine = null,
         [FromQuery] string? brand = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "restaurant", "restaurants" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
+
 
         IQueryable<RestaurantItem> query = _db.RestaurantItems.AsNoTracking();
 

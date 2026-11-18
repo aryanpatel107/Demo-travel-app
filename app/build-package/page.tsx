@@ -1,8 +1,9 @@
 "use client";
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect */
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
@@ -15,8 +16,9 @@ import {
   createRealBooking,
 } from "@/lib/moduleDataService";
 
-export default function BuildPackagePage() {
+function BuildPackageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
   const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
@@ -24,10 +26,24 @@ export default function BuildPackagePage() {
   const { formatPrice, currency } = useLocalization();
 
   // Builder state
-  const [destination, setDestination] = useState("Dubai");
-  const [nights, setNights] = useState(4);
-  const [adultsCount, setAdultsCount] = useState(2);
-  const [childrenCount, setChildrenCount] = useState(0);
+  const [destination, setDestination] = useState(() => {
+    return searchParams?.get("destination") || "Dubai";
+  });
+  const [nights, setNights] = useState(() => {
+    const n = Number(searchParams?.get("nights"));
+    return n > 0 ? n : 4;
+  });
+  const [adultsCount, setAdultsCount] = useState(() => {
+    const g = searchParams?.get("guests") || "";
+    if (g.includes("1 Adult")) return 1;
+    if (g.includes("Family")) return 4;
+    return 2;
+  });
+  const [childrenCount] = useState(() => {
+    const g = searchParams?.get("guests") || "";
+    if (g.includes("Child") || g.includes("1 Child")) return 1;
+    return 0;
+  });
 
   // Available inventory components
   const [hotels, setHotels] = useState<any[]>([]);
@@ -50,7 +66,11 @@ export default function BuildPackagePage() {
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
-  const [startDate, setStartDate] = useState("2026-11-20");
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    return d.toISOString().split("T")[0];
+  });
   const [specialNotes, setSpecialNotes] = useState("Pure Veg Jain meals requested where applicable");
 
   // Booking result modal
@@ -174,7 +194,7 @@ export default function BuildPackagePage() {
         itemId: "bp-custom-combo",
         itemTitle: `Custom Holiday: ${destination} (${nights} Nights)`,
         itemSubtitle: `${selectedHotel?.Name || "4-Star Resort"} + Flights + Airport Transfers + ${selectedTourIds.length} Tours`,
-        itemImage: selectedHotel?.Images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+        itemImage: selectedHotel?.Images?.[0] || "/placeholders/package.svg",
         brandId: isTechnoheaven ? "mytravel" : "gujjutours",
         userId: user?.id,
         customerName: leadName.trim(),
@@ -344,7 +364,7 @@ export default function BuildPackagePage() {
                         }`}
                       >
                         <img
-                          src={(h.Images && h.Images[0]) || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80"}
+                          src={(h.Images && h.Images[0]) || "/placeholders/package.svg"}
                           alt={h.Name}
                           className="h-16 w-16 rounded-xl object-cover shrink-0"
                         />
@@ -676,5 +696,19 @@ export default function BuildPackagePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function BuildPackagePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <div className="animate-spin h-8 w-8 rounded-full border-b-2 border-blue-500"></div>
+        </div>
+      }
+    >
+      <BuildPackageContent />
+    </Suspense>
   );
 }

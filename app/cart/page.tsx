@@ -48,7 +48,7 @@ export default function CartPage() {
             setCartItems(parsed);
           }
         }
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -58,7 +58,7 @@ export default function CartPage() {
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("travel_cart_items", JSON.stringify(updated));
-      } catch {}
+      } catch { }
     }
     triggerToast("Item removed from cart", "success");
   };
@@ -176,7 +176,7 @@ export default function CartPage() {
                 >
                   <div className="flex items-center gap-4 min-w-0">
                     <img
-                      src={item.image || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=400&q=80"}
+                      src={item.image || "/placeholders/default.svg"}
                       alt={item.title}
                       className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover shrink-0 bg-slate-100"
                     />

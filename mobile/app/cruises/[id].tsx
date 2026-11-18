@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState, useMemo } from "react";
 import {
   View,
@@ -25,7 +26,8 @@ import { getCruiseById, getCruises, createRealBooking } from "@/lib/moduleDataSe
 export default function MobileCruiseDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "CRUISE").toUpperCase();
   const { primaryColor, brandKey, branding } = useBrandConfig();
   const { formatPrice } = useLocalization();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
@@ -33,7 +35,6 @@ export default function MobileCruiseDetailScreen() {
   const { showToast } = useToast();
 
   const [cruise, setCruise] = useState<any | null>(null);
-  const [relatedCruises, setRelatedCruises] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCabin, setSelectedCabin] = useState<any | null>(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
@@ -78,14 +79,6 @@ export default function MobileCruiseDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getCruises(brandKey || "wanderly")
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedCruises(all.filter((c) => (c.Id || c.id) !== id).slice(0, 4));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -199,7 +192,7 @@ export default function MobileCruiseDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.iconCircle}>
+        <Pressable onPress={() => handleMobileDetailBack(router, currentModule)} style={styles.iconCircle}>
           <Ionicons name="arrow-back" size={20} color="#0F172A" />
         </Pressable>
         <Text style={styles.topBarTitle} numberOfLines={1}>
@@ -531,55 +524,6 @@ export default function MobileCruiseDetailScreen() {
             <View style={styles.securityNotes}>
               <Text style={styles.securityText}>🔒 256-Bit SSL Instant QR Ticketing</Text>
               <Text style={styles.securityText}>Real SQL Server Database Persistence</Text>
-            </View>
-          )}
-
-          {/* Related Cruises Section (Dynamic from SQL Server) */}
-          {relatedCruises.length > 0 && (
-            <View style={styles.relatedSection}>
-              <View style={styles.relatedHeaderRow}>
-                <Text style={styles.relatedSectionTitle}>Similar Cruise Itineraries</Text>
-                <Pressable onPress={() => router.push("/cruises" as never)}>
-                  <Text style={[styles.seeAllText, { color: primary }]}>View All</Text>
-                </Pressable>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.relatedScrollContent}
-              >
-                {relatedCruises.map((rel) => {
-                  const relImg =
-                    rel.Images?.[0] ||
-                    rel.HeroImage ||
-                    "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=600&q=80";
-                  const startingFare = rel.PriceFrom ?? rel.Price ?? 24999;
-                  const port = rel.DeparturePort || "Singapore";
-
-                  return (
-                    <Pressable
-                      key={rel.Id || rel.id}
-                      style={styles.relatedCard}
-                      onPress={() => router.push(`/cruises/${rel.Id || rel.id}` as never)}
-                    >
-                      <Image source={{ uri: relImg }} style={styles.relatedCardImage} contentFit="cover" />
-                      <View style={styles.relatedCardBody}>
-                        <Text style={styles.relatedCardPort}>⚓ {port}</Text>
-                        <Text style={styles.relatedCardTitle} numberOfLines={2}>
-                          {rel.Title || rel.ShipName}
-                        </Text>
-                        <Text style={styles.relatedCardShip}>🚢 {rel.ShipName || "Luxury Liner"}</Text>
-                        <View style={styles.relatedCardPriceRow}>
-                          <Text style={styles.relatedCardPriceLabel}>From</Text>
-                          <Text style={styles.relatedCardPrice}>
-                            {formatPrice(startingFare)}
-                          </Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
             </View>
           )}
         </View>
@@ -1182,82 +1126,5 @@ const styles = StyleSheet.create({
     color: "#B45309",
     marginTop: 2,
     lineHeight: 15,
-  },
-  relatedSection: {
-    marginTop: 24,
-    marginBottom: 16,
-  },
-  relatedHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  relatedSectionTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: "#0F172A",
-  },
-  seeAllText: {
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  relatedScrollContent: {
-    gap: 12,
-    paddingRight: 16,
-  },
-  relatedCard: {
-    width: 220,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
-    overflow: "hidden",
-  },
-  relatedCardImage: {
-    width: "100%",
-    height: 120,
-    backgroundColor: "#F1F5F9",
-  },
-  relatedCardBody: {
-    padding: 12,
-  },
-  relatedCardPort: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#0284C7",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  relatedCardTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#0F172A",
-    marginTop: 3,
-    lineHeight: 17,
-  },
-  relatedCardShip: {
-    fontSize: 11,
-    color: "#475569",
-    marginTop: 4,
-    fontWeight: "600",
-  },
-  relatedCardPriceRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 4,
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
-  },
-  relatedCardPriceLabel: {
-    fontSize: 10,
-    color: "#64748B",
-  },
-  relatedCardPrice: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: "#0F172A",
   },
 });

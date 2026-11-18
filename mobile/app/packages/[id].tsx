@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -28,7 +29,8 @@ import { theme } from "@/constants/theme";
 export default function MobilePackageDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "PACKAGE").toUpperCase();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
@@ -36,7 +38,6 @@ export default function MobilePackageDetailScreen() {
   const { formatPrice } = useLocalization();
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
-  const [relatedPackages, setRelatedPackages] = useState<PackageDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -71,14 +72,6 @@ export default function MobilePackageDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getPackages(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedPackages(all.filter((p) => (p.Id || p.id) !== id).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -149,7 +142,7 @@ export default function MobilePackageDetailScreen() {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={styles.notFoundTitle}>Package Not Found</Text>
-        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
           <Text style={styles.backBtnText}>Go Back</Text>
         </Pressable>
       </View>
@@ -169,7 +162,7 @@ export default function MobilePackageDetailScreen() {
       >
         <View style={styles.heroWrapper}>
           <Image source={{ uri: pkgImages[activeImageIndex] || pkgImages[0] }} style={styles.heroImage} contentFit="cover" transition={200} />
-          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
           <Pressable
@@ -333,55 +326,6 @@ export default function MobilePackageDetailScreen() {
               onChangeText={setLeadPhone}
             />
           </View>
-
-          {/* Related Packages Section */}
-          {relatedPackages.length > 0 && (
-            <View style={{ marginTop: 24, marginBottom: 20 }}>
-              <Text style={{ fontSize: 16, fontWeight: "900", color: "#0F172A", marginBottom: 12 }}>
-                Similar Holiday Packages
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
-                {relatedPackages.map((relPkg) => {
-                  const rId = relPkg.Id;
-                  const rTitle = relPkg.Title || "Package";
-                  const rPrice = Number(relPkg.Price || 0);
-                  const rImg = (relPkg.Images || [])[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80";
-                  return (
-                    <Pressable
-                      key={rId}
-                      style={{
-                        width: 220,
-                        backgroundColor: "#FFFFFF",
-                        borderRadius: 16,
-                        overflow: "hidden",
-                        borderWidth: 1,
-                        borderColor: "#E2E8F0",
-                      }}
-                      onPress={() => router.push(`/packages/${rId}` as never)}
-                    >
-                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
-                      <View style={{ padding: 10 }}>
-                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
-                          {rTitle}
-                        </Text>
-                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
-                          ⏳ {relPkg.DurationDays || 5}D/{relPkg.DurationNights || 4}N • {relPkg.Badge || "Tour"}
-                        </Text>
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#2563EB" }}>
-                            {formatPrice(rPrice, relPkg.Currency || "INR")}
-                          </Text>
-                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
-                            View →
-                          </Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
         </View>
       </ScrollView>
 

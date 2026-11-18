@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#F1F5F9" />
+    </linearGradient>
+    <linearGradient id="carBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#334155" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="100%" height="100%" fill="url(#bgGrad)" />
+
+  <!-- Road Line -->
+  <line x1="80" y1="360" x2="720" y2="360" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round" />
+  <line x1="160" y1="375" x2="280" y2="375" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round" />
+  <line x1="360" y1="375" x2="480" y2="375" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round" />
+  <line x1="560" y1="375" x2="640" y2="375" stroke="#E2E8F0" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Vehicle Silhouette Group -->
+  <g transform="translate(130, 110)">
+    <!-- Aerodynamic MPV/Sedan Body -->
+    <path d="M 45,210 
+             C 55,200 75,185 110,140 
+             C 145,95 200,60 280,56 
+             C 360,52 420,70 460,115 
+             C 495,155 510,165 525,175
+             C 540,185 545,198 540,210
+             L 485,210
+             A 42,42 0 0,0 401,210
+             L 205,210
+             A 42,42 0 0,0 121,210
+             L 30,210
+             C 18,210 12,198 18,185
+             C 24,172 35,168 45,165 Z" 
+          fill="url(#carBody)" />
+
+    <!-- Tinted Glass / Cabin Windows -->
+    <!-- Front windshield -->
+    <path d="M 150,135 
+             C 175,100 215,75 270,72 
+             L 270,135 Z" 
+          fill="url(#glassGrad)" />
+    <!-- Rear side window -->
+    <path d="M 285,72 
+             C 350,72 400,90 435,135 
+             L 285,135 Z" 
+          fill="url(#glassGrad)" />
+
+    <!-- Headlight Accent -->
+    <path d="M 22,185 Q 38,180 48,188 L 38,198 Z" fill="#38BDF8" opacity="0.9" />
+    <!-- Taillight Accent -->
+    <path d="M 535,185 Q 520,182 512,190 L 522,198 Z" fill="#EF4444" opacity="0.9" />
+
+    <!-- Door Line Accent -->
+    <line x1="277" y1="72" x2="277" y2="208" stroke="#0F172A" stroke-width="2.5" />
+    <line x1="395" y1="135" x2="395" y2="208" stroke="#0F172A" stroke-width="2" />
+
+    <!-- Front Wheel -->
+    <circle cx="163" cy="210" r="40" fill="#0F172A" />
+    <circle cx="163" cy="210" r="26" fill="#475569" />
+    <circle cx="163" cy="210" r="14" fill="#94A3B8" />
+    <circle cx="163" cy="210" r="6" fill="#0F172A" />
+
+    <!-- Rear Wheel -->
+    <circle cx="443" cy="210" r="40" fill="#0F172A" />
+    <circle cx="443" cy="210" r="26" fill="#475569" />
+    <circle cx="443" cy="210" r="14" fill="#94A3B8" />
+    <circle cx="443" cy="210" r="6" fill="#0F172A" />
+  </g>
+</svg>

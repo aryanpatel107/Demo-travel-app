@@ -7,12 +7,15 @@ public static class DbInitializer
 {
     public static void Initialize(AppDbContext db)
     {
+        EnsureSchema(db);
         SeedUsers(db);
         SeedDestinations(db);
         SeedHotels(db);
         SeedTours(db);
         SeedPackages(db);
+        SeedVehicles(db);
         SeedTransfers(db);
+        SeedTransferVehicleMedia(db);
         SeedVisas(db);
         SeedRestaurants(db);
         SeedFlightOffers(db);
@@ -21,6 +24,196 @@ public static class DbInitializer
         SeedCarRentals(db);
         SeedBookings(db);
         db.SaveChanges();
+    }
+
+private static void EnsureSchema(AppDbContext db)
+    {
+        try
+        {
+            db.Database.ExecuteSqlRaw(@"
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Vehicles')
+BEGIN
+    CREATE TABLE [Vehicles] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Name] nvarchar(max) NOT NULL,
+        [Category] nvarchar(max) NOT NULL,
+        [Seats] int NOT NULL,
+        [Luggage] int NOT NULL,
+        [Ac] bit NOT NULL,
+        [MinimumFare] decimal(18,2) NOT NULL,
+        [BaseRatePerKm] decimal(18,2) NOT NULL,
+        [Image] nvarchar(max) NOT NULL,
+        [Gallery] nvarchar(max) NOT NULL,
+        [Features] nvarchar(max) NOT NULL
+    );
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TransferVehicleMedias')
+BEGIN
+    CREATE TABLE [TransferVehicleMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_TransferVehicleMedias_EntityId] ON [TransferVehicleMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TourMedias')
+BEGIN
+    CREATE TABLE [TourMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_TourMedias_EntityId] ON [TourMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PackageMedias')
+BEGIN
+    CREATE TABLE [PackageMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_PackageMedias_EntityId] ON [PackageMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'HotelMedias')
+BEGIN
+    CREATE TABLE [HotelMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_HotelMedias_EntityId] ON [HotelMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'FlightMedias')
+BEGIN
+    CREATE TABLE [FlightMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_FlightMedias_EntityId] ON [FlightMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'VisaMedias')
+BEGIN
+    CREATE TABLE [VisaMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_VisaMedias_EntityId] ON [VisaMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RestaurantMedias')
+BEGIN
+    CREATE TABLE [RestaurantMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_RestaurantMedias_EntityId] ON [RestaurantMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CruiseMedias')
+BEGIN
+    CREATE TABLE [CruiseMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_CruiseMedias_EntityId] ON [CruiseMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'BuildPackageMedias')
+BEGIN
+    CREATE TABLE [BuildPackageMedias] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [EntityId] nvarchar(450) NOT NULL,
+        [Module] nvarchar(max) NOT NULL,
+        [Role] nvarchar(max) NOT NULL,
+        [SortOrder] int NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Subject] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_BuildPackageMedias_EntityId] ON [BuildPackageMedias] ([EntityId]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LocationImages')
+BEGIN
+    CREATE TABLE [LocationImages] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [DestinationKey] nvarchar(450) NOT NULL,
+        [Name] nvarchar(max) NOT NULL,
+        [Country] nvarchar(max) NOT NULL,
+        [Url] nvarchar(max) NOT NULL,
+        [Alt] nvarchar(max) NOT NULL,
+        [Description] nvarchar(max) NOT NULL
+    );
+    CREATE INDEX [IX_LocationImages_DestinationKey] ON [LocationImages] ([DestinationKey]);
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'TransferServices')
+BEGIN
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('TransferServices') AND name = 'DistanceKm')
+    BEGIN
+        ALTER TABLE [TransferServices] ADD [DistanceKm] int NOT NULL DEFAULT 0;
+    END
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('TransferServices') AND name = 'DurationMinutes')
+    BEGIN
+        ALTER TABLE [TransferServices] ADD [DurationMinutes] int NOT NULL DEFAULT 0;
+    END
+END
+");
+        }
+        catch
+        {
+            // Ignore if schema already up to date or non-relational
+        }
     }
 
     private static void SeedUsers(AppDbContext db)
@@ -2223,12 +2416,566 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
         AddMissingEntities(db, packages, p => p.Id, existingIds);
     }
 
+private static void SeedVehicles(AppDbContext db)
+    {
+        var vehicles = new List<TransferVehicleMaster>
+        {
+            new TransferVehicleMaster
+            {
+                Id = "veh-sedan",
+                Name = "Sedan (Dzire / Etios)",
+                Category = "Sedan",
+                Seats = 4,
+                Luggage = 3,
+                Ac = true,
+                Image = "/images/vehicles/sedan/exterior-sedan-dzire.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/sedan/interior-cabin.jpg",
+                    "/images/vehicles/sedan/luggage-boot.jpg",
+                    "/images/vehicles/sedan/rear-profile.jpg"
+                },
+                Features = new List<string> { "Chauffeur Driven", "Air Conditioning", "Bottled Water", "Luggage Carrier" },
+                BaseRatePerKm = 14.0m,
+                MinimumFare = 1400.0m
+            },
+            new TransferVehicleMaster
+            {
+                Id = "veh-ertiga",
+                Name = "Maruti Ertiga",
+                Category = "Ertiga",
+                Seats = 6,
+                Luggage = 3,
+                Ac = true,
+                Image = "/images/vehicles/ertiga/exterior-mpv-ertiga.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/ertiga/interior-passenger-seating.jpg",
+                    "/images/vehicles/ertiga/luggage-carrier.jpg",
+                    "/images/vehicles/ertiga/dashboard-cabin.jpg"
+                },
+                Features = new List<string> { "Spacious Seating", "Rear AC Vents", "Budget Friendly", "Family MPV" },
+                BaseRatePerKm = 16.0m,
+                MinimumFare = 1900.0m
+            },
+            new TransferVehicleMaster
+            {
+                Id = "veh-innova-crysta",
+                Name = "SUV (Innova Crysta)",
+                Category = "SUV",
+                Seats = 6,
+                Luggage = 4,
+                Ac = true,
+                Image = "/images/vehicles/innova-crysta/exterior-suv-innova.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/innova-crysta/interior-captain-seats.jpg",
+                    "/images/vehicles/innova-crysta/luggage-space.jpg",
+                    "/images/vehicles/innova-crysta/side-profile.jpg"
+                },
+                Features = new List<string> { "Captain Seats", "Dual AC", "Premium Comfort", "Highway Cruiser" },
+                BaseRatePerKm = 20.0m,
+                MinimumFare = 2600.0m
+            },
+            new TransferVehicleMaster
+            {
+                Id = "veh-innova-hycross",
+                Name = "MPV (Innova Hycross)",
+                Category = "MPV",
+                Seats = 7,
+                Luggage = 4,
+                Ac = true,
+                Image = "/images/vehicles/innova-hycross/exterior-mpv-hycross.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/innova-hycross/interior-ottoman-lounge.jpg",
+                    "/images/vehicles/innova-hycross/panoramic-cabin.jpg",
+                    "/images/vehicles/innova-hycross/luggage-boot.jpg"
+                },
+                Features = new List<string> { "Ottoman Lounge", "Panoramic Cabin", "Hybrid Smooth Ride", "Executive Luxury" },
+                BaseRatePerKm = 24.0m,
+                MinimumFare = 3400.0m
+            },
+            new TransferVehicleMaster
+            {
+                Id = "veh-toyota-hiace",
+                Name = "Toyota Hiace Commuter",
+                Category = "Van",
+                Seats = 10,
+                Luggage = 8,
+                Ac = true,
+                Image = "/images/vehicles/toyota-hiace/exterior-van-hiace.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/toyota-hiace/interior-commuter-rows.jpg",
+                    "/images/vehicles/toyota-hiace/luggage-rear.jpg",
+                    "/images/vehicles/toyota-hiace/side-van-profile.jpg"
+                },
+                Features = new List<string> { "High Roof", "Group Touring", "Ample Luggage Bay", "Individual AC Vents" },
+                BaseRatePerKm = 32.0m,
+                MinimumFare = 4800.0m
+            },
+            new TransferVehicleMaster
+            {
+                Id = "veh-tempo-traveller",
+                Name = "Tempo Traveller",
+                Category = "Minibus",
+                Seats = 14,
+                Luggage = 12,
+                Ac = true,
+                Image = "/images/vehicles/tempo-traveller/exterior-minibus-tempo.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/tempo-traveller/interior-pushback-seats.jpg",
+                    "/images/vehicles/tempo-traveller/aisle-spacious.jpg",
+                    "/images/vehicles/tempo-traveller/luggage-compartment.jpg"
+                },
+                Features = new List<string> { "Pushback Reclining Seats", "Spacious Aisle", "Separate Luggage Booth", "Tour Guide Mic" },
+                BaseRatePerKm = 38.0m,
+                MinimumFare = 6400.0m
+            },
+            new TransferVehicleMaster
+            {
+                Id = "veh-luxury",
+                Name = "Luxury Chauffeur (Mercedes / BMW)",
+                Category = "Luxury",
+                Seats = 4,
+                Luggage = 3,
+                Ac = true,
+                Image = "/images/vehicles/luxury/exterior-luxury-mercedes.jpg",
+                Gallery = new List<string>
+                {
+                    "/images/vehicles/luxury/interior-leather-executive.jpg",
+                    "/images/vehicles/luxury/rear-console-cockpit.jpg",
+                    "/images/vehicles/luxury/luggage-boot-space.jpg"
+                },
+                Features = new List<string> { "Executive Leather", "VIP Uniformed Chauffeur", "Chilled Refreshments", "Noise Cancellation" },
+                BaseRatePerKm = 45.0m,
+                MinimumFare = 8200.0m
+            }
+        };
+
+        foreach (var v in vehicles)
+        {
+            var existing = db.Vehicles.Find(v.Id);
+            if (existing == null)
+            {
+                db.Vehicles.Add(v);
+            }
+            else
+            {
+                existing.Name = v.Name;
+                existing.Category = v.Category;
+                existing.Seats = v.Seats;
+                existing.Luggage = v.Luggage;
+                existing.Ac = v.Ac;
+                existing.Image = v.Image;
+                existing.Gallery = v.Gallery;
+                existing.Features = v.Features;
+                existing.BaseRatePerKm = v.BaseRatePerKm;
+                existing.MinimumFare = v.MinimumFare;
+            }
+        }
+    }
+
+    private static void SeedTransferVehicleMedia(AppDbContext db)
+    {
+        try
+        {
+            var existingMedia = db.TransferVehicleMedias.ToList();
+            if (existingMedia.Count > 0)
+            {
+                db.TransferVehicleMedias.RemoveRange(existingMedia);
+                db.SaveChanges();
+            }
+
+            var mediaList = new List<TransferVehicleMedia>
+            {
+                // ==========================================
+                // VEHICLE MEDIA (7 vehicles x 4 images = 28)
+                // ==========================================
+                new TransferVehicleMedia { EntityId = "veh-sedan", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/sedan/exterior-sedan-dzire.jpg", Alt = "Sedan Exterior Front Dzire", Subject = "Sedan Car Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-sedan", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/sedan/interior-cabin.jpg", Alt = "Sedan Cabin Interior", Subject = "Sedan Interior" },
+                new TransferVehicleMedia { EntityId = "veh-sedan", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/sedan/luggage-boot.jpg", Alt = "Sedan Boot Space", Subject = "Sedan Luggage" },
+                new TransferVehicleMedia { EntityId = "veh-sedan", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/sedan/rear-profile.jpg", Alt = "Sedan Rear Profile", Subject = "Sedan Rear" },
+
+                new TransferVehicleMedia { EntityId = "veh-ertiga", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/ertiga/exterior-mpv-ertiga.jpg", Alt = "Maruti Ertiga MPV Exterior", Subject = "Ertiga MPV Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-ertiga", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/ertiga/interior-passenger-seating.jpg", Alt = "Ertiga Passenger Seating", Subject = "Ertiga Seating" },
+                new TransferVehicleMedia { EntityId = "veh-ertiga", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/ertiga/luggage-carrier.jpg", Alt = "Ertiga Luggage Carrier", Subject = "Ertiga Luggage" },
+                new TransferVehicleMedia { EntityId = "veh-ertiga", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/ertiga/dashboard-cabin.jpg", Alt = "Ertiga Dashboard Cabin", Subject = "Ertiga Dashboard" },
+
+                new TransferVehicleMedia { EntityId = "veh-innova-crysta", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/innova-crysta/exterior-suv-innova.jpg", Alt = "Toyota Innova Crysta Exterior", Subject = "Innova Crysta Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-innova-crysta", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/innova-crysta/interior-captain-seats.jpg", Alt = "Innova Crysta Captain Seats", Subject = "Innova Captain Seats" },
+                new TransferVehicleMedia { EntityId = "veh-innova-crysta", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/innova-crysta/luggage-space.jpg", Alt = "Innova Crysta Boot Space", Subject = "Innova Luggage" },
+                new TransferVehicleMedia { EntityId = "veh-innova-crysta", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/innova-crysta/side-profile.jpg", Alt = "Innova Crysta Side Profile", Subject = "Innova Profile" },
+
+                new TransferVehicleMedia { EntityId = "veh-innova-hycross", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/innova-hycross/exterior-mpv-hycross.jpg", Alt = "Toyota Innova Hycross Hybrid", Subject = "Innova Hycross Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-innova-hycross", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/innova-hycross/interior-ottoman-lounge.jpg", Alt = "Innova Hycross Ottoman Lounge", Subject = "Innova Ottoman Lounge" },
+                new TransferVehicleMedia { EntityId = "veh-innova-hycross", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/innova-hycross/panoramic-cabin.jpg", Alt = "Innova Hycross Panoramic Cabin", Subject = "Innova Panoramic" },
+                new TransferVehicleMedia { EntityId = "veh-innova-hycross", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/innova-hycross/luggage-boot.jpg", Alt = "Innova Hycross Boot Luggage", Subject = "Innova Luggage" },
+
+                new TransferVehicleMedia { EntityId = "veh-toyota-hiace", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/toyota-hiace/exterior-van-hiace.jpg", Alt = "Toyota Hiace Commuter Van", Subject = "Hiace Van Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-toyota-hiace", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/toyota-hiace/interior-commuter-rows.jpg", Alt = "Hiace Commuter Passenger Rows", Subject = "Hiace Passenger Rows" },
+                new TransferVehicleMedia { EntityId = "veh-toyota-hiace", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/toyota-hiace/luggage-rear.jpg", Alt = "Hiace Rear Luggage Bay", Subject = "Hiace Rear Luggage" },
+                new TransferVehicleMedia { EntityId = "veh-toyota-hiace", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/toyota-hiace/side-van-profile.jpg", Alt = "Hiace High Roof Profile", Subject = "Hiace Profile" },
+
+                new TransferVehicleMedia { EntityId = "veh-tempo-traveller", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/tempo-traveller/exterior-minibus-tempo.jpg", Alt = "Force Tempo Traveller Minibus", Subject = "Tempo Traveller Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-tempo-traveller", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/tempo-traveller/interior-pushback-seats.jpg", Alt = "Tempo Traveller Pushback Seats", Subject = "Tempo Pushback Seats" },
+                new TransferVehicleMedia { EntityId = "veh-tempo-traveller", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/tempo-traveller/aisle-spacious.jpg", Alt = "Tempo Traveller Spacious Aisle", Subject = "Tempo Aisle" },
+                new TransferVehicleMedia { EntityId = "veh-tempo-traveller", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/tempo-traveller/luggage-compartment.jpg", Alt = "Tempo Traveller Luggage Booth", Subject = "Tempo Luggage" },
+
+                new TransferVehicleMedia { EntityId = "veh-luxury", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/vehicles/luxury/exterior-luxury-mercedes.jpg", Alt = "Mercedes-Benz E-Class Luxury Sedan", Subject = "Mercedes Luxury Exterior" },
+                new TransferVehicleMedia { EntityId = "veh-luxury", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/vehicles/luxury/interior-leather-executive.jpg", Alt = "Executive Leather Interior", Subject = "Luxury Leather Interior" },
+                new TransferVehicleMedia { EntityId = "veh-luxury", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/vehicles/luxury/rear-console-cockpit.jpg", Alt = "Rear Executive Cockpit", Subject = "Luxury Cockpit" },
+                new TransferVehicleMedia { EntityId = "veh-luxury", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/vehicles/luxury/luggage-boot-space.jpg", Alt = "Executive Luggage Boot Space", Subject = "Luxury Luggage Boot" },
+
+                // ==========================================
+                // ROUTE MEDIA (12 routes x 5 images = 60)
+                // ==========================================
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-statue-unity", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-ahmedabad-statue-unity/1-exterior.jpg", Alt = "Ahmedabad to Kevadia Transfer Vehicle", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-statue-unity", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-ahmedabad-statue-unity/2-interior.jpg", Alt = "Kevadia Transfer Cabin Interior", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-statue-unity", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-ahmedabad-statue-unity/3-luggage.jpg", Alt = "Luggage Assistance at Ahmedabad Airport", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-statue-unity", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-ahmedabad-statue-unity/4-pickup.jpg", Alt = "Chauffeur Meet and Greet at AMD Terminal", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-statue-unity", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-ahmedabad-statue-unity/5-route.jpg", Alt = "Statue of Unity Expressway Route", Subject = "Route Highway" },
+
+                new TransferVehicleMedia { EntityId = "trf-cochin-airport-munnar", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-cochin-airport-munnar/1-exterior.jpg", Alt = "Cochin to Munnar Hill Highway Vehicle", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-cochin-airport-munnar", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-cochin-airport-munnar/2-interior.jpg", Alt = "Munnar Transfer Cabin Interior", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-cochin-airport-munnar", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-cochin-airport-munnar/3-luggage.jpg", Alt = "Luggage Boot Space for Munnar Trip", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-cochin-airport-munnar", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-cochin-airport-munnar/4-pickup.jpg", Alt = "Cochin Airport Terminal Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-cochin-airport-munnar", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-cochin-airport-munnar/5-route.jpg", Alt = "Western Ghats Tea Plantation Route", Subject = "Route Hills" },
+
+                new TransferVehicleMedia { EntityId = "trf-delhi-agra-expressway", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-delhi-agra-expressway/1-exterior.jpg", Alt = "Yamuna Expressway Chauffeur Vehicle", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-delhi-agra-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-delhi-agra-expressway/2-interior.jpg", Alt = "Agra Expressway Sedan Interior", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-delhi-agra-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-delhi-agra-expressway/3-luggage.jpg", Alt = "Family Luggage Assistance", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-delhi-agra-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-delhi-agra-expressway/4-pickup.jpg", Alt = "Delhi IGI Airport Meet and Greet", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-delhi-agra-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-delhi-agra-expressway/5-route.jpg", Alt = "Taj Mahal Expressway View", Subject = "Route Highway" },
+
+                new TransferVehicleMedia { EntityId = "trf-dubai-airport-downtown", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-dubai-airport-downtown/1-exterior.jpg", Alt = "Dubai Airport Luxury Transfer Vehicle", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-airport-downtown", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-dubai-airport-downtown/2-interior.jpg", Alt = "Dubai Transfer Executive Cabin", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-airport-downtown", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-dubai-airport-downtown/3-luggage.jpg", Alt = "DXB Airport Luggage Trolley Transfer", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-airport-downtown", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-dubai-airport-downtown/4-pickup.jpg", Alt = "DXB Arrivals Terminal Chauffeur", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-airport-downtown", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-dubai-airport-downtown/5-route.jpg", Alt = "Sheikh Zayed Road Downtown Skyline", Subject = "Route City" },
+
+                new TransferVehicleMedia { EntityId = "trf-dubai-abu-dhabi-intercity", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-dubai-abu-dhabi-intercity/1-exterior.jpg", Alt = "Dubai to Abu Dhabi Intercity Transfer Car", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-abu-dhabi-intercity", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-dubai-abu-dhabi-intercity/2-interior.jpg", Alt = "Abu Dhabi Intercity Cabin Comfort", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-abu-dhabi-intercity", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-dubai-abu-dhabi-intercity/3-luggage.jpg", Alt = "Intercity Luggage Space", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-abu-dhabi-intercity", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-dubai-abu-dhabi-intercity/4-pickup.jpg", Alt = "Hotel Lobby Chauffeur Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-dubai-abu-dhabi-intercity", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-dubai-abu-dhabi-intercity/5-route.jpg", Alt = "Sheikh Zayed Mosque Abu Dhabi Route", Subject = "Route Landmark" },
+
+                new TransferVehicleMedia { EntityId = "trf-goa-airport-resorts", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-goa-airport-resorts/1-exterior.jpg", Alt = "Goa Airport Beach Resort Transfer", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-goa-airport-resorts", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-goa-airport-resorts/2-interior.jpg", Alt = "Goa Transfer AC Cabin", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-goa-airport-resorts", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-goa-airport-resorts/3-luggage.jpg", Alt = "Goa Beach Holiday Luggage", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-goa-airport-resorts", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-goa-airport-resorts/4-pickup.jpg", Alt = "Dabolim / Mopa Airport Exit Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-goa-airport-resorts", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-goa-airport-resorts/5-route.jpg", Alt = "Goa Coastal Coconut Grove Road", Subject = "Route Coast" },
+
+                new TransferVehicleMedia { EntityId = "trf-jaipur-airport-city", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-jaipur-airport-city/1-exterior.jpg", Alt = "Jaipur Heritage Transfer Vehicle", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-jaipur-airport-city", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-jaipur-airport-city/2-interior.jpg", Alt = "Jaipur City Transfer Cabin", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-jaipur-airport-city", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-jaipur-airport-city/3-luggage.jpg", Alt = "Jaipur Heritage Hotel Luggage Drop", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-jaipur-airport-city", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-jaipur-airport-city/4-pickup.jpg", Alt = "Jaipur Airport Terminal Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-jaipur-airport-city", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-jaipur-airport-city/5-route.jpg", Alt = "Amer Fort Road Heritage Route", Subject = "Route Heritage" },
+
+                new TransferVehicleMedia { EntityId = "trf-mumbai-pune-expressway", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-mumbai-pune-expressway/1-exterior.jpg", Alt = "Mumbai to Pune Expressway Chauffeur", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-mumbai-pune-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-mumbai-pune-expressway/2-interior.jpg", Alt = "Expressway Cruiser Cabin", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-mumbai-pune-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-mumbai-pune-expressway/3-luggage.jpg", Alt = "Executive Luggage Capacity", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-mumbai-pune-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-mumbai-pune-expressway/4-pickup.jpg", Alt = "Mumbai BOM Airport Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-mumbai-pune-expressway", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-mumbai-pune-expressway/5-route.jpg", Alt = "Khandala Ghats Expressway Route", Subject = "Route Hills" },
+
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-somnath-dwarka", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-ahmedabad-somnath-dwarka/1-exterior.jpg", Alt = "Saurashtra Pilgrimage Tour Vehicle", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-somnath-dwarka", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-ahmedabad-somnath-dwarka/2-interior.jpg", Alt = "Pilgrimage Long-Haul Cabin", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-somnath-dwarka", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-ahmedabad-somnath-dwarka/3-luggage.jpg", Alt = "Multi-Day Pilgrimage Luggage Bay", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-somnath-dwarka", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-ahmedabad-somnath-dwarka/4-pickup.jpg", Alt = "Ahmedabad Station / Airport Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-ahmedabad-somnath-dwarka", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-ahmedabad-somnath-dwarka/5-route.jpg", Alt = "Somnath & Dwarka Coastal Highway", Subject = "Route Pilgrimage" },
+
+                new TransferVehicleMedia { EntityId = "trf-bali-denpasar-ubud", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-bali-denpasar-ubud/1-exterior.jpg", Alt = "Bali DPS to Ubud Private Transfer", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-bali-denpasar-ubud", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-bali-denpasar-ubud/2-interior.jpg", Alt = "Bali Transfer Cabin Interior", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-bali-denpasar-ubud", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-bali-denpasar-ubud/3-luggage.jpg", Alt = "Resort Luggage Transfer", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-bali-denpasar-ubud", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-bali-denpasar-ubud/4-pickup.jpg", Alt = "Denpasar International Arrivals Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-bali-denpasar-ubud", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-bali-denpasar-ubud/5-route.jpg", Alt = "Ubud Tropical Forest Highway", Subject = "Route Tropics" },
+
+                new TransferVehicleMedia { EntityId = "trf-bangkok-suvarnabhumi-pattaya", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/1-exterior.jpg", Alt = "Bangkok to Pattaya Express Transfer", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-bangkok-suvarnabhumi-pattaya", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/2-interior.jpg", Alt = "Motorway Transfer Cabin", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-bangkok-suvarnabhumi-pattaya", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/3-luggage.jpg", Alt = "Holiday Luggage Storage", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-bangkok-suvarnabhumi-pattaya", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/4-pickup.jpg", Alt = "Suvarnabhumi BKK Meeting Point", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-bangkok-suvarnabhumi-pattaya", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/5-route.jpg", Alt = "Bangkok-Chonburi Motorway 7", Subject = "Route Highway" },
+
+                new TransferVehicleMedia { EntityId = "trf-singapore-changi-hotel", Module = "TRANSFER", Role = "main", SortOrder = 0, Url = "/images/transfers/trf-singapore-changi-hotel/1-exterior.jpg", Alt = "Singapore Changi Airport VIP Transfer", Subject = "Route Exterior" },
+                new TransferVehicleMedia { EntityId = "trf-singapore-changi-hotel", Module = "TRANSFER", Role = "gallery", SortOrder = 1, Url = "/images/transfers/trf-singapore-changi-hotel/2-interior.jpg", Alt = "Changi VIP Chauffeur Interior", Subject = "Route Interior" },
+                new TransferVehicleMedia { EntityId = "trf-singapore-changi-hotel", Module = "TRANSFER", Role = "gallery", SortOrder = 2, Url = "/images/transfers/trf-singapore-changi-hotel/3-luggage.jpg", Alt = "Changi Baggage Belt Delivery", Subject = "Route Luggage" },
+                new TransferVehicleMedia { EntityId = "trf-singapore-changi-hotel", Module = "TRANSFER", Role = "gallery", SortOrder = 3, Url = "/images/transfers/trf-singapore-changi-hotel/4-pickup.jpg", Alt = "Changi Jewel / Terminal 3 Pickup", Subject = "Route Pickup" },
+                new TransferVehicleMedia { EntityId = "trf-singapore-changi-hotel", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-singapore-changi-hotel/5-route.jpg", Alt = "East Coast Parkway Marina Bay Route", Subject = "Route City" }
+            };
+
+            db.TransferVehicleMedias.AddRange(mediaList);
+            db.SaveChanges();
+        }
+        catch { }
+    }
+
     private static void SeedTransfers(AppDbContext db)
     {
-        var existingIds = new HashSet<string>(db.TransferServices.AsNoTracking().Select(t => t.Id), StringComparer.OrdinalIgnoreCase);
+        // 1. Ensure schema columns exist
+        try
+        {
+            var ensureColsSql = @"
+                IF COL_LENGTH('TransferServices', 'DistanceKm') IS NULL ALTER TABLE TransferServices ADD DistanceKm INT NOT NULL DEFAULT 0;
+                IF COL_LENGTH('TransferServices', 'DurationMinutes') IS NULL ALTER TABLE TransferServices ADD DurationMinutes INT NOT NULL DEFAULT 0;
+                IF OBJECT_ID('Vehicles', 'U') IS NULL CREATE TABLE Vehicles (
+                    Id NVARCHAR(450) PRIMARY KEY,
+                    Name NVARCHAR(MAX) NULL,
+                    Category NVARCHAR(MAX) NULL,
+                    Seats INT NOT NULL DEFAULT 4,
+                    Luggage INT NOT NULL DEFAULT 3,
+                    Ac BIT NOT NULL DEFAULT 1,
+                    [Image] NVARCHAR(MAX) NULL,
+                    Gallery NVARCHAR(MAX) NULL,
+                    Features NVARCHAR(MAX) NULL,
+                    BaseRatePerKm DECIMAL(18,2) NOT NULL DEFAULT 14,
+                    MinimumFare DECIMAL(18,2) NOT NULL DEFAULT 1200
+                );
+            ";
+            db.Database.ExecuteSqlRaw(ensureColsSql);
+        }
+        catch { }
+
+        // 2. Remove obsolete or bad demo records
+        try
+        {
+            var badIds = new[] { "th-trf-dxb-vip", "th-trf-lhr-exec" };
+            var badRecords = db.TransferServices.Where(t => badIds.Contains(t.Id)).ToList();
+            if (badRecords.Count > 0)
+            {
+                db.TransferServices.RemoveRange(badRecords);
+                db.SaveChanges();
+            }
+        }
+        catch { }
+
+        // Helper to construct vehicle options with graduated pricing
+        List<TransferVehicle> MakeVehicleOptions(decimal pSedan, decimal pErtiga, decimal pInnova, decimal pHycross, decimal pHiace, decimal pTempo, decimal pLuxury)
+        {
+            return new List<TransferVehicle>
+            {
+                new TransferVehicle
+                {
+                    Id = "veh-opt-sedan",
+                    VehicleModel = "Sedan (Dzire / Etios)",
+                    Category = "Sedan",
+                    MaxPax = 4,
+                    MaxBags = 3,
+                    Price = pSedan,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/sedan/exterior-sedan-dzire.jpg",
+                    Features = new List<string> { "Air Conditioning", "4 Passenger Seats", "3 Large Luggage Bags", "Toll Taxes Included" }
+                },
+                new TransferVehicle
+                {
+                    Id = "veh-opt-ertiga",
+                    VehicleModel = "Maruti Ertiga",
+                    Category = "Ertiga",
+                    MaxPax = 6,
+                    MaxBags = 3,
+                    Price = pErtiga,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/ertiga/exterior-mpv-ertiga.jpg",
+                    Features = new List<string> { "Dual Air Conditioning", "6 Passenger Capacity", "Roof Luggage Carrier", "Child Friendly" }
+                },
+                new TransferVehicle
+                {
+                    Id = "veh-opt-innova-crysta",
+                    VehicleModel = "SUV (Innova Crysta)",
+                    Category = "SUV",
+                    MaxPax = 6,
+                    MaxBags = 4,
+                    Price = pInnova,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/innova-crysta/exterior-suv-innova.jpg",
+                    Features = new List<string> { "Captain Seats", "High Ground Clearance", "Highway Comfort", "Bottled Water Provided" }
+                },
+                new TransferVehicle
+                {
+                    Id = "veh-opt-innova-hycross",
+                    VehicleModel = "MPV (Innova Hycross)",
+                    Category = "MPV",
+                    MaxPax = 7,
+                    MaxBags = 4,
+                    Price = pHycross,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/innova-hycross/exterior-mpv-hycross.jpg",
+                    Features = new List<string> { "Ottoman Reclining Lounge", "Hybrid Smooth Acceleration", "Panoramic Cabin", "USB Fast Chargers" }
+                },
+                new TransferVehicle
+                {
+                    Id = "veh-opt-toyota-hiace",
+                    VehicleModel = "Toyota Hiace Commuter",
+                    Category = "Van",
+                    MaxPax = 10,
+                    MaxBags = 8,
+                    Price = pHiace,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/toyota-hiace/exterior-van-hiace.jpg",
+                    Features = new List<string> { "High Roof Spacious Walkthrough", "10 Passenger Seats", "Large Rear Luggage Boot", "Individual AC Vents" }
+                },
+                new TransferVehicle
+                {
+                    Id = "veh-opt-tempo-traveller",
+                    VehicleModel = "Tempo Traveller",
+                    Category = "Minibus",
+                    MaxPax = 14,
+                    MaxBags = 12,
+                    Price = pTempo,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/tempo-traveller/exterior-minibus-tempo.jpg",
+                    Features = new List<string> { "Pushback 2x1 Recliners", "Tour Guide Audio Mic", "Dedicated Luggage Box", "Extra Legroom" }
+                },
+                new TransferVehicle
+                {
+                    Id = "veh-opt-luxury",
+                    VehicleModel = "Luxury Chauffeur (Mercedes / BMW)",
+                    Category = "Luxury",
+                    MaxPax = 4,
+                    MaxBags = 3,
+                    Price = pLuxury,
+                    Currency = "INR",
+                    ImageUrl = "/images/vehicles/luxury/exterior-luxury-mercedes.jpg",
+                    Features = new List<string> { "Uniformed English-Speaking Chauffeur", "Chilled Wet Towels & Evian", "Noise Canceling Quiet Ride", "VIP Terminal Assistance" }
+                }
+            };
+        }
 
         var transfers = new List<TransferService>
         {
+            new TransferService
+            {
+                Id = "trf-ahmedabad-statue-unity",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Ahmedabad Airport to Statue of Unity (Kevadia)",
+                Route = "Sardar Vallabhbhai Patel Airport (AMD) ⇄ Kevadia / Statue of Unity Stays",
+                City = "Ahmedabad",
+                Country = "India",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Sardar Vallabhbhai Patel International Airport (AMD)", City = "Ahmedabad", Code = "AMD" },
+                To = new TransferLocation { Name = "Statue of Unity Tent City / Hotels", City = "Kevadia", Code = "KEV" },
+                Distance = "195 km",
+                Duration = "3 hrs 30 mins",
+                DistanceKm = 195,
+                DurationMinutes = 210,
+                Price = 3400m,
+                Currency = "INR",
+                Badge = "Top Choice",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "Gujarati", "Hindi", "English" },
+                Inclusions = new List<string> { "Fuel and All Toll Taxes", "Airport Parking Fee", "Chauffeur Allowance", "Doorstep Drop to Kevadia Tent City" },
+                Exclusions = new List<string> { "Statue of Unity Entry Tickets", "Personal Meals & Sightseeing detours" },
+                LuggageRules = "1 Suitcase (up to 28 inches) + 1 Carry-on per passenger.",
+                CancellationPolicy = "Free cancellation up to 12 hours before scheduled pickup.",
+                Rating = 4.9,
+                ReviewsCount = 214,
+                Images = new List<string>
+                {
+                    "/images/transfers/trf-ahmedabad-statue-unity/1-exterior.jpg",
+                    "/images/transfers/trf-ahmedabad-statue-unity/2-interior.jpg",
+                    "/images/transfers/trf-ahmedabad-statue-unity/3-luggage.jpg",
+                    "/images/transfers/trf-ahmedabad-statue-unity/4-pickup.jpg",
+                    "/images/transfers/trf-ahmedabad-statue-unity/5-route.jpg"
+                },
+                VehicleTypes = MakeVehicleOptions(3400m, 4200m, 5400m, 6500m, 8900m, 11500m, 14800m),
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Chirag Shah", AuthorLocation = "Ahmedabad, India", Rating = 5.0, Title = "Flawless trip to Statue of Unity", Comment = "Driver arrived 15 mins early at AMD terminal. Vehicle was pristine and drove very safely on the Vadodara expressway.", Date = "October 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "trf-cochin-airport-munnar",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Cochin Airport (COK) to Munnar Hill Station Private Transfer",
+                Route = "Cochin International Airport (COK) ⇄ Munnar Tea Gardens / Resorts",
+                City = "Cochin",
+                Country = "India",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Cochin International Airport (COK)", City = "Cochin", Code = "COK" },
+                To = new TransferLocation { Name = "Munnar Hill Station Resorts", City = "Munnar", Code = "MUN" },
+                Distance = "110 km",
+                Duration = "3 hrs 30 mins",
+                DistanceKm = 110,
+                DurationMinutes = 210,
+                Price = 2800m,
+                Currency = "INR",
+                Badge = "Scenic Route",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "Malayalam", "English", "Hindi" },
+                Inclusions = new List<string> { "Fuel, Tolls & Interstate Hill Permits", "Airport Terminal Meet & Greet", "Waterfall Photo Stops Enroute" },
+                Exclusions = new List<string> { "Tea Museum Entry Fees", "Personal Gratuities" },
+                LuggageRules = "1 Medium Bag + 1 Backpack per seat.",
+                CancellationPolicy = "Free cancellation up to 6 hours before arrival.",
+                Rating = 4.8,
+                ReviewsCount = 188,
+                Images = new List<string>
+                {
+                    "/images/transfers/trf-cochin-airport-munnar/1-exterior.jpg",
+                    "/images/transfers/trf-cochin-airport-munnar/2-interior.jpg",
+                    "/images/transfers/trf-cochin-airport-munnar/3-luggage.jpg",
+                    "/images/transfers/trf-cochin-airport-munnar/4-pickup.jpg",
+                    "/images/transfers/trf-cochin-airport-munnar/5-route.jpg"
+                },
+                VehicleTypes = MakeVehicleOptions(2800m, 3500m, 4500m, 5600m, 7800m, 9900m, 12500m),
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Ritu Menon", AuthorLocation = "Bengaluru, India", Rating = 4.8, Title = "Great hill driving experience", Comment = "Experienced driver for the ghat roads with Cheeyappara waterfall stop.", Date = "September 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "trf-delhi-agra-expressway",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Delhi Airport (DEL) to Agra Taj Mahal Express Highway Transfer",
+                Route = "Indira Gandhi International Airport (DEL) ⇄ Agra City / Taj Mahal Hotels",
+                City = "Delhi",
+                Country = "India",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Indira Gandhi International Airport (DEL)", City = "New Delhi", Code = "DEL" },
+                To = new TransferLocation { Name = "Agra City / Taj East Gate Hotels", City = "Agra", Code = "AGR" },
+                Distance = "210 km",
+                Duration = "3 hrs 15 mins",
+                DistanceKm = 210,
+                DurationMinutes = 195,
+                Price = 3600m,
+                Currency = "INR",
+                Badge = "Fastest Express",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "Hindi", "English" },
+                Inclusions = new List<string> { "Yamuna Expressway Tolls Included", "Airport Parking Paid", "Air-Conditioned Express Ride" },
+                Exclusions = new List<string> { "Taj Mahal Entry Tickets", "State Monument Guides" },
+                LuggageRules = "1 Large Suitcase + 1 Cabin Handbag per passenger.",
+                CancellationPolicy = "Free cancellation up to 6 hours before scheduled flight arrival.",
+                Rating = 4.9,
+                ReviewsCount = 326,
+                Images = new List<string>
+                {
+                    "/images/transfers/trf-delhi-agra-expressway/1-exterior.jpg",
+                    "/images/transfers/trf-delhi-agra-expressway/2-interior.jpg",
+                    "/images/transfers/trf-delhi-agra-expressway/3-luggage.jpg",
+                    "/images/transfers/trf-delhi-agra-expressway/4-pickup.jpg",
+                    "/images/transfers/trf-delhi-agra-expressway/5-route.jpg"
+                },
+                VehicleTypes = MakeVehicleOptions(3600m, 4500m, 5800m, 6900m, 9500m, 12200m, 15500m),
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Marcus Weber", AuthorLocation = "Frankfurt, Germany", Rating = 5.0, Title = "Smooth direct transit to Agra", Comment = "Took the Yamuna expressway right from T3 arrivals, seamless ride.", Date = "November 2026" }
+                }
+            },
             new TransferService
             {
                 Id = "trf-dubai-airport-downtown",
@@ -2238,19 +2985,83 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
                 Route = "Dubai International Airport (DXB) ⇄ Downtown / Dubai Marina / Palm Jumeirah",
                 City = "Dubai",
                 Country = "United Arab Emirates",
-                LuggageRules = "1 Suitcase (up to 28 inches) + 1 Carry-on bag per passenger.",
-                CancellationPolicy = "Free cancellation up to 6 hours before scheduled flight arrival time.",
+                TransferType = "AIRPORT",
+                From = new TransferLocation { Name = "Dubai International Airport (DXB)", City = "Dubai", Code = "DXB" },
+                To = new TransferLocation { Name = "Downtown Dubai / Palm Jumeirah / Marina", City = "Dubai", Code = "DXB-DT" },
+                Distance = "18 km",
+                Duration = "25 mins",
+                DistanceKm = 18,
+                DurationMinutes = 25,
+                Price = 2400m,
+                Currency = "INR",
+                Badge = "Bestseller",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "English", "Hindi", "Arabic" },
+                Inclusions = new List<string> { "Salik Tolls Included", "DXB Terminal Gate Nameboard Meet & Greet", "Complimentary 60 Min Flight Delay Wait" },
+                Exclusions = new List<string> { "Extra Stops not scheduled in advance" },
+                LuggageRules = "1 Suitcase (up to 30 kg) + 1 Cabin Trolley per seat.",
+                CancellationPolicy = "Free cancellation up to 6 hours before flight touchdown.",
                 Rating = 4.9,
-                ReviewsCount = 380,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                ReviewsCount = 412,
+                Images = new List<string>
                 {
-                        new TransferVehicle { Id = "toyota-previa-family-van", VehicleModel = "Toyota Previa Family Van", Category = "Family MPV", MaxPax = 5, MaxBags = 5, Price = 2200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious 7-Seater", "Dedicated Luggage Trunk", "Gujarati-Speaking Driver Available" } },
-                        new TransferVehicle { Id = "lexus-es-300h-executive", VehicleModel = "Lexus ES 300h Executive", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 3100m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Leather Seating", "High-Speed In-Car Wi-Fi", "Quiet Hybrid Drive" } }
+                    "/images/transfers/trf-dubai-airport-downtown/1-exterior.jpg",
+                    "/images/transfers/trf-dubai-airport-downtown/2-interior.jpg",
+                    "/images/transfers/trf-dubai-airport-downtown/3-luggage.jpg",
+                    "/images/transfers/trf-dubai-airport-downtown/4-pickup.jpg",
+                    "/images/transfers/trf-dubai-airport-downtown/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(2400m, 3100m, 4200m, 5200m, 6800m, 8900m, 11000m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Haresh Savani", AuthorLocation = "Surat, India", Rating = 5, Title = "Driver was holding nameboard right at arrivals", Comment = "Very smooth after a long flight, vehicle was spotless.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Haresh Savani", AuthorLocation = "Surat, India", Rating = 5.0, Title = "Driver was holding nameboard right at arrivals", Comment = "Very smooth after a long flight, vehicle was spotless.", Date = "October 2026" }
+                }
+            },
+            new TransferService
+            {
+                Id = "trf-dubai-abu-dhabi-intercity",
+                BrandId = "wanderly",
+                IsDemo = true,
+                Title = "Dubai to Abu Dhabi City & Grand Mosque Chauffeur Transfer",
+                Route = "Dubai Hotels / Residence ⇄ Abu Dhabi City / Yas Island / Saadiyat",
+                City = "Dubai",
+                Country = "United Arab Emirates",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Dubai City Centre Hotels", City = "Dubai", Code = "DXB-CT" },
+                To = new TransferLocation { Name = "Abu Dhabi Corniche / Yas Island", City = "Abu Dhabi", Code = "AUH" },
+                Distance = "140 km",
+                Duration = "1 hr 30 mins",
+                DistanceKm = 140,
+                DurationMinutes = 90,
+                Price = 4800m,
+                Currency = "INR",
+                Badge = "Intercity Special",
+                MeetAndGreet = true,
+                FlightTracking = false,
+                FreeWaitingMinutes = 30,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "English", "Hindi", "Arabic" },
+                Inclusions = new List<string> { "All Interstate Tolls Included", "Hotel Lobby Pickup", "Chilled Mineral Water" },
+                Exclusions = new List<string> { "Theme Park Tickets (Ferrari World / Warner Bros)" },
+                LuggageRules = "2 Large Bags per vehicle option minimum.",
+                CancellationPolicy = "Free cancellation up to 12 hours prior to pickup.",
+                Rating = 4.8,
+                ReviewsCount = 275,
+                Images = new List<string>
+                {
+                    "/images/transfers/trf-dubai-abu-dhabi-intercity/1-exterior.jpg",
+                    "/images/transfers/trf-dubai-abu-dhabi-intercity/2-interior.jpg",
+                    "/images/transfers/trf-dubai-abu-dhabi-intercity/3-luggage.jpg",
+                    "/images/transfers/trf-dubai-abu-dhabi-intercity/4-pickup.jpg",
+                    "/images/transfers/trf-dubai-abu-dhabi-intercity/5-route.jpg"
+                },
+                VehicleTypes = MakeVehicleOptions(4800m, 5900m, 7500m, 8900m, 11500m, 14500m, 18500m),
+                Reviews = new List<ModuleReview>
+                {
+                    new ModuleReview { AuthorName = "Sunita Joshi", AuthorLocation = "Mumbai, India", Rating = 5.0, Title = "Great ride to Sheikh Zayed Mosque", Comment = "Clean vehicle and prompt hotel pickup in Dubai Downtown.", Date = "October 2026" }
                 }
             },
             new TransferService
@@ -2258,445 +3069,350 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
                 Id = "trf-goa-airport-resorts",
                 BrandId = "wanderly",
                 IsDemo = true,
-                Title = "Goa Dabolim / Mopa Airport to Beach Resorts",
-                Route = "Goa Airport (GOI / GOX) ⇄ North Goa (Calangute/Candolim) & South Goa (Cavelossim)",
+                Title = "Goa Dabolim / Mopa Airport to Candolim & Beach Resorts",
+                Route = "Goa Airport (GOI / GOX) ⇄ Candolim / Calangute / Baga / Cavelossim",
                 City = "Goa",
                 Country = "India",
-                LuggageRules = "Standard 1 check-in bag + 1 handbag per traveler.",
-                CancellationPolicy = "Free cancellation up to 4 hours before pickup.",
-                Rating = 4.8,
-                ReviewsCount = 290,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                TransferType = "AIRPORT",
+                From = new TransferLocation { Name = "Goa Airport (GOI / GOX)", City = "Goa", Code = "GOI" },
+                To = new TransferLocation { Name = "North & South Goa Beach Resorts", City = "Goa", Code = "GOA-BCH" },
+                Distance = "42 km",
+                Duration = "50 mins",
+                DistanceKm = 42,
+                DurationMinutes = 50,
+                Price = 1800m,
+                Currency = "INR",
+                Badge = "Beach Holiday",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "English", "Hindi", "Konkani" },
+                Inclusions = new List<string> { "Air-Conditioned Travel", "Airport Tolls & Parking", "Flight Tracking Support" },
+                Exclusions = new List<string> { "Extra Waiting over 60 mins" },
+                LuggageRules = "1 Large Suitcase + 1 Backpack per passenger.",
+                CancellationPolicy = "Free cancellation up to 6 hours before flight arrival.",
+                Rating = 4.7,
+                ReviewsCount = 350,
+                Images = new List<string>
                 {
-                        new TransferVehicle { Id = "maruti-ertiga-ac", VehicleModel = "Maruti Ertiga AC", Category = "Sedan / MPV", MaxPax = 4, MaxBags = 3, Price = 1800m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled AC", "Toll & Parking Included", "Experienced Local Driver" } },
-                        new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Premium SUV", MaxPax = 6, MaxBags = 5, Price = 2600m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Captain Seats", "Generous Luggage Boot", "Complimentary Water" } }
+                    "/images/transfers/trf-goa-airport-resorts/1-exterior.jpg",
+                    "/images/transfers/trf-goa-airport-resorts/2-interior.jpg",
+                    "/images/transfers/trf-goa-airport-resorts/3-luggage.jpg",
+                    "/images/transfers/trf-goa-airport-resorts/4-pickup.jpg",
+                    "/images/transfers/trf-goa-airport-resorts/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(1800m, 2400m, 3200m, 4100m, 5800m, 7500m, 9800m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Dhaval Shah", AuthorLocation = "Ahmedabad, India", Rating = 4.9, Title = "Clean Innova and polite driver", Comment = "Took us directly to our South Goa resort with zero hassle.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Kunal Varma", AuthorLocation = "Pune, India", Rating = 4.7, Title = "Punctual driver at Mopa airport", Comment = "Smooth transit to Candolim, AC was ice cold.", Date = "November 2026" }
                 }
             },
             new TransferService
             {
-                Id = "trf-mumbai-airport-city",
+                Id = "trf-jaipur-airport-city",
                 BrandId = "wanderly",
                 IsDemo = true,
-                Title = "Mumbai Airport (BOM) to South Mumbai / Suburbs Private Transfer",
-                Route = "Chhatrapati Shivaji Maharaj Airport (BOM) ⇄ Bandra / BKC / Colaba / Marine Drive",
-                City = "Mumbai",
-                Country = "India",
-                LuggageRules = "1 Large suitcase + 1 cabin bag per seat.",
-                CancellationPolicy = "Free cancellation up to 3 hours before flight touchdown.",
-                Rating = 4.8,
-                ReviewsCount = 310,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                        new TransferVehicle { Id = "maruti-dzire-ac", VehicleModel = "Maruti Dzire AC", Category = "Sedan", MaxPax = 3, MaxBags = 2, Price = 1600m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Bandra-Worli Sea Link Toll Included", "Instant Pickup" } },
-                        new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Executive MPV", MaxPax = 6, MaxBags = 5, Price = 2400m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Plush Seating", "Full Family Boot Space", "Uniformed Chauffeur" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Kishore Vora", AuthorLocation = "Rajkot, India", Rating = 4.8, Title = "Fast pickup at Terminal 2", Comment = "Driver called upon landing and was waiting at parking pillar.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-cochin-airport-munnar",
-                BrandId = "wanderly",
-                IsDemo = true,
-                Title = "Cochin Airport (COK) to Munnar Hill Station Private Transfer",
-                Route = "Cochin International Airport (COK) ⇄ Munnar Tea Gardens / Resort Drop",
-                City = "Cochin",
-                Country = "India",
-                LuggageRules = "Standard baggage allowance.",
-                CancellationPolicy = "Free cancellation up to 6 hours before departure.",
-                Rating = 4.9,
-                ReviewsCount = 220,
-                Images = new List<string> { "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                        new TransferVehicle { Id = "toyota-innova-crysta-ac", VehicleModel = "Toyota Innova Crysta AC", Category = "Hills SUV", MaxPax = 6, MaxBags = 5, Price = 3400m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Expert Hill Chauffeur", "Waterfall Photo Stops Included", "Smooth Hill Cornering" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Geeta Soni", AuthorLocation = "Vadodara, India", Rating = 5, Title = "Scenic 4 hour hill journey", Comment = "Driver stopped at Cheeyappara falls for tea and photos.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-jaipur-airport-heritage",
-                BrandId = "wanderly",
-                IsDemo = true,
-                Title = "Jaipur Airport (JAI) to Old City / Heritage Hotels Private Transfer",
+                Title = "Jaipur Airport (JAI) to Heritage City & Amer Fort",
                 Route = "Jaipur International Airport (JAI) ⇄ Bani Park / C-Scheme / Amer / Old City",
                 City = "Jaipur",
                 Country = "India",
-                LuggageRules = "1 Suitcase + 1 small bag per seat.",
-                CancellationPolicy = "Free cancellation up to 3 hours before arrival.",
+                TransferType = "AIRPORT",
+                From = new TransferLocation { Name = "Jaipur International Airport (JAI)", City = "Jaipur", Code = "JAI" },
+                To = new TransferLocation { Name = "Old City / Amer Heritage Resorts", City = "Jaipur", Code = "JAI-CT" },
+                Distance = "20 km",
+                Duration = "35 mins",
+                DistanceKm = 20,
+                DurationMinutes = 35,
+                Price = 1400m,
+                Currency = "INR",
+                Badge = "Heritage Gate",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "Hindi", "English" },
+                Inclusions = new List<string> { "Terminal Meet & Greet", "All Taxes & City Parking", "Uniformed Driver" },
+                Exclusions = new List<string> { "Monument Entry Tickets" },
+                LuggageRules = "Standard 1 check-in + 1 carry-on per passenger.",
+                CancellationPolicy = "Free cancellation up to 6 hours prior to arrival.",
                 Rating = 4.8,
-                ReviewsCount = 180,
-                Images = new List<string> { "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                ReviewsCount = 165,
+                Images = new List<string>
                 {
-                        new TransferVehicle { Id = "toyota-etios-ac", VehicleModel = "Toyota Etios AC", Category = "Sedan", MaxPax = 3, MaxBags = 2, Price = 1200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Sedan", "Airport Toll Included", "Fast Navigation" } },
-                        new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Premium SUV", MaxPax = 6, MaxBags = 5, Price = 1900m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Interior", "Family Comfort", "Chilled Bottled Water" } }
+                    "/images/transfers/trf-jaipur-airport-city/1-exterior.jpg",
+                    "/images/transfers/trf-jaipur-airport-city/2-interior.jpg",
+                    "/images/transfers/trf-jaipur-airport-city/3-luggage.jpg",
+                    "/images/transfers/trf-jaipur-airport-city/4-pickup.jpg",
+                    "/images/transfers/trf-jaipur-airport-city/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(1400m, 1900m, 2600m, 3400m, 4800m, 6400m, 8200m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Kamlesh Jain", AuthorLocation = "Mumbai, India", Rating = 4.9, Title = "Punctual and courteous driver", Comment = "Very clean car and helpful with heavy bags.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Pooja Trivedi", AuthorLocation = "Vadodara, India", Rating = 4.9, Title = "Great reception at Jaipur", Comment = "Polite driver who helped with all heavy suitcases to hotel reception.", Date = "October 2026" }
                 }
             },
             new TransferService
             {
-                Id = "trf-delhi-airport-agra",
+                Id = "trf-mumbai-pune-expressway",
                 BrandId = "wanderly",
                 IsDemo = true,
-                Title = "Delhi IGI Airport (DEL) to Agra Taj Mahal Express Highway Transfer",
-                Route = "Indira Gandhi International Airport (DEL) ⇄ Agra City / Taj Mahal Hotels",
-                City = "Delhi",
+                Title = "Mumbai Airport (BOM) to Pune Expressway Private Chauffeur",
+                Route = "Chhatrapati Shivaji Maharaj Airport (BOM) ⇄ Pune City / Hinjewadi / Koregaon",
+                City = "Mumbai",
                 Country = "India",
-                LuggageRules = "Standard luggage space for up to 5 bags.",
-                CancellationPolicy = "Free cancellation up to 6 hours before departure.",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Chhatrapati Shivaji Maharaj International Airport (BOM)", City = "Mumbai", Code = "BOM" },
+                To = new TransferLocation { Name = "Pune City / Hinjewadi IT Park / Koregaon Park", City = "Pune", Code = "PNQ" },
+                Distance = "155 km",
+                Duration = "3 hrs 15 mins",
+                DistanceKm = 155,
+                DurationMinutes = 195,
+                Price = 3200m,
+                Currency = "INR",
+                Badge = "Expressway Direct",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "Marathi", "Hindi", "English" },
+                Inclusions = new List<string> { "Mumbai-Pune Expressway Toll Included", "Terminal 2 Pickup", "Bottled Water" },
+                Exclusions = new List<string> { "Food court snacks during ghat stop" },
+                LuggageRules = "1 Suitcase + 1 Laptop bag per traveler.",
+                CancellationPolicy = "Free cancellation up to 6 hours before flight arrival.",
                 Rating = 4.9,
-                ReviewsCount = 260,
-                Images = new List<string> { "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                ReviewsCount = 298,
+                Images = new List<string>
                 {
-                        new TransferVehicle { Id = "toyota-innova-crysta", VehicleModel = "Toyota Innova Crysta", Category = "Express Cruiser", MaxPax = 6, MaxBags = 5, Price = 4200m, Currency = "INR", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Yamuna Expressway Fast Tag Included", "Complimentary Refreshments", "Smooth 3.5h Non-Stop Ride" } }
+                    "/images/transfers/trf-mumbai-pune-expressway/1-exterior.jpg",
+                    "/images/transfers/trf-mumbai-pune-expressway/2-interior.jpg",
+                    "/images/transfers/trf-mumbai-pune-expressway/3-luggage.jpg",
+                    "/images/transfers/trf-mumbai-pune-expressway/4-pickup.jpg",
+                    "/images/transfers/trf-mumbai-pune-expressway/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(3200m, 3900m, 5200m, 6400m, 8600m, 10900m, 13900m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Paresh Patel", AuthorLocation = "Surat, India", Rating = 5, Title = "Smooth highway drive to Agra", Comment = "Driver was very responsible, drove safely on Yamuna Expressway.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Sanjay Kulkarni", AuthorLocation = "Pune, India", Rating = 5.0, Title = "Best way to travel BOM to Pune", Comment = "Direct non-stop transit to Hinjewadi, driver handled expressway traffic gracefully.", Date = "November 2026" }
                 }
             },
-                        new TransferService
+            new TransferService
             {
-                Id = "trf-langkawi-airport-cenang",
-                BrandId = "travelpro",
+                Id = "trf-ahmedabad-somnath-dwarka",
+                BrandId = "wanderly",
                 IsDemo = true,
-                Title = "Langkawi Airport (LGK) to Pantai Cenang / Pantai Tengah",
-                Route = "Langkawi International Airport (LGK) ⇄ Pantai Cenang & Pantai Tengah Beach Resorts",
-                City = "Langkawi",
-                Country = "Malaysia",
-                LuggageRules = "1 Standard suitcase (up to 28 inches) + 1 cabin carry-on bag per passenger.",
-                CancellationPolicy = "Free cancellation up to 6 hours before scheduled flight landing.",
+                Title = "Ahmedabad to Somnath & Dwarka Pilgrimage Circuit Transfer",
+                Route = "Ahmedabad Airport / Railway Station ⇄ Somnath Jyotirlinga & Dwarka Temple",
+                City = "Ahmedabad",
+                Country = "India",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Ahmedabad City / Airport", City = "Ahmedabad", Code = "AMD" },
+                To = new TransferLocation { Name = "Dwarka & Somnath Temple Hotels", City = "Dwarka", Code = "DWK" },
+                Distance = "410 km",
+                Duration = "7 hrs 30 mins",
+                DistanceKm = 410,
+                DurationMinutes = 450,
+                Price = 6500m,
+                Currency = "INR",
+                Badge = "Pilgrimage Circuit",
+                MeetAndGreet = true,
+                FlightTracking = false,
+                FreeWaitingMinutes = 30,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "Gujarati", "Hindi" },
+                Inclusions = new List<string> { "Multi-Day Circuit Chauffeur", "Highway Tolls & State Taxes", "Dedicated Driver Allowances" },
+                Exclusions = new List<string> { "Temple VIP Darshan Passes", "Hotel Accommodations" },
+                LuggageRules = "2 Medium Bags per person.",
+                CancellationPolicy = "Free cancellation up to 24 hours prior to travel.",
                 Rating = 4.9,
-                ReviewsCount = 420,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                ReviewsCount = 382,
+                Images = new List<string>
                 {
-                    new TransferVehicle { Id = "sedan-vios-lgk", VehicleModel = "Toyota Vios / Nissan Almera Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 18m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Chilled Air Conditioning", "Flight Tracking", "Meet & Greet Signboard", "Airport Tolls Included" } },
-                    new TransferVehicle { Id = "mpv-veloz-lgk", VehicleModel = "Toyota Veloz / Perodua Alza 7-Seater", Category = "Family MPV", MaxPax = 6, MaxBags = 4, Price = 26m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Extra Luggage Room", "USB Fast Chargers", "English-Speaking Driver", "Bottled Water" } },
-                    new TransferVehicle { Id = "van-hiace-lgk", VehicleModel = "Toyota HiAce High Roof Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 42m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High-Roof Standing Cabin", "Full Luggage Trunk", "Group Friendly", "Direct Hotel Drop" } },
-                    new TransferVehicle { Id = "vip-alphard-lgk", VehicleModel = "Toyota Alphard VIP Executive Lounge", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 68m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Reclining Pilot Seats", "Privacy Curtains", "VIP Chauffeur Service", "Welcome Refreshments" } }
+                    "/images/transfers/trf-ahmedabad-somnath-dwarka/1-exterior.jpg",
+                    "/images/transfers/trf-ahmedabad-somnath-dwarka/2-interior.jpg",
+                    "/images/transfers/trf-ahmedabad-somnath-dwarka/3-luggage.jpg",
+                    "/images/transfers/trf-ahmedabad-somnath-dwarka/4-pickup.jpg",
+                    "/images/transfers/trf-ahmedabad-somnath-dwarka/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(6500m, 7800m, 9800m, 11900m, 15500m, 19800m, 24500m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "David Miller", AuthorLocation = "Melbourne, Australia", Rating = 5, Title = "Driver was waiting at arrivals with my name card", Comment = "Flight was delayed 40 minutes, but the driver tracked our flight and greeted us with cold bottled water.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Nilesh Patel", AuthorLocation = "Surat, India", Rating = 5.0, Title = "Peaceful pilgrimage journey with family", Comment = "Driver was vegetarian, polite, and knew all the best pure-veg food stops enroute to Somnath.", Date = "October 2026" }
                 }
             },
             new TransferService
             {
-                Id = "trf-langkawi-airport-kuah-jetty",
+                Id = "trf-bali-denpasar-ubud",
                 BrandId = "travelpro",
                 IsDemo = true,
-                Title = "Langkawi Airport (LGK) to Kuah Town & Ferry Terminal",
-                Route = "Langkawi International Airport (LGK) ⇄ Kuah Town, Eagle Square & Kuah Ferry Pier",
-                City = "Langkawi",
-                Country = "Malaysia",
-                LuggageRules = "1 Checked suitcase + 1 carry-on per passenger. Extra space for duty-free goods.",
-                CancellationPolicy = "Free cancellation up to 6 hours before scheduled pickup.",
-                Rating = 4.8,
-                ReviewsCount = 310,
-                Images = new List<string> { "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                    new TransferVehicle { Id = "sedan-vios-kuah", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 20m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Air Conditioned", "Meet & Greet", "Fixed Price Guarantee" } },
-                    new TransferVehicle { Id = "mpv-innova-kuah", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 30m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Captain Seats", "Generous Luggage Boot", "Free 60 min Wait Time" } },
-                    new TransferVehicle { Id = "van-hiace-kuah", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof", "Full Ferry Port Coordination", "Duty-Free Friendly" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Sarah Jenkins", AuthorLocation = "London, UK", Rating = 5, Title = "Smooth connection from flight to ferry", Comment = "Driver brought us straight from LGK airport to the Kuah Jetty for our Koh Lipe ferry. On-time and stress free.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-langkawi-airport-datai-tanjung-rhu",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Langkawi Airport (LGK) to The Datai & Tanjung Rhu Luxury Resorts",
-                Route = "Langkawi International Airport (LGK) ⇄ Datai Bay, Tanjung Rhu & Teluk Datai Rainforest Resorts",
-                City = "Langkawi",
-                Country = "Malaysia",
-                LuggageRules = "Premium luggage handling, 2 large suitcases + 1 carry-on per passenger.",
-                CancellationPolicy = "Free cancellation up to 12 hours before arrival.",
-                Rating = 5.0,
-                ReviewsCount = 265,
-                Images = new List<string> { "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                    new TransferVehicle { Id = "sedan-camry-datai", VehicleModel = "Toyota Camry Executive Sedan", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 38m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Plush Leather Seats", "Quiet Rainforest Drive", "Bottled Mineral Water", "High-Speed Wi-Fi" } },
-                    new TransferVehicle { Id = "mpv-innova-datai", VehicleModel = "Toyota Innova Crysta Premium", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luxury Cabin", "Hill Road Mastery", "Luggage Porterage Included" } },
-                    new TransferVehicle { Id = "vip-alphard-datai", VehicleModel = "Toyota Alphard VIP Lounge", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 85m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Ottoman Reclining Seats", "Premium Cold Towels", "Dedicated Concierge Chauffeur" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Julian Fischer", AuthorLocation = "Zurich, Switzerland", Rating = 5, Title = "Exceptional service to The Datai", Comment = "Scenic 40-minute drive through ancient rainforest. The Alphard was spotless and driver knowledgeable.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-klia-kuala-lumpur-city",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Kuala Lumpur Airport (KLIA / KLIA2) to KLCC & Bukit Bintang",
-                Route = "Kuala Lumpur International Airport (KLIA / KLIA2) ⇄ Kuala Lumpur City Centre, Bukit Bintang & Bangsar",
-                City = "Kuala Lumpur",
-                Country = "Malaysia",
-                LuggageRules = "1 Large suitcase (up to 30kg) + 1 cabin trolley per person. Highway toll charges 100% included.",
-                CancellationPolicy = "Free cancellation up to 4 hours before flight touchdown.",
-                Rating = 4.9,
-                ReviewsCount = 540,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                    new TransferVehicle { Id = "sedan-vios-klia", VehicleModel = "Toyota Vios / Honda City Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 35m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "All Highway Tolls Included", "60 Mins Airport Waiting", "Flight Delay Protection" } },
-                    new TransferVehicle { Id = "mpv-innova-klia", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 49m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Family Seating", "Rear Dual Aircon", "Luggage Handling Included" } },
-                    new TransferVehicle { Id = "van-hiace-klia", VehicleModel = "Toyota HiAce 10-Seater Commuter", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 72m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Ceiling", "Ample Baggage Bay", "Corporate & Group Friendly" } },
-                    new TransferVehicle { Id = "vip-alphard-klia", VehicleModel = "Toyota Alphard VIP Executive", Category = "VIP Luxury Van", MaxPax = 4, MaxBags = 4, Price = 110m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "First-Class Reclining Seats", "Complimentary Wi-Fi", "Professional Chauffeur in Suit" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Liam Gallagher", AuthorLocation = "Manchester, UK", Rating = 5, Title = "Avoided all KL taxi queues after 14 hr flight", Comment = "Driver waited right at arrivals column with our name. Seamless highway cruise to Mandarin Oriental KL.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-penang-airport-georgetown",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Penang Airport (PEN) to George Town Heritage & Batu Ferringhi",
-                Route = "Penang International Airport (PEN) ⇄ George Town UNESCO Zone & Batu Ferringhi Beach Resorts",
-                City = "Penang",
-                Country = "Malaysia",
-                LuggageRules = "Standard 1 check-in bag + 1 handbag per traveler.",
-                CancellationPolicy = "Free cancellation up to 4 hours before pickup.",
-                Rating = 4.8,
-                ReviewsCount = 380,
-                Images = new List<string> { "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                    new TransferVehicle { Id = "sedan-vios-penang", VehicleModel = "Toyota Vios Sedan", Category = "Standard Sedan", MaxPax = 3, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "AC Comfort", "Meet & Greet Gate Exit", "Toll Included" } },
-                    new TransferVehicle { Id = "mpv-innova-penang", VehicleModel = "Toyota Innova Crysta MPV", Category = "Family MPV", MaxPax = 6, MaxBags = 5, Price = 36m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Spacious Luggage Boot", "Batu Ferringhi Coastal Drop", "Cold Drinks" } },
-                    new TransferVehicle { Id = "van-hiace-penang", VehicleModel = "Toyota HiAce Executive Van", Category = "Executive Van", MaxPax = 10, MaxBags = 10, Price = 58m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Group Luggage Support", "High Ceiling", "Heritage Guide Driver" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Emily Zhao", AuthorLocation = "Singapore", Rating = 5, Title = "Direct to Shangri-La Rasa Sayang", Comment = "Driver was friendly, helped load our suitcases, and provided tips for George Town food stalls.", Date = "October 2026" }
-                }
-            },
-new TransferService
-            {
-                Id = "trf-bali-airport-seminyak",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Bali Ngurah Rai Airport (DPS) to Seminyak / Canggu Private Transfer",
-                Route = "Denpasar Airport (DPS) ⇄ Kuta / Seminyak / Canggu / Sanur",
+                Title = "Bali Ngurah Rai Airport (DPS) to Ubud & Seminyak Private Chauffeur",
+                Route = "Denpasar Airport (DPS) ⇄ Ubud Culture Centre / Seminyak / Canggu",
                 City = "Bali",
                 Country = "Indonesia",
-                LuggageRules = "1 Large suitcase + 1 backpack per traveler.",
-                CancellationPolicy = "Free cancellation up to 4 hours before flight touchdown.",
-                Rating = 4.9,
-                ReviewsCount = 420,
-                Images = new List<string> { "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                TransferType = "AIRPORT",
+                From = new TransferLocation { Name = "Ngurah Rai International Airport (DPS)", City = "Denpasar", Code = "DPS" },
+                To = new TransferLocation { Name = "Ubud / Seminyak / Canggu Resorts", City = "Bali", Code = "DPS-UB" },
+                Distance = "38 km",
+                Duration = "1 hr 15 mins",
+                DistanceKm = 38,
+                DurationMinutes = 75,
+                Price = 2200m,
+                Currency = "INR",
+                Badge = "Island Welcome",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "English", "Indonesian" },
+                Inclusions = new List<string> { "Mandala Toll Road Fee Included", "Flower Garland Greeting on Arrival", "AC Tropical MPV" },
+                Exclusions = new List<string> { "Personal Gratuities" },
+                LuggageRules = "1 Large Case + 1 Beach Tote per traveler.",
+                CancellationPolicy = "Free cancellation up to 6 hours before arrival.",
+                Rating = 4.8,
+                ReviewsCount = 240,
+                Images = new List<string>
                 {
-                        new TransferVehicle { Id = "toyota-avanza-mpv", VehicleModel = "Toyota Avanza MPV", Category = "Standard MPV", MaxPax = 4, MaxBags = 3, Price = 24m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Cold AC", "Sim Card Setup Assistance", "Airport Parking Fee Included" } },
-                        new TransferVehicle { Id = "toyota-hiace-luxury-van", VehicleModel = "Toyota HiAce Luxury Van", Category = "Large Van", MaxPax = 10, MaxBags = 8, Price = 48m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Ideal for Groups & Surfers", "High Roof Interior", "Cold Towels & Water" } }
+                    "/images/transfers/trf-bali-denpasar-ubud/1-exterior.jpg",
+                    "/images/transfers/trf-bali-denpasar-ubud/2-interior.jpg",
+                    "/images/transfers/trf-bali-denpasar-ubud/3-luggage.jpg",
+                    "/images/transfers/trf-bali-denpasar-ubud/4-pickup.jpg",
+                    "/images/transfers/trf-bali-denpasar-ubud/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(2200m, 2800m, 3600m, 4500m, 6200m, 7900m, 9900m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Liam Thorne", AuthorLocation = "Sydney, Australia", Rating = 5, Title = "Easiest airport arrival in Bali", Comment = "Driver Ketut met us right past customs with a cold towel and cold water.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Aarav Mehta", AuthorLocation = "Ahmedabad, India", Rating = 4.8, Title = "Warm welcome in Bali", Comment = "Driver waited patiently even after our flight arrived 45 mins late at DPS.", Date = "November 2026" }
                 }
             },
             new TransferService
             {
-                Id = "trf-bangkok-airport-sukhumvit",
+                Id = "trf-bangkok-suvarnabhumi-pattaya",
                 BrandId = "travelpro",
                 IsDemo = true,
-                Title = "Bangkok Suvarnabhumi Airport (BKK) to Downtown Sukhumvit",
-                Route = "Suvarnabhumi Airport (BKK) ⇄ Sukhumvit / Silom / Siam / Sathorn",
+                Title = "Bangkok Suvarnabhumi Airport (BKK) to Pattaya Beach City",
+                Route = "Suvarnabhumi Airport (BKK) ⇄ Pattaya City / Jomtien / Naklua Resorts",
                 City = "Bangkok",
                 Country = "Thailand",
-                LuggageRules = "Standard luggage space.",
-                CancellationPolicy = "Free cancellation up to 4 hours before landing.",
+                TransferType = "INTERCITY",
+                From = new TransferLocation { Name = "Suvarnabhumi International Airport (BKK)", City = "Bangkok", Code = "BKK" },
+                To = new TransferLocation { Name = "Pattaya Beach Hotels & Jomtien", City = "Pattaya", Code = "PTY" },
+                Distance = "125 km",
+                Duration = "1 hr 40 mins",
+                DistanceKm = 125,
+                DurationMinutes = 100,
+                Price = 3100m,
+                Currency = "INR",
+                Badge = "Tropical Express",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "English", "Thai" },
+                Inclusions = new List<string> { "Highway Motorway 7 Tolls Included", "Airport Gate 3 Meet & Greet", "Spacious Van Comfort" },
+                Exclusions = new List<string> { "Additional city sightseeing stops" },
+                LuggageRules = "1 Large Bag + 1 Handbag per passenger.",
+                CancellationPolicy = "Free cancellation up to 6 hours before flight landing.",
                 Rating = 4.8,
-                ReviewsCount = 360,
-                Images = new List<string> { "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
+                ReviewsCount = 285,
+                Images = new List<string>
                 {
-                        new TransferVehicle { Id = "toyota-camry-executive", VehicleModel = "Toyota Camry Executive", Category = "Executive Sedan", MaxPax = 3, MaxBags = 3, Price = 32m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Expressway Tolls Included", "Leather Interior", "Fast English Dispatch" } }
+                    "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/1-exterior.jpg",
+                    "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/2-interior.jpg",
+                    "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/3-luggage.jpg",
+                    "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/4-pickup.jpg",
+                    "/images/transfers/trf-bangkok-suvarnabhumi-pattaya/5-route.jpg"
                 },
+                VehicleTypes = MakeVehicleOptions(3100m, 3800m, 4900m, 5900m, 7900m, 9900m, 12900m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Oliver Chen", AuthorLocation = "Hong Kong", Rating = 4.9, Title = "Fast and comfortable", Comment = "Bypassed city traffic via elevated expressway directly to hotel.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Deepak Somani", AuthorLocation = "Jaipur, India", Rating = 4.8, Title = "Easy direct connection to Pattaya", Comment = "Clean vehicle, safe driver, reached our hotel in under 1.5 hours.", Date = "October 2026" }
                 }
             },
             new TransferService
             {
-                Id = "trf-singapore-airport-marina",
+                Id = "trf-singapore-changi-hotel",
                 BrandId = "travelpro",
                 IsDemo = true,
-                Title = "Singapore Changi Airport (SIN) to Marina Bay / Orchard Road",
+                Title = "Singapore Changi Airport (SIN) to Marina Bay & Sentosa",
                 Route = "Changi Airport (Terminals 1-4) ⇄ Marina Bay / Orchard / Sentosa Island",
                 City = "Singapore",
                 Country = "Singapore",
-                LuggageRules = "1 Suitcase + 1 bag per person.",
-                CancellationPolicy = "Free cancellation up to 2 hours before scheduled arrival.",
+                TransferType = "AIRPORT",
+                From = new TransferLocation { Name = "Singapore Changi International Airport (SIN)", City = "Singapore", Code = "SIN" },
+                To = new TransferLocation { Name = "Marina Bay Sands / Orchard Road / Sentosa", City = "Singapore", Code = "SIN-MBS" },
+                Distance = "22 km",
+                Duration = "25 mins",
+                DistanceKm = 22,
+                DurationMinutes = 25,
+                Price = 3400m,
+                Currency = "INR",
+                Badge = "Lion City VIP",
+                MeetAndGreet = true,
+                FlightTracking = true,
+                FreeWaitingMinutes = 60,
+                TollsIncluded = true,
+                DriverLanguages = new List<string> { "English", "Mandarin", "Hindi" },
+                Inclusions = new List<string> { "ERP Highway Tolls Included", "Changi Terminal Arrivals Chauffeur", "Sentosa Island Entry Gantry Fee Included" },
+                Exclusions = new List<string> { "Tips & personal shopping detours" },
+                LuggageRules = "1 Large Case + 1 Carry-on bag per seat.",
+                CancellationPolicy = "Free cancellation up to 6 hours before flight arrival.",
                 Rating = 4.9,
-                ReviewsCount = 490,
-                Images = new List<string> { "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                        new TransferVehicle { Id = "mercedes-e-class-sedan", VehicleModel = "Mercedes E-Class Sedan", Category = "Luxury Sedan", MaxPax = 3, MaxBags = 3, Price = 38m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Immaculate Mercedes Comfort", "Flight Tracker Included", "Meet & Greet at Belt Exit" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Charlotte Brown", AuthorLocation = "London, UK", Rating = 5, Title = "First class transfer in Singapore", Comment = "Driver was waiting at arrival gate and vehicle was pristine.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-tokyo-airport-shinjuku",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Tokyo Haneda Airport (HND) to Shinjuku / Shibuya Private Van",
-                Route = "Haneda Airport (HND) ⇄ Shinjuku / Shibuya / Ginza / Roppongi",
-                City = "Tokyo",
-                Country = "Japan",
-                LuggageRules = "Generous space for oversized winter bags.",
-                CancellationPolicy = "Free cancellation up to 6 hours before arrival.",
-                Rating = 4.9,
-                ReviewsCount = 380,
-                Images = new List<string> { "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                        new TransferVehicle { Id = "toyota-alphard-vip-van", VehicleModel = "Toyota Alphard VIP Van", Category = "VIP Van", MaxPax = 5, MaxBags = 5, Price = 75m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Executive Reclining Captain Seats", "Automatic Sliding Doors", "Bilingual Chauffeur" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Marcus Vance", AuthorLocation = "Seattle, USA", Rating = 5, Title = "Super comfortable after 11 hour flight", Comment = "The Alphard is the ultimate way to arrive in Tokyo.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-phuket-airport-patong",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Phuket International Airport (HKT) to Patong Beach / Kata",
-                Route = "Phuket Airport (HKT) ⇄ Patong / Kata / Karon / Bang Tao",
-                City = "Phuket",
-                Country = "Thailand",
-                LuggageRules = "1 Suitcase + 1 beach bag per seat.",
-                CancellationPolicy = "Free cancellation up to 4 hours before landing.",
-                Rating = 4.8,
-                ReviewsCount = 290,
-                Images = new List<string> { "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                        new TransferVehicle { Id = "toyota-commuter-van", VehicleModel = "Toyota Commuter Van", Category = "Minibus", MaxPax = 9, MaxBags = 8, Price = 28m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "High Roof AC Van", "Luggage Trailer on Request", "Airport Gate Pickup" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Elena Rostova", AuthorLocation = "Berlin, Germany", Rating = 4.8, Title = "Affordable and very reliable", Comment = "Driver was helpful with our dive bags.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "trf-danang-airport-hoian",
-                BrandId = "travelpro",
-                IsDemo = true,
-                Title = "Da Nang Airport (DAD) to Hoi An Ancient Town Private Transfer",
-                Route = "Da Nang Airport (DAD) ⇄ Hoi An Old Town / An Bang Beach Resorts",
-                City = "Da Nang",
-                Country = "Vietnam",
-                LuggageRules = "1 Bag per person.",
-                CancellationPolicy = "Free cancellation up to 3 hours before arrival.",
-                Rating = 4.9,
-                ReviewsCount = 240,
-                Images = new List<string> { "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1200&q=80" },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                        new TransferVehicle { Id = "hyundai-starex-ac-van", VehicleModel = "Hyundai Starex AC Van", Category = "Minivan", MaxPax = 5, MaxBags = 5, Price = 22m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Scenic 45-min Coastal Drive", "Fixed Net Price", "English-Friendly Driver" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Pierre Dubois", AuthorLocation = "Lyon, France", Rating = 5, Title = "Smooth 45 minute drive to Hoi An", Comment = "Clean modern van and very pleasant driver.", Date = "October 2026" }
-                }
-            },
-            // ==========================================
-            // TECHNOHEAVEN (mytravel) - 2 B2B Transfers (USD)
-            // ==========================================
-            new TransferService
-            {
-                Id = "th-trf-dxb-vip",
-                BrandId = "mytravel",
-                IsDemo = true,
-                Title = "DXB International Airport VIP Meet & Greet",
-                Route = "Dubai International Airport (DXB) ⇄ Downtown / Palm Jumeirah / Marina",
-                City = "Dubai",
-                Country = "United Arab Emirates",
-                LuggageRules = "Up to 4 full-size suitcases + 4 cabin bags.",
-                CancellationPolicy = "Free cancellation up to 6 hours prior to flight arrival.",
-                Rating = 4.9,
-                ReviewsCount = 195,
+                ReviewsCount = 420,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                    "/images/transfers/trf-singapore-changi-hotel/1-exterior.jpg",
+                    "/images/transfers/trf-singapore-changi-hotel/2-interior.jpg",
+                    "/images/transfers/trf-singapore-changi-hotel/3-luggage.jpg",
+                    "/images/transfers/trf-singapore-changi-hotel/4-pickup.jpg",
+                    "/images/transfers/trf-singapore-changi-hotel/5-route.jpg"
                 },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                    new TransferVehicle { Id = "th-veh-dxb-merc", VehicleModel = "Mercedes V-Class Luxury Chauffeur", Category = "Executive Van", MaxPax = 6, MaxBags = 6, Price = 85m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Flight Tracking & 90 Min Free Wait", "VIP Meet & Greet at Arrival Gate", "Cold Towels & Wi-Fi Onboard" } }
-                },
+                VehicleTypes = MakeVehicleOptions(3400m, 4200m, 5500m, 6800m, 8900m, 11500m, 14500m),
                 Reviews = new List<ModuleReview>
                 {
-                    new ModuleReview { AuthorName = "Tariq Al-Sayed", AuthorLocation = "Riyadh, KSA", Rating = 5.0, Title = "Flawless VIP arrival", Comment = "Chauffeur waited right past baggage claim with Mercedes V-Class.", Date = "October 2026" }
-                }
-            },
-            new TransferService
-            {
-                Id = "th-trf-lhr-exec",
-                BrandId = "mytravel",
-                IsDemo = true,
-                Title = "London Heathrow (LHR) Executive Chauffeur",
-                Route = "London Heathrow Airport (LHR) ⇄ Central London / Mayfair / Knightsbridge",
-                City = "London",
-                Country = "United Kingdom",
-                LuggageRules = "Up to 3 standard suitcases + 2 cabin bags.",
-                CancellationPolicy = "Free cancellation up to 6 hours prior to flight arrival.",
-                Rating = 4.9,
-                ReviewsCount = 160,
-                Images = new List<string>
-                {
-                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"
-                },
-                VehicleTypes = new List<TransferVehicle>
-                {
-                    new TransferVehicle { Id = "th-veh-lhr-bmw", VehicleModel = "BMW 5 Series Executive Sedan", Category = "Luxury Sedan", MaxPax = 3, MaxBags = 3, Price = 120m, Currency = "USD", ImageUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80", Features = new List<string> { "Complimentary 60 Min Terminal Waiting", "Congestion Charge Included", "Executive Uniformed Chauffeur" } }
-                },
-                Reviews = new List<ModuleReview>
-                {
-                    new ModuleReview { AuthorName = "Victoria Bennett", AuthorLocation = "London, UK", Rating = 4.9, Title = "Dependable corporate pickup", Comment = "Clean BMW sedan and punctual despite Terminal 5 delays.", Date = "October 2026" }
+                    new ModuleReview { AuthorName = "Kavita Rao", AuthorLocation = "Hyderabad, India", Rating = 5.0, Title = "Punctual and courteous Changi pickup", Comment = "Driver was waiting at T3 with a name board, assisted with our luggage right to Marina Bay Sands lobby.", Date = "October 2026" }
                 }
             }
         };
 
-        AddMissingEntities(db, transfers, t => t.Id, existingIds);
+        foreach (var trf in transfers)
+        {
+            var existing = db.TransferServices.Find(trf.Id);
+            if (existing == null)
+            {
+                db.TransferServices.Add(trf);
+            }
+            else
+            {
+                existing.Title = trf.Title;
+                existing.Route = trf.Route;
+                existing.City = trf.City;
+                existing.Country = trf.Country;
+                existing.TransferType = trf.TransferType;
+                existing.From = trf.From;
+                existing.To = trf.To;
+                existing.Distance = trf.Distance;
+                existing.Duration = trf.Duration;
+                existing.DistanceKm = trf.DistanceKm;
+                existing.DurationMinutes = trf.DurationMinutes;
+                existing.Price = trf.Price;
+                existing.Currency = trf.Currency;
+                existing.Badge = trf.Badge;
+                existing.MeetAndGreet = trf.MeetAndGreet;
+                existing.FlightTracking = trf.FlightTracking;
+                existing.FreeWaitingMinutes = trf.FreeWaitingMinutes;
+                existing.TollsIncluded = trf.TollsIncluded;
+                existing.DriverLanguages = trf.DriverLanguages;
+                existing.Inclusions = trf.Inclusions;
+                existing.Exclusions = trf.Exclusions;
+                existing.LuggageRules = trf.LuggageRules;
+                existing.CancellationPolicy = trf.CancellationPolicy;
+                existing.Rating = trf.Rating;
+                existing.ReviewsCount = trf.ReviewsCount;
+                existing.Images = trf.Images;
+                existing.VehicleTypes = trf.VehicleTypes;
+                existing.Reviews = trf.Reviews;
+            }
+        }
     }
 
     private static void SeedVisas(AppDbContext db)

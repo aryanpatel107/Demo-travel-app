@@ -2,6 +2,9 @@
 
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
+import { buildDetailHref, saveModuleScroll } from "@/lib/navigation";
+import { handleImageError } from "@/lib/images";
+
 import { useRouter } from "next/navigation";
 import { DemoModuleItem } from "@/data/moduleDemoData";
 import type {
@@ -20,6 +23,8 @@ import {
   getTransfers,
   type DestinationSummary,
 } from "@/lib/moduleDataService";
+import TransferCard from "@/components/transfers/TransferCard";
+import TransferSkeletonCard from "@/components/transfers/TransferSkeletonCard";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -176,7 +181,7 @@ export default function TravelProModuleSections({
       country: d.country,
       weather: `${(24 + (d.name.length % 5)).toFixed(1)} ${(30 + (d.name.length % 4)).toFixed(1)}°`,
       tagline: d.description || d.country,
-      image: d.imageUrl || "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80",
+      image: d.imageUrl || "",
       activitiesCount: sqlTours.filter((t) => (t.City || "").toLowerCase().includes(d.name.toLowerCase())).length || 12,
     }));
   }, [sqlDestinations, sqlTours]);
@@ -188,12 +193,12 @@ export default function TravelProModuleSections({
       city: t.City,
       category: t.Category || "Guided Tour",
       tag: t.Category || "Featured",
-      image: t.Images?.[0] || "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80",
+      image: t.Images?.[0] || "",
       originalPrice: Math.round(Number(t.Price || 0) * 1.15),
       price: Number(t.Price || 0),
       discountPercent: 13,
       features: (t.Highlights || []).slice(0, 3),
-      route: `/tours/${t.Id}`,
+      route: buildDetailHref("TOUR", t.Id),
     }));
   }, [sqlTours]);
 
@@ -204,7 +209,7 @@ export default function TravelProModuleSections({
       category: c.Category || "Compact",
       price: formatPrice(Number(c.PricePerDay || 0), (c.Currency || "USD") as CurrencyCode),
       unit: "Day",
-      image: c.Images?.[0] || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+      image: c.Images?.[0] || "",
       seats: `${c.Seats || 4} Seater`,
       transmission: c.Transmission || "Automatic",
       engine: c.FuelType || "Petrol",
@@ -226,7 +231,7 @@ export default function TravelProModuleSections({
         category: v?.Category || "Private Transfer",
         price: formatPrice(Number(v?.Price || 25), (v?.Currency || "USD") as CurrencyCode),
         unit: "Trip",
-        image: t.Images?.[0] || v?.ImageUrl || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+        image: t.Images?.[0] || v?.ImageUrl || "",
         seats: `${v?.MaxPax || 4} Passengers`,
         transmission: "Chauffeur",
         engine: v?.VehicleModel || "AC Executive",
@@ -248,7 +253,7 @@ export default function TravelProModuleSections({
       city: h.City,
       price: formatPrice(Number(h.PriceFrom || 0), (h.Currency || "USD") as CurrencyCode),
       unit: "Night",
-      image: h.Images?.[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
+      image: h.Images?.[0] || "",
       rating: h.Rating || 4.9,
       reviews: h.ReviewsCount || 210,
       badge: h.Badge || "Verified Resort",
@@ -264,7 +269,7 @@ export default function TravelProModuleSections({
       duration: `${p.DurationDays} Days / ${p.DurationNights} Nights`,
       location: p.Destinations?.join(", ") || p.Subtitle,
       price: formatPrice(Number(p.Price || 0), (p.Currency || "USD") as CurrencyCode),
-      image: p.Images?.[0] || "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
+      image: p.Images?.[0] || "",
       badge: p.Badge || "Holiday Deal",
       highlights: (p.Inclusions || []).slice(0, 4),
     }));
@@ -324,6 +329,7 @@ export default function TravelProModuleSections({
               src={activity.image}
               alt={activity.title}
               className="h-full w-full object-cover brightness-95 transition-all duration-500 group-hover:scale-105 group-hover:brightness-90"
+              onError={(e) => handleImageError(e, "TOUR")}
             />
             <button
               type="button"
@@ -419,7 +425,7 @@ export default function TravelProModuleSections({
 
   // Reusable Vehicle Card Renderer (Car Rental & Transfers)
   const renderVehicleCard = (vehicle: AuthenticVehicle, moduleType: "CARRENTAL" | "TRANSFER") => {
-    const route = moduleType === "CARRENTAL" ? `/car-rental/${vehicle.id}` : `/transfers/${vehicle.id}`;
+    const route = buildDetailHref(moduleType, vehicle.id);
 
     return (
       <div
@@ -432,6 +438,7 @@ export default function TravelProModuleSections({
               src={vehicle.image}
               alt={vehicle.title}
               className="h-full w-full object-contain brightness-95 transition-all duration-500 group-hover:scale-105"
+              onError={(e) => handleImageError(e, "CARRENTAL")}
             />
             <span className="absolute top-2 left-2 rounded-full bg-[#FF932C] px-2.5 py-0.5 text-[10px] font-extrabold text-white uppercase shadow-sm">
               {vehicle.badge}
@@ -638,6 +645,7 @@ export default function TravelProModuleSections({
                       src={city.image}
                       alt={city.name}
                       className="h-full w-full object-cover brightness-95 transition-transform duration-500 group-hover:scale-110"
+                      onError={(e) => handleImageError(e, "HOTEL")}
                     />
                   </div>
                   <div className="mt-2.5 flex-1 flex flex-col justify-between">
@@ -818,29 +826,71 @@ export default function TravelProModuleSections({
 
       {/* 2C) AIRPORT TRANSFERS MODULE */}
       {normalizedTab === "TRANSFER" && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-4">
-            <div>
-              <span className="text-xs font-black uppercase tracking-widest text-[#FF932C]">
-                PRIVATE CHAUFFEUR & AIRPORT TRANSIT
-              </span>
-              <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 mt-1">
-                Reliable Airport Transfers
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Punctual meet & greet at arrivals, fixed transparent rates, 60-minute complimentary flight delay waiting.
-              </p>
+        <div className="space-y-10">
+          {/* Section 1: Airport Transfers */}
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-4 mb-5">
+              <div>
+                <span className="text-xs font-black uppercase tracking-widest text-[#FF932C]">
+                  PRIVATE CHAUFFEUR & AIRPORT TRANSIT
+                </span>
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 mt-1">
+                  Most Booked Airport Transfers
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Punctual meet & greet at arrivals, fixed transparent rates, 60-minute complimentary flight delay waiting.
+                </p>
+              </div>
+              <Link
+                href="/transfers"
+                className="text-xs font-bold text-[#FF932C] hover:underline shrink-0"
+              >
+                View All Transfers →
+              </Link>
             </div>
-            <Link
-              href="/transfers"
-              className="text-xs font-bold text-[#FF932C] hover:underline shrink-0"
-            >
-              Book Airport Transfer →
-            </Link>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {sqlTransfers.length === 0
+                ? [1, 2, 3, 4].map((i) => <TransferSkeletonCard key={i} />)
+                : sqlTransfers
+                    .filter((t) => (t.TransferType || t.Type || "AIRPORT").toUpperCase() === "AIRPORT")
+                    .map((transfer) => (
+                      <TransferCard key={transfer.Id || transfer.id} transfer={transfer} />
+                    ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {liveTransfers.map((transfer) => renderVehicleCard(transfer, "TRANSFER"))}
+          {/* Section 2: Intercity Transfers */}
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-gray-100 pb-4 mb-5">
+              <div>
+                <span className="text-xs font-black uppercase tracking-widest text-purple-600">
+                  HIGHWAY & OUTSTATION ROUTES
+                </span>
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 mt-1">
+                  Popular Intercity Transfers
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  Comfortable intercity private cabs with 100% tolls and border taxes included.
+                </p>
+              </div>
+              <Link
+                href="/transfers"
+                className="text-xs font-bold text-purple-600 hover:underline shrink-0"
+              >
+                View All Routes →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {sqlTransfers.length === 0
+                ? [1, 2, 3, 4].map((i) => <TransferSkeletonCard key={i} />)
+                : sqlTransfers
+                    .filter((t) => (t.TransferType || t.Type || "AIRPORT").toUpperCase() === "INTERCITY")
+                    .map((transfer) => (
+                      <TransferCard key={transfer.Id || transfer.id} transfer={transfer} />
+                    ))}
+            </div>
           </div>
         </div>
       )}
@@ -874,12 +924,13 @@ export default function TravelProModuleSections({
                 key={hotel.id}
                 className="group relative flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-3.5 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
               >
-                <Link href={`/hotels/${hotel.id}`} className="block relative">
+                <Link href={buildDetailHref("HOTEL", hotel.id)} onClick={() => saveModuleScroll(activeTab)} className="block relative">
                   <div className="relative mb-3 h-[160px] w-full overflow-hidden rounded-xl bg-gray-100">
                     <img
                       src={hotel.image}
                       alt={hotel.title}
                       className="h-full w-full object-cover brightness-95 transition-all duration-500 group-hover:scale-105"
+                      onError={(e) => handleImageError(e, "HOTEL")}
                     />
                     <span className="absolute top-2 left-2 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white uppercase shadow-sm">
                       {hotel.badge}
@@ -918,7 +969,7 @@ export default function TravelProModuleSections({
 
                 <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between">
                   <Link
-                    href={`/hotels/${hotel.id}`}
+                    href={buildDetailHref("HOTEL", hotel.id)} onClick={() => saveModuleScroll(activeTab)}
                     className="text-xs font-bold text-slate-700 hover:text-orange-600 transition"
                   >
                     View Rooms →
@@ -941,7 +992,7 @@ export default function TravelProModuleSections({
                           features: hotel.features,
                         });
                       } else {
-                        router.push(`/hotels/${hotel.id}`);
+                        router.push(buildDetailHref("HOTEL", hotel.id));
                       }
                     }}
                     className="rounded-lg bg-[#FF932C] hover:bg-orange-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition"
@@ -984,12 +1035,13 @@ export default function TravelProModuleSections({
                 key={pkg.id}
                 className="group relative flex flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
               >
-                <Link href={`/packages/${pkg.id}`} className="block relative">
+                <Link href={buildDetailHref("PACKAGE", pkg.id)} onClick={() => saveModuleScroll(activeTab)} className="block relative">
                   <div className="relative mb-3 h-[180px] w-full overflow-hidden rounded-xl bg-gray-100">
                     <img
                       src={pkg.image}
                       alt={pkg.title}
                       className="h-full w-full object-cover brightness-95 transition-all duration-500 group-hover:scale-105"
+                      onError={(e) => handleImageError(e, "PACKAGE")}
                     />
                     <span className="absolute top-2.5 left-2.5 rounded-full bg-[#FF932C] px-3 py-0.5 text-[11px] font-black text-white shadow-sm">
                       {pkg.badge}
@@ -1035,6 +1087,8 @@ export default function TravelProModuleSections({
           </div>
         </div>
       )}
+
+
     </section>
   );
 }

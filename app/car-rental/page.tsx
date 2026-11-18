@@ -403,7 +403,7 @@ export default function CarRentalListingPage() {
               const images = car.Images || car.images || [];
               const mainImage =
                 images[0] ||
-                "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80";
+                "/placeholders/car-rental.svg";
 
               const wish = isWishlisted(id);
 

@@ -1,32 +1,35 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import CrossSellBlock from "@/components/home/CrossSellBlock";
+
+import React, { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getPackages } from "@/lib/moduleDataService";
 import type { PackageDetail } from "@/data/detailedModuleData";
+import { handleImageError, getModulePlaceholder } from "@/lib/images";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
 
-export default function PackagesListingPage() {
+function PackagesListingContent() {
   const { branding, primaryColor, brandKey } = useAppConfig();
+  const searchParams = useSearchParams();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
-  const { formatPrice, t } = useLocalization();
+  const { formatPrice } = useLocalization();
   const [packages, setPackages] = useState<PackageDetail[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters
-  const [selectedDestination, setSelectedDestination] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  // Filters initialized from searchParams
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams?.get("destination") || searchParams?.get("search") || searchParams?.get("q") || ""
+  );
+  const [selectedDestination, setSelectedDestination] = useState(
+    () => searchParams?.get("city") || searchParams?.get("dest") || "All"
+  );
 
-  const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const q = sp.get("destination") || sp.get("search") || "";
-    if (q.trim()) setSearchQuery(q.trim());
-  }, []);
+  const resolvedPrimary = primaryColor || branding?.primaryColor || "#2882c5";
 
   useEffect(() => {
     let isMounted = true;
@@ -72,6 +75,16 @@ export default function PackagesListingPage() {
       return true;
     });
   }, [packages, selectedDestination, searchQuery]);
+
+  // Active filter check - if no active filters & no search params, render GujjuTours ModuleHomePage
+  const hasActiveFilters = Boolean(
+    searchQuery.trim().length > 0 ||
+    selectedDestination !== "All"
+  );
+
+  if (!hasActiveFilters && (!searchParams || searchParams.toString().length === 0)) {
+    return <ModuleHomePage module="PACKAGE" resolvedPrimary={resolvedPrimary} />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
@@ -156,9 +169,10 @@ export default function PackagesListingPage() {
                   className="relative h-56 w-full overflow-hidden bg-slate-100 block"
                 >
                   <img
-                    src={pkg.Images[0]}
+                    src={pkg.Images?.[0] || getModulePlaceholder("package")}
                     alt={pkg.Title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    onError={(e) => handleImageError(e, "package")}
                   />
                   <div className="absolute top-3 left-3 flex gap-1.5">
                     <span className="rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
@@ -181,8 +195,8 @@ export default function PackagesListingPage() {
                         title: pkg.Title,
                         subtitle: pkg.Destinations.join(" • "),
                         image: pkg.Images[0] || "",
-                        price: `${pkg.Currency || "₹"} ${Number(pkg.Price ?? (pkg as any).price ?? 0).toLocaleString()}`,
-                        rating: pkg.Rating,
+                        price: `${pkg.Currency || "₹"} ${Number(pkg.Price ?? 0).toLocaleString()}`,
+                        rating: pkg.Rating && Number(pkg.Rating) > 0 ? Number(pkg.Rating) : undefined,
                         link: `/packages/${pkg.Slug || pkg.id || pkg.Id}`,
                         badge: pkg.Badge,
                         location: pkg.Destinations.join(" • "),
@@ -199,11 +213,15 @@ export default function PackagesListingPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                     </svg>
                   </button>
-                  <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md backdrop-blur-sm flex items-center gap-1">
-                    <span className="text-amber-500">★</span>
-                    <span>{Number(pkg.Rating ?? (pkg as any).rating ?? 4.9).toFixed(1)}</span>
-                    <span className="text-slate-400 font-normal">({pkg.ReviewsCount ?? (pkg as any).reviewsCount ?? 0})</span>
-                  </div>
+                  {pkg.Rating && Number(pkg.Rating) > 0 ? (
+                    <div className="absolute bottom-3 right-3 rounded-xl bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-md backdrop-blur-sm flex items-center gap-1">
+                      <span className="text-amber-500">★</span>
+                      <span>{Number(pkg.Rating).toFixed(1)}</span>
+                      {pkg.ReviewsCount && Number(pkg.ReviewsCount) > 0 ? (
+                        <span className="text-slate-400 font-normal">({pkg.ReviewsCount})</span>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </Link>
 
                 <div className="flex flex-1 flex-col p-5">
@@ -232,7 +250,7 @@ export default function PackagesListingPage() {
                     <div>
                       <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Total Package</span>
                       <span className="text-lg font-black text-slate-900">
-                        {formatPrice(pkg.Price ?? (pkg as any).price ?? 0)}
+                        {formatPrice(Number(pkg.Price ?? 0))}
                       </span>
                       <span className="text-xs text-slate-500"> / person</span>
                     </div>
@@ -251,6 +269,21 @@ export default function PackagesListingPage() {
           </div>
         )}
       </div>
+      <CrossSellBlock resolvedPrimary={resolvedPrimary} />
     </div>
+  );
+}
+
+export default function PackagesListingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <div className="animate-spin h-8 w-8 rounded-full border-b-2 border-blue-500"></div>
+        </div>
+      }
+    >
+      <PackagesListingContent />
+    </Suspense>
   );
 }

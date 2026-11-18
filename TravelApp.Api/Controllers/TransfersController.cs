@@ -19,14 +19,43 @@ public class TransfersController : ControllerBase
         _brandContext = brandContext;
     }
 
+    [HttpGet("/api/vehicles")]
+    [HttpGet("vehicles")]
+    public async Task<ActionResult<IEnumerable<TransferVehicleMaster>>> GetVehicles([FromQuery] string? category = null)
+    {
+        IQueryable<TransferVehicleMaster> query = _db.Vehicles.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim().ToLower();
+            query = query.Where(v => v.Category.ToLower().Contains(cat) || v.Name.ToLower().Contains(cat));
+        }
+
+        var list = await query.ToListAsync();
+        return Ok(list);
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TransferService>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? city = null,
+        [FromQuery] string? from = null,
+        [FromQuery] string? to = null,
         [FromQuery] string? route = null,
         [FromQuery] string? brand = null,
+        [FromQuery] int? limit = null,
         [FromQuery] string? sortBy = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "transfer", "transfers" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
 
         IQueryable<TransferService> query = _db.TransferServices.AsNoTracking();
 
@@ -42,6 +71,18 @@ public class TransfersController : ControllerBase
             query = query.Where(t => t.City.ToLower().Contains(c) || t.Country.ToLower().Contains(c));
         }
 
+        if (!string.IsNullOrWhiteSpace(from))
+        {
+            var f = from.Trim().ToLower();
+            query = query.Where(t => t.From.Name.ToLower().Contains(f) || t.From.City.ToLower().Contains(f) || t.Route.ToLower().Contains(f) || t.Title.ToLower().Contains(f));
+        }
+
+        if (!string.IsNullOrWhiteSpace(to))
+        {
+            var targetTo = to.Trim().ToLower();
+            query = query.Where(t => t.To.Name.ToLower().Contains(targetTo) || t.To.City.ToLower().Contains(targetTo) || t.Route.ToLower().Contains(targetTo) || t.Title.ToLower().Contains(targetTo));
+        }
+
         if (!string.IsNullOrWhiteSpace(route) && !route.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var r = route.Trim().ToLower();
@@ -54,6 +95,11 @@ public class TransfersController : ControllerBase
             "reviews" => query.OrderByDescending(t => t.ReviewsCount),
             _ => query.OrderByDescending(t => t.Rating)
         };
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
 
         var results = await query.ToListAsync();
         return Ok(results);

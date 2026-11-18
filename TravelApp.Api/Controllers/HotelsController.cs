@@ -21,6 +21,7 @@ public class HotelsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Hotel>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? city = null,
         [FromQuery] string? starRating = null,
         [FromQuery] string? category = null,
@@ -30,6 +31,16 @@ public class HotelsController : ControllerBase
         [FromQuery] string? sortBy = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "hotel", "hotels" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
+
 
         IQueryable<Hotel> query = _db.Hotels.AsNoTracking();
 

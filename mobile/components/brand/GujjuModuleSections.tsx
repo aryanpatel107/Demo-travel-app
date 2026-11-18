@@ -1,3 +1,5 @@
+import { buildMobileDetailHref } from "@/lib/navigation";
+import { getSafeImageUri, formatRating } from "@/lib/images";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -35,6 +37,190 @@ import {
 import { TripItem } from "@/lib/apiClient";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useLocalization } from "@/contexts/LocalizationContext";
+
+
+const FALLBACK_SINGAPORE_ACTIVITIES = [
+  {
+    id: "act-singapore-universal-studios",
+    title: "Universal Studios Singapore One-Day Pass",
+    price: "₹5,200",
+    rating: 4.9,
+    badge: "Theme Park",
+    tag: "Sentosa Island",
+    image: "https://images.unsplash.com/photo-1590523277543-a94d2e4eb00b?auto=format&fit=crop&w=1200&q=80",
+    city: "Singapore",
+  },
+  {
+    id: "act-singapore-gardens-bay",
+    title: "Gardens by the Bay: Flower Dome & Cloud Forest",
+    price: "₹3,400",
+    rating: 4.9,
+    badge: "Nature & Flora",
+    tag: "Marina Bay",
+    image: "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+    city: "Singapore",
+  },
+  {
+    id: "act-singapore-night-safari",
+    title: "Singapore Night Safari Tram Adventure",
+    price: "₹3,800",
+    rating: 4.8,
+    badge: "Wildlife",
+    tag: "Mandai Reserve",
+    image: "https://images.unsplash.com/photo-1534567153574-2b12153a87f0?auto=format&fit=crop&w=1200&q=80",
+    city: "Singapore",
+  },
+  {
+    id: "act-singapore-sentosa-cable-car",
+    title: "Sentosa Mount Faber Cable Car Sky Pass",
+    price: "₹2,400",
+    rating: 4.8,
+    badge: "Scenic Ride",
+    tag: "HarbourFront",
+    image: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1200&q=80",
+    city: "Singapore",
+  },
+  {
+    id: "act-singapore-marina-skypark",
+    title: "Marina Bay Sands SkyPark Observation Deck",
+    price: "₹2,650",
+    rating: 4.9,
+    badge: "Skyline View",
+    tag: "57th Floor",
+    image: "https://images.unsplash.com/photo-1508964942454-1a56651d54ac?auto=format&fit=crop&w=1200&q=80",
+    city: "Singapore",
+  },
+  {
+    id: "act-singapore-river-cruise",
+    title: "Singapore River Clarke Quay Historic Bumboats Cruise",
+    price: "₹1,950",
+    rating: 4.8,
+    badge: "River Cruise",
+    tag: "Clarke Quay",
+    image: "https://images.unsplash.com/photo-1539656363693-53415bcac9bb?auto=format&fit=crop&w=1200&q=80",
+    city: "Singapore",
+  },
+];
+
+const FALLBACK_BALI_ACTIVITIES = [
+  {
+    id: "act-bali-nusa-penida",
+    title: "Nusa Penida West Island Speedboat Day Tour & Kelingking Cliff",
+    price: "₹4,600",
+    rating: 4.9,
+    badge: "Island Tour",
+    tag: "Kelingking Beach",
+    image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&q=80",
+    city: "Bali",
+  },
+  {
+    id: "act-bali-ubud-swing",
+    title: "Ubud Jungle Swing & Tegalalang Rice Terraces Experience",
+    price: "₹2,800",
+    rating: 4.9,
+    badge: "Adventure",
+    tag: "Ubud Terraces",
+    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
+    city: "Bali",
+  },
+  {
+    id: "act-bali-mount-batur-trek",
+    title: "Mount Batur Sunrise 4WD Jeep Trek & Natural Hot Spring",
+    price: "₹3,900",
+    rating: 4.9,
+    badge: "Sunrise Safari",
+    tag: "Kintamani Volcano",
+    image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&h=800&q=80&rot=0",
+    city: "Bali",
+  },
+  {
+    id: "act-bali-tanah-lot-sunset",
+    title: "Tanah Lot & Uluwatu Sunset Temple Tour with Kecak Fire Dance",
+    price: "₹3,200",
+    rating: 4.8,
+    badge: "Cultural Sunset",
+    tag: "Sea Temple",
+    image: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1200&q=80",
+    city: "Bali",
+  },
+  {
+    id: "act-bali-benoa-watersports",
+    title: "Tanjung Benoa Watersports: Parasailing, Jet Ski & Banana Boat",
+    price: "₹3,500",
+    rating: 4.8,
+    badge: "Watersports",
+    tag: "Nusa Dua Coast",
+    image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80",
+    city: "Bali",
+  },
+  {
+    id: "act-bali-ulun-danu-temple",
+    title: "Ulun Danu Beratan Lake Temple & Handara Iconic Gate Tour",
+    price: "₹3,100",
+    rating: 4.9,
+    badge: "Highland Lakes",
+    tag: "Bedugul",
+    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&h=800&q=80&rot=0",
+    city: "Bali",
+  },
+];
+
+const FALLBACK_SPIRITUAL_PACKAGES = [
+  {
+    id: "pack-kashi-ayodhya-prayagraj",
+    title: "Varanasi & Ayodhya Ram Mandir Yatra",
+    days: "5D / 4N",
+    price: "₹18,500",
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=800&q=80",
+    city: "Varanasi",
+  },
+  {
+    id: "pack-haridwar-rishikesh",
+    title: "Haridwar Ganga Aarti & Rishikesh Ashram Retreat",
+    days: "4D / 3N",
+    price: "₹14,200",
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=800&q=80",
+    city: "Rishikesh",
+  },
+  {
+    id: "pack-dwarka-somnath",
+    title: "Dwarka Jagat Mandir & Somnath Jyotirlinga Darshan",
+    days: "4D / 3N",
+    price: "₹15,800",
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=800&q=80",
+    city: "Dwarka",
+  },
+  {
+    id: "pack-tirupati-balaji",
+    title: "Tirupati Balaji VIP Sheegra Darshan Tour",
+    days: "3D / 2N",
+    price: "₹11,500",
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=800&q=80",
+    city: "Tirupati",
+  },
+  {
+    id: "pack-shirdi-shani-shingnapur",
+    title: "Shirdi Sai Baba Samadhi & Shani Shingnapur",
+    days: "3D / 2N",
+    price: "₹9,800",
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1545232979-8bf68ee9b1af?auto=format&fit=crop&w=800&q=80",
+    city: "Shirdi",
+  },
+  {
+    id: "pack-palitana-girnar",
+    title: "Palitana Shatrunjaya Tirth & Girnar Jain Pilgrimage",
+    days: "4D / 3N",
+    price: "₹16,500",
+    rating: 4.9,
+    image: "https://images.unsplash.com/photo-1699951794769-3999ca3e6f88?auto=format&fit=crop&w=800&q=80",
+    city: "Palitana",
+  },
+];
 
 interface GujjuModuleSectionsProps {
   activeTab: string;
@@ -207,11 +393,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={stay.id}
-                onPress={() => router.push(`/hotels/${stay.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("HOTEL", stay.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: stay.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(stay.image, "HOTEL") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -237,7 +423,7 @@ export default function GujjuModuleSections({
                   <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{stay.subtitle}</Text>
                   <View style={styles.hotelCardFooter}>
                     <Text style={styles.hotelCardPrice}>{stay.price} <Text style={{ fontSize: 10, color: "#64748B", fontWeight: "400" }}>/ night</Text></Text>
-                    <Text style={styles.hotelCardRating}>★ {stay.rating}</Text>
+                    <Text style={styles.hotelCardRating}>★ {formatRating(stay.rating)}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -256,7 +442,7 @@ export default function GujjuModuleSections({
               onPress={() => onSelectCityFilter(item.name)}
               style={styles.cityCardSmall}
             >
-              <Image source={{ uri: item.image }} style={styles.cityCardSmallImage} contentFit="cover" />
+              <Image source={{ uri: getSafeImageUri(item.image, "HOTEL") }} style={styles.cityCardSmallImage} contentFit="cover" />
               <View style={styles.cityCardSmallOverlay}>
                 <Text style={styles.cityCardSmallTitle}>{item.name}</Text>
                 <Text style={styles.cityCardSmallCount}>{item.count}</Text>
@@ -275,11 +461,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={stay.id}
-                onPress={() => router.push(`/hotels/${stay.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("HOTEL", stay.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: stay.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(stay.image, "HOTEL") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -305,7 +491,7 @@ export default function GujjuModuleSections({
                   <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{stay.subtitle}</Text>
                   <View style={styles.hotelCardFooter}>
                     <Text style={styles.hotelCardPrice}>{stay.price} <Text style={{ fontSize: 10, color: "#64748B", fontWeight: "400" }}>/ night</Text></Text>
-                    <Text style={styles.hotelCardRating}>★ {stay.rating}</Text>
+                    <Text style={styles.hotelCardRating}>★ {formatRating(stay.rating)}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -348,10 +534,17 @@ export default function GujjuModuleSections({
       .slice(0, 3)
       .map(mapTourCard);
 
-    const singaporeSpotlights = sqlTours
-      .filter((t) => (t.City || "").toLowerCase().includes("singapore") || (t.Country || "").toLowerCase().includes("singapore"))
-      .slice(0, 3)
+    const queriedSingapore = sqlTours
+      .filter((t) => (t.City || "").toLowerCase().includes("singapore") || (t.Country || "").toLowerCase().includes("singapore") || (t.Title || "").toLowerCase().includes("singapore"))
+      .slice(0, 6)
       .map(mapTourCard);
+    const singaporeSpotlights = queriedSingapore.length > 0 ? queriedSingapore : FALLBACK_SINGAPORE_ACTIVITIES;
+
+    const queriedBali = sqlTours
+      .filter((t) => (t.City || "").toLowerCase().includes("bali") || (t.Country || "").toLowerCase().includes("indonesia") || (t.Title || "").toLowerCase().includes("bali") || (t.Title || "").toLowerCase().includes("nusa penida") || (t.Title || "").toLowerCase().includes("ubud") || (t.Title || "").toLowerCase().includes("batur"))
+      .slice(0, 6)
+      .map(mapTourCard);
+    const baliSpotlights = queriedBali.length > 0 ? queriedBali : FALLBACK_BALI_ACTIVITIES;
 
     return (
       <View style={styles.sectionContainer}>
@@ -383,11 +576,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={tour.id}
-                onPress={() => router.push(`/tours/${tour.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("TOUR", tour.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: tour.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(tour.image, "TOUR") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -413,7 +606,7 @@ export default function GujjuModuleSections({
                   <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{tour.badge} • {tour.city}</Text>
                   <View style={styles.hotelCardFooter}>
                     <Text style={styles.hotelCardPrice}>{tour.price}</Text>
-                    <Text style={styles.hotelCardRating}>★ {tour.rating}</Text>
+                    <Text style={styles.hotelCardRating}>★ {formatRating(tour.rating)}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -432,10 +625,10 @@ export default function GujjuModuleSections({
           {dubaiSpotlights.map((spot) => (
             <Pressable
               key={spot.id}
-              onPress={() => router.push(`/tours/${spot.id}` as any)}
+              onPress={() => router.push(buildMobileDetailHref("TOUR", spot.id) as any)}
               style={[styles.spotlightRow, isWide && { width: "48.8%" }]}
             >
-              <Image source={{ uri: spot.image }} style={styles.spotlightThumb} contentFit="cover" />
+              <Image source={{ uri: getSafeImageUri(spot.image, "TOUR") }} style={styles.spotlightThumb} contentFit="cover" />
               <View style={{ flex: 1, justifyContent: "space-between" }}>
                 <View>
                   <Text style={styles.spotlightTag}>{spot.tag}</Text>
@@ -448,30 +641,64 @@ export default function GujjuModuleSections({
         </View>
 
         {/* Must-Do Activities in Singapore */}
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionHeaderTitle}>Must-Do Activities in Singapore</Text>
-          <Pressable onPress={() => onSelectCityFilter("Singapore")}>
-            <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
-          </Pressable>
-        </View>
-        <View style={isWide ? styles.grid2Col : { gap: 8 }}>
-          {singaporeSpotlights.map((spot) => (
-            <Pressable
-              key={spot.id}
-              onPress={() => router.push(`/tours/${spot.id}` as any)}
-              style={[styles.spotlightRow, isWide && { width: "48.8%" }]}
-            >
-              <Image source={{ uri: spot.image }} style={styles.spotlightThumb} contentFit="cover" />
-              <View style={{ flex: 1, justifyContent: "space-between" }}>
-                <View>
-                  <Text style={[styles.spotlightTag, { color: "#16A34A" }]}>{spot.tag}</Text>
-                  <Text style={styles.spotlightTitle} numberOfLines={1}>{spot.title}</Text>
-                </View>
-                <Text style={styles.spotlightPrice}>{spot.price}</Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
+        {singaporeSpotlights.length > 0 && (
+          <>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionHeaderTitle}>Must-Do Activities in Singapore</Text>
+              <Pressable onPress={() => onSelectCityFilter("Singapore")}>
+                <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
+              </Pressable>
+            </View>
+            <View style={isWide ? styles.grid2Col : { gap: 8 }}>
+              {singaporeSpotlights.map((spot) => (
+                <Pressable
+                  key={spot.id}
+                  onPress={() => router.push(buildMobileDetailHref("TOUR", spot.id) as any)}
+                  style={[styles.spotlightRow, isWide && { width: "48.8%" }]}
+                >
+                  <Image source={{ uri: getSafeImageUri(spot.image, "TOUR") }} style={styles.spotlightThumb} contentFit="cover" />
+                  <View style={{ flex: 1, justifyContent: "space-between" }}>
+                    <View>
+                      <Text style={[styles.spotlightTag, { color: "#16A34A" }]}>{spot.tag}</Text>
+                      <Text style={styles.spotlightTitle} numberOfLines={2}>{spot.title}</Text>
+                    </View>
+                    <Text style={styles.spotlightPrice}>{spot.price}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
+
+        {/* Island Adventures in Bali */}
+        {baliSpotlights.length > 0 && (
+          <>
+            <View style={[styles.sectionHeaderRow, { marginTop: 16 }]}>
+              <Text style={styles.sectionHeaderTitle}>Island Adventures in Bali</Text>
+              <Pressable onPress={() => onSelectCityFilter("Bali")}>
+                <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
+              </Pressable>
+            </View>
+            <View style={isWide ? styles.grid2Col : { gap: 8 }}>
+              {baliSpotlights.map((spot) => (
+                <Pressable
+                  key={spot.id}
+                  onPress={() => router.push(buildMobileDetailHref("TOUR", spot.id) as any)}
+                  style={[styles.spotlightRow, isWide && { width: "48.8%" }]}
+                >
+                  <Image source={{ uri: getSafeImageUri(spot.image, "TOUR") }} style={styles.spotlightThumb} contentFit="cover" />
+                  <View style={{ flex: 1, justifyContent: "space-between" }}>
+                    <View>
+                      <Text style={[styles.spotlightTag, { color: "#D97706" }]}>{spot.tag}</Text>
+                      <Text style={styles.spotlightTitle} numberOfLines={2}>{spot.title}</Text>
+                    </View>
+                    <Text style={styles.spotlightPrice}>{spot.price}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
       </View>
     );
   }
@@ -489,6 +716,20 @@ export default function GujjuModuleSections({
       image: p.Images?.[0] || "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80",
       city: p.Destinations?.[0] || "Dubai",
     }));
+
+    const queriedSpiritual = sqlPackages.filter((p) =>
+      p.Destinations?.some((d) => /varanasi|ayodhya|haridwar|rishikesh|dwarka|somnath|tirupati|shirdi|palitana|vaishno/i.test(d)) ||
+      /varanasi|ayodhya|haridwar|rishikesh|dwarka|somnath|tirupati|shirdi|palitana|vaishno|spiritual|pilgrimage|jyotirlinga|jain/i.test(p.Title)
+    ).slice(0, 6).map((p) => ({
+      id: p.Id,
+      title: p.Title,
+      days: `${p.DurationDays}D / ${p.DurationNights}N`,
+      price: formatPrice(Number(p.Price || 0), p.Currency || "INR"),
+      rating: p.Rating || 4.9,
+      image: p.Images?.[0] || "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=600&q=80",
+      city: p.Destinations?.[0] || "Pilgrimage",
+    }));
+    const spiritualPackages = queriedSpiritual.length > 0 ? queriedSpiritual : FALLBACK_SPIRITUAL_PACKAGES;
 
     return (
       <View style={styles.sectionContainer}>
@@ -521,11 +762,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={pkg.id}
-                onPress={() => router.push(`/packages/${pkg.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("PACKAGE", pkg.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: pkg.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(pkg.image, "PACKAGE") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -551,13 +792,45 @@ export default function GujjuModuleSections({
                   <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{pkg.days} • {pkg.city}</Text>
                   <View style={styles.hotelCardFooter}>
                     <Text style={styles.hotelCardPrice}>{pkg.price}</Text>
-                    <Text style={styles.hotelCardRating}>★ {pkg.rating}</Text>
+                    <Text style={styles.hotelCardRating}>★ {formatRating(pkg.rating)}</Text>
                   </View>
                 </View>
               </Pressable>
             );
           })}
         </ScrollView>
+
+        {spiritualPackages.length > 0 && (
+          <>
+            <View style={[styles.sectionHeaderRow, { marginTop: 16 }]}>
+              <Text style={styles.sectionHeaderTitle}>Spiritual Escapes at Best Prices</Text>
+              <Pressable onPress={() => router.push("/packages" as any)}>
+                <Text style={{ fontSize: 12, fontWeight: "700", color: "#2563EB" }}>View All →</Text>
+              </Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScrollRow}>
+              {spiritualPackages.map((sp) => (
+                <Pressable
+                  key={sp.id}
+                  onPress={() => router.push(buildMobileDetailHref("PACKAGE", sp.id) as any)}
+                  style={styles.hotelCard}
+                >
+                  <View style={styles.imageRelWrapper}>
+                    <Image source={{ uri: getSafeImageUri(sp.image, "PACKAGE") }} style={styles.hotelCardImage} contentFit="cover" />
+                  </View>
+                  <View style={styles.hotelCardBody}>
+                    <Text style={styles.hotelCardTitle} numberOfLines={2}>{sp.title}</Text>
+                    <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{sp.days} • {sp.city}</Text>
+                    <View style={styles.hotelCardFooter}>
+                      <Text style={styles.hotelCardPrice}>{sp.price}</Text>
+                      <Text style={styles.hotelCardRating}>★ {formatRating(sp.rating)}</Text>
+                    </View>
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        )}
       </View>
     );
   }
@@ -566,7 +839,7 @@ export default function GujjuModuleSections({
   // 4) FLIGHT MODULE CONTENT
   // ==========================================
   if (activeTab === "FLIGHT") {
-    const popularRoutes = sqlFlights.slice(0, 6).map((f) => ({
+    const popularRoutes = sqlFlights.slice(0, 10).map((f) => ({
       id: f.Id || f.id,
       from: f.OriginCity || f.originCity,
       to: f.DestinationCity || f.destinationCity,
@@ -615,7 +888,7 @@ export default function GujjuModuleSections({
                 <Text style={styles.flightMeta}>{rt.time} • {rt.airline}</Text>
                 <Text style={styles.flightPrice}>{rt.price}</Text>
               </View>
-              <Image source={{ uri: rt.image }} style={styles.flightThumb} contentFit="cover" />
+              <Image source={{ uri: getSafeImageUri(rt.image, "FLIGHT") }} style={styles.flightThumb} contentFit="cover" />
             </Pressable>
           ))}
         </View>
@@ -627,17 +900,45 @@ export default function GujjuModuleSections({
   // 5) TRANSFER MODULE CONTENT
   // ==========================================
   if (activeTab === "TRANSFER") {
-    const airportTransfers = sqlTransfers.slice(0, 4).map((t) => {
-      const baseVeh = t.VehicleTypes?.[0];
-      return {
-        id: t.Id,
-        name: t.Title,
-        vehicle: baseVeh?.VehicleModel || t.Route || "Private Chauffeur Vehicle",
-        price: formatPrice(Number(baseVeh?.Price || 1800), baseVeh?.Currency || "INR"),
-        image: t.Images?.[0] || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80",
-        city: t.City,
-      };
-    });
+    const airportTransfers = sqlTransfers
+      .filter((t) => {
+        const price = Number(t.Price ?? t.price ?? 0);
+        const vPrice = Number(t.VehicleTypes?.[0]?.Price ?? t.vehicleTypes?.[0]?.price ?? 0);
+        if (price <= 0 && vPrice <= 0) return false;
+        const id = (t.Id || t.id || "").toLowerCase().trim();
+        if (
+          id === "trf-mumbai-airport-city" ||
+          id === "trf-jaipur-airport-heritage" ||
+          id === "trf-delhi-airport-agra" ||
+          id === "trf-bali-airport-seminyak" ||
+          id === "trf-bangkok-airport-sukhumvit" ||
+          id === "trf-singapore-airport-marina" ||
+          id === "trf-tokyo-airport-shinjuku" ||
+          id === "trf-phuket-airport-patong" ||
+          id === "trf-danang-airport-hoian"
+        ) return false;
+        const title = (t.Title || t.title || "").toLowerCase();
+        if (
+          title.includes("taj mahal express") ||
+          title.includes("heritage hotels") ||
+          title.includes("south mumbai / suburbs")
+        ) return false;
+        return (t.TransferType || t.Type || "AIRPORT").toUpperCase() === "AIRPORT";
+      })
+      .slice(0, 4)
+      .map((t) => {
+        const baseVeh = t.VehicleTypes?.[0];
+        const rawPrice = Number(t.Price ?? t.price ?? baseVeh?.Price ?? 0);
+        const finalPrice = rawPrice > 0 ? rawPrice : 1800;
+        return {
+          id: String(t.Id || t.id || ""),
+          name: String(t.Title || t.title || "Private Transfer"),
+          vehicle: String(baseVeh?.VehicleModel || t.Route || "Private Chauffeur Vehicle"),
+          price: formatPrice(finalPrice, baseVeh?.Currency || "INR"),
+          image: String(t.Images?.[0] || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=600&q=80"),
+          city: String(t.City || t.city || ""),
+        };
+      });
 
     return (
       <View style={styles.sectionContainer}>
@@ -662,11 +963,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={trf.id}
-                onPress={() => router.push(`/transfers/${trf.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("TRANSFER", trf.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: trf.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(trf.image, "TRANSFER") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -742,11 +1043,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={visa.id}
-                onPress={() => router.push(`/visas/${visa.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("VISA", visa.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: visa.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(visa.image, "VISA") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -786,9 +1087,11 @@ export default function GujjuModuleSections({
   // 7) RESTAURANTS
   // ==========================================
   if (activeTab === "RESTAURANT") {
-    const dubaiRestaurants = sqlRestaurants.slice(0, 5).map((r) => ({
+    const dubaiRestaurants = (sqlRestaurants.length > 0 ? sqlRestaurants : []).map((r) => ({
       id: r.Id,
       name: r.Name,
+      cuisine: r.Cuisine || "Vegetarian",
+      rating: r.Rating || 4.8,
       area: `${r.City}, ${r.Country}`,
       price: r.PriceLevel || "Pure Veg Dining",
       image: r.Images?.[0] || "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&q=80",
@@ -816,10 +1119,10 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={rest.id}
-                onPress={() => router.push(`/restaurants/${rest.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("RESTAURANT", rest.id) as any)}
                 style={styles.capsuleCard}
               >
-                <Image source={{ uri: rest.image }} style={styles.capsuleImage} contentFit="cover" />
+                <Image source={{ uri: getSafeImageUri(rest.image, "RESTAURANT") }} style={styles.capsuleImage} contentFit="cover" />
                 <Pressable
                   style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                   onPress={(e) => {
@@ -893,7 +1196,7 @@ export default function GujjuModuleSections({
               onPress={() => router.push("/build-package" as any)}
               style={styles.capsuleCard}
             >
-              <Image source={{ uri: combo.image }} style={styles.capsuleImage} contentFit="cover" />
+              <Image source={{ uri: getSafeImageUri(combo.image, "BUILDPACKAGE") }} style={styles.capsuleImage} contentFit="cover" />
               <View style={styles.capsuleOverlay}>
                 <Text style={styles.capsuleTitle}>{combo.title}</Text>
                 <Text style={styles.capsuleSubtitle}>{combo.desc}</Text>
@@ -914,7 +1217,7 @@ export default function GujjuModuleSections({
       id: c.Id || c.id,
       title: c.Title || c.title,
       subtitle: c.Subtitle || c.subtitle || c.CruiseLine || "Ocean Cruise",
-      nights: `${c.DurationNights ?? c.durationNights ?? 4} Nights`,
+      nights: (c.DurationNights ?? c.durationNights) === 0 ? "Day Cruise" : `${c.DurationNights ?? c.durationNights ?? 4} Nights`,
       price: formatPrice(Number(c.Price ?? c.price ?? 0), c.Currency || "INR"),
       badge: c.Badge || c.badge || "Luxury Sailing",
       rating: c.Rating || c.rating || 4.9,
@@ -954,11 +1257,11 @@ export default function GujjuModuleSections({
             return (
               <Pressable
                 key={cr.id}
-                onPress={() => router.push(`/cruises/${cr.id}` as any)}
+                onPress={() => router.push(buildMobileDetailHref("CRUISE", cr.id) as any)}
                 style={styles.hotelCard}
               >
                 <View style={styles.imageRelWrapper}>
-                  <Image source={{ uri: cr.image }} style={styles.hotelCardImage} contentFit="cover" />
+                  <Image source={{ uri: getSafeImageUri(cr.image, "CRUISE") }} style={styles.hotelCardImage} contentFit="cover" />
                   <Pressable
                     style={[styles.cardHeartBtn, wish && styles.cardHeartBtnActive]}
                     onPress={(e) => {
@@ -984,7 +1287,7 @@ export default function GujjuModuleSections({
                   <Text style={styles.hotelCardSubtitle} numberOfLines={1}>{cr.subtitle} • {cr.nights}</Text>
                   <View style={styles.hotelCardFooter}>
                     <Text style={styles.hotelCardPrice}>{cr.price} <Text style={{ fontSize: 10, color: "#64748B", fontWeight: "400" }}>/ guest</Text></Text>
-                    <Text style={styles.hotelCardRating}>★ {cr.rating}</Text>
+                    <Text style={styles.hotelCardRating}>★ {formatRating(cr.rating)}</Text>
                   </View>
                 </View>
               </Pressable>

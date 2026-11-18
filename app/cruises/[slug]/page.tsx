@@ -1,8 +1,11 @@
 "use client";
+import { handleDetailBack, getModuleDisplayName, normalizeModuleKey } from "@/lib/navigation";
+import { DetailGallery } from "@/components/detail/DetailGallery";
+import { DetailTopBar } from "@/components/detail/DetailTopBar";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState , Suspense } from "react";
 import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter , useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -10,9 +13,12 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getCruiseById, getCruises, createRealBooking } from "@/lib/moduleDataService";
 
-export default function CruiseDetailPage() {
+function CruiseDetailPageContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const currentModule = normalizeModuleKey(searchParams?.get("module")) || "CRUISE";
+
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
@@ -20,8 +26,7 @@ export default function CruiseDetailPage() {
   const { formatPrice, currency } = useLocalization();
 
   const [cruise, setCruise] = useState<any | null>(null);
-  const [relatedCruises, setRelatedCruises] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
   const [selectedCabin, setSelectedCabin] = useState<any | null>(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
 
@@ -68,14 +73,6 @@ export default function CruiseDetailPage() {
         if (isMounted) setLoading(false);
       });
 
-    getCruises(brandKey || "wanderly")
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedCruises(all.filter((c) => (c.Id || c.id) !== slug).slice(0, 3));
-        }
-      })
-      .catch(() => {});
-
     return () => {
       isMounted = false;
     };
@@ -109,13 +106,7 @@ export default function CruiseDetailPage() {
 
   const id = cruise.Id || cruise.id || slug;
   const wish = isWishlisted(id);
-  const images = (cruise.Images && cruise.Images.length > 0)
-    ? cruise.Images
-    : (cruise.images && cruise.images.length > 0)
-    ? cruise.images
-    : [
-        "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1200&q=80",
-      ];
+  const images = cruise.Images || cruise.images || [];
   const cabins = cruise.CabinTypes || cruise.cabinTypes || [];
   const itinerary = cruise.Itinerary || cruise.itinerary || [];
   const inclusions = cruise.Inclusions || cruise.inclusions || [];
@@ -199,16 +190,16 @@ export default function CruiseDetailPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => router.push("/cruises")}
+              onClick={() => handleDetailBack(router, currentModule)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors shadow-sm"
             >
               <span>←</span>
               <span>Back to Cruises</span>
             </button>
             <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
-              <Link href="/" className="hover:text-slate-800">Home</Link>
+              <Link href={`/?module=${currentModule}`} className="hover:text-slate-800">Home</Link>
               <span>/</span>
-              <Link href="/cruises" className="hover:text-slate-800">Cruises</Link>
+              <Link href={`/?module=${currentModule}`} className="hover:text-slate-800">{getModuleDisplayName(currentModule)}</Link>
               <span>/</span>
               <span className="text-slate-900 font-semibold truncate max-w-xs">{cruise.Title}</span>
             </nav>
@@ -273,39 +264,13 @@ export default function CruiseDetailPage() {
           </div>
         </div>
 
-        {/* Gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-3xl overflow-hidden shadow-lg border border-slate-200">
-          <div className="md:col-span-2 relative h-72 sm:h-96">
-            <Image
-              src={images[activeImageIdx] || images[0]}
-              alt={cruise.Title}
-              fill
-              className="object-cover transition-all duration-300"
-              sizes="(max-width: 1024px) 100vw, 66vw"
-              priority
-            />
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-1 gap-2 p-2 bg-slate-900/5">
-            {images.slice(0, 3).map((img: string, idx: number) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActiveImageIdx(idx)}
-                className={`relative h-28 sm:h-32 w-full rounded-2xl overflow-hidden border-2 transition ${
-                  activeImageIdx === idx ? "border-sky-500 ring-2 ring-sky-300" : "border-transparent opacity-80 hover:opacity-100"
-                }`}
-              >
-                <Image
-                  src={img}
-                  alt={`${cruise.Title} gallery ${idx + 1}`}
-                  fill
-                  className="object-cover"
-                  sizes="200px"
-                />
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* Unified Deduplicated Gallery */}
+        <DetailGallery
+          images={images}
+          mainImage={images[0]}
+          title={cruise.Title}
+          badge={cruise.CruiseLine || "Ocean Voyage"}
+        />
 
         {/* Two-Column Layout */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -612,91 +577,6 @@ export default function CruiseDetailPage() {
         </div>
       </div>
 
-      {/* Related Cruises Section (Dynamic from SQL Server) */}
-      {relatedCruises.length > 0 && (
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-16 pt-10 border-t border-slate-200">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
-                Ocean & River Voyages
-              </span>
-              <h2 className="text-2xl font-black text-slate-900 mt-1">
-                Other Popular Luxury Cruise Itineraries
-              </h2>
-            </div>
-            <Link
-              href="/cruises"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
-            >
-              <span>View All Cruises</span>
-              <span>→</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {relatedCruises.map((rel) => {
-              const relImg =
-                rel.Images?.[0] ||
-                rel.HeroImage ||
-                "https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=800&q=80";
-              const startingFare = rel.PriceFrom ?? rel.Price ?? 24999;
-              const port = rel.DeparturePort || "Singapore / Dubai";
-              const nights = rel.DurationNights || 4;
-
-              return (
-                <Link
-                  key={rel.Id || rel.id}
-                  href={`/cruises/${rel.Id || rel.id}`}
-                  className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                    <Image
-                      src={relImg}
-                      alt={rel.Title || rel.ShipName}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    />
-                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
-                      ⚓ {port}
-                    </div>
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                        <span>🚢 {rel.ShipName || "Luxury Liner"}</span>
-                        <span>•</span>
-                        <span>🌙 {nights} Nights</span>
-                      </div>
-                      <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2 group-hover:text-sky-600 transition-colors">
-                        {rel.Title || rel.ShipName}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                        {rel.Description}
-                      </p>
-                    </div>
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block font-medium">From / person</span>
-                        <span className="text-base font-black text-slate-900">
-                          {formatPrice(startingFare)}
-                        </span>
-                      </div>
-                      <span
-                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
-                        style={{ backgroundColor: resolvedPrimary }}
-                      >
-                        Explore Voyage →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Mobile Floating Sticky Action Bar */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
         <div>
@@ -782,5 +662,13 @@ export default function CruiseDetailPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CruiseDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto"><div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" /><div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse" /></div>}>
+      <CruiseDetailPageContent />
+    </Suspense>
   );
 }

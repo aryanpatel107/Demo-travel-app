@@ -1,8 +1,11 @@
 "use client";
+import { handleDetailBack, getModuleDisplayName, normalizeModuleKey } from "@/lib/navigation";
+import { DetailGallery } from "@/components/detail/DetailGallery";
+import { DetailTopBar } from "@/components/detail/DetailTopBar";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo , Suspense } from "react";
 import Image from "next/image";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter , useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -11,9 +14,12 @@ import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getHotelById, getHotels, createRealBooking } from "@/lib/moduleDataService";
 import type { HotelDetail, RoomType } from "@/data/detailedModuleData";
 
-export default function HotelDetailPage() {
+function HotelDetailPageContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const currentModule = normalizeModuleKey(searchParams?.get("module")) || "HOTEL";
+
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
@@ -22,8 +28,7 @@ export default function HotelDetailPage() {
   const { formatPrice, currency } = useLocalization();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
-  const [relatedHotels, setRelatedHotels] = useState<HotelDetail[]>([]);
-  const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedRoom, setSelectedRoom] = useState<RoomType | null>(null);
   const [bookingSuccessModal, setBookingSuccessModal] = useState(false);
@@ -60,6 +65,11 @@ export default function HotelDetailPage() {
     }
   }, [user]);
 
+  const galleryImages = useMemo(() => {
+    if (!hotel) return [];
+    return hotel.Images || (hotel as any).images || [];
+  }, [hotel, slug]);
+
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
   const { isWishlisted, toggleItemWishlist } = useWishlist();
 
@@ -80,14 +90,6 @@ export default function HotelDetailPage() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getHotels(brandKey || "wanderly")
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedHotels(all.filter((h) => (h.Id || h.id) !== slug).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -131,58 +133,35 @@ export default function HotelDetailPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      {/* Top Breadcrumb Nav with dedicated Back button */}
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/hotels")}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
-              title="Back to Hotels"
-            >
-              <span>←</span>
-              <span>Back to Hotels</span>
-            </button>
-            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
-              <Link href="/" className="hover:text-slate-800 transition-colors">Home</Link>
-              <span>/</span>
-              <Link href="/hotels" className="hover:text-slate-800 transition-colors">Hotels</Link>
-              <span>/</span>
-              <span className="text-slate-900 font-semibold truncate max-w-xs">{hotel.Name}</span>
-            </nav>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                toggleItemWishlist({
-                  id: hotel.Id || slug,
-                  type: "hotel",
-                  title: hotel.Name,
-                  subtitle: `${hotel.City}, ${hotel.Country}`,
-                  image: (hotel.Images || [])[0] || "",
-                  price: `${hotel.Currency || "₹"} ${Number(hotel.PriceFrom || 0).toLocaleString()}`,
-                  rating: hotel.Rating,
-                  link: `/hotels/${slug}`,
-                  badge: hotel.Badge || hotel.StarRating,
-                  location: `${hotel.City}, ${hotel.Country}`,
-                })
-              }
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted
-                ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-            >
-              <span>{wishlisted ? "❤️" : "🤍"}</span>
-              <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
-            </button>
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-              {hotel.PropertyCategory} • {hotel.StarRating}
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* Shared Single-Line Top Bar */}
+      <DetailTopBar
+        moduleKey={currentModule}
+        itemTitle={hotel.Name}
+        chip={<span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">{hotel.PropertyCategory} • {hotel.StarRating}</span>}
+        rightAction={
+          <button
+            type="button"
+            onClick={() =>
+              toggleItemWishlist({
+                id: hotel.Id || slug,
+                type: "hotel",
+                title: hotel.Name,
+                subtitle: `${hotel.City}, ${hotel.Country}`,
+                image: (hotel.Images || [])[0] || "",
+                price: `${hotel.Currency || "₹"} ${Number(hotel.PriceFrom || 0).toLocaleString()}`,
+                rating: hotel.Rating,
+                link: `/hotels/${slug}`,
+                badge: hotel.Badge || hotel.StarRating,
+                location: `${hotel.City}, ${hotel.Country}`,
+              })
+            }
+            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted ? "border-rose-200 bg-rose-50 text-rose-600 font-bold" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+          >
+            <span>{wishlisted ? "❤️" : "🤍"}</span>
+            <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save"}</span>
+          </button>
+        }
+      />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
         {/* Title Header */}
@@ -204,7 +183,14 @@ export default function HotelDetailPage() {
               {hotel.Latitude && hotel.Longitude ? (
                 <>
                   <span className="text-slate-300">•</span>
-                  <span className="text-blue-600 font-medium">GPS: {hotel.Latitude}, {hotel.Longitude}</span>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${hotel.Name}, ${hotel.City}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:underline font-medium inline-flex items-center gap-1 text-xs sm:text-sm"
+                  >
+                    View on Map ↗
+                  </a>
                 </>
               ) : null}
             </p>
@@ -228,67 +214,45 @@ export default function HotelDetailPage() {
           </div>
         </div>
 
-        {/* 4 to 6 Image Gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-3xl overflow-hidden bg-slate-200 shadow-sm">
-          {/* Main Large Image */}
-          <div className="md:col-span-3 h-[320px] sm:h-[440px] relative overflow-hidden bg-slate-900">
-            <Image
-              src={hotel.Images[activeImageIndex] || hotel.Images[0]}
-              alt={hotel.Name}
-              fill
-              className="object-cover transition-all duration-300"
-              sizes="(max-width: 1024px) 100vw, 75vw"
-              priority
-            />
-            <div className="absolute bottom-4 left-4 z-10 rounded-xl bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
-              Photo {activeImageIndex + 1} of {hotel.Images.length}
+        
+        {/* Key Specifications Grid */}
+        <div id="hotel-key-specs" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl text-amber-600">⭐</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Category</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{hotel.StarRating || "5-Star Luxury"}</strong>
             </div>
           </div>
-
-          {/* Thumbnails Column */}
-          <div className="hidden md:flex flex-col gap-3 h-[440px] overflow-y-auto pr-1">
-            {hotel.Images.map((imgUrl, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setActiveImageIndex(idx)}
-                className={`relative h-[100px] w-full rounded-2xl overflow-hidden transition-all ${activeImageIndex === idx
-                  ? "ring-4 ring-offset-2 ring-blue-600 scale-[0.98]"
-                  : "opacity-75 hover:opacity-100"
-                  }`}
-              >
-                <Image
-                  src={imgUrl}
-                  alt={`${hotel.Name} thumb ${idx + 1}`}
-                  fill
-                  className="object-cover"
-                  sizes="200px"
-                />
-              </button>
-            ))}
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">🛎️</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Front Desk</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">24/7 Concierge Desk</strong>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-600">🕒</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Check-in / Out</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">14:00 In • 12:00 Out</strong>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-xl text-rose-600">🛡️</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Cancellation</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">Free Cancellation Opt</strong>
+            </div>
           </div>
         </div>
 
-        {/* Mobile Horizontal Thumbnail Slider */}
-        <div className="flex md:hidden gap-2 overflow-x-auto py-2 no-scrollbar">
-          {hotel.Images.map((imgUrl, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setActiveImageIndex(idx)}
-              className={`relative h-16 w-20 shrink-0 rounded-xl overflow-hidden border-2 transition-all ${activeImageIndex === idx ? "border-blue-600 scale-95" : "border-transparent opacity-80"
-                }`}
-            >
-              <Image
-                src={imgUrl}
-                alt={`${hotel.Name} mobile thumb ${idx + 1}`}
-                fill
-                className="object-cover"
-                sizes="80px"
-              />
-            </button>
-          ))}
-        </div>
+        {/* Unified Deduplicated Gallery */}
+        <DetailGallery
+          images={galleryImages}
+          title={hotel.Name}
+          badge={hotel.Badge || hotel.StarRating}
+        />
 
         {/* Main Grid: Content (Left) & Booking Sticky Sidebar (Right) */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -751,92 +715,7 @@ export default function HotelDetailPage() {
           </div>
         </div>
 
-        {/* ========================================================
-            RELATED HOTELS SECTION
-            ======================================================== */}
-        {relatedHotels.length > 0 && (
-          <div className="mt-16 border-t border-slate-200 pt-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
-              <div>
-                <span className="text-xs font-black uppercase tracking-wider text-[#2882c5]">
-                  More Stays in Destination
-                </span>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
-                  Similar Hotels & Resorts
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Explore other handpicked stays in {hotel?.City || "the same destination"}
-                </p>
-              </div>
-              <Link
-                href="/hotels"
-                className="text-xs font-bold text-[#2882c5] hover:underline"
-              >
-                Browse All Hotels →
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {relatedHotels.map((relHotel) => {
-                const relId = relHotel.Id;
-                const relName = relHotel.Name || "Luxury Hotel";
-                const relPrice = Number(relHotel.PriceFrom || 0);
-                const relImg = relHotel.Images?.[0] || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80";
-                const relStars = relHotel.StarRating || "4★";
-                const relBadge = relHotel.Badge || "Verified Stay";
-
-                return (
-                  <div
-                    key={relId}
-                    className="group flex flex-col justify-between rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                  >
-                    <Link href={`/hotels/${relId}`} className="block relative">
-                      <div className="relative h-48 w-full bg-slate-100 overflow-hidden">
-                        <Image
-                          src={relImg}
-                          alt={relName}
-                          fill
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, 33vw"
-                        />
-                        <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-sm">
-                          {relStars} · {relBadge}
-                        </span>
-                        <span className="absolute top-3 right-3 rounded-md bg-white/95 px-2 py-0.5 text-[11px] font-bold text-slate-800 shadow-sm flex items-center gap-1">
-                          <span className="text-amber-500">★</span>
-                          <span>{Number(relHotel.Rating || 4.8).toFixed(1)}</span>
-                        </span>
-                      </div>
-
-                      <div className="p-4">
-                        <h4 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                          {relName}
-                        </h4>
-                        <span className="text-xs text-slate-500 mt-0.5 block truncate">
-                          📍 {relHotel.City || "Dubai"}, {relHotel.Country || "UAE"}
-                        </span>
-
-                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                          <div>
-                            <span className="text-xs text-slate-400">from </span>
-                            <span className="text-base font-extrabold text-slate-900">
-                              {formatPrice(relPrice)}
-                            </span>
-                            <span className="text-xs text-slate-500"> /night</span>
-                          </div>
-                          <span className="text-xs font-bold text-[#2882c5] group-hover:translate-x-1 transition-transform">
-                            View Rooms →
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
           </div>
-        )}
-      </div>
 
       {/* Floating Sticky Booking Bar for Mobile */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-2xl flex items-center justify-between">
@@ -862,7 +741,7 @@ export default function HotelDetailPage() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-12 text-center">
         <button
           type="button"
-          onClick={() => router.push("/hotels")}
+          onClick={() => handleDetailBack(router, currentModule)}
           className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition hover:scale-105 active:scale-95"
         >
           <span>←</span>
@@ -922,3 +801,10 @@ export default function HotelDetailPage() {
   );
 }
 
+export default function HotelDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto"><div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" /><div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse" /></div>}>
+      <HotelDetailPageContent />
+    </Suspense>
+  );
+}

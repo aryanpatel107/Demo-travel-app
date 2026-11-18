@@ -1,12 +1,20 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getFlightOffers, createRealBooking } from "@/lib/moduleDataService";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
+
+interface SavedFlightBooking {
+  voucherNumber?: string;
+  bookingStatus?: string;
+  totalPrice?: number;
+  [key: string]: unknown;
+}
 
 interface FlightOfferItem {
   Id?: string;
@@ -23,8 +31,9 @@ interface FlightOfferItem {
   MealIncluded?: boolean;
 }
 
-export default function FlightsEnquiryPage() {
+function FlightsEnquiryContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { branding, primaryColor, brandKey } = useAppConfig();
   const { user } = useAuth();
   const { formatPrice, currency } = useLocalization();
@@ -37,10 +46,16 @@ export default function FlightsEnquiryPage() {
   const [destination, setDestination] = useState(
     isTechnoheaven ? "Edinburgh (EDI)" : "Dubai (DXB)"
   );
-  const todayStr = new Date(Date.now() + 86400000 * 5).toISOString().split("T")[0];
-  const returnStr = new Date(Date.now() + 86400000 * 12).toISOString().split("T")[0];
-  const [departDate, setDepartDate] = useState(todayStr);
-  const [returnDate, setReturnDate] = useState(returnStr);
+  const [departDate, setDepartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    return d.toISOString().split("T")[0];
+  });
+  const [returnDate, setReturnDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 12);
+    return d.toISOString().split("T")[0];
+  });
   const [travelers, setTravelers] = useState("2 Adults, Economy");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -54,19 +69,19 @@ export default function FlightsEnquiryPage() {
   const [selectedOffer, setSelectedOffer] = useState<FlightOfferItem | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedLeadId, setSubmittedLeadId] = useState<string | null>(null);
-  const [savedBooking, setSavedBooking] = useState<any>(null);
+  const [savedBooking, setSavedBooking] = useState<SavedFlightBooking | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
 
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const dest = sp.get("destination") || sp.get("search") || "";
-    const orig = sp.get("origin") || "";
-    const dep = sp.get("checkIn") || "";
-    const ret = sp.get("checkOut") || "";
-    const guestParam = sp.get("guests") || "";
+    if (!searchParams) return;
+    const dest = searchParams.get("destination") || searchParams.get("to") || searchParams.get("search") || "";
+    const orig = searchParams.get("origin") || searchParams.get("from") || "";
+    const dep = searchParams.get("checkIn") || searchParams.get("depart") || "";
+    const ret = searchParams.get("checkOut") || searchParams.get("return") || "";
+    const guestParam = searchParams.get("guests") || searchParams.get("pax") || "";
     if (orig.trim()) setOrigin(orig.trim());
     if (dest.trim()) setDestination(dest.trim());
     if (dep) setDepartDate(dep);
@@ -74,7 +89,7 @@ export default function FlightsEnquiryPage() {
     if (guestParam.trim() && guestParam.includes("1")) {
       setTravelers("1 Adult, Economy");
     }
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
@@ -127,7 +142,23 @@ export default function FlightsEnquiryPage() {
       if (user.name && !name) setName(user.name);
       if (user.email && !email) setEmail(user.email);
     }
-  }, [user]);
+  }, [user, name, email]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  // Landing page renders ModuleHomePage if no active filters & no search params
+  const hasActiveFilters = Boolean(
+    searchParams?.get("origin") ||
+    searchParams?.get("from") ||
+    searchParams?.get("destination") ||
+    searchParams?.get("to") ||
+    searchParams?.get("search") ||
+    searchParams?.get("checkIn") ||
+    searchParams?.get("depart")
+  );
+
+  if (!hasActiveFilters && (!searchParams || searchParams.toString().length === 0)) {
+    return <ModuleHomePage module="FLIGHT" resolvedPrimary={resolvedPrimary} />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,8 +230,9 @@ export default function FlightsEnquiryPage() {
 
       setSavedBooking(realBooking);
       setSubmittedLeadId(realBooking.bookingReference);
-    } catch (err: any) {
-      setBookingError(err?.message || "Failed to submit flight booking to database.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setBookingError(msg || "Failed to submit flight booking to database.");
     } finally {
       setSubmitting(false);
     }
@@ -558,6 +590,20 @@ export default function FlightsEnquiryPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function FlightsEnquiryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <div className="animate-spin h-8 w-8 rounded-full border-b-2 border-blue-500"></div>
+        </div>
+      }
+    >
+      <FlightsEnquiryContent />
+    </Suspense>
   );
 }
 

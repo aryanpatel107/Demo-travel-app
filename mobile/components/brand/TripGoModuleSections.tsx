@@ -1,3 +1,4 @@
+import { buildMobileDetailHref } from "@/lib/navigation";
 import React, { useEffect, useState, useMemo } from "react";
 import {
   View,
@@ -126,7 +127,7 @@ export default function TripGoModuleSections({
       originalPrice: Math.round(Number(t.Price || 0) * 1.15),
       price: Number(t.Price || 0),
       discountPercent: 13,
-      route: `/tours/${t.Id}`,
+      route: buildMobileDetailHref("TOUR", t.Id),
     }));
   }, [sqlTours]);
 
@@ -148,21 +149,48 @@ export default function TripGoModuleSections({
   }, [sqlCars, formatPrice]);
 
   const liveTransfers = useMemo(() => {
-    return sqlTransfers.map((t) => {
-      const v = t.VehicleTypes?.[0];
-      return {
-        id: t.Id,
-        title: t.Title,
-        category: v?.Category || "Private Transfer",
-        price: formatPrice(Number(v?.Price || 25), v?.Currency || "USD"),
-        unit: "Trip",
-        image: t.Images?.[0] || v?.ImageUrl || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
-        seats: `${v?.MaxPax || 4} Passengers`,
-        luggage: `${v?.MaxBags || 4} Luggage`,
-        location: t.Route || `${t.City}, ${t.Country}`,
-        badge: "VIP Meet & Greet",
-      };
-    });
+    return sqlTransfers
+      .filter((t) => {
+        const price = Number(t.Price ?? t.price ?? 0);
+        const vPrice = Number(t.VehicleTypes?.[0]?.Price ?? t.vehicleTypes?.[0]?.price ?? 0);
+        if (price <= 0 && vPrice <= 0) return false;
+        const id = (t.Id || t.id || "").toLowerCase().trim();
+        if (
+          id === "trf-mumbai-airport-city" ||
+          id === "trf-jaipur-airport-heritage" ||
+          id === "trf-delhi-airport-agra" ||
+          id === "trf-bali-airport-seminyak" ||
+          id === "trf-bangkok-airport-sukhumvit" ||
+          id === "trf-singapore-airport-marina" ||
+          id === "trf-tokyo-airport-shinjuku" ||
+          id === "trf-phuket-airport-patong" ||
+          id === "trf-danang-airport-hoian"
+        ) return false;
+        const title = (t.Title || t.title || "").toLowerCase();
+        if (
+          title.includes("taj mahal express") ||
+          title.includes("heritage hotels") ||
+          title.includes("south mumbai / suburbs")
+        ) return false;
+        return true;
+      })
+      .map((t) => {
+        const v = t.VehicleTypes?.[0];
+        const rawPrice = Number(t.Price ?? t.price ?? v?.Price ?? 0);
+        const finalPrice = rawPrice > 0 ? rawPrice : 25;
+        return {
+          id: String(t.Id || t.id || ""),
+          title: String(t.Title || t.title || "Private Transfer"),
+          category: v?.Category || "Private Transfer",
+          price: formatPrice(finalPrice, v?.Currency || "USD"),
+          unit: "Trip",
+          image: t.Images?.[0] || v?.ImageUrl || "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+          seats: `${v?.MaxPax || 4} Passengers`,
+          luggage: `${v?.MaxBags || 4} Luggage`,
+          location: t.Route || `${t.City}, ${t.Country}`,
+          badge: "VIP Meet & Greet",
+        };
+      });
   }, [sqlTransfers, formatPrice]);
 
   const liveHotels = useMemo(() => {
@@ -492,7 +520,7 @@ export default function TripGoModuleSections({
                           router.push("/login" as never);
                           return;
                         }
-                        router.push(`/car-rental/${car.id}` as never);
+                        router.push(buildMobileDetailHref("CARRENTAL", car.id) as never);
                       }}
                     >
                       <Text style={styles.bookBtnVehicleText}>Rent Car</Text>
@@ -564,7 +592,7 @@ export default function TripGoModuleSections({
                           router.push("/login" as never);
                           return;
                         }
-                        router.push(`/transfers/${tf.id}` as never);
+                        router.push(buildMobileDetailHref("TRANSFER", tf.id || "") as never);
                       }}
                     >
                       <Text style={styles.bookBtnVehicleText}>Book Transfer</Text>
@@ -600,7 +628,7 @@ export default function TripGoModuleSections({
               >
                 <Pressable
                   style={styles.activityImageWrapper}
-                  onPress={() => router.push(`/hotels/${hotel.id}` as never)}
+                  onPress={() => router.push(buildMobileDetailHref("HOTEL", hotel.id) as never)}
                 >
                   <Image
                     source={{ uri: hotel.image }}
@@ -658,7 +686,7 @@ export default function TripGoModuleSections({
                           unit: `per ${hotel.unit.toLowerCase()}`,
                           features: hotel.features,
                         });
-                        router.push(`/hotels/${hotel.id}` as never);
+                        router.push(buildMobileDetailHref("HOTEL", hotel.id) as never);
                       }}
                     >
                       <Text style={styles.bookBtnVehicleText}>Book Room</Text>
@@ -694,7 +722,7 @@ export default function TripGoModuleSections({
               >
                 <Pressable
                   style={styles.activityImageWrapper}
-                  onPress={() => router.push(`/packages/${pkg.id}` as never)}
+                  onPress={() => router.push(buildMobileDetailHref("PACKAGE", pkg.id) as never)}
                 >
                   <Image
                     source={{ uri: pkg.image }}
@@ -734,7 +762,7 @@ export default function TripGoModuleSections({
 
                     <Pressable
                       style={styles.bookBtnVehicle}
-                      onPress={() => router.push(`/packages/${pkg.id}` as never)}
+                      onPress={() => router.push(buildMobileDetailHref("PACKAGE", pkg.id) as never)}
                     >
                       <Text style={styles.bookBtnVehicleText}>View Itinerary</Text>
                     </Pressable>

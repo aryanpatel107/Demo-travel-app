@@ -21,6 +21,7 @@ public class PackagesController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<HolidayPackage>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? destination = null,
         [FromQuery] int? durationNights = null,
         [FromQuery] string? brand = null,
@@ -30,18 +31,22 @@ public class PackagesController : ControllerBase
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "package", "packages" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
+
+
         IQueryable<HolidayPackage> query = _db.HolidayPackages.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
         if (brandAliases.Count > 0)
         {
             query = query.Where(p => brandAliases.Contains(p.BrandId));
-        }
-
-        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
-        {
-            var d = destination.Trim().ToLower();
-            query = query.Where(p => p.Title.ToLower().Contains(d) || p.Subtitle.ToLower().Contains(d) || p.Destinations.Any(x => x.ToLower().Contains(d)));
         }
 
         if (durationNights.HasValue)
@@ -62,6 +67,18 @@ public class PackagesController : ControllerBase
         };
 
         var results = await query.ToListAsync();
+
+        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var d = destination.Trim().ToLower();
+            results = results.Where(p =>
+                (p.Title != null && p.Title.ToLower().Contains(d)) ||
+                (p.Subtitle != null && p.Subtitle.ToLower().Contains(d)) ||
+                (p.Badge != null && p.Badge.ToLower().Contains(d)) ||
+                (p.Destinations != null && p.Destinations.Any(x => x != null && x.ToLower().Contains(d)))
+            ).ToList();
+        }
+
         return Ok(results);
     }
 

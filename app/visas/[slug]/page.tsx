@@ -1,7 +1,10 @@
 "use client";
+import { handleDetailBack, getModuleDisplayName, normalizeModuleKey } from "@/lib/navigation";
+import { DetailGallery } from "@/components/detail/DetailGallery";
+import { DetailTopBar } from "@/components/detail/DetailTopBar";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, useMemo, Suspense } from "react";
+import { useParams, useRouter , useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
@@ -11,9 +14,12 @@ import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getVisaById, getVisas, createRealBooking } from "@/lib/moduleDataService";
 import type { VisaDetail, VisaTypeDetail } from "@/data/detailedModuleData";
 
-export default function VisaDetailPage() {
+function VisaDetailPageContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const currentModule = normalizeModuleKey(searchParams?.get("module")) || "VISA";
+
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
@@ -21,8 +27,7 @@ export default function VisaDetailPage() {
   const { formatPrice, currency } = useLocalization();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
-  const [relatedVisas, setRelatedVisas] = useState<VisaDetail[]>([]);
-  const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState<VisaTypeDetail | null>(null);
   const [applicantName, setApplicantName] = useState("");
   const [applicantEmail, setApplicantEmail] = useState("");
@@ -64,14 +69,6 @@ export default function VisaDetailPage() {
         if (isMounted) setLoading(false);
       });
 
-    getVisas(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedVisas(all.filter((v) => (v.Id || v.id) !== slug).slice(0, 3));
-        }
-      })
-      .catch(() => {});
-
     return () => {
       isMounted = false;
     };
@@ -102,6 +99,12 @@ export default function VisaDetailPage() {
     );
   }
 
+  const galleryImages = useMemo(() => {
+    if (!visa) return [];
+    if ((visa as any).Images && (visa as any).Images.length > 0) return (visa as any).Images;
+    if (visa.HeroImage) return [visa.HeroImage];
+    return [];
+  }, [visa, slug]);
   const wishlisted = isWishlisted(visa.Id || slug);
   const lowestPrice = visa.VisaTypes && visa.VisaTypes.length > 0
     ? Math.min(...visa.VisaTypes.map((v) => Number(v.Fees || 0)))
@@ -110,81 +113,81 @@ export default function VisaDetailPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
       {/* Top Breadcrumb with dedicated Back button */}
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push("/visas")}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors shadow-sm"
-              title="Back to Visas"
-            >
-              <span>←</span>
-              <span>Back to Visas</span>
-            </button>
-            <nav className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
-              <Link href="/" className="hover:text-slate-800">Home</Link>
-              <span>/</span>
-              <Link href="/visas" className="hover:text-slate-800">Visas</Link>
-              <span>/</span>
-              <span className="text-slate-900 font-semibold truncate max-w-xs">{visa.Country}</span>
-            </nav>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                toggleItemWishlist({
-                  id: visa.Id || slug,
-                  type: "visa",
-                  title: `${visa.Country} Tourist eVisa`,
-                  subtitle: `${selectedType?.ProcessingTime || "Fast Track"} • ${visa.SuccessRate}% Success`,
-                  image: visa.HeroImage || "https://images.unsplash.com/photo-1546412414-e1885259563a?auto=format&fit=crop&w=800&q=80",
-                  price: `${selectedType?.Currency || "₹"} ${lowestPrice.toLocaleString()}`,
-                  rating: 4.9,
-                  link: `/visas/${slug}`,
-                  badge: "eVisa Assistance",
-                  location: visa.Country,
-                })
-              }
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted
-                ? "border-rose-200 bg-rose-50 text-rose-600 font-bold"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-            >
-              <span>{wishlisted ? "❤️" : "🤍"}</span>
-              <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save to Wishlist"}</span>
-            </button>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-              {visa.SuccessRate || (visa as any).successRate || "99.4%"} Visa Approval Guarantee
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* Shared DetailTopBar */}
+      <DetailTopBar
+        moduleKey={currentModule}
+        itemTitle={`${visa.Country} Tourist eVisa`}
+        chip={
+          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+            {visa.SuccessRate || (visa as any).successRate || "99.4%"} Approval Rate
+          </span>
+        }
+        rightAction={
+          <button
+            type="button"
+            onClick={() =>
+              toggleItemWishlist({
+                id: visa.Id || slug,
+                type: "visa",
+                title: `${visa.Country} Tourist eVisa`,
+                subtitle: `${selectedType?.ProcessingTime || "Fast Track"} • ${visa.SuccessRate}% Success`,
+                image: galleryImages[0] || visa.HeroImage,
+                price: `${selectedType?.Currency || "₹"} ${lowestPrice.toLocaleString()}`,
+                rating: 4.9,
+                link: `/visas/${slug}`,
+                badge: "eVisa Assistance",
+                location: visa.Country,
+              })
+            }
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all shadow-sm ${wishlisted ? "border-rose-200 bg-rose-50 text-rose-600 font-bold" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+          >
+            <span>{wishlisted ? "❤️" : "🤍"}</span>
+            <span className="hidden sm:inline">{wishlisted ? "Saved" : "Save"}</span>
+          </button>
+        }
+      />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-6">
-        {/* Hero Section */}
-        <div className="relative h-[280px] sm:h-[360px] rounded-3xl overflow-hidden bg-slate-900">
-          <Image
-            src={visa.HeroImage}
-            alt={visa.Country}
-            fill
-            className="object-cover brightness-[0.75]"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
-          <div className="absolute bottom-6 left-6 right-6 text-white max-w-2xl">
-            <span className="rounded-full bg-blue-600 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-              Official E-Visa Assistance
-            </span>
-            <h1 className="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight">
-              {visa.Title}
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-200 line-clamp-2">
-              {visa.Description}
-            </p>
+        {/* Unified Deduplicated Gallery */}
+        <DetailGallery
+          images={galleryImages}
+          mainImage={galleryImages[0] || visa.HeroImage}
+          title={visa.Title || `${visa.Country} Tourist eVisa`}
+          badge="Official E-Visa Assistance"
+        />
+
+        {/* Key Specifications Grid */}
+        <div id="visa-key-specs" className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">⏱️</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Processing Time</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{selectedType?.ProcessingTime || "24 to 72 Hours"}</strong>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-xl text-emerald-600">📅</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Max Stay</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{selectedType?.StayDuration || "30 Days"}</strong>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-xl text-amber-600">🛂</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Entry Mode</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">{selectedType?.EntryType || "Single Entry"}</strong>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 border border-slate-200/80 shadow-sm flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-xl text-purple-600">📄</span>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Submission</span>
+              <strong className="text-xs sm:text-sm font-black text-slate-800">100% Online Paperless</strong>
+            </div>
           </div>
         </div>
+
 
         {/* Content & Sticky Form */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -447,89 +450,6 @@ export default function VisaDetailPage() {
         </div>
       </div>
 
-      {/* Related Visas Section (Dynamic from SQL Server) */}
-      {relatedVisas.length > 0 && (
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-16 pt-10 border-t border-slate-200">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                Explore Global eVisa
-              </span>
-              <h2 className="text-2xl font-black text-slate-900 mt-1">
-                Other Popular Tourist Visa Destinations
-              </h2>
-            </div>
-            <Link
-              href="/visas"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 transition-colors"
-            >
-              <span>View All Visas</span>
-              <span>→</span>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {relatedVisas.map((rel) => {
-              const relImg =
-                rel.HeroImage ||
-                "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80";
-              const startingFee = rel.VisaTypes?.[0]?.Fees || 3000;
-              const processing = rel.VisaTypes?.[0]?.ProcessingTime || "3-5 Working Days";
-
-              return (
-                <Link
-                  key={rel.Id || rel.id}
-                  href={`/visas/${rel.Id || rel.id}`}
-                  className="group flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                    <Image
-                      src={relImg}
-                      alt={rel.Title}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    />
-                    <div className="absolute top-3 left-3 rounded-full bg-slate-900/80 backdrop-blur-sm px-3 py-1 text-[11px] font-bold text-white">
-                      {rel.Country}
-                    </div>
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                        <span>🛂 Online eVisa</span>
-                        <span>•</span>
-                        <span>⏱️ {processing}</span>
-                      </div>
-                      <h3 className="text-base font-bold text-slate-900 mt-2 line-clamp-2 group-hover:text-blue-600 transition-colors">
-                        {rel.Title}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                        {rel.Description}
-                      </p>
-                    </div>
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block font-medium">Govt + Service Fee</span>
-                        <span className="text-base font-black text-slate-900">
-                          {formatPrice(startingFee)}
-                        </span>
-                      </div>
-                      <span
-                        className="rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-sm"
-                        style={{ backgroundColor: resolvedPrimary }}
-                      >
-                        Apply Online →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* Mobile Floating Sticky Action Bar */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-slate-200 flex items-center justify-between">
         <div>
@@ -569,7 +489,7 @@ export default function VisaDetailPage() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 mt-12 text-center">
         <button
           type="button"
-          onClick={() => router.push("/visas")}
+          onClick={() => handleDetailBack(router, currentModule)}
           className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition hover:scale-105 active:scale-95"
         >
           <span>←</span>
@@ -628,3 +548,10 @@ export default function VisaDetailPage() {
   );
 }
 
+export default function VisaDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto"><div className="h-8 w-48 bg-slate-200 rounded animate-pulse mb-6" /><div className="h-96 w-full bg-slate-200 rounded-3xl animate-pulse" /></div>}>
+      <VisaDetailPageContent />
+    </Suspense>
+  );
+}

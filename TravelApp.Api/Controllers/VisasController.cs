@@ -21,10 +21,21 @@ public class VisasController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VisaService>>> GetAll(
+        [FromQuery] string? module = null,
         [FromQuery] string? country = null,
         [FromQuery] string? brand = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var allowedModules = new[] { "visa", "visas" };
+            if (!allowedModules.Contains(module.Trim().ToLowerInvariant()))
+            {
+                return Ok(Array.Empty<object>());
+            }
+        }
+
 
         IQueryable<VisaService> query = _db.VisaServices.AsNoTracking();
 

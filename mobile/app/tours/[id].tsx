@@ -1,3 +1,4 @@
+import { handleMobileDetailBack } from "@/lib/navigation";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -28,7 +29,8 @@ import { theme } from "@/constants/theme";
 export default function MobileTourDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, module: moduleParam } = useLocalSearchParams<{ id: string; module?: string }>();
+  const currentModule = (moduleParam || "TOUR").toUpperCase();
   const { branding, primaryColor, brandKey } = useBrandConfig();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { user, isAuthenticated } = useAuth();
@@ -36,7 +38,6 @@ export default function MobileTourDetailScreen() {
   const { formatPrice, currency } = useLocalization();
 
   const [tour, setTour] = useState<TourDetail | null>(null);
-  const [relatedTours, setRelatedTours] = useState<TourDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -71,14 +72,6 @@ export default function MobileTourDetailScreen() {
       .catch(() => {
         if (isMounted) setLoading(false);
       });
-
-    getTours(brandKey || undefined)
-      .then((all) => {
-        if (isMounted && Array.isArray(all)) {
-          setRelatedTours(all.filter((t) => (t.Id || t.id) !== id).slice(0, 3));
-        }
-      })
-      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -150,7 +143,7 @@ export default function MobileTourDetailScreen() {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={styles.notFoundTitle}>Tour Experience Not Found</Text>
-        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => router.back()}>
+        <Pressable style={[styles.backBtn, { backgroundColor: primary }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
           <Text style={styles.backBtnText}>Go Back</Text>
         </Pressable>
       </View>
@@ -170,7 +163,7 @@ export default function MobileTourDetailScreen() {
       >
         <View style={styles.heroWrapper}>
           <Image source={{ uri: tourImages[activeImageIndex] || tourImages[0] }} style={styles.heroImage} contentFit="cover" transition={200} />
-          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => router.back()}>
+          <Pressable style={[styles.backIconBtn, { top: insets.top + 10 }]} onPress={() => handleMobileDetailBack(router, currentModule)}>
             <Ionicons name="arrow-back" size={22} color="#fff" />
           </Pressable>
           <Pressable
@@ -358,55 +351,6 @@ export default function MobileTourDetailScreen() {
               onChangeText={setLeadPhone}
             />
           </View>
-
-          {/* Related Tours Section */}
-          {relatedTours.length > 0 && (
-            <View style={{ marginTop: 24, marginBottom: 20 }}>
-              <Text style={{ fontSize: 16, fontWeight: "900", color: "#0F172A", marginBottom: 12 }}>
-                Similar Tours & Activities
-              </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
-                {relatedTours.map((relTour) => {
-                  const rId = relTour.Id;
-                  const rTitle = relTour.Title || "Tour";
-                  const rPrice = Number(relTour.Price || 0);
-                  const rImg = (relTour.Images || [])[0] || "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80";
-                  return (
-                    <Pressable
-                      key={rId}
-                      style={{
-                        width: 220,
-                        backgroundColor: "#FFFFFF",
-                        borderRadius: 16,
-                        overflow: "hidden",
-                        borderWidth: 1,
-                        borderColor: "#E2E8F0",
-                      }}
-                      onPress={() => router.push(`/tours/${rId}` as never)}
-                    >
-                      <Image source={{ uri: rImg }} style={{ width: "100%", height: 120 }} contentFit="cover" />
-                      <View style={{ padding: 10 }}>
-                        <Text style={{ fontSize: 13, fontWeight: "800", color: "#0F172A" }} numberOfLines={1}>
-                          {rTitle}
-                        </Text>
-                        <Text style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>
-                          {relTour.Category || "Tour"} • ⏳ {relTour.Duration || "Full Day"}
-                        </Text>
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                          <Text style={{ fontSize: 13, fontWeight: "900", color: "#0D9488" }}>
-                            {formatPrice(rPrice, relTour.Currency || "INR")}
-                          </Text>
-                          <Text style={{ fontSize: 11, fontWeight: "700", color: primary }}>
-                            View →
-                          </Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
         </View>
       </ScrollView>
 

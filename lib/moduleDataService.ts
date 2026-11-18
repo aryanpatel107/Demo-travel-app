@@ -301,23 +301,24 @@ function normalizePackage(p: any): PackageDetail {
 function normalizeTransfer(t: any): TransferDetail {
   if (!t) return t;
   const images = t.Images || t.images || [];
-  const vehicles = (t.VehicleTypes || t.vehicleTypes || []).map((v: any) => ({
+  const rawVehicles = t.VehicleTypes || t.vehicleTypes || t.VehicleOptions || t.vehicleOptions || [];
+  const vehicles = (Array.isArray(rawVehicles) ? rawVehicles : []).map((v: any) => ({
     Id: v.Id || v.id || "",
     id: v.Id || v.id || "",
     VehicleModel: v.VehicleModel || v.vehicleModel || v.Type || v.type || "Private Sedan",
     vehicleModel: v.VehicleModel || v.vehicleModel || v.Type || v.type || "Private Sedan",
     Category: v.Category || v.category || "Sedan",
     category: v.Category || v.category || "Sedan",
-    MaxPax: Number(v.MaxPax ?? v.maxPax ?? 4),
-    maxPax: Number(v.MaxPax ?? v.maxPax ?? 4),
-    MaxBags: Number(v.MaxBags ?? v.maxBags ?? 3),
-    maxBags: Number(v.MaxBags ?? v.maxBags ?? 3),
+    MaxPax: Number(v.MaxPax ?? v.maxPax ?? v.Seats ?? v.seats ?? 4),
+    maxPax: Number(v.MaxPax ?? v.maxPax ?? v.Seats ?? v.seats ?? 4),
+    MaxBags: Number(v.MaxBags ?? v.maxBags ?? v.Bags ?? v.bags ?? 3),
+    maxBags: Number(v.MaxBags ?? v.maxBags ?? v.Bags ?? v.bags ?? 3),
     Price: Number(v.Price ?? v.price ?? 0),
     price: Number(v.Price ?? v.price ?? 0),
     Currency: v.Currency || v.currency || t.Currency || t.currency || "INR",
     currency: v.Currency || v.currency || t.Currency || t.currency || "INR",
-    ImageUrl: v.ImageUrl || v.imageUrl || (images[0] || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"),
-    imageUrl: v.ImageUrl || v.imageUrl || (images[0] || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=1200&q=80"),
+    ImageUrl: v.ImageUrl || v.imageUrl || (images[0] || ""),
+    imageUrl: v.ImageUrl || v.imageUrl || (images[0] || ""),
     Features: v.Features || v.features || ["Air Conditioned", "Private Chauffeur", "Flight Tracking"],
     features: v.Features || v.features || ["Air Conditioned", "Private Chauffeur", "Flight Tracking"],
   }));
@@ -338,8 +339,34 @@ function normalizeTransfer(t: any): TransferDetail {
   }));
 
   const rating = Number(t.Rating ?? t.rating ?? 4.9);
-  const reviewsCount = Number(t.ReviewsCount ?? t.reviewsCount ?? reviews.length ?? 0);
-  const title = t.Title || t.title || t.Route || t.route || "Private Airport Transfer";
+  const reviewsCount = Number(t.ReviewsCount ?? t.reviewsCount ?? reviews.length ?? 120);
+  const title = t.Title || t.title || t.Route || t.route || "Private Transfer";
+  const transferType = (t.TransferType || t.transferType || t.Type || t.type || "AIRPORT") as "AIRPORT" | "INTERCITY";
+
+  const rawFrom = t.From || t.from || {};
+  const from = {
+    name: rawFrom.Name || rawFrom.name || (t.City ? `${t.City} Airport` : "Pickup Location"),
+    Name: rawFrom.Name || rawFrom.name || (t.City ? `${t.City} Airport` : "Pickup Location"),
+    city: rawFrom.City || rawFrom.city || t.City || t.city || "",
+    City: rawFrom.City || rawFrom.city || t.City || t.city || "",
+    code: rawFrom.Code || rawFrom.code || "",
+    Code: rawFrom.Code || rawFrom.code || "",
+  };
+
+  const rawTo = t.To || t.to || {};
+  const to = {
+    name: rawTo.Name || rawTo.name || "Drop Location",
+    Name: rawTo.Name || rawTo.name || "Drop Location",
+    city: rawTo.City || rawTo.city || t.City || t.city || "",
+    City: rawTo.City || rawTo.city || t.City || t.city || "",
+    code: rawTo.Code || rawTo.code || "",
+    Code: rawTo.Code || rawTo.code || "",
+  };
+
+  const nonZeroVehicles = vehicles.map((v: any) => Number(v.Price || 0)).filter((p: number) => p > 0);
+  const minVehiclePrice = nonZeroVehicles.length > 0 ? Math.min(...nonZeroVehicles) : 2499;
+  const rawPrice = Number(t.Price ?? t.price ?? 0);
+  const price = rawPrice > 0 ? rawPrice : minVehiclePrice;
 
   return {
     ...t,
@@ -351,16 +378,48 @@ function normalizeTransfer(t: any): TransferDetail {
     isDemo: Boolean(t.IsDemo ?? t.isDemo ?? true),
     Title: title,
     title: title,
-    Route: t.Route || t.route || title,
-    route: t.Route || t.route || title,
-    City: t.City || t.city || "",
-    city: t.City || t.city || "",
-    Country: t.Country || t.country || "",
-    country: t.Country || t.country || "",
+    Route: t.Route || t.route || `${from.name} ➔ ${to.name}`,
+    route: t.Route || t.route || `${from.name} ➔ ${to.name}`,
+    TransferType: transferType,
+    transferType: transferType,
+    Type: transferType,
+    type: transferType,
+    From: from,
+    from: from,
+    To: to,
+    to: to,
+    Distance: t.Distance || t.distance || "35 km",
+    distance: t.Distance || t.distance || "35 km",
+    Duration: t.Duration || t.duration || "45 min",
+    duration: t.Duration || t.duration || "45 min",
+    Price: price,
+    price: price,
+    Currency: t.Currency || t.currency || (vehicles[0]?.Currency || "INR"),
+    currency: t.Currency || t.currency || (vehicles[0]?.Currency || "INR"),
+    Badge: t.Badge ?? t.badge ?? (rating >= 4.9 ? "Top Rated" : "Bestseller"),
+    badge: t.Badge ?? t.badge ?? (rating >= 4.9 ? "Top Rated" : "Bestseller"),
+    City: t.City || t.city || from.city || "",
+    city: t.City || t.city || from.city || "",
+    Country: t.Country || t.country || "India",
+    country: t.Country || t.country || "India",
+    MeetAndGreet: Boolean(t.MeetAndGreet ?? t.meetAndGreet ?? true),
+    meetAndGreet: Boolean(t.MeetAndGreet ?? t.meetAndGreet ?? true),
+    FlightTracking: Boolean(t.FlightTracking ?? t.flightTracking ?? (transferType === "AIRPORT")),
+    flightTracking: Boolean(t.FlightTracking ?? t.flightTracking ?? (transferType === "AIRPORT")),
+    FreeWaitingMinutes: Number(t.FreeWaitingMinutes ?? t.freeWaitingMinutes ?? (transferType === "AIRPORT" ? 60 : 30)),
+    freeWaitingMinutes: Number(t.FreeWaitingMinutes ?? t.freeWaitingMinutes ?? (transferType === "AIRPORT" ? 60 : 30)),
+    TollsIncluded: Boolean(t.TollsIncluded ?? t.tollsIncluded ?? true),
+    tollsIncluded: Boolean(t.TollsIncluded ?? t.tollsIncluded ?? true),
+    DriverLanguages: t.DriverLanguages || t.driverLanguages || ["English", "Hindi"],
+    driverLanguages: t.DriverLanguages || t.driverLanguages || ["English", "Hindi"],
+    Inclusions: t.Inclusions || t.inclusions || ["Fuel & toll taxes included", "Air-conditioned vehicle", "Chauffeur meet & greet"],
+    inclusions: t.Inclusions || t.inclusions || ["Fuel & toll taxes included", "Air-conditioned vehicle", "Chauffeur meet & greet"],
+    Exclusions: t.Exclusions || t.exclusions || ["Airport parking beyond 1 hr", "Driver gratuity (optional)"],
+    exclusions: t.Exclusions || t.exclusions || ["Airport parking beyond 1 hr", "Driver gratuity (optional)"],
     LuggageRules: t.LuggageRules || t.luggageRules || "Standard baggage allowance 1 suitcase + 1 handbag per passenger.",
     luggageRules: t.LuggageRules || t.luggageRules || "Standard baggage allowance 1 suitcase + 1 handbag per passenger.",
-    CancellationPolicy: t.CancellationPolicy || t.cancellationPolicy || "Free cancellation up to 12 hours before pick-up time.",
-    cancellationPolicy: t.CancellationPolicy || t.cancellationPolicy || "Free cancellation up to 12 hours before pick-up time.",
+    CancellationPolicy: t.CancellationPolicy || t.cancellationPolicy || "Free cancellation up to 24 hours before pickup time.",
+    cancellationPolicy: t.CancellationPolicy || t.cancellationPolicy || "Free cancellation up to 24 hours before pickup time.",
     Rating: rating,
     rating: rating,
     ReviewsCount: reviewsCount,
@@ -369,6 +428,16 @@ function normalizeTransfer(t: any): TransferDetail {
     images: images,
     VehicleTypes: vehicles,
     vehicleTypes: vehicles,
+    VehicleOptions: vehicles,
+    vehicleOptions: vehicles,
+    Faqs: t.Faqs || t.faqs || [
+      { question: "Where will the chauffeur meet me?", answer: "Your chauffeur will wait outside the arrival gate holding a sign with your name." },
+      { question: "What if my flight is delayed?", answer: "We monitor flight schedules in real time and adjust pickup times automatically without penalty." }
+    ],
+    faqs: t.Faqs || t.faqs || [
+      { question: "Where will the chauffeur meet me?", answer: "Your chauffeur will wait outside the arrival gate holding a sign with your name." },
+      { question: "What if my flight is delayed?", answer: "We monitor flight schedules in real time and adjust pickup times automatically without penalty." }
+    ],
     Reviews: reviews,
     reviews: reviews,
   };
@@ -1705,13 +1774,13 @@ export async function getBrandDemoItems(brand?: string): Promise<DemoModuleItem[
         subtitle: tr.Route || `${tr.City}, ${tr.Country}`,
         location: `${tr.City}, ${tr.Country}`,
         image: tr.Images?.[0] || veh?.ImageUrl || "",
-        badge: veh?.Category || "Private Transfer",
+        badge: tr.Badge || veh?.Category || "Private Transfer",
         rating: tr.Rating || 4.9,
         reviewsCount: tr.ReviewsCount || 140,
-        category: veh?.Category,
-        price: formatDemoPrice(veh?.Price || 25, veh?.Currency),
+        category: tr.TransferType || veh?.Category || "Transfer",
+        price: formatDemoPrice(tr.Price || veh?.Price || 2499, tr.Currency || veh?.Currency || "INR"),
         unit: "per vehicle",
-        features: (veh?.Features || []).slice(0, 4),
+        features: (veh?.Features || tr.Inclusions || []).slice(0, 4),
         destinationCity: tr.City,
         link: `/transfers/${tr.Id}`,
       };
