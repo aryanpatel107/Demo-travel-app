@@ -69,7 +69,10 @@ function HotelSearchWidget({
   const typesField = fields.find((f) => f.key === "types");
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900">
+    <div
+      data-search-widget="true"
+      className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900"
+    >
       <form onSubmit={submit} className="space-y-4">
         {/* Main Search Inputs Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
@@ -333,6 +336,7 @@ export default function SearchWidget({
   return (
     <div
       ref={dropdownRef}
+      data-search-widget="true"
       className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900"
     >
       <form onSubmit={handleSubmit} className="space-y-4">

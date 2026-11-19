@@ -19,6 +19,139 @@ export const VALID_MODULES = [
 
 export type ModuleKey = typeof VALID_MODULES[number];
 
+export const DEFAULT_ICONS: Record<string, string> = {
+  HOTEL: "🏨",
+  TOUR: "🧭",
+  PACKAGE: "📦",
+  FLIGHT: "✈️",
+  TRANSFER: "🚗",
+  VISA: "🛂",
+  RESTAURANT: "🍽️",
+  BUILDPACKAGE: "🧳",
+  CRUISE: "🚢",
+  CARRENTAL: "✨",
+  FLIGHTHOTEL: "🎈",
+  MICE: "💼",
+};
+
+export interface ServiceModuleItem {
+  serviceTypeId?: number;
+  serviceCode?: string;
+  code?: string;
+  serviceName?: string;
+  name?: string;
+  serviceIcon?: string;
+  icon?: string;
+  [key: string]: unknown;
+}
+
+export const BRAND_DEFAULT_MODULES: Record<string, ServiceModuleItem[]> = {
+  wanderly: [
+    { serviceTypeId: 1, serviceCode: "HOTEL", serviceName: "Hotels", icon: "🏨" },
+    { serviceTypeId: 2, serviceCode: "TOUR", serviceName: "Tour", icon: "/tour.svg", serviceIcon: "/tour.svg" },
+    { serviceTypeId: 3, serviceCode: "PACKAGE", serviceName: "Packages", icon: "📦" },
+    { serviceTypeId: 5, serviceCode: "FLIGHT", serviceName: "Flight", icon: "✈️" },
+    { serviceTypeId: 6, serviceCode: "TRANSFER", serviceName: "Transfer", icon: "🚗" },
+    { serviceTypeId: 7, serviceCode: "VISA", serviceName: "Visa", icon: "🛂" },
+    { serviceTypeId: 8, serviceCode: "RESTAURANT", serviceName: "Restaurant", icon: "🍽️" },
+    { serviceTypeId: 9, serviceCode: "BUILDPACKAGE", serviceName: "Build Package", icon: "🧳" },
+    { serviceTypeId: 10, serviceCode: "CRUISE", serviceName: "Cruises", icon: "🚢" },
+  ],
+  travelpro: [
+    { serviceTypeId: 1, serviceCode: "TOUR", serviceName: "Attractions", icon: "/icons/tripgo/activities-icon.webp", serviceIcon: "/icons/tripgo/activities-icon.webp" },
+    { serviceTypeId: 4, serviceCode: "HOTEL", serviceName: "Hotels", icon: "/icons/tripgo/hotel-icon.webp", serviceIcon: "/icons/tripgo/hotel-icon.webp" },
+    { serviceTypeId: 3, serviceCode: "TRANSFER", serviceName: "Airport Transfer", icon: "/icons/tripgo/transfer-icon.webp", serviceIcon: "/icons/tripgo/transfer-icon.webp" },
+    { serviceTypeId: 2, serviceCode: "PACKAGE", serviceName: "Holidays", icon: "/icons/tripgo/holidays-icon.webp", serviceIcon: "/icons/tripgo/holidays-icon.webp" },
+    { serviceTypeId: 5, serviceCode: "CARRENTAL", serviceName: "Car Rental", icon: "/icons/tripgo/car-rental-icon.webp", serviceIcon: "/icons/tripgo/car-rental-icon.webp" },
+  ],
+  mytravel: [
+    { serviceTypeId: 1, serviceCode: "HOTEL", serviceName: "Hotel", icon: "🏨" },
+    { serviceTypeId: 2, serviceCode: "TOUR", serviceName: "Tour", icon: "🎈" },
+    { serviceTypeId: 3, serviceCode: "PACKAGE", serviceName: "Package", icon: "🏖️" },
+    { serviceTypeId: 4, serviceCode: "FLIGHT", serviceName: "Flight", icon: "✈️" },
+    { serviceTypeId: 5, serviceCode: "TRANSFER", serviceName: "Transfer", icon: "🚗" },
+    { serviceTypeId: 6, serviceCode: "CARRENTAL", serviceName: "Car Rental", icon: "✨" },
+    { serviceTypeId: 7, serviceCode: "BUILDPACKAGE", serviceName: "Build Package", icon: "🧳" },
+    { serviceTypeId: 8, serviceCode: "FLIGHTHOTEL", serviceName: "Flight+Hotel", icon: "🎈" },
+  ],
+};
+
+export function resolveBrandModules(
+  brandKey: string = "wanderly",
+  remoteModules?: ServiceModuleItem[] | null,
+  brandingModules?: ServiceModuleItem[] | null
+): ServiceModuleItem[] {
+  if (brandKey === "wanderly") {
+    const defaultList = BRAND_DEFAULT_MODULES.wanderly;
+    if (Array.isArray(remoteModules) && remoteModules.length > 0) {
+      const remoteList = remoteModules.map((m) => ({
+        ...m,
+        serviceCode: (m.serviceCode || m.code || "").toUpperCase(),
+        serviceName: m.serviceName || m.name || "Service",
+      }));
+      const hasTour = remoteList.some(
+        (m) =>
+          String(m.serviceName ?? m.name ?? "").toLowerCase() === "tour" ||
+          String(m.serviceCode ?? m.code ?? "").toUpperCase() === "TOUR"
+      );
+      if (hasTour) return remoteList;
+
+      const merged: ServiceModuleItem[] = [];
+      let tourInserted = false;
+      for (const m of remoteList) {
+        merged.push(m);
+        if (m.serviceCode === "HOTEL" && !tourInserted) {
+          merged.push({
+            serviceTypeId: 2,
+            serviceCode: "TOUR",
+            code: "TOUR",
+            serviceName: "Tour",
+            name: "Tour",
+            icon: "/tour.svg",
+            serviceIcon: "/tour.svg",
+          });
+          tourInserted = true;
+        }
+      }
+      if (!tourInserted) {
+        merged.splice(1, 0, {
+          serviceTypeId: 2,
+          serviceCode: "TOUR",
+          code: "TOUR",
+          serviceName: "Tour",
+          name: "Tour",
+          icon: "/tour.svg",
+          serviceIcon: "/tour.svg",
+        });
+      }
+      return merged;
+    }
+    return defaultList;
+  }
+
+  if (brandKey === "travelpro") {
+    return BRAND_DEFAULT_MODULES.travelpro;
+  }
+
+  const baseList =
+    Array.isArray(remoteModules) && remoteModules.length > 0
+      ? remoteModules
+      : Array.isArray(brandingModules) && brandingModules.length > 0
+      ? brandingModules
+      : BRAND_DEFAULT_MODULES[brandKey] || BRAND_DEFAULT_MODULES.wanderly;
+
+  return baseList.map((m) => ({
+    ...m,
+    serviceCode: (m.serviceCode || m.code || "").toUpperCase(),
+    serviceName: m.serviceName || m.name || "Service",
+  }));
+}
+
+export function getCanonicalModuleUrl(module: string): string {
+  const norm = normalizeModuleKey(module) || "HOTEL";
+  return norm === "HOTEL" ? "/" : `/?module=${norm}`;
+}
+
 /**
  * Normalizes any module alias or case to the canonical ModuleKey.
  * Returns null if absent or invalid.
