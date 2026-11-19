@@ -74,6 +74,13 @@ function VisaDetailPageContent() {
     };
   }, [slug, brandKey]);
 
+  const galleryImages = useMemo(() => {
+    if (!visa) return [];
+    if ((visa as any).Images && (visa as any).Images.length > 0) return (visa as any).Images;
+    if (visa.HeroImage) return [visa.HeroImage];
+    return [];
+  }, [visa, slug]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 py-16 px-4 max-w-6xl mx-auto">
@@ -99,12 +106,6 @@ function VisaDetailPageContent() {
     );
   }
 
-  const galleryImages = useMemo(() => {
-    if (!visa) return [];
-    if ((visa as any).Images && (visa as any).Images.length > 0) return (visa as any).Images;
-    if (visa.HeroImage) return [visa.HeroImage];
-    return [];
-  }, [visa, slug]);
   const wishlisted = isWishlisted(visa.Id || slug);
   const lowestPrice = visa.VisaTypes && visa.VisaTypes.length > 0
     ? Math.min(...visa.VisaTypes.map((v) => Number(v.Fees || 0)))

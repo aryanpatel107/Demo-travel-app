@@ -14,5 +14,10 @@ public record DestinationResponseDto(
     List<string> Tags,
     double Rating,
     bool IsActive,
-    string? Brand
+    string? Brand,
+    string PriceUnit = "person",
+    List<string>? DataIssues = null,
+    int HotelCount = 0,
+    int TourCount = 0,
+    int PackageCount = 0
 );

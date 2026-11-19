@@ -23,7 +23,10 @@ public class BuildPackageController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<BuildPackageItem>>> GetAll(
         [FromQuery] string? city = null,
-        [FromQuery] string? brand = null)
+        [FromQuery] string? country = null,
+        [FromQuery] string? category = null,
+        [FromQuery] string? brand = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -41,7 +44,29 @@ public class BuildPackageController : ControllerBase
             query = query.Where(p => p.City.ToLower().Contains(c) || p.Country.ToLower().Contains(c));
         }
 
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ctry = country.Trim().ToLower();
+            query = query.Where(p => p.Country.ToLower().Contains(ctry));
+        }
+
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim().ToLower();
+            query = query.Where(p => p.Title.ToLower().Contains(cat) || p.Subtitle.ToLower().Contains(cat));
+        }
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
+
         var results = await query.ToListAsync();
+        foreach (var p in results)
+        {
+            p.PriceUnit = "person";
+            PriceHelper.ValidatePrice(p.Price, p.Currency, p.DataIssues);
+        }
         return Ok(results);
     }
 

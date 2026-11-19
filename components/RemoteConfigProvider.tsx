@@ -158,7 +158,7 @@ function extractColor(value: unknown): string | undefined {
 const COUNTRY_NAMES: Record<string, string> = {
   IN: "India",
   MY: "Malaysia",
-  US: "United States",
+  US: "USA",
   GB: "United Kingdom",
   AE: "United Arab Emirates",
   SG: "Singapore",
@@ -282,13 +282,13 @@ function resolveRemoteLogo(remote: RemoteConfig): string | undefined {
 function extractRemote(remote: RemoteConfig) {
   const website =
     remote?.website &&
-    typeof remote.website === "object"
+      typeof remote.website === "object"
       ? (remote.website as Record<string, unknown>)
       : {};
 
   const colors =
     remote?.colors &&
-    typeof remote.colors === "object"
+      typeof remote.colors === "object"
       ? (remote.colors as Record<string, unknown>)
       : {};
 
@@ -432,49 +432,49 @@ function extractRemote(remote: RemoteConfig) {
       remote?.socialMediaConfig
     )
       ? remote.socialMediaConfig
-          .map((item: unknown): SocialItem => {
-            const obj =
-              item && typeof item === "object"
-                ? (item as Record<string, unknown>)
-                : {};
+        .map((item: unknown): SocialItem => {
+          const obj =
+            item && typeof item === "object"
+              ? (item as Record<string, unknown>)
+              : {};
 
-            return {
-              key:
-                firstStr(
-                  obj.key,
-                  obj.name,
-                  obj.platform
-                ) ?? "",
+          return {
+            key:
+              firstStr(
+                obj.key,
+                obj.name,
+                obj.platform
+              ) ?? "",
 
-              value:
-                firstStr(
-                  obj.value,
-                  obj.url,
-                  obj.link
-                ) ?? "",
+            value:
+              firstStr(
+                obj.value,
+                obj.url,
+                obj.link
+              ) ?? "",
 
-              platform:
-                firstStr(
-                  obj.platform,
-                  obj.key,
-                  obj.name
-                ) ?? "",
+            platform:
+              firstStr(
+                obj.platform,
+                obj.key,
+                obj.name
+              ) ?? "",
 
-              url:
-                firstStr(
-                  obj.url,
-                  obj.value,
-                  obj.link
-                ) ?? "",
-            };
-          })
-          .filter(
-            (social) =>
-              social.key ||
-              social.value ||
-              social.platform ||
-              social.url
-          )
+            url:
+              firstStr(
+                obj.url,
+                obj.value,
+                obj.link
+              ) ?? "",
+          };
+        })
+        .filter(
+          (social) =>
+            social.key ||
+            social.value ||
+            social.platform ||
+            social.url
+        )
       : [],
 
     /* -------------------------------------------------------
@@ -484,7 +484,7 @@ function extractRemote(remote: RemoteConfig) {
     geo: (() => {
       const g =
         remote?.geo &&
-        typeof remote.geo === "object"
+          typeof remote.geo === "object"
           ? (remote.geo as Record<string, unknown>)
           : {};
 
@@ -529,11 +529,11 @@ function extractRemote(remote: RemoteConfig) {
     contacts: (() => {
       const raw =
         remote?.websiteContact &&
-        typeof remote.websiteContact === "object"
+          typeof remote.websiteContact === "object"
           ? (remote.websiteContact as Record<
-              string,
-              unknown
-            >)
+            string,
+            unknown
+          >)
           : {};
 
       const emails: ContactItem[] = [];
@@ -753,7 +753,7 @@ function mergeBrandConfig(
 
     navigation:
       r.navigation &&
-      r.navigation.length > 0
+        r.navigation.length > 0
         ? r.navigation
         : staticConfig.navigation,
 
@@ -888,7 +888,7 @@ function mergeBrandConfig(
 
     websiteRights:
       Array.isArray(remote?.websiteRights) &&
-      remote.websiteRights.length > 0
+        remote.websiteRights.length > 0
         ? (remote.websiteRights as WebsiteRightItem[])
         : staticConfig.websiteRights,
 
@@ -1163,10 +1163,10 @@ export function RemoteConfigProvider({
 
               return (
                 typeof code ===
-                  "string" &&
+                "string" &&
                 code
                   .toLowerCase() ===
-                  "usd"
+                "usd"
               );
             }
           );
@@ -1193,7 +1193,7 @@ export function RemoteConfigProvider({
       if (
         remoteDefaultCurrency &&
         typeof remoteDefaultCurrency ===
-          "object"
+        "object"
       ) {
         return remoteDefaultCurrency as CurrencyItem;
       }
@@ -1208,7 +1208,7 @@ export function RemoteConfigProvider({
       if (
         remoteCurrency &&
         typeof remoteCurrency ===
-          "object"
+        "object"
       ) {
         return remoteCurrency as CurrencyItem;
       }
@@ -1233,7 +1233,7 @@ export function RemoteConfigProvider({
           : {}) as Record<string, unknown>;
       const configObj =
         (remoteConfig?.websiteConfiguration &&
-        typeof remoteConfig.websiteConfiguration === "object"
+          typeof remoteConfig.websiteConfiguration === "object"
           ? (remoteConfig.websiteConfiguration as Record<string, unknown>)
           : {}) as Record<string, unknown>;
       const currencyObj =
@@ -1274,8 +1274,8 @@ export function RemoteConfigProvider({
         staticConfig.copyright ||
         `© ${new Date().getFullYear()} ${fullName}. All rights reserved.`;
 
-      // Brand-specific fallback contacts
-      const fallbackPhone =
+      // Brand-specific default contacts
+      const defaultPhone =
         staticConfig.contact?.phone ||
         (resolvedBrandKey === "travelpro"
           ? "+66 2 123 4567"
@@ -1283,7 +1283,7 @@ export function RemoteConfigProvider({
             ? "+971 4 123 4567"
             : "+91 9875095616");
 
-      const fallbackEmail =
+      const defaultEmail =
         staticConfig.contact?.email ||
         (resolvedBrandKey === "travelpro"
           ? "info@tripgoasia.com"
@@ -1293,20 +1293,20 @@ export function RemoteConfigProvider({
 
       const phone =
         contacts.phones[0]?.value ||
-        fallbackPhone;
+        defaultPhone;
 
       const email =
         contacts.emails[0]?.value ||
-        fallbackEmail;
+        defaultEmail;
 
-      const fallbackCurrency =
+      const defaultCurr =
         resolvedBrandKey === "wanderly" ? "INR" : "USD";
 
       const currency =
         (typeof defaultCurrency === "string"
           ? defaultCurrency
           : defaultCurrency?.code ?? defaultCurrency?.currencyCode) ||
-        (typeof currencyObj?.code === "string" ? currencyObj.code : fallbackCurrency);
+        (typeof currencyObj?.code === "string" ? currencyObj.code : defaultCurr);
 
       const modulesList =
         Array.isArray(config.websiteModules) && config.websiteModules.length > 0

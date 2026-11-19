@@ -1614,7 +1614,7 @@ export async function cancelUserBooking(idOrRef: string, reason?: string): Promi
     throw new Error(errorData.message || "Failed to cancel booking");
   }
 
-  const updated = await res.json();
+  const updated = await res.json().catch(() => ({}));
 
   if (typeof window !== "undefined") {
     const ref = updated.bookingReference || updated.BookingReference || idOrRef;

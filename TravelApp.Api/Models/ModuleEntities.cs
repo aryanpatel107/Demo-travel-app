@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TravelApp.Api.Models;
 
@@ -52,7 +53,13 @@ public class Hotel
     public string CheckInTime { get; set; } = "14:00";
     public string CheckOutTime { get; set; } = "12:00";
     public decimal PriceFrom { get; set; }
+    [NotMapped]
+    public decimal Price => PriceFrom;
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "night";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public double Rating { get; set; } = 4.8;
     public int ReviewsCount { get; set; } = 120;
     public string Badge { get; set; } = string.Empty;
@@ -84,6 +91,10 @@ public class Tour
     public string Duration { get; set; } = "6 Hours";
     public decimal Price { get; set; }
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string Category { get; set; } = "Desert Safari";
     public double Rating { get; set; } = 4.9;
     public int ReviewsCount { get; set; } = 320;
@@ -119,6 +130,10 @@ public class HolidayPackage
     public int DurationNights { get; set; } = 4;
     public decimal Price { get; set; }
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string Badge { get; set; } = "Bestseller";
     public double Rating { get; set; } = 4.9;
     public int ReviewsCount { get; set; } = 180;
@@ -150,6 +165,10 @@ public class TransferVehicle
     public int MaxBags { get; set; } = 3;
     public decimal Price { get; set; }
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "vehicle";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string ImageUrl { get; set; } = string.Empty;
     public List<string> Features { get; set; } = new();
 }
@@ -168,6 +187,14 @@ public class TransferVehicleMaster
     public List<string> Features { get; set; } = new();
     public decimal BaseRatePerKm { get; set; } = 14.0m;
     public decimal MinimumFare { get; set; } = 1200.0m;
+    [NotMapped]
+    public decimal Price => MinimumFare;
+    [NotMapped]
+    public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "vehicle";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
 }
 
 public class TransferService
@@ -189,6 +216,10 @@ public class TransferService
     public int DurationMinutes { get; set; } = 0;
     public decimal Price { get; set; }
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "vehicle";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string? Badge { get; set; }
     public bool MeetAndGreet { get; set; } = true;
     public bool FlightTracking { get; set; } = true;
@@ -214,7 +245,13 @@ public class VisaTypeDetail
     public string Name { get; set; } = string.Empty;
     public string ProcessingTime { get; set; } = "3 to 4 Working Days";
     public decimal Fees { get; set; }
+    [NotMapped]
+    public decimal Price => Fees;
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string Validity { get; set; } = "60 Days";
     public string StayDuration { get; set; } = "30 Days";
     public string EntryType { get; set; } = "Single Entry";
@@ -230,6 +267,14 @@ public class VisaService
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string HeroImage { get; set; } = string.Empty;
+    [NotMapped]
+    public decimal Price => VisaTypes.FirstOrDefault()?.Fees ?? 0m;
+    [NotMapped]
+    public string Currency => VisaTypes.FirstOrDefault()?.Currency ?? "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public double Rating { get; set; } = 4.9;
     public int SuccessRate { get; set; } = 99;
     public List<VisaTypeDetail> VisaTypes { get; set; } = new();
@@ -249,6 +294,14 @@ public class RestaurantItem
     public string City { get; set; } = string.Empty;
     public string Country { get; set; } = string.Empty;
     public string PriceLevel { get; set; } = "₹₹ (Moderate)";
+    [NotMapped]
+    public decimal Price { get; set; } = 0m;
+    [NotMapped]
+    public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "dish";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string Address { get; set; } = string.Empty;
     public string OpeningHours { get; set; } = "12:00 PM – 3:30 PM, 7:00 PM – 11:30 PM";
     public string Phone { get; set; } = string.Empty;
@@ -302,7 +355,13 @@ public class CarRental
     public bool HasAirConditioning { get; set; } = true;
     public string Mileage { get; set; } = "Unlimited Mileage";
     public decimal PricePerDay { get; set; } = 32m;
+    [NotMapped]
+    public decimal Price => PricePerDay;
     public string Currency { get; set; } = "USD";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "vehicle";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public double Rating { get; set; } = 4.9;
     public int ReviewsCount { get; set; } = 142;
     public string Badge { get; set; } = "Popular Choice";
@@ -336,6 +395,10 @@ public class FlightOffer
     public string CabinClass { get; set; } = "Economy";
     public decimal Price { get; set; }
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string BaggageAllowance { get; set; } = "30 Kg Check-in + 7 Kg Cabin";
     public string MealIncluded { get; set; } = "Complimentary Pure Veg / Jain Meal";
     public int AvailableSeats { get; set; } = 18;
@@ -352,7 +415,13 @@ public class CruiseCabinType
     public string Deck { get; set; } = "Deck 5-8";
     public string Size { get; set; } = "18 sq.m";
     public decimal PricePerPerson { get; set; }
+    [NotMapped]
+    public decimal Price => PricePerPerson;
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string ImageUrl { get; set; } = string.Empty;
     public List<string> Amenities { get; set; } = new();
 }
@@ -383,6 +452,10 @@ public class Cruise
     public int DurationNights { get; set; } = 3;
     public decimal Price { get; set; }
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string Badge { get; set; } = "Popular Sailing";
     public double Rating { get; set; } = 4.9;
     public int ReviewsCount { get; set; } = 160;
@@ -412,7 +485,13 @@ public class BuildPackageItem
     public decimal BasePrice { get; set; }
     public int DiscountPercentage { get; set; } = 20;
     public decimal FinalPrice { get; set; }
+    [NotMapped]
+    public decimal Price => FinalPrice > 0 ? FinalPrice : BasePrice;
     public string Currency { get; set; } = "INR";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
     public string IncludedHotel { get; set; } = string.Empty;
     public string IncludedFlight { get; set; } = string.Empty;
     public string IncludedTransfer { get; set; } = string.Empty;

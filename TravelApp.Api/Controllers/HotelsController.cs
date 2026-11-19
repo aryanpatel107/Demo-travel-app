@@ -19,16 +19,51 @@ public class HotelsController : ControllerBase
         _brandContext = brandContext;
     }
 
+    [HttpGet("facets")]
+    public async Task<ActionResult<object>> GetFacets()
+    {
+        var hotels = await _db.Hotels.AsNoTracking().ToListAsync();
+
+        var starRatings = new[] { 5, 4, 3 }
+            .Select(s => new
+            {
+                value = s,
+                label = $"{s} Star",
+                count = hotels.Count(h => (h.StarRating != null && h.StarRating.Contains(s.ToString())) || Math.Floor(h.Rating) == s)
+            })
+            .ToList();
+
+        var propertyCategories = hotels
+            .Where(h => !string.IsNullOrWhiteSpace(h.PropertyCategory))
+            .GroupBy(h => h.PropertyCategory.Trim(), StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
+            .Select(g => new
+            {
+                value = g.Key,
+                label = g.Key,
+                count = g.Count()
+            })
+            .ToList();
+
+        return Ok(new
+        {
+            starRatings,
+            propertyCategories
+        });
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Hotel>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
         [FromQuery] string? starRating = null,
         [FromQuery] string? category = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
-        [FromQuery] string? sortBy = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -56,6 +91,12 @@ public class HotelsController : ControllerBase
             query = query.Where(h => h.City.ToLower().Contains(c) || h.Country.ToLower().Contains(c));
         }
 
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ctry = country.Trim().ToLower();
+            query = query.Where(h => h.Country.ToLower().Contains(ctry));
+        }
+
         if (!string.IsNullOrWhiteSpace(starRating) && !starRating.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             query = query.Where(h => h.StarRating == starRating);
@@ -79,7 +120,17 @@ public class HotelsController : ControllerBase
             _ => query.OrderByDescending(h => h.Rating).ThenBy(h => h.PriceFrom)
         };
 
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
+
         var results = await query.ToListAsync();
+        foreach (var h in results)
+        {
+            h.PriceUnit = "night";
+            PriceHelper.ValidatePrice(h.PriceFrom, h.Currency, h.DataIssues);
+        }
         return Ok(results);
     }
 

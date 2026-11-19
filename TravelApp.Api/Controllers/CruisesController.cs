@@ -19,15 +19,47 @@ public class CruisesController : ControllerBase
         _brandContext = brandContext;
     }
 
+    [HttpGet("facets")]
+    public ActionResult<object> GetFacets()
+    {
+        var now = DateTime.UtcNow;
+        var sailingMonths = new List<object>();
+        for (int i = 0; i < 12; i++)
+        {
+            var m = now.AddMonths(i);
+            sailingMonths.Add(new
+            {
+                value = m.ToString("yyyy-MM"),
+                label = m.ToString("MMM yyyy")
+            });
+        }
+
+        var durationOptions = new[]
+        {
+            new { value = "short", label = "2 - 3 Nights" },
+            new { value = "medium", label = "4 - 6 Nights" },
+            new { value = "long", label = "7+ Nights" }
+        };
+
+        return Ok(new
+        {
+            sailingMonths,
+            durationOptions
+        });
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Cruise>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? departurePort = null,
         [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
+        [FromQuery] string? category = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
-        [FromQuery] string? sortBy = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -55,6 +87,18 @@ public class CruisesController : ControllerBase
             query = query.Where(c => c.City.ToLower().Contains(ci) || c.Country.ToLower().Contains(ci));
         }
 
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ctry = country.Trim().ToLower();
+            query = query.Where(c => c.Country.ToLower().Contains(ctry));
+        }
+
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim().ToLower();
+            query = query.Where(c => c.CruiseLine.ToLower().Contains(cat) || c.Title.ToLower().Contains(cat) || c.Subtitle.ToLower().Contains(cat));
+        }
+
         if (minPrice.HasValue) query = query.Where(c => c.Price >= minPrice.Value);
         if (maxPrice.HasValue) query = query.Where(c => c.Price <= maxPrice.Value);
 
@@ -76,6 +120,22 @@ public class CruisesController : ControllerBase
                 (c.DeparturePort != null && c.DeparturePort.ToLower().Contains(p)) ||
                 (c.PortsOfCall != null && c.PortsOfCall.Any(x => x != null && x.ToLower().Contains(p)))
             ).ToList();
+        }
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            results = results.Take(limit.Value).ToList();
+        }
+
+        foreach (var c in results)
+        {
+            c.PriceUnit = "person";
+            PriceHelper.ValidatePrice(c.Price, c.Currency, c.DataIssues);
+            foreach (var cb in c.CabinTypes)
+            {
+                cb.PriceUnit = "person";
+                PriceHelper.ValidatePrice(cb.Price, cb.Currency, cb.DataIssues);
+            }
         }
 
         return Ok(results);

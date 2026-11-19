@@ -1,0 +1,106 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import type { VisaItem } from "@/types/module-home.types";
+import { formatPrice, isPriceOnRequest } from "./cardUtils";
+
+export interface VisaCardProps {
+  item: VisaItem;
+  resolvedPrimary?: string;
+}
+
+export default function VisaCard({
+  item,
+  resolvedPrimary = "#0284c7",
+}: VisaCardProps) {
+  const countryName = item.countryName || item.country || "Destination Visa";
+  const flag = item.flagEmoji || "🛂";
+  const title = item.title || `${countryName} Tourist Visa`;
+  const onReq = isPriceOnRequest(item.price);
+  const priceDisplay = formatPrice(item.price, item.currency || "INR");
+  const unit = item.priceUnit || "person";
+
+  return (
+    <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
+      {/* 1. Header Banner with Flag & Country */}
+      <div className="p-5 pb-3 bg-gradient-to-br from-slate-50 to-sky-50/40 border-b border-slate-100 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="text-3xl leading-none">{flag}</span>
+          <div>
+            <h4 className="font-extrabold text-sm text-slate-900 truncate">
+              {countryName}
+            </h4>
+            <span className="text-[11px] text-slate-500 font-medium">
+              Official eVisa / Sticker
+            </span>
+          </div>
+        </div>
+        {item.badge && (
+          <span
+            className="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs"
+            style={{ backgroundColor: resolvedPrimary }}
+          >
+            {item.badge}
+          </span>
+        )}
+      </div>
+
+      {/* 2 & 3 & 4. Info Content */}
+      <div className="p-4 flex-1 flex flex-col">
+        {/* Element 2: Title (2-line clamp) */}
+        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+          {title}
+        </h3>
+
+        {/* Element 3: Processing Time */}
+        {item.processingTime && (
+          <p className="mt-2 text-xs text-slate-600 font-medium flex items-center gap-1.5">
+            ⏱ <span>Processing: <strong>{item.processingTime}</strong></span>
+          </p>
+        )}
+
+        {/* Element 4: Entry type / validity */}
+        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+          {item.entryType && (
+            <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+              📄 {item.entryType}
+            </span>
+          )}
+          {item.validity && (
+            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/40">
+              📅 {item.validity}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Element 5: Bottom pinned pricing and CTA */}
+      <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto bg-slate-50/50">
+        <div>
+          <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+            {onReq ? "Inquire" : "Govt & Service Fee"}
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="font-extrabold text-sm sm:text-base text-slate-900">
+              {priceDisplay}
+            </span>
+            {!onReq && (
+              <span className="text-[11px] text-slate-500 font-medium">
+                /{unit}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <Link
+          href={onReq ? `/contact?visa=${encodeURIComponent(item.id)}` : `/visas/${item.id}`}
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          {onReq ? "Enquire" : "Apply Now"}
+        </Link>
+      </div>
+    </div>
+  );
+}

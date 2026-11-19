@@ -80,20 +80,14 @@ function getApiUrl(path: string): string {
 async function parseResponseBody(
   response: Response
 ): Promise<unknown> {
-  const contentType =
-    response.headers.get("content-type") ?? "";
-
-  if (contentType.includes("application/json")) {
-    try {
-      return await response.json();
-    } catch {
-      return null;
-    }
+  let text = "";
+  try {
+    text = await response.text();
+  } catch {
+    return null;
   }
 
-  const text = await response.text();
-
-  if (!text) {
+  if (!text || !text.trim()) {
     return null;
   }
 
@@ -230,8 +224,13 @@ export function getStoredAuth(brandOrHost?: string | null): {
       window.localStorage.getItem(userKey) ||
       window.localStorage.getItem(legacyKey);
 
-    if (userJson) {
-      const parsed = JSON.parse(userJson) as Record<string, unknown>;
+    if (userJson && userJson.trim()) {
+      let parsed: Record<string, unknown> | null = null;
+      try {
+        parsed = JSON.parse(userJson) as Record<string, unknown>;
+      } catch {
+        parsed = null;
+      }
       if (parsed && typeof parsed === "object") {
         const token =
           directToken ||
@@ -513,15 +512,29 @@ export async function apiFetch<T = unknown>(
     );
   }
 
-  const response = await fetch(
-    getApiUrl(path),
-    {
-      ...requestOptions,
-      headers: requestHeaders,
-      credentials: "include",
-      body,
+  let response: Response;
+  try {
+    response = await fetch(
+      getApiUrl(path),
+      {
+        ...requestOptions,
+        headers: requestHeaders,
+        credentials: "include",
+        body,
+      }
+    );
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
     }
-  );
+    const message =
+      error instanceof Error ? error.message : "Failed to fetch";
+    throw new ApiError(
+      `Network request failed: ${message}`,
+      0,
+      null
+    );
+  }
 
   const data =
     await parseResponseBody(response);
@@ -956,10 +969,15 @@ export async function getDestination(id: string): Promise<Destination> {
 /* -------------------------------------------------------------------------- */
 
 export async function getWishlist(): Promise<WishlistItem[]> {
-  return apiFetch<WishlistItem[]>("/api/wishlist", {
-    method: "GET",
-    cache: "no-store",
-  });
+  try {
+    return await apiFetch<WishlistItem[]>("/api/wishlist", {
+      method: "GET",
+      cache: "no-store",
+    });
+  } catch {
+    // If backend wishlist is unreachable (e.g. backend server offline), return empty list gracefully
+    return [];
+  }
 }
 
 export async function addToWishlist(

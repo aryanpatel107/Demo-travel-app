@@ -23,11 +23,14 @@ public class ToursController : ControllerBase
     public async Task<ActionResult<IEnumerable<Tour>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
         [FromQuery] string? category = null,
+        [FromQuery] string? theme = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
-        [FromQuery] string? sortBy = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -55,10 +58,22 @@ public class ToursController : ControllerBase
             query = query.Where(t => t.City.ToLower().Contains(c) || t.Country.ToLower().Contains(c));
         }
 
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ctry = country.Trim().ToLower();
+            query = query.Where(t => t.Country.ToLower().Contains(ctry));
+        }
+
         if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var cat = category.Trim().ToLower();
             query = query.Where(t => t.Category.ToLower().Contains(cat));
+        }
+
+        if (!string.IsNullOrWhiteSpace(theme) && !theme.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var th = theme.Trim().ToLower();
+            query = query.Where(t => t.Category.ToLower().Contains(th) || t.Title.ToLower().Contains(th) || t.Subtitle.ToLower().Contains(th));
         }
 
         if (minPrice.HasValue) query = query.Where(t => t.Price >= minPrice.Value);
@@ -73,8 +88,65 @@ public class ToursController : ControllerBase
             _ => query.OrderByDescending(t => t.Rating).ThenBy(t => t.Price)
         };
 
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
+
         var results = await query.ToListAsync();
+        foreach (var t in results)
+        {
+            t.PriceUnit = "person";
+            PriceHelper.ValidatePrice(t.Price, t.Currency, t.DataIssues);
+        }
         return Ok(results);
+    }
+
+    [HttpGet("cities")]
+    public async Task<ActionResult<IEnumerable<object>>> GetCities([FromQuery] string? country = null)
+    {
+        IQueryable<Tour> query = _db.Tours.AsNoTracking().Where(t => !string.IsNullOrEmpty(t.City));
+        if (!string.IsNullOrWhiteSpace(country))
+        {
+            var c = country.Trim().ToLower();
+            query = query.Where(t => t.Country.ToLower().Contains(c));
+        }
+
+        var tours = await query.ToListAsync();
+        var cities = tours
+            .GroupBy(t => new { t.City, t.Country })
+            .Select(g => new
+            {
+                city = g.Key.City,
+                country = g.Key.Country,
+                count = g.Count(),
+                imageUrl = g.SelectMany(t => t.Images ?? new List<string>()).FirstOrDefault() ?? ""
+            })
+            .OrderByDescending(x => x.count)
+            .ToList();
+
+        return Ok(cities);
+    }
+
+    [HttpGet("countries")]
+    public async Task<ActionResult<IEnumerable<object>>> GetCountries()
+    {
+        var tours = await _db.Tours.AsNoTracking()
+            .Where(t => !string.IsNullOrEmpty(t.Country))
+            .ToListAsync();
+
+        var countries = tours
+            .GroupBy(t => t.Country)
+            .Select(g => new
+            {
+                country = g.Key,
+                count = g.Count(),
+                cityCount = g.Select(t => t.City).Distinct().Count()
+            })
+            .OrderByDescending(x => x.count)
+            .ToList();
+
+        return Ok(countries);
     }
 
     [HttpGet("{id}")]

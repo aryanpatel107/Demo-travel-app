@@ -359,112 +359,112 @@ export default function TechnoheavenHero() {
         switch (activeModuleCode) {
           case "HOTEL": {
             const hotels = await getHotels(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.HOTEL;
+            const defaultImg = MODULE_FALLBACK_IMAGES.HOTEL;
             nextCards = hotels.map((h, idx) => ({
               id: h.Id || `hotel-${idx}`,
               title: h.Name,
               subtitle: h.Badge || `${h.City}, ${h.Country} · $${h.PriceFrom}`,
               city: h.City || h.Name,
-              image: getCardImageWithFallback(h.Images, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(h.Images, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/hotels/${encodeURIComponent(h.Slug || h.Id)}`,
             }));
             break;
           }
           case "TOUR": {
             const tours = await getTours(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.TOUR;
+            const defaultImg = MODULE_FALLBACK_IMAGES.TOUR;
             nextCards = tours.map((t, idx) => ({
               id: t.Id || `tour-${idx}`,
               title: t.Title,
               subtitle: `${t.City} · ${t.Duration}`,
               city: t.City || t.Title,
-              image: getCardImageWithFallback(t.Images, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(t.Images, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/tours/${encodeURIComponent(t.Slug || t.Id)}`,
             }));
             break;
           }
           case "PACKAGE": {
             const packages = await getPackages(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.PACKAGE;
+            const defaultImg = MODULE_FALLBACK_IMAGES.PACKAGE;
             nextCards = packages.map((p, idx) => ({
               id: p.Id || `pkg-${idx}`,
               title: p.Title,
               subtitle: p.Badge || p.Duration || `$${p.Price}`,
               city: (Array.isArray(p.Destinations) && p.Destinations[0]) || p.Title,
-              image: getCardImageWithFallback(p.Images, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(p.Images, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/packages/${encodeURIComponent(p.Slug || p.Id)}`,
             }));
             break;
           }
           case "FLIGHT": {
             const flights = await getFlightOffers(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.FLIGHT;
+            const defaultImg = MODULE_FALLBACK_IMAGES.FLIGHT;
             nextCards = flights.map((f, idx) => ({
               id: f.Id || `flight-${idx}`,
               title: `${f.OriginCity} → ${f.DestinationCity}`,
               subtitle: `${f.Airline} · $${f.Price}`,
               city: f.DestinationCity || f.OriginCity,
-              image: getCardImageWithFallback(f.Image, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(f.Image, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/flights?destination=${encodeURIComponent(f.DestinationCity || "")}`,
             }));
             break;
           }
           case "TRANSFER": {
             const transfers = await getTransfers(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.TRANSFER;
+            const defaultImg = MODULE_FALLBACK_IMAGES.TRANSFER;
             nextCards = transfers.map((tr, idx) => ({
               id: tr.Id || `trf-${idx}`,
               title: tr.Title,
               subtitle: tr.Route || tr.City,
               city: tr.City || tr.Title,
-              image: getCardImageWithFallback(tr.Images, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(tr.Images, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/transfers/${encodeURIComponent(tr.Slug || tr.Id)}`,
             }));
             break;
           }
           case "CARRENTAL": {
             const cars = await getCarRentals(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.CARRENTAL;
+            const defaultImg = MODULE_FALLBACK_IMAGES.CARRENTAL;
             nextCards = cars.map((c, idx) => ({
               id: c.Id || `car-${idx}`,
               title: c.Title,
               subtitle: `${c.City} · $${c.PricePerDay ?? c.DailyPrice ?? 85}/day`,
               city: c.City || c.Title,
-              image: getCardImageWithFallback(c.Images, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(c.Images, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/car-rental/${encodeURIComponent(c.Slug || c.Id)}`,
             }));
             break;
           }
           case "CRUISE": {
             const cruises = await getCruises(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.CRUISE;
+            const defaultImg = MODULE_FALLBACK_IMAGES.CRUISE;
             nextCards = cruises.map((cr, idx) => ({
               id: cr.Id || cr.id || `cruise-${idx}`,
               title: cr.Title || cr.title || "Ocean Voyage",
               subtitle: cr.DeparturePort || cr.Destination || "Luxury Cruise",
               city: cr.DeparturePort || cr.Destination || cr.Title,
-              image: getCardImageWithFallback(cr.Images || cr.ImageUrl, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(cr.Images || cr.ImageUrl, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/cruises/${encodeURIComponent(cr.Id || cr.id || "")}`,
             }));
             break;
           }
           case "VISA": {
             const visas = await getVisas(resolvedBrand);
-            const fallback = MODULE_FALLBACK_IMAGES.VISA;
+            const defaultImg = MODULE_FALLBACK_IMAGES.VISA;
             nextCards = visas.map((v, idx) => ({
               id: v.Id || `visa-${idx}`,
               title: v.Title,
               subtitle: `${v.Country} · ${v.SuccessRate}% approval`,
               city: v.Country || v.Title,
-              image: getCardImageWithFallback(v.HeroImage, fallback),
-              fallbackImage: fallback,
+              image: getCardImageWithFallback(v.HeroImage, defaultImg),
+              fallbackImage: defaultImg,
               detailHref: `/visas/${encodeURIComponent(v.Slug || v.Id)}`,
             }));
             break;

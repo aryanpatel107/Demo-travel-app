@@ -14,7 +14,10 @@ import {
   restoreModuleScroll,
   VALID_MODULES,
 } from "@/lib/navigation";
-import GujjuModuleSections from "@/components/home/GujjuModuleSections";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
+import Section from "@/components/home/Section";
+import { FeatureCards, LinkChipGroup } from "@/components/home/sections";
+import useModuleHome from "@/hooks/useModuleHome";
 import TravelProModuleSections from "@/components/home/TravelProModuleSections";
 import TechnoheavenHero from "@/components/home/TechnoheavenHero";
 
@@ -383,7 +386,7 @@ function ModuleTabIcon({
   cdnBase: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const fallbackEmoji = DEFAULT_ICONS[code.toUpperCase()] || '✨';
+  const defaultEmoji = DEFAULT_ICONS[code.toUpperCase()] || '✨';
 
   if (!iconUrl || failed) {
     if (code.toUpperCase() === 'TOUR') {
@@ -397,7 +400,7 @@ function ModuleTabIcon({
         />
       );
     }
-    return <span className="text-base sm:text-lg leading-none">{fallbackEmoji}</span>;
+    return <span className="text-base sm:text-lg leading-none">{defaultEmoji}</span>;
   }
 
   const trimmed = iconUrl.trim();
@@ -424,6 +427,49 @@ function ModuleTabIcon({
         isActive ? 'brightness-0 invert scale-105' : ''
       }`}
     />
+  );
+}
+
+function HomeModuleSections({
+  activeTab,
+  resolvedPrimary,
+}: {
+  activeTab: string;
+  resolvedPrimary: string;
+}) {
+  const { data: layout, loading } = useModuleHome(activeTab);
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-6">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="aspect-4/3 bg-slate-100 rounded-2xl animate-pulse" />
+        ))}
+      </div>
+    );
+  }
+
+  if (!layout) return null;
+  const activeSections = (layout.sections || [])
+    .filter((s) => s.isActive)
+    .sort((a, b) => a.order - b.order);
+
+  return (
+    <div className="space-y-12">
+      {activeSections.map((section) => (
+        <Section
+          key={section.id}
+          section={section}
+          resolvedPrimary={resolvedPrimary}
+        />
+      ))}
+      {layout.featureCards?.length > 0 && (
+        <FeatureCards items={layout.featureCards} resolvedPrimary={resolvedPrimary} />
+      )}
+      {layout.linkGroups?.length > 0 && (
+        <LinkChipGroup items={layout.linkGroups} resolvedPrimary={resolvedPrimary} />
+      )}
+    </div>
   );
 }
 
@@ -578,12 +624,15 @@ function HomePageContent() {
       if (mapped) {
         saveModuleScroll(activeTab);
         setActiveTab(mapped);
-        router.push(`/?module=${mapped}`, { scroll: false });
+        const newUrl = mapped === "HOTEL" ? "/" : `/?module=${mapped}`;
+        if (typeof window !== "undefined") {
+          window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, "", newUrl);
+        }
       }
     };
     window.addEventListener("tripgo_module_change", handleCustomModule);
     return () => window.removeEventListener("tripgo_module_change", handleCustomModule);
-  }, [activeTab, router]);
+  }, [activeTab]);
 
   // Restore scroll position when returning from detail page or switching module
   useEffect(() => {
@@ -1200,7 +1249,10 @@ function HomePageContent() {
                     onClick={() => {
                       saveModuleScroll(activeTab);
                       setActiveTab(code);
-                      router.push(`/?module=${code}`, { scroll: false });
+                      const newUrl = code === "HOTEL" ? "/" : `/?module=${code}`;
+                      if (typeof window !== "undefined") {
+                        window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, "", newUrl);
+                      }
                       setIsSearching(true);
                       setTimeout(() => setIsSearching(false), 200);
                     }}
@@ -1971,10 +2023,10 @@ function HomePageContent() {
                       onChange={(e) => setNationality(e.target.value)}
                       className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none"
                     >
-                      <option value="India">India (IN)</option>
-                      <option value="United Arab Emirates">UAE (AE)</option>
-                      <option value="United States">USA (US)</option>
-                      <option value="United Kingdom">UK (GB)</option>
+                      <option value="IN">IN</option>
+                      <option value="AE">AE</option>
+                      <option value="US">US</option>
+                      <option value="GB">GB</option>
                     </select>
                     <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
                   </div>
@@ -2270,9 +2322,9 @@ function HomePageContent() {
                       onChange={(e) => setNationality(e.target.value)}
                       className="w-full min-h-11 appearance-none rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-9 pr-8 text-sm font-semibold text-slate-800 transition-colors focus:bg-white focus:outline-none"
                     >
-                      <option value="India">India (IN)</option>
-                      <option value="United Arab Emirates">UAE (AE)</option>
-                      <option value="United States">United States (US)</option>
+                      <option value="IN">IN</option>
+                      <option value="AE">AE</option>
+                      <option value="US">US</option>
                     </select>
                     <span className="pointer-events-none absolute right-3 text-xs text-slate-400">▼</span>
                   </div>
@@ -2461,34 +2513,9 @@ function HomePageContent() {
             </div>
           )}
 
-          <GujjuModuleSections
+          <HomeModuleSections
             activeTab={activeTab}
             resolvedPrimary={resolvedPrimary}
-            demoItems={liveDemoItems}
-            userTrips={userTrips}
-            loadingUserTrips={loadingUserTrips}
-            user={user}
-            onSelectCityFilter={(city) => {
-              setDestination(city);
-              if (activeTab === "TOUR") {
-                router.push(`/tours?destination=${encodeURIComponent(city)}`);
-              } else if (activeTab === "PACKAGE") {
-                router.push(`/packages?destination=${encodeURIComponent(city)}`);
-              } else if (activeTab === "TRANSFER") {
-                router.push(`/transfers?destination=${encodeURIComponent(city)}`);
-              } else {
-                router.push(`/hotels?destination=${encodeURIComponent(city)}`);
-              }
-            }}
-            onBookNow={(item) => {
-              if (activeTab === "TOUR") {
-                const destParam = item.destinationCity?.toLowerCase() || item.id;
-                router.push(`/trips/create?destinationId=${encodeURIComponent(destParam)}&destinationName=${encodeURIComponent(item.title)}`);
-              } else {
-                setBookingToast(`✓ Selected ${item.title} (${item.price} ${item.unit})! Added to your booking session.`);
-                setTimeout(() => setBookingToast(null), 4000);
-              }
-            }}
           />
         </section>
       )}

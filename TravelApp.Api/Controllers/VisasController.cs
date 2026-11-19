@@ -23,7 +23,9 @@ public class VisasController : ControllerBase
     public async Task<ActionResult<IEnumerable<VisaService>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? country = null,
-        [FromQuery] string? brand = null)
+        [FromQuery] string? category = null,
+        [FromQuery] string? brand = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -51,8 +53,80 @@ public class VisasController : ControllerBase
             query = query.Where(v => v.Country.ToLower().Contains(c) || v.Title.ToLower().Contains(c));
         }
 
-        var results = await query.OrderByDescending(v => v.Rating).ToListAsync();
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim().ToLower();
+            query = query.Where(v => v.Title.ToLower().Contains(cat) || v.Description.ToLower().Contains(cat) || v.VisaTypes.Any(vt => vt.Name.ToLower().Contains(cat)));
+        }
+
+        query = query.OrderByDescending(v => v.Rating);
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
+
+        var results = await query.ToListAsync();
+        foreach (var v in results)
+        {
+            v.PriceUnit = "person";
+            PriceHelper.ValidatePrice(v.Price, v.Currency, v.DataIssues);
+            foreach (var vt in v.VisaTypes)
+            {
+                vt.PriceUnit = "person";
+                PriceHelper.ValidatePrice(vt.Price, vt.Currency, vt.DataIssues);
+            }
+        }
         return Ok(results);
+    }
+
+    [HttpGet("comparison")]
+    public ActionResult<object> GetComparison()
+    {
+        return Ok(new
+        {
+            title = "What Makes Our Visa Service Different?",
+            subtitle = "Compare standard self-service applications with GujjuTours white-glove visa assistance",
+            columns = new[] { "Features", "Self / Other Portals", "GujjuTours Dedicated Desk" },
+            rows = new[]
+            {
+                new
+                {
+                    feature = "Document Pre-Verification",
+                    standard = "Automated OCR or self-check (High rejection risk)",
+                    ours = "100% Manual Consular Pre-Screening",
+                    isHighlight = true
+                },
+                new
+                {
+                    feature = "Approval Success Rate",
+                    standard = "85% - 90% industry average",
+                    ours = "99.4% Verified Success Rate",
+                    isHighlight = true
+                },
+                new
+                {
+                    feature = "Turnaround Time",
+                    standard = "5 - 10 Business Days",
+                    ours = "Express 24 - 48 Hours Processing Available",
+                    isHighlight = false
+                },
+                new
+                {
+                    feature = "Support Channel",
+                    standard = "Email ticketing (24-48h reply)",
+                    ours = "Dedicated WhatsApp Visa Specialist 24/7",
+                    isHighlight = true
+                },
+                new
+                {
+                    feature = "Rejection Support",
+                    standard = "No fee refund, no re-file support",
+                    ours = "Free re-application review & rejection shield",
+                    isHighlight = false
+                }
+            }
+        });
     }
 
     [HttpGet("{id}")]

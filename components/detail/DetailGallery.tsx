@@ -12,15 +12,14 @@ interface DetailGalleryProps {
 }
 
 /**
- * Extracts a normalized photo key (especially for Unsplash IDs) so that
+ * Extracts a normalized photo key so that
  * the same base photo with different query-string crops isn't counted as multiple photos.
  */
 function getPhotoKey(url: string): string {
   if (!url || typeof url !== "string") return "";
   try {
     const parsed = new URL(url);
-    // For Unsplash images, pathname is like /photo-1566073771259-6a8506099945
-    if (parsed.hostname.includes("unsplash.com")) {
+    if (parsed.pathname.startsWith("/photo-")) {
       return parsed.pathname.toLowerCase();
     }
     // For other URLs, use host + pathname

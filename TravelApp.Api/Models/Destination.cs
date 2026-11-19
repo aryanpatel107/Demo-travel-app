@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace TravelApp.Api.Models;
 
 public class Destination
@@ -10,6 +12,16 @@ public class Destination
     public string ImageUrl { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public string Currency { get; set; } = "USD";
+    [NotMapped]
+    public string PriceUnit { get; set; } = "person";
+    [NotMapped]
+    public List<string> DataIssues { get; set; } = new();
+    [NotMapped]
+    public int HotelCount { get; set; }
+    [NotMapped]
+    public int TourCount { get; set; }
+    [NotMapped]
+    public int PackageCount { get; set; }
     public int DurationDays { get; set; }
     public string? Duration { get; set; } // e.g. "5-7 days"
     public List<string> Tags { get; set; } = new();

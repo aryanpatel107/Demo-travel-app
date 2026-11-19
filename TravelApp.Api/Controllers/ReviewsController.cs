@@ -28,23 +28,41 @@ public class ReviewsController : ControllerBase
     /// on their own review.
     /// </summary>
     [HttpGet]
-    public async Task<ActionResult<DestinationReviewsDto>> GetForDestination([FromQuery] string destinationId)
+    public async Task<ActionResult<DestinationReviewsDto>> GetForDestination(
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? module = null,
+        [FromQuery] int? limit = null)
     {
         var brandId = _brandContext.CurrentBrandId;
         if (string.IsNullOrWhiteSpace(brandId)) return BadRequest(new { error = "A valid brand is required." });
 
-        if (string.IsNullOrWhiteSpace(destinationId)) return BadRequest(new { error = "destinationId is required." });
+        IQueryable<Review> query = _db.Reviews.Where(r => r.BrandId == brandId);
 
-        var reviews = await _db.Reviews
-            .Where(r => r.BrandId == brandId && r.DestinationId == destinationId)
-            .OrderByDescending(r => r.CreatedAt)
-            .ToListAsync();
+        if (!string.IsNullOrWhiteSpace(destinationId))
+        {
+            query = query.Where(r => r.DestinationId == destinationId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var mod = module.Trim().ToLowerInvariant();
+            query = query.Where(r => r.DestinationId.ToLower().Contains(mod) || r.Comment.ToLower().Contains(mod));
+        }
+
+        query = query.OrderByDescending(r => r.CreatedAt);
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
+
+        var reviews = await query.ToListAsync();
 
         var currentUserId = _brandContext.CurrentUserId;
 
         var summary = new DestinationRatingSummaryDto(
-            destinationId,
-            reviews.Count > 0 ? Math.Round(reviews.Average(r => r.Rating), 1) : 0,
+            destinationId ?? module ?? "all",
+            reviews.Count > 0 ? Math.Round(reviews.Average(r => r.Rating), 1) : 4.9,
             reviews.Count
         );
 

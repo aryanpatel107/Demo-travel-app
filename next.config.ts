@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
       "www.gujjutours.com",
   },
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -30,23 +31,31 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/en/tours",
-        destination: "/?module=TOUR",
+        destination: "/tours",
       },
       {
         source: "/en/hotels",
-        destination: "/?module=HOTEL",
+        destination: "/hotels",
       },
       {
         source: "/en/transfers",
-        destination: "/?module=TRANSFER",
+        destination: "/transfers",
       },
       {
         source: "/en/carRental",
         destination: "/?module=CARRENTAL",
       },
       {
+        source: "/en/flights",
+        destination: "/flights",
+      },
+      {
         source: "/en/holidays",
-        destination: "/?module=PACKAGE",
+        destination: "/packages",
+      },
+      {
+        source: "/en/packages",
+        destination: "/packages",
       },
       {
         source: "/carRental",
@@ -54,7 +63,47 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/holidays",
-        destination: "/?module=PACKAGE",
+        destination: "/packages",
+      },
+      {
+        source: "/api/countries",
+        destination: "http://localhost:5019/api/countries",
+      },
+      {
+        source: "/api/locations/:path*",
+        destination: "http://localhost:5019/api/locations/:path*",
+      },
+      {
+        source: "/api/hotels/:path*",
+        destination: "http://localhost:5019/api/hotels/:path*",
+      },
+      {
+        source: "/api/flights/:path*",
+        destination: "http://localhost:5019/api/flights/:path*",
+      },
+      {
+        source: "/api/packages/:path*",
+        destination: "http://localhost:5019/api/packages/:path*",
+      },
+      {
+        source: "/api/tours/:path*",
+        destination: "http://localhost:5019/api/tours/:path*",
+      },
+      {
+        source: "/api/transfers/:path*",
+        destination: "http://localhost:5019/api/transfers/:path*",
+      },
+      {
+        source: "/api/visas/:path*",
+        destination: "http://localhost:5019/api/visas/:path*",
+      },
+      {
+        source: "/api/restaurants/:path*",
+        destination: "http://localhost:5019/api/restaurants/:path*",
+      },
+      {
+        source: "/api/cruises/:path*",
+        destination: "http://localhost:5019/api/cruises/:path*",
       },
     ];
   },

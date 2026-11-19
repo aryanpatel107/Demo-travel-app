@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("TravelApp.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+44f98af42f10b27256489543b7bd0f45be51314f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b048760bd25ab6069643a8bf7ad707bbbf2148ac")]
 [assembly: System.Reflection.AssemblyProductAttribute("TravelApp.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("TravelApp.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

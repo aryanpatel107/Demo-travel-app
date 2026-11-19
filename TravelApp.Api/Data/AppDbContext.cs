@@ -57,6 +57,16 @@ public class AppDbContext : DbContext
     public DbSet<BuildPackageMedia> BuildPackageMedias => Set<BuildPackageMedia>();
     public DbSet<LocationImage> LocationImages => Set<LocationImage>();
 
+    // ============================================================
+    // MODULE HOME LAYOUT DBSETS
+    // ============================================================
+    public DbSet<ModuleHomeSection> ModuleHomeSections => Set<ModuleHomeSection>();
+    public DbSet<ModuleSearchField> ModuleSearchFields => Set<ModuleSearchField>();
+    public DbSet<ModuleFeatureCard> ModuleFeatureCards => Set<ModuleFeatureCard>();
+    public DbSet<ModuleLinkGroup> ModuleLinkGroups => Set<ModuleLinkGroup>();
+    public DbSet<ModuleLink> ModuleLinks => Set<ModuleLink>();
+    public DbSet<ModuleBanner> ModuleBanners => Set<ModuleBanner>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // ============================================================

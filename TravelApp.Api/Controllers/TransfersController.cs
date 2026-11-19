@@ -32,6 +32,11 @@ public class TransfersController : ControllerBase
         }
 
         var list = await query.ToListAsync();
+        foreach (var v in list)
+        {
+            v.PriceUnit = "vehicle";
+            PriceHelper.ValidatePrice(v.Price, v.Currency, v.DataIssues);
+        }
         return Ok(list);
     }
 
@@ -39,6 +44,8 @@ public class TransfersController : ControllerBase
     public async Task<ActionResult<IEnumerable<TransferService>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
+        [FromQuery] string? category = null,
         [FromQuery] string? from = null,
         [FromQuery] string? to = null,
         [FromQuery] string? route = null,
@@ -69,6 +76,12 @@ public class TransfersController : ControllerBase
         {
             var c = city.Trim().ToLower();
             query = query.Where(t => t.City.ToLower().Contains(c) || t.Country.ToLower().Contains(c));
+        }
+
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ctry = country.Trim().ToLower();
+            query = query.Where(t => t.Country.ToLower().Contains(ctry));
         }
 
         if (!string.IsNullOrWhiteSpace(from))
@@ -102,6 +115,22 @@ public class TransfersController : ControllerBase
         }
 
         var results = await query.ToListAsync();
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim().ToLower();
+            results = results.Where(t => t.VehicleTypes.Any(v => v.Category.ToLower().Contains(cat))).ToList();
+        }
+
+        foreach (var t in results)
+        {
+            t.PriceUnit = "vehicle";
+            PriceHelper.ValidatePrice(t.Price, t.Currency, t.DataIssues);
+            foreach (var v in t.VehicleTypes)
+            {
+                v.PriceUnit = "vehicle";
+                PriceHelper.ValidatePrice(v.Price, v.Currency, v.DataIssues);
+            }
+        }
         return Ok(results);
     }
 

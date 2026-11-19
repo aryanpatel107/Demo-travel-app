@@ -62,7 +62,44 @@ public class DestinationsController : ControllerBase
             destinations = destinations.Where(d => d.Tags != null && d.Tags.Any(item => item != null && item.ToLower() == t)).ToList();
         }
 
-        return Ok(destinations.Select(ToDto));
+        var hotelCounts = await _db.Hotels.AsNoTracking()
+            .GroupBy(h => h.City)
+            .Select(g => new { City = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.City, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+        var tourCounts = await _db.Tours.AsNoTracking()
+            .GroupBy(t => t.City)
+            .Select(g => new { City = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.City, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+        return Ok(destinations.Select(d =>
+        {
+            var issues = new List<string>();
+            PriceHelper.ValidatePrice(d.Price, d.Currency, issues);
+            hotelCounts.TryGetValue(d.Name, out var hCount);
+            tourCounts.TryGetValue(d.Name, out var tCount);
+            return new DestinationResponseDto(
+                d.Id,
+                d.Name,
+                d.Country,
+                d.Description,
+                d.LongDescription,
+                d.ImageUrl,
+                d.Price,
+                d.Currency,
+                d.DurationDays,
+                d.Duration ?? $"{d.DurationDays} days",
+                d.Tags,
+                d.Rating,
+                d.IsActive,
+                d.Brand,
+                PriceUnit: "person",
+                DataIssues: issues,
+                HotelCount: hCount,
+                TourCount: tCount,
+                PackageCount: 0
+            );
+        }));
     }
 
     /// <summary>
@@ -97,20 +134,30 @@ public class DestinationsController : ControllerBase
         return Ok(ToDto(destination));
     }
 
-    private static DestinationResponseDto ToDto(Destination d) => new(
-        d.Id,
-        d.Name,
-        d.Country,
-        d.Description,
-        d.LongDescription,
-        d.ImageUrl,
-        d.Price,
-        d.Currency,
-        d.DurationDays,
-        d.Duration ?? $"{d.DurationDays} days",
-        d.Tags,
-        d.Rating,
-        d.IsActive,
-        d.Brand
-    );
+    private static DestinationResponseDto ToDto(Destination d)
+    {
+        var issues = new List<string>();
+        PriceHelper.ValidatePrice(d.Price, d.Currency, issues);
+        return new(
+            d.Id,
+            d.Name,
+            d.Country,
+            d.Description,
+            d.LongDescription,
+            d.ImageUrl,
+            d.Price,
+            d.Currency,
+            d.DurationDays,
+            d.Duration ?? $"{d.DurationDays} days",
+            d.Tags,
+            d.Rating,
+            d.IsActive,
+            d.Brand,
+            PriceUnit: "person",
+            DataIssues: issues,
+            HotelCount: d.HotelCount,
+            TourCount: d.TourCount,
+            PackageCount: d.PackageCount
+        );
+    }
 }

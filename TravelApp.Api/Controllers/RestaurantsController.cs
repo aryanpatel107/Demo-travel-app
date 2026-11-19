@@ -23,8 +23,11 @@ public class RestaurantsController : ControllerBase
     public async Task<ActionResult<IEnumerable<RestaurantItem>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
         [FromQuery] string? cuisine = null,
-        [FromQuery] string? brand = null)
+        [FromQuery] string? category = null,
+        [FromQuery] string? brand = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -52,13 +55,32 @@ public class RestaurantsController : ControllerBase
             query = query.Where(r => r.City.ToLower().Contains(c) || r.Country.ToLower().Contains(c));
         }
 
-        if (!string.IsNullOrWhiteSpace(cuisine) && !cuisine.Equals("All", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var cu = cuisine.Trim().ToLower();
+            var ctry = country.Trim().ToLower();
+            query = query.Where(r => r.Country.ToLower().Contains(ctry));
+        }
+
+        var cuisineFilter = !string.IsNullOrWhiteSpace(cuisine) ? cuisine : category;
+        if (!string.IsNullOrWhiteSpace(cuisineFilter) && !cuisineFilter.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cu = cuisineFilter.Trim().ToLower();
             query = query.Where(r => r.Cuisine.ToLower().Contains(cu));
         }
 
-        var results = await query.OrderByDescending(r => r.Rating).ToListAsync();
+        query = query.OrderByDescending(r => r.Rating);
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            query = query.Take(limit.Value);
+        }
+
+        var results = await query.ToListAsync();
+        foreach (var r in results)
+        {
+            r.PriceUnit = "dish";
+            PriceHelper.ValidatePrice(r.Price, r.Currency, r.DataIssues);
+        }
         return Ok(results);
     }
 

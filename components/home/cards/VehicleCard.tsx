@@ -1,0 +1,113 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import type { VehicleItem } from "@/types/module-home.types";
+import { formatPrice, isPriceOnRequest } from "./cardUtils";
+
+export interface VehicleCardProps {
+  item: VehicleItem;
+  resolvedPrimary?: string;
+}
+
+export default function VehicleCard({
+  item,
+  resolvedPrimary = "#0284c7",
+}: VehicleCardProps) {
+  const imageUrl = item.image || item.imageUrl || item.images?.[0] || "/placeholders/transfer.svg";
+  const title = item.name || item.title || "";
+  const category = item.category || item.type || "";
+  const seats = item.seats ?? item.passengerCapacity;
+  const luggage = item.luggage ?? item.luggageCapacity;
+  const price = item.price ?? item.minimumFare ?? item.startingPrice;
+  const onReq = isPriceOnRequest(price);
+  const priceDisplay = formatPrice(price, item.currency || "INR");
+  const unit = item.priceUnit || "vehicle";
+
+  return (
+    <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
+      {/* 1. Media with Vehicle Category */}
+      <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
+        <Image
+          src={imageUrl}
+          alt={title}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          className="object-cover group-hover:scale-105 transition-transform duration-500"
+        />
+        {category && (
+          <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-xs text-[11px] font-bold text-white shadow-xs">
+            {category}
+          </div>
+        )}
+      </div>
+
+      {/* 2 & 3 & 4. Info Content */}
+      <div className="p-4 flex-1 flex flex-col">
+        {/* Element 2: Title (2-line clamp) */}
+        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+          {title}
+        </h3>
+
+        {/* Element 3: Passenger & Luggage & AC Badges */}
+        <div className="mt-2 flex items-center gap-2.5 text-xs text-slate-600 font-medium flex-wrap">
+          {seats != null && seats > 0 && (
+            <span className="flex items-center gap-1">
+              👤 {seats} Seats
+            </span>
+          )}
+          {luggage != null && luggage > 0 && (
+            <span className="flex items-center gap-1">
+              🧳 {luggage} Luggage
+            </span>
+          )}
+          {item.ac && (
+            <span className="text-sky-600 font-semibold">
+              ❄️ AC
+            </span>
+          )}
+        </div>
+
+        {/* Element 4: Key Feature / Highlights */}
+        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+          {item.features?.slice(0, 2).map((feat, idx) => (
+            <span
+              key={idx}
+              className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[120px]"
+            >
+              ✓ {feat}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Element 5: Bottom pinned pricing and CTA */}
+      <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto bg-slate-50/50">
+        <div>
+          <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+            {onReq ? "Inquire" : "From"}
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="font-extrabold text-sm sm:text-base text-slate-900">
+              {priceDisplay}
+            </span>
+            {!onReq && (
+              <span className="text-[11px] text-slate-500 font-medium">
+                /{unit}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <Link
+          href={onReq ? `/contact?vehicle=${encodeURIComponent(item.id)}` : `/transfers?vehicle=${encodeURIComponent(item.id)}`}
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          style={{ backgroundColor: resolvedPrimary }}
+        >
+          {onReq ? "Enquire" : "Book Transfer"}
+        </Link>
+      </div>
+    </div>
+  );
+}

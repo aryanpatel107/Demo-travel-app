@@ -4,6 +4,7 @@
 import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import ModuleHomePage from "@/components/home/ModuleHomePage";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
@@ -80,6 +81,19 @@ function BuildPackageContent() {
   const [successModal, setSuccessModal] = useState(false);
 
   const resolvedPrimary = primaryColor || branding.primaryColor || "#2882c5";
+
+  const isBuilderActive = Boolean(
+    searchParams?.get("builder") ||
+    searchParams?.get("hotel") ||
+    searchParams?.get("flight") ||
+    searchParams?.get("nights") ||
+    searchParams?.get("guests") ||
+    searchParams?.get("destination")
+  );
+
+  if (!isBuilderActive && (!searchParams || searchParams.toString().length === 0)) {
+    return <ModuleHomePage module="BUILDPACKAGE" resolvedPrimary={resolvedPrimary} />;
+  }
 
   useEffect(() => {
     if (user) {

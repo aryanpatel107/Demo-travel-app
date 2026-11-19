@@ -74,8 +74,13 @@ function readStoredBrandUser(brandKey: string): AuthUser | null {
       return null;
     }
 
-    if (stored) {
-      const parsed = JSON.parse(stored) as Partial<AuthUser>;
+    if (stored && stored.trim()) {
+      let parsed: Partial<AuthUser> | null = null;
+      try {
+        parsed = JSON.parse(stored) as Partial<AuthUser>;
+      } catch {
+        parsed = null;
+      }
       if (isValidAuthUser(parsed)) {
         return {
           id: parsed.id,

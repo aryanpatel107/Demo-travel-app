@@ -23,6 +23,7 @@ public static class DbInitializer
         SeedBuildPackages(db);
         SeedCarRentals(db);
         SeedBookings(db);
+        ModuleHomeLayoutSeeder.Seed(db);
         db.SaveChanges();
     }
 
@@ -31,6 +32,109 @@ private static void EnsureSchema(AppDbContext db)
         try
         {
             db.Database.ExecuteSqlRaw(@"
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleHomeSections')
+BEGIN
+    CREATE TABLE [ModuleHomeSections] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Module] nvarchar(32) NOT NULL,
+        [Type] nvarchar(32) NOT NULL,
+        [Title] nvarchar(256) NOT NULL,
+        [Subtitle] nvarchar(512) NOT NULL,
+        [Order] int NOT NULL,
+        [Theme] nvarchar(64) NULL,
+        [CardType] nvarchar(32) NOT NULL,
+        [DataSourceEndpoint] nvarchar(256) NOT NULL,
+        [DataSourceParams] nvarchar(max) NULL,
+        [ExpandBy] nvarchar(64) NULL,
+        [ExpandTop] int NULL,
+        [ExpandTitleTemplate] nvarchar(256) NULL,
+        [MinItems] int NOT NULL DEFAULT 3,
+        [ViewAllHref] nvarchar(256) NULL,
+        [IsActive] bit NOT NULL DEFAULT 1
+    );
+    CREATE INDEX [IX_ModuleHomeSections_Module] ON [ModuleHomeSections] ([Module]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleSearchFields')
+BEGIN
+    CREATE TABLE [ModuleSearchFields] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Module] nvarchar(32) NOT NULL,
+        [Key] nvarchar(64) NOT NULL,
+        [Type] nvarchar(32) NOT NULL,
+        [Label] nvarchar(128) NOT NULL,
+        [Placeholder] nvarchar(256) NULL,
+        [Required] bit NOT NULL DEFAULT 0,
+        [DataSource] nvarchar(256) NULL,
+        [OptionsJson] nvarchar(max) NULL,
+        [DefaultRule] nvarchar(128) NULL,
+        [MinRule] nvarchar(128) NULL,
+        [Group] nvarchar(64) NULL,
+        [Order] int NOT NULL DEFAULT 0,
+        [SwapWith] nvarchar(64) NULL
+        [SwapWith] nvarchar(64) NULL,
+        [RulesJson] nvarchar(max) NULL
+    );
+    CREATE INDEX [IX_ModuleSearchFields_Module] ON [ModuleSearchFields] ([Module]);
+END
+
+IF COL_LENGTH('ModuleSearchFields', 'RulesJson') IS NULL
+BEGIN
+    ALTER TABLE [ModuleSearchFields] ADD [RulesJson] nvarchar(max) NULL;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleFeatureCards')
+BEGIN
+    CREATE TABLE [ModuleFeatureCards] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Module] nvarchar(32) NOT NULL,
+        [Icon] nvarchar(16) NOT NULL,
+        [Title] nvarchar(128) NOT NULL,
+        [Text] nvarchar(512) NOT NULL,
+        [ColorToken] nvarchar(64) NULL,
+        [Order] int NOT NULL DEFAULT 0
+    );
+    CREATE INDEX [IX_ModuleFeatureCards_Module] ON [ModuleFeatureCards] ([Module]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleLinkGroups')
+BEGIN
+    CREATE TABLE [ModuleLinkGroups] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Module] nvarchar(32) NOT NULL,
+        [GroupTitle] nvarchar(128) NOT NULL,
+        [Order] int NOT NULL DEFAULT 0
+    );
+    CREATE INDEX [IX_ModuleLinkGroups_Module] ON [ModuleLinkGroups] ([Module]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleLinks')
+BEGIN
+    CREATE TABLE [ModuleLinks] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Module] nvarchar(32) NOT NULL,
+        [GroupTitle] nvarchar(128) NULL,
+        [Label] nvarchar(128) NOT NULL,
+        [Href] nvarchar(256) NOT NULL,
+        [Order] int NOT NULL DEFAULT 0,
+        [ModuleLinkGroupId] nvarchar(450) NULL
+    );
+    CREATE INDEX [IX_ModuleLinks_Module] ON [ModuleLinks] ([Module]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleBanners')
+BEGIN
+    CREATE TABLE [ModuleBanners] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [Module] nvarchar(32) NOT NULL,
+        [ImageUrl] nvarchar(512) NOT NULL,
+        [Title] nvarchar(256) NOT NULL,
+        [Href] nvarchar(256) NOT NULL,
+        [Order] int NOT NULL DEFAULT 0
+    );
+    CREATE INDEX [IX_ModuleBanners_Module] ON [ModuleBanners] ([Module]);
+END
+
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Vehicles')
 BEGIN
     CREATE TABLE [Vehicles] (

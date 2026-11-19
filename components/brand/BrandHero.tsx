@@ -64,7 +64,7 @@ export default function BrandHero() {
           <div className="anim-scale-in wanderly-hero__media">
             <div className="wanderly-image-shell relative">
               <Image
-                src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"
+                src="/banners/packages-search.webp"
                 alt="Coastal travel destination"
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"

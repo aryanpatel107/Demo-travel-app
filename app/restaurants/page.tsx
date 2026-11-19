@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import CrossSellBlock from "@/components/home/CrossSellBlock";
 import ModuleHomePage from "@/components/home/ModuleHomePage";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -237,7 +236,6 @@ function RestaurantsListingContent() {
           </div>
         )}
       </div>
-      <CrossSellBlock resolvedPrimary={resolvedPrimary} />
     </div>
   );
 }

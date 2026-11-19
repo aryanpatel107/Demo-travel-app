@@ -18,19 +18,29 @@ export default function FlightDetailPage() {
 
   useEffect(() => {
     let active = true;
-    getFlightOffers("gujjutours").then((flights) => {
-      if (!active) return;
-      const match = flights.find(
-        (f: any) =>
-          (f.Id && f.Id.toLowerCase() === rawSlug.toLowerCase()) ||
-          (f.id && f.id.toLowerCase() === rawSlug.toLowerCase()) ||
-          `${f.OriginCity || f.originCity}-to-${f.DestinationCity || f.destinationCity}`.toLowerCase().includes(rawSlug.toLowerCase())
-      );
-      setFlight(match || flights[0] || null);
-      setLoading(false);
-    }).catch(() => {
-      if (active) setLoading(false);
-    });
+    getFlightOfferById(rawSlug)
+      .then((data) => {
+        if (!active) return;
+        if (data) {
+          setFlight(data);
+          setLoading(false);
+        } else {
+          return getFlightOffers().then((flights) => {
+            if (!active) return;
+            const match = flights.find(
+              (f: any) =>
+                (f.Id && f.Id.toLowerCase() === rawSlug.toLowerCase()) ||
+                (f.id && f.id.toLowerCase() === rawSlug.toLowerCase()) ||
+                `${f.OriginCity || f.originCity}-to-${f.DestinationCity || f.destinationCity}`.toLowerCase().includes(rawSlug.toLowerCase())
+            );
+            setFlight(match || flights[0] || null);
+            setLoading(false);
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };

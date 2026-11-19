@@ -109,7 +109,16 @@ export async function GET(request: NextRequest) {
         : new Error("Failed to reach external configuration API");
     }
 
-    const data = await response.json().catch(() => null);
+    const rawText = await response.text().catch(() => "");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let data: any = null;
+    if (rawText && rawText.trim()) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = null;
+      }
+    }
 
     if (!response.ok) {
       return NextResponse.json(

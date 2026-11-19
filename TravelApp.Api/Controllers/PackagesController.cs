@@ -19,15 +19,59 @@ public class PackagesController : ControllerBase
         _brandContext = brandContext;
     }
 
+    [HttpGet("facets")]
+    public async Task<ActionResult<object>> GetFacets()
+    {
+        var pkgs = await _db.HolidayPackages.AsNoTracking().ToListAsync();
+        var nights = pkgs
+            .Where(p => p.DurationNights > 0)
+            .GroupBy(p => p.DurationNights)
+            .Select(g => new { value = g.Key, label = $"{g.Key} Nights", count = g.Count() })
+            .OrderBy(x => x.value)
+            .ToList();
+
+        if (nights.Count == 0)
+        {
+            nights = new[] { 3, 4, 5, 7, 10, 14 }
+                .Select(n => new { value = n, label = $"{n} Nights", count = 0 })
+                .ToList();
+        }
+
+        var categories = pkgs
+            .Where(p => !string.IsNullOrWhiteSpace(p.Badge))
+            .GroupBy(p => p.Badge.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new { value = g.Key, label = g.Key, count = g.Count() })
+            .ToList();
+
+        var budgetTiers = new[]
+        {
+            new { value = "Budget", label = "Budget (Under $500)" },
+            new { value = "Standard", label = "Standard ($500 - $1,500)" },
+            new { value = "Premium", label = "Premium ($1,500 - $3,000)" },
+            new { value = "Luxury", label = "Luxury ($3,000+)" }
+        };
+
+        return Ok(new
+        {
+            nightsOptions = nights,
+            categories,
+            budgetTiers
+        });
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<HolidayPackage>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? destination = null,
+        [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
+        [FromQuery] string? category = null,
         [FromQuery] int? durationNights = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
-        [FromQuery] string? sortBy = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -68,15 +112,47 @@ public class PackagesController : ControllerBase
 
         var results = await query.ToListAsync();
 
-        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : city;
+        if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var d = destination.Trim().ToLower();
+            var d = searchTarget.Trim().ToLower();
             results = results.Where(p =>
                 (p.Title != null && p.Title.ToLower().Contains(d)) ||
                 (p.Subtitle != null && p.Subtitle.ToLower().Contains(d)) ||
                 (p.Badge != null && p.Badge.ToLower().Contains(d)) ||
                 (p.Destinations != null && p.Destinations.Any(x => x != null && x.ToLower().Contains(d)))
             ).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var c = country.Trim().ToLower();
+            results = results.Where(p =>
+                (p.Title != null && p.Title.ToLower().Contains(c)) ||
+                (p.Subtitle != null && p.Subtitle.ToLower().Contains(c)) ||
+                (p.Destinations != null && p.Destinations.Any(x => x != null && x.ToLower().Contains(c)))
+            ).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var cat = category.Trim().ToLower();
+            results = results.Where(p =>
+                (p.Badge != null && p.Badge.ToLower().Contains(cat)) ||
+                (p.Title != null && p.Title.ToLower().Contains(cat)) ||
+                (p.Subtitle != null && p.Subtitle.ToLower().Contains(cat))
+            ).ToList();
+        }
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            results = results.Take(limit.Value).ToList();
+        }
+
+        foreach (var p in results)
+        {
+            p.PriceUnit = "person";
+            PriceHelper.ValidatePrice(p.Price, p.Currency, p.DataIssues);
         }
 
         return Ok(results);

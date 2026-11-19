@@ -19,6 +19,42 @@ public class FlightsController : ControllerBase
         _brandContext = brandContext;
     }
 
+    [HttpGet("facets")]
+    public async Task<ActionResult<object>> GetFacets()
+    {
+        var flights = await _db.FlightOffers.AsNoTracking().ToListAsync();
+        var airlines = flights
+            .Where(f => !string.IsNullOrWhiteSpace(f.Airline))
+            .GroupBy(f => f.Airline.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new
+            {
+                value = g.Key,
+                label = g.Key,
+                count = g.Count()
+            })
+            .OrderByDescending(x => x.count)
+            .ToList();
+
+        var cabinClasses = new[]
+        {
+            new { value = "Economy", label = "Economy" },
+            new { value = "Premium Economy", label = "Premium Economy" },
+            new { value = "Business", label = "Business Class" },
+            new { value = "First", label = "First Class" }
+        };
+
+        return Ok(new
+        {
+            airlines,
+            cabinClasses
+        });
+    }
+
+    private static readonly List<string> DomesticCities = new()
+    {
+        "Ahmedabad", "Mumbai", "Delhi", "Bengaluru", "Bangalore", "Kolkata", "Chennai", "Jaipur", "Goa", "Pune", "Hyderabad", "Kochi", "Srinagar"
+    };
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<FlightOffer>>> GetAll(
         [FromQuery] string? module = null,
@@ -28,7 +64,9 @@ public class FlightsController : ControllerBase
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
-        [FromQuery] string? sortBy = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] bool? isDomestic = null,
+        [FromQuery] int? limit = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -80,7 +118,74 @@ public class FlightsController : ControllerBase
         };
 
         var results = await query.ToListAsync();
+
+        if (isDomestic.HasValue)
+        {
+            if (isDomestic.Value)
+            {
+                results = results.Where(f => DomesticCities.Any(c => c.Equals(f.OriginCity, StringComparison.OrdinalIgnoreCase)) &&
+                                             DomesticCities.Any(c => c.Equals(f.DestinationCity, StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+            else
+            {
+                results = results.Where(f => !DomesticCities.Any(c => c.Equals(f.OriginCity, StringComparison.OrdinalIgnoreCase)) ||
+                                             !DomesticCities.Any(c => c.Equals(f.DestinationCity, StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+        }
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            results = results.Take(limit.Value).ToList();
+        }
+
+        foreach (var f in results)
+        {
+            f.PriceUnit = "person";
+            PriceHelper.ValidatePrice(f.Price, f.Currency, f.DataIssues);
+        }
+
         return Ok(results);
+    }
+
+    [HttpGet("route-groups")]
+    public async Task<ActionResult<IEnumerable<object>>> GetRouteGroups([FromQuery] string? brand = null)
+    {
+        var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+        IQueryable<FlightOffer> query = _db.FlightOffers.AsNoTracking();
+
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+        if (brandAliases.Count > 0)
+        {
+            query = query.Where(f => brandAliases.Contains(f.BrandId));
+        }
+
+        var flights = await query.ToListAsync();
+
+        var routeGroups = flights
+            .GroupBy(f => new { f.OriginCity, f.OriginAirport })
+            .Select(og => new
+            {
+                originCity = og.Key.OriginCity,
+                originAirport = og.Key.OriginAirport,
+                routes = og.GroupBy(f => new { f.DestinationCity, f.DestinationAirport })
+                    .Select(dg => new
+                    {
+                        destinationCity = dg.Key.DestinationCity,
+                        destinationAirport = dg.Key.DestinationAirport,
+                        startingPrice = dg.Min(f => f.Price),
+                        currency = dg.FirstOrDefault()?.Currency ?? "INR",
+                        priceUnit = "person",
+                        flightCount = dg.Count(),
+                        isDirect = dg.Any(f => f.Stops.Equals("Non-Stop", StringComparison.OrdinalIgnoreCase)),
+                        airlines = dg.Select(f => f.Airline).Distinct().ToList()
+                    })
+                    .OrderBy(r => r.startingPrice)
+                    .ToList()
+            })
+            .OrderBy(g => g.originCity)
+            .ToList();
+
+        return Ok(routeGroups);
     }
 
     [HttpGet("{id}")]
