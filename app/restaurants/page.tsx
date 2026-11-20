@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, redirect } from "next/navigation";
+import { getCanonicalModuleUrl } from "@/lib/navigation";
 import ModuleHomePage from "@/components/home/ModuleHomePage";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
@@ -82,7 +83,7 @@ function RestaurantsListingContent() {
   );
 
   if (!hasActiveFilters && (!searchParams || searchParams.toString().length === 0)) {
-    return <ModuleHomePage module="RESTAURANT" resolvedPrimary={resolvedPrimary} />;
+    redirect(getCanonicalModuleUrl("RESTAURANT"));
   }
 
   return (

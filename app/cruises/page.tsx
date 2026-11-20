@@ -3,7 +3,8 @@
 import ModuleHomePage from "@/components/home/ModuleHomePage";
 import { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, redirect } from "next/navigation";
+import { getCanonicalModuleUrl } from "@/lib/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
@@ -120,7 +121,7 @@ function CruisesContent() {
   }, [cruises, selectedPort, selectedDuration, searchQuery]);
 
   if (!hasActiveFilters) {
-    return <ModuleHomePage module="CRUISE" resolvedPrimary={resolvedPrimary} />;
+    redirect(getCanonicalModuleUrl("CRUISE"));
   }
 
   return (

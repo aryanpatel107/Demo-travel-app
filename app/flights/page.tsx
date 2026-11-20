@@ -1,7 +1,8 @@
 "use client";
 
 import React, { Suspense, useEffect } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter, redirect } from "next/navigation";
+import { getCanonicalModuleUrl } from "@/lib/navigation";
 import ModuleHomePage from "@/components/home/ModuleHomePage";
 
 function FlightsPageContent() {
@@ -11,6 +12,12 @@ function FlightsPageContent() {
     searchParams?.get("flightId") ||
     searchParams?.get("flight") ||
     searchParams?.get("id");
+
+  const hasParams = Boolean(searchParams && searchParams.toString().length > 0);
+
+  if (!hasParams) {
+    redirect(getCanonicalModuleUrl("FLIGHT"));
+  }
 
   useEffect(() => {
     if (flightId) {
