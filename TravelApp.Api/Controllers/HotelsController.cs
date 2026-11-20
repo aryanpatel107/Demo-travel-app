@@ -25,10 +25,25 @@ public class HotelsController : ControllerBase
         [FromQuery] string? destinationId = null,
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
+        [FromQuery] string? checkIn = null,
+        [FromQuery] string? checkOut = null,
+        [FromQuery] int? adults = null,
+        [FromQuery] int? children = null,
+        [FromQuery] int? rooms = null,
+        [FromQuery] string? nationality = null,
+        [FromQuery] string? stars = null,
+        [FromQuery] string? types = null,
+        [FromQuery] string? meal = null,
+        [FromQuery] string? refundable = null,
+        [FromQuery] decimal? priceMin = null,
+        [FromQuery] decimal? priceMax = null,
+        [FromQuery] string? amenities = null,
+        [FromQuery] string? landmark = null,
+        [FromQuery] string? q = null,
         [FromQuery] string? brand = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
-        IQueryable<Hotel> query = _db.Hotels.AsNoTracking();
+        IQueryable<Hotel> baseQuery = _db.Hotels.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
 
@@ -81,13 +96,13 @@ public class HotelsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(targetHotelId))
         {
             var hId = targetHotelId.ToLower();
-            query = query.Where(h => h.Id.ToLower() == hId);
+            baseQuery = baseQuery.Where(h => h.Id.ToLower() == hId);
         }
         else if (!string.IsNullOrWhiteSpace(targetCity))
         {
             var cLower = targetCity.ToLower();
             var cityKey = cLower.Split(' ')[0];
-            query = query.Where(h => h.City.ToLower().Contains(cLower) ||
+            baseQuery = baseQuery.Where(h => h.City.ToLower().Contains(cLower) ||
                                      h.Name.ToLower().Contains(cLower) ||
                                      (cityKey.Length >= 4 && h.City.ToLower().Contains(cityKey)) ||
                                      (cLower.Contains("scotland") && (h.Id.ToLower().Contains("scotland") || h.City.ToLower().Contains("edinburgh"))) ||
@@ -97,7 +112,7 @@ public class HotelsController : ControllerBase
         {
             var sLower = searchTarget.ToLower();
             var cityKey = sLower.Split(' ')[0];
-            query = query.Where(h => h.City.ToLower().Contains(sLower) ||
+            baseQuery = baseQuery.Where(h => h.City.ToLower().Contains(sLower) ||
                                      h.Name.ToLower().Contains(sLower) ||
                                      (cityKey.Length >= 4 && h.City.ToLower().Contains(cityKey)) ||
                                      (sLower.Contains("scotland") && (h.Id.ToLower().Contains("scotland") || h.City.ToLower().Contains("edinburgh"))) ||
@@ -110,26 +125,27 @@ public class HotelsController : ControllerBase
             bool hasTarget = !string.IsNullOrWhiteSpace(targetHotelId) || !string.IsNullOrWhiteSpace(targetCity) || (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase));
             if (hasTarget)
             {
-                query = query.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly") || h.IsDemo);
+                baseQuery = baseQuery.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly") || h.IsDemo);
             }
             else
             {
-                query = query.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly"));
+                baseQuery = baseQuery.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly"));
             }
         }
 
-        var hotels = await query.ToListAsync();
+        var allHotels = await baseQuery.ToListAsync();
 
-        var starRatings = new[] { 5, 4, 3 }
-            .Select(s => new
-            {
-                value = s,
-                label = $"{s} Star",
-                count = hotels.Count(h => (h.StarRating != null && h.StarRating.Contains(s.ToString())) || Math.Floor(h.Rating) == s)
-            })
-            .ToList();
+        // 1. Star ratings
+        var starOptions = new[] { 5, 4, 3, 2, 1 };
+        var starsList = starOptions.Select(s => new
+        {
+            value = s.ToString(),
+            label = $"{s} ★",
+            count = allHotels.Count(h => (h.StarRating != null && h.StarRating.Contains(s.ToString())) || Math.Floor(h.Rating) == s)
+        }).Where(o => o.count > 0).ToList();
 
-        var propertyCategories = hotels
+        // 2. Property types
+        var propertyTypesList = allHotels
             .Where(h => !string.IsNullOrWhiteSpace(h.PropertyCategory))
             .GroupBy(h => h.PropertyCategory.Trim(), StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(g => g.Count())
@@ -139,17 +155,105 @@ public class HotelsController : ControllerBase
                 label = g.Key,
                 count = g.Count()
             })
+            .Where(o => o.count > 0)
             .ToList();
+
+        // 3. Booking Policy (Refundable / Non-refundable)
+        int refundableCount = allHotels.Count(h => h.RoomTypes != null && h.RoomTypes.Any(r => r.CancellationRule != null && r.CancellationRule.Contains("free cancellation", StringComparison.OrdinalIgnoreCase)));
+        int nonRefundableCount = allHotels.Count - refundableCount;
+        var bookingPolicyList = new List<object>();
+        if (refundableCount > 0)
+        {
+            bookingPolicyList.Add(new { value = "refundable", label = "Free Cancellation", count = refundableCount });
+        }
+        if (nonRefundableCount > 0)
+        {
+            bookingPolicyList.Add(new { value = "non_refundable", label = "Non-Refundable", count = nonRefundableCount });
+        }
+
+        // 4. Meal Plans
+        int roomOnlyCount = allHotels.Count;
+        int breakfastCount = allHotels.Count(h => (h.Amenities != null && h.Amenities.Any(a => a.Contains("breakfast", StringComparison.OrdinalIgnoreCase) || a.Contains("meal", StringComparison.OrdinalIgnoreCase))) || (h.RoomTypes != null && h.RoomTypes.Any(r => r.Name.Contains("breakfast", StringComparison.OrdinalIgnoreCase))));
+        var mealPlansList = new List<object>
+        {
+            new { value = "room_only", label = "Room Only", count = roomOnlyCount }
+        };
+        if (breakfastCount > 0)
+        {
+            mealPlansList.Add(new { value = "breakfast", label = "Breakfast Included", count = breakfastCount });
+        }
+
+        // 5. Price Range
+        decimal minP = allHotels.Count > 0 ? allHotels.Min(h => h.PriceFrom) : 0m;
+        decimal maxP = allHotels.Count > 0 ? allHotels.Max(h => h.PriceFrom) : 50000m;
+        var priceRangeObj = new
+        {
+            min = minP,
+            max = maxP,
+            currency = allHotels.FirstOrDefault()?.Currency ?? "INR"
+        };
+
+        // 6. Amenities (Top 12)
+        var amenitiesDict = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var h in allHotels)
+        {
+            if (h.Amenities != null)
+            {
+                foreach (var a in h.Amenities)
+                {
+                    var cleanA = a.Trim();
+                    if (!string.IsNullOrWhiteSpace(cleanA))
+                    {
+                        amenitiesDict[cleanA] = amenitiesDict.GetValueOrDefault(cleanA, 0) + 1;
+                    }
+                }
+            }
+        }
+        var amenitiesList = amenitiesDict
+            .OrderByDescending(kv => kv.Value)
+            .Take(12)
+            .Select(kv => new
+            {
+                value = kv.Key,
+                label = kv.Key,
+                count = kv.Value
+            })
+            .ToList();
+
+        // 7. Guest Ratings (4.5+, 4.0+, 3.5+)
+        var guestRatingsList = new List<object>
+        {
+            new { value = "4.5", label = "4.5+ Excellent", count = allHotels.Count(h => h.Rating >= 4.5) },
+            new { value = "4.0", label = "4.0+ Very Good", count = allHotels.Count(h => h.Rating >= 4.0) },
+            new { value = "3.5", label = "3.5+ Good", count = allHotels.Count(h => h.Rating >= 3.5) }
+        }.Where(r => (int)r.GetType().GetProperty("count")!.GetValue(r)! > 0).ToList();
+
+        // Legacy compatibility for home search widget
+        var starRatings = starsList.Select(s => new
+        {
+            value = int.Parse(s.value),
+            label = $"{s.value} Star",
+            count = s.count
+        }).ToList();
+
+        var propertyCategories = propertyTypesList;
 
         return Ok(new
         {
-            starRatings,
-            propertyCategories
+            stars = starsList,
+            starRatings, // backwards compatibility
+            propertyTypes = propertyTypesList,
+            propertyCategories, // backwards compatibility
+            bookingPolicy = bookingPolicyList,
+            mealPlans = mealPlansList,
+            priceRange = priceRangeObj,
+            amenities = amenitiesList,
+            guestRatings = guestRatingsList
         });
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Hotel>>> GetAll(
+    public async Task<ActionResult<object>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
@@ -170,7 +274,18 @@ public class HotelsController : ControllerBase
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
+        [FromQuery] decimal? priceMin = null,
+        [FromQuery] decimal? priceMax = null,
+        [FromQuery] string? meal = null,
+        [FromQuery] string? refundable = null,
+        [FromQuery] string? amenities = null,
+        [FromQuery] string? landmark = null,
+        [FromQuery] string? q = null,
+        [FromQuery] double? minRating = null,
+        [FromQuery] double? guestRating = null,
+        [FromQuery] string? sort = null,
         [FromQuery] string? sortBy = null,
+        [FromQuery] string? format = null,
         [FromQuery] int? limit = null,
         [FromQuery] int? page = null,
         [FromQuery] int? pageSize = null)
@@ -301,12 +416,21 @@ public class HotelsController : ControllerBase
         Response.Headers["X-Search-Nationality"] = nationality ?? "";
         Response.Headers["X-Search-Nights"] = nights.ToString();
 
-        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        // 1. Text search by hotel name (q)
+        if (!string.IsNullOrWhiteSpace(q))
         {
-            var ctry = country.Trim().ToLower();
-            query = query.Where(h => h.Country.ToLower().Contains(ctry));
+            var qLower = q.Trim().ToLower();
+            query = query.Where(h => h.Name.ToLower().Contains(qLower));
         }
 
+        // 2. Landmark search (landmark)
+        if (!string.IsNullOrWhiteSpace(landmark))
+        {
+            var lmLower = landmark.Trim().ToLower();
+            query = query.Where(h => h.Address.ToLower().Contains(lmLower) || (h.Description != null && h.Description.ToLower().Contains(lmLower)));
+        }
+
+        // 3. Star ratings
         var effectiveStars = !string.IsNullOrWhiteSpace(stars) ? stars : starRating;
         if (!string.IsNullOrWhiteSpace(effectiveStars) && !effectiveStars.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
@@ -317,6 +441,7 @@ public class HotelsController : ControllerBase
             }
         }
 
+        // 4. Property types
         var effectiveTypes = !string.IsNullOrWhiteSpace(types) ? types : category;
         if (!string.IsNullOrWhiteSpace(effectiveTypes) && !effectiveTypes.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
@@ -327,40 +452,126 @@ public class HotelsController : ControllerBase
             }
         }
 
-        if (minPrice.HasValue) query = query.Where(h => h.PriceFrom >= minPrice.Value);
-        if (maxPrice.HasValue) query = query.Where(h => h.PriceFrom <= maxPrice.Value);
+        // 5. Price filtering
+        var effMinPrice = priceMin ?? minPrice;
+        var effMaxPrice = priceMax ?? maxPrice;
+        if (effMinPrice.HasValue) query = query.Where(h => h.PriceFrom >= effMinPrice.Value);
+        if (effMaxPrice.HasValue) query = query.Where(h => h.PriceFrom <= effMaxPrice.Value);
 
-        query = sortBy?.ToLower() switch
+        // 6. Guest Rating
+        var effRating = minRating ?? guestRating;
+        if (effRating.HasValue && effRating.Value > 0)
         {
-            "price_asc" => query.OrderBy(h => h.PriceFrom),
-            "price_desc" => query.OrderByDescending(h => h.PriceFrom),
-            "rating" => query.OrderByDescending(h => h.Rating),
+            query = query.Where(h => h.Rating >= effRating.Value);
+        }
+
+        // 7. Sorting
+        var effSort = !string.IsNullOrWhiteSpace(sort) ? sort : sortBy;
+        query = effSort?.ToLower() switch
+        {
+            "price_asc" or "price-asc" or "price_low" => query.OrderBy(h => h.PriceFrom),
+            "price_desc" or "price-desc" or "price_high" => query.OrderByDescending(h => h.PriceFrom),
+            "rating" or "rating_desc" => query.OrderByDescending(h => h.Rating).ThenBy(h => h.PriceFrom),
+            "stars" or "stars_desc" => query.OrderByDescending(h => h.StarRating).ThenByDescending(h => h.Rating),
             "reviews" => query.OrderByDescending(h => h.ReviewsCount),
             _ => query.OrderByDescending(h => h.Rating).ThenBy(h => h.PriceFrom)
         };
 
-        var effLimit = limit ?? pageSize;
-        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
-        {
-            query = query.Skip((page.Value - 1) * effLimit.Value);
-        }
-        if (effLimit.HasValue && effLimit.Value > 0)
-        {
-            query = query.Take(effLimit.Value);
-        }
+        // Materialize list for in-memory checks (amenities, meals, cancellation, nationality)
+        var candidates = await query.ToListAsync();
 
-        var results = await query.ToListAsync();
+        // 8. Nationality restriction
         if (!string.IsNullOrWhiteSpace(nationality) && !nationality.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var nat = nationality.Trim().ToUpperInvariant();
-            results = results.Where(h => h.Policies == null || !h.Policies.Any(p => p.Contains("RESTRICTED_NATIONALITY_" + nat))).ToList();
+            candidates = candidates.Where(h => h.Policies == null || !h.Policies.Any(p => p.Contains("RESTRICTED_NATIONALITY_" + nat))).ToList();
         }
-        foreach (var h in results)
+
+        // 9. Amenities filter
+        if (!string.IsNullOrWhiteSpace(amenities))
+        {
+            var amenityTokens = amenities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (amenityTokens.Length > 0)
+            {
+                candidates = candidates.Where(h => h.Amenities != null && amenityTokens.All(tok => h.Amenities.Any(a => a.Contains(tok, StringComparison.OrdinalIgnoreCase)))).ToList();
+            }
+        }
+
+        // 10. Refundable / Booking Policy filter
+        if (!string.IsNullOrWhiteSpace(refundable))
+        {
+            var rLower = refundable.Trim().ToLowerInvariant();
+            if (rLower == "1" || rLower == "true" || rLower == "refundable")
+            {
+                candidates = candidates.Where(h => h.RoomTypes != null && h.RoomTypes.Any(r => r.CancellationRule != null && r.CancellationRule.Contains("free cancellation", StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+            else if (rLower == "0" || rLower == "false" || rLower == "non_refundable")
+            {
+                candidates = candidates.Where(h => h.RoomTypes == null || !h.RoomTypes.Any(r => r.CancellationRule != null && r.CancellationRule.Contains("free cancellation", StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+        }
+
+        // 11. Meal plan filter
+        if (!string.IsNullOrWhiteSpace(meal))
+        {
+            var mLower = meal.Trim().ToLowerInvariant();
+            if (mLower.Contains("breakfast"))
+            {
+                candidates = candidates.Where(h => (h.Amenities != null && h.Amenities.Any(a => a.Contains("breakfast", StringComparison.OrdinalIgnoreCase) || a.Contains("meal", StringComparison.OrdinalIgnoreCase))) || (h.RoomTypes != null && h.RoomTypes.Any(r => r.Name.Contains("breakfast", StringComparison.OrdinalIgnoreCase)))).ToList();
+            }
+        }
+
+        int totalCount = candidates.Count;
+
+        // Pagination
+        var effLimit = limit ?? pageSize;
+        var pagedResults = candidates;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
+        {
+            pagedResults = pagedResults.Skip((page.Value - 1) * effLimit.Value).ToList();
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            pagedResults = pagedResults.Take(effLimit.Value).ToList();
+        }
+
+        foreach (var h in pagedResults)
         {
             h.PriceUnit = "night";
             PriceHelper.ValidatePrice(h.PriceFrom, h.Currency, h.DataIssues);
         }
-        return Ok(results);
+
+        Response.Headers["X-Total-Count"] = totalCount.ToString();
+        Response.Headers["X-Page-Size"] = (effLimit ?? totalCount).ToString();
+        Response.Headers["X-Current-Page"] = (page ?? 1).ToString();
+
+        if (string.Equals(format, "envelope", StringComparison.OrdinalIgnoreCase))
+        {
+            int pageVal = page ?? 1;
+            int limitVal = effLimit ?? totalCount;
+            int totalPages = limitVal > 0 ? (int)Math.Ceiling((double)totalCount / limitVal) : 1;
+            return Ok(new
+            {
+                items = pagedResults,
+                total = totalCount,
+                page = pageVal,
+                pageSize = limitVal,
+                totalPages,
+                meta = new
+                {
+                    destination = searchTarget ?? targetCity ?? "",
+                    checkIn = checkIn ?? "",
+                    checkOut = checkOut ?? "",
+                    nights,
+                    adults = adults ?? 2,
+                    children = children ?? 0,
+                    rooms = rooms ?? 1,
+                    nationality = nationality ?? ""
+                }
+            });
+        }
+
+        return Ok(pagedResults);
     }
 
     [HttpGet("{id}")]
