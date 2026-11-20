@@ -129,7 +129,7 @@ export interface HotelItem {
   city?: string;
   country?: string;
   address?: string;
-  starRating?: number;
+  starRating?: number | string;
   reviewRating?: number;
   reviewsCount?: number;
   pricePerNight?: number;

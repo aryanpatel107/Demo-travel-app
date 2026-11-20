@@ -24,6 +24,9 @@ public static class HotelSearchContractVerification
         // 4. Contract verification for TOUR, PACKAGE, TRANSFER, FLIGHT
         report.Results.Add(await TestOtherModulesAcceptWidgetParamsAsync(db, brandContext));
 
+        // 5. Contract verification for HOTEL Module Home Target Layout
+        report.Results.Add(await TestHotelModuleHomeTargetLayoutAsync(db, brandContext));
+
         report.TotalTests = report.Results.Count;
         report.PassedTests = report.Results.Count(r => r.Passed);
         report.FailedTests = report.Results.Count(r => !r.Passed);
@@ -202,6 +205,119 @@ public static class HotelSearchContractVerification
             Name = "Widget params contract for other modules",
             Passed = true,
             Details = $"Tours returned: {tourOk?.Count ?? 0}, Packages returned: {pkgOk?.Count ?? 0}, Transfers returned: {trfOk?.Count ?? 0}, Flights returned: {flightOk?.Count ?? 0}"
+        };
+    }
+
+    private static async Task<TestResult> TestHotelModuleHomeTargetLayoutAsync(AppDbContext db, BrandContext brandContext)
+    {
+        // Force seed layout if needed
+        ModuleHomeLayoutSeeder.Seed(db);
+
+        var controller = new ModuleHomeController(db, brandContext);
+        var actionResult = await controller.GetModuleHome("HOTEL");
+        var ok = actionResult.Result as OkObjectResult;
+        var layout = ok?.Value as ModuleHomeResponseDto;
+
+        if (layout == null)
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = "GetModuleHome('HOTEL') returned null or non-200"
+            };
+        }
+
+        var secIds = layout.Sections.Select(s => s.Id).ToList();
+
+        // 1. Check Explore All is removed
+        if (secIds.Any(id => id.StartsWith("sec-hotel-all", StringComparison.OrdinalIgnoreCase)))
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = "sec-hotel-all (Explore All grid) is still present in layout"
+            };
+        }
+
+        // 2. Check Promo Banners section exists
+        if (!secIds.Contains("sec-hotel-promo-banners"))
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = "sec-hotel-promo-banners section missing"
+            };
+        }
+
+        // 3. Check Perfect Stays in {topCity} CardCarousel exists (single expanded top city)
+        var expandCitySections = layout.Sections.Where(s => s.Id.StartsWith("sec-hotel-expand-city", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (expandCitySections.Count != 1)
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = $"Expected exactly 1 expanded city section ('Perfect Stays in {{topCity}}'), got {expandCitySections.Count}"
+            };
+        }
+
+        // 4. Check City Tile Carousel exists
+        if (!secIds.Contains("sec-hotel-dest-tiles"))
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = "sec-hotel-dest-tiles (city tile carousel) missing"
+            };
+        }
+
+        // 5. Check International/Domestic banner tiles section exists
+        if (!secIds.Contains("sec-hotel-intl-dom"))
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = "sec-hotel-intl-dom (banner tiles) missing"
+            };
+        }
+
+        // 6. Check Banners endpoint returns HOTEL promo banners
+        var bannersController = new BannersController(db);
+        var promoBannersResult = await bannersController.GetBanners("HOTEL");
+        var promoBanners = (promoBannersResult.Result as OkObjectResult)?.Value as List<ModuleBanner>;
+        if (promoBanners == null || promoBanners.Count < 2)
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = $"Expected >= 2 promo banners for HOTEL, got {promoBanners?.Count ?? 0}"
+            };
+        }
+
+        // 7. Check Banners endpoint returns HOTEL_TILES
+        var tileBannersResult = await bannersController.GetBanners("HOTEL_TILES");
+        var tileBanners = (tileBannersResult.Result as OkObjectResult)?.Value as List<ModuleBanner>;
+        if (tileBanners == null || tileBanners.Count < 2)
+        {
+            return new TestResult
+            {
+                Name = "HOTEL Module Home Target Layout",
+                Passed = false,
+                Details = $"Expected >= 2 banner tiles for HOTEL_TILES, got {tileBanners?.Count ?? 0}"
+            };
+        }
+
+        return new TestResult
+        {
+            Name = "HOTEL Module Home Target Layout",
+            Passed = true,
+            Details = $"Sections: {string.Join(", ", secIds)}. Promo banners: {promoBanners.Count}. Banner tiles: {tileBanners.Count}."
         };
     }
 }

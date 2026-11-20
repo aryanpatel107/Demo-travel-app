@@ -27,17 +27,32 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
+                Id = "sec-hotel-promo-banners",
+                Module = "HOTEL",
+                Type = "banner-carousel",
+                Title = "Exclusive Hotel Deals & Offers",
+                Subtitle = "Handpicked offers and luxury seasonal promotions",
+                Order = 1,
+                CardType = "banner",
+                DataSourceEndpoint = "/api/banners",
+                DataSourceParams = JsonSerializer.Serialize(new { module = "HOTEL" }),
+                MinItems = 2,
+                ViewAllHref = "/hotels",
+                IsActive = true
+            },
+            new()
+            {
                 Id = "sec-hotel-expand-city",
                 Module = "HOTEL",
                 Type = "row",
                 Title = "Perfect Stays in {value}",
                 Subtitle = "Handpicked 4-Star & 5-Star accommodations and resorts",
-                Order = 1,
+                Order = 2,
                 CardType = "hotel",
                 DataSourceEndpoint = "/api/hotels",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
                 ExpandBy = "city",
-                ExpandTop = 2,
+                ExpandTop = 1,
                 ExpandTitleTemplate = "Perfect Stays in {value}",
                 MinItems = 3,
                 ViewAllHref = "/hotels",
@@ -50,11 +65,26 @@ public static class ModuleHomeLayoutSeeder
                 Type = "tiles",
                 Title = "Find Top Stays in Cities",
                 Subtitle = "Discover premier hotel destinations across India and international hubs",
-                Order = 2,
+                Order = 3,
                 CardType = "destinationTile",
                 DataSourceEndpoint = "/api/destinations",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
                 MinItems = 3,
+                ViewAllHref = "/hotels",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-hotel-intl-dom",
+                Module = "HOTEL",
+                Type = "banner-tiles",
+                Title = "Domestic & International Getaways",
+                Subtitle = "Choose from authentic Indian retreats or iconic global destinations",
+                Order = 4,
+                CardType = "banner",
+                DataSourceEndpoint = "/api/banners",
+                DataSourceParams = JsonSerializer.Serialize(new { module = "HOTEL_TILES" }),
+                MinItems = 2,
                 ViewAllHref = "/hotels",
                 IsActive = true
             },
@@ -65,13 +95,13 @@ public static class ModuleHomeLayoutSeeder
                 Type = "grid",
                 Title = "India's Best Hill Station Hotels",
                 Subtitle = "Escape to tranquil mountain heights in Manali, Shimla, Munnar & Ooty",
-                Order = 3,
+                Order = 5,
                 CardType = "hotel",
                 DataSourceEndpoint = "/api/hotels",
                 DataSourceParams = JsonSerializer.Serialize(new { category = "Hill Station", brand = "all" }),
                 MinItems = 3,
                 ViewAllHref = "/hotels?category=Hill+Station",
-                IsActive = true
+                IsActive = false
             },
             new()
             {
@@ -80,13 +110,13 @@ public static class ModuleHomeLayoutSeeder
                 Type = "grid",
                 Title = "Sacred Pilgrimage Destinations",
                 Subtitle = "Blessed stays near holy shrines in Dwarka, Somnath, Varanasi & Haridwar",
-                Order = 4,
+                Order = 6,
                 CardType = "hotel",
                 DataSourceEndpoint = "/api/hotels",
                 DataSourceParams = JsonSerializer.Serialize(new { category = "Spiritual", brand = "all" }),
                 MinItems = 3,
                 ViewAllHref = "/hotels?category=Spiritual",
-                IsActive = true
+                IsActive = false
             },
             new()
             {
@@ -95,13 +125,13 @@ public static class ModuleHomeLayoutSeeder
                 Type = "grid",
                 Title = "Explore All Hotels & Resorts",
                 Subtitle = "Complete catalog of verified luxury and boutique accommodations",
-                Order = 5,
+                Order = 7,
                 CardType = "hotel",
                 DataSourceEndpoint = "/api/hotels",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
                 MinItems = 3,
                 ViewAllHref = "/hotels",
-                IsActive = true
+                IsActive = false // REMOVED: Target spec explicitly requires 'Remove the Explore All grid'
             },
             new()
             {
@@ -427,9 +457,28 @@ public static class ModuleHomeLayoutSeeder
 
         foreach (var sec in sections)
         {
-            if (!existing.Contains(sec.Id))
+            var dbSec = db.ModuleHomeSections.Find(sec.Id);
+            if (dbSec == null)
             {
                 db.ModuleHomeSections.Add(sec);
+            }
+            else
+            {
+                dbSec.Module = sec.Module;
+                dbSec.Type = sec.Type;
+                dbSec.Title = sec.Title;
+                dbSec.Subtitle = sec.Subtitle;
+                dbSec.Order = sec.Order;
+                dbSec.Theme = sec.Theme;
+                dbSec.CardType = sec.CardType;
+                dbSec.DataSourceEndpoint = sec.DataSourceEndpoint;
+                dbSec.DataSourceParams = sec.DataSourceParams;
+                dbSec.ExpandBy = sec.ExpandBy;
+                dbSec.ExpandTop = sec.ExpandTop;
+                dbSec.ExpandTitleTemplate = sec.ExpandTitleTemplate;
+                dbSec.MinItems = sec.MinItems;
+                dbSec.ViewAllHref = sec.ViewAllHref;
+                dbSec.IsActive = sec.IsActive;
             }
         }
     }
@@ -1103,10 +1152,57 @@ public static class ModuleHomeLayoutSeeder
 
     private static void SeedBanners(AppDbContext db)
     {
-        var existing = new HashSet<string>(db.ModuleBanners.AsNoTracking().Select(b => b.Id), StringComparer.OrdinalIgnoreCase);
-
         var banners = new List<ModuleBanner>
         {
+            // HOTEL Promo Banners (ModuleBanner carousel)
+            new()
+            {
+                Id = "ban-hotel-bali",
+                Module = "HOTEL",
+                Title = "Luxury Bali Pool Villas: Up to 30% Off Exclusive Rates",
+                Href = "/hotels?destination=Bali",
+                ImageUrl = "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
+                Order = 1
+            },
+            new()
+            {
+                Id = "ban-hotel-dubai",
+                Module = "HOTEL",
+                Title = "Dubai Marina & Palm Stays: Complimentary Breakfast & Sky Views",
+                Href = "/hotels?destination=Dubai",
+                ImageUrl = "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
+                Order = 2
+            },
+            new()
+            {
+                Id = "ban-hotel-manali",
+                Module = "HOTEL",
+                Title = "Serene Himalayan Mountain Escapes & Boutique Cottages",
+                Href = "/hotels?destination=Manali",
+                ImageUrl = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+                Order = 3
+            },
+
+            // HOTEL International/Domestic Banner Tiles
+            new()
+            {
+                Id = "ban-hotel-tile-domestic",
+                Module = "HOTEL_TILES",
+                Title = "Incredible Domestic Stays: Heritage Palaces & Hill Stations",
+                Href = "/hotels?nationality=IN",
+                ImageUrl = "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+                Order = 1
+            },
+            new()
+            {
+                Id = "ban-hotel-tile-intl",
+                Module = "HOTEL_TILES",
+                Title = "Iconic International Hubs: Dubai, Singapore & Bali Resorts",
+                Href = "/hotels?destination=Dubai",
+                ImageUrl = "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
+                Order = 2
+            },
+
             new()
             {
                 Id = "ban-pkg-builder",
@@ -1129,9 +1225,18 @@ public static class ModuleHomeLayoutSeeder
 
         foreach (var b in banners)
         {
-            if (!existing.Contains(b.Id))
+            var dbBan = db.ModuleBanners.Find(b.Id);
+            if (dbBan == null)
             {
                 db.ModuleBanners.Add(b);
+            }
+            else
+            {
+                dbBan.Module = b.Module;
+                dbBan.Title = b.Title;
+                dbBan.Href = b.Href;
+                dbBan.ImageUrl = b.ImageUrl;
+                dbBan.Order = b.Order;
             }
         }
     }
