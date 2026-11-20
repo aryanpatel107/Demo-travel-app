@@ -24,13 +24,18 @@ public class ToursController : ControllerBase
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
+        [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? date = null,
         [FromQuery] string? category = null,
         [FromQuery] string? theme = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
         [FromQuery] string? sortBy = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -43,7 +48,6 @@ public class ToursController : ControllerBase
             }
         }
 
-
         IQueryable<Tour> query = _db.Tours.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
@@ -52,10 +56,11 @@ public class ToursController : ControllerBase
             query = query.Where(t => brandAliases.Contains(t.BrandId));
         }
 
-        if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
+        if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var c = city.Trim().ToLower();
-            query = query.Where(t => t.City.ToLower().Contains(c) || t.Country.ToLower().Contains(c));
+            var target = searchTarget.Trim().ToLower();
+            query = query.Where(t => t.City.ToLower().Contains(target) || t.Country.ToLower().Contains(target) || t.Title.ToLower().Contains(target) || t.Id.ToLower() == target);
         }
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -88,9 +93,14 @@ public class ToursController : ControllerBase
             _ => query.OrderByDescending(t => t.Rating).ThenBy(t => t.Price)
         };
 
-        if (limit.HasValue && limit.Value > 0)
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
         {
-            query = query.Take(limit.Value);
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
         }
 
         var results = await query.ToListAsync();

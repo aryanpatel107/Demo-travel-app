@@ -54,12 +54,18 @@ public class CruisesController : ControllerBase
         [FromQuery] string? departurePort = null,
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
+        [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? sailingMonth = null,
+        [FromQuery] string? duration = null,
         [FromQuery] string? category = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
         [FromQuery] string? sortBy = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -72,7 +78,6 @@ public class CruisesController : ControllerBase
             }
         }
 
-
         IQueryable<Cruise> query = _db.Cruises.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
@@ -81,16 +86,34 @@ public class CruisesController : ControllerBase
             query = query.Where(c => brandAliases.Contains(c.BrandId));
         }
 
-        if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effDest = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
+        if (!string.IsNullOrWhiteSpace(effDest) && !effDest.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var ci = city.Trim().ToLower();
-            query = query.Where(c => c.City.ToLower().Contains(ci) || c.Country.ToLower().Contains(ci));
+            var ci = effDest.Trim().ToLower();
+            query = query.Where(c => c.City.ToLower().Contains(ci) || c.Country.ToLower().Contains(ci) || c.DeparturePort.ToLower().Contains(ci) || c.Title.ToLower().Contains(ci));
         }
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var ctry = country.Trim().ToLower();
             query = query.Where(c => c.Country.ToLower().Contains(ctry));
+        }
+
+        if (!string.IsNullOrWhiteSpace(duration) && !duration.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var dur = duration.Trim().ToLower();
+            if (dur == "short" || dur.Contains("2-3") || dur.Contains("3"))
+            {
+                query = query.Where(c => c.DurationNights <= 3);
+            }
+            else if (dur == "medium" || dur.Contains("4-6") || dur.Contains("5"))
+            {
+                query = query.Where(c => c.DurationNights >= 4 && c.DurationNights <= 6);
+            }
+            else if (dur == "long" || dur.Contains("7+") || dur.Contains("7"))
+            {
+                query = query.Where(c => c.DurationNights >= 7);
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -110,6 +133,16 @@ public class CruisesController : ControllerBase
             "reviews" => query.OrderByDescending(c => c.ReviewsCount),
             _ => query.OrderByDescending(c => c.Rating).ThenBy(c => c.Price)
         };
+
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
+        }
 
         var results = await query.ToListAsync();
 

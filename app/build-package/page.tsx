@@ -17,6 +17,7 @@ import {
   calculateBuildPackage,
   createRealBooking,
 } from "@/lib/moduleDataService";
+import { ModuleShell } from "@/components/shell/ModuleShell";
 
 function BuildPackageContent() {
   const router = useRouter();
@@ -249,39 +250,10 @@ function BuildPackageContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-body pb-24">
-      {/* Top Banner */}
-      <div className="bg-slate-900 text-white py-12 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
-        <div className="mx-auto max-w-6xl">
-          <nav className="text-xs text-slate-400 mb-2 flex items-center gap-2">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-white font-medium">Build Your Own Holiday Package</span>
-          </nav>
-
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <span className="rounded-full bg-orange-500/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-orange-300 border border-orange-500/30">
-                🧳 Dynamic Itinerary & Combo Builder
-              </span>
-              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight mt-2 text-white">
-                Customize Your Perfect Holiday Bundle
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                Mix and match luxury stays, return flights, chauffeur airport transfers, and top-rated excursions. Enjoy an automatic 20% bundle discount on combined bookings.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 px-3.5 py-1.5 text-xs font-bold">
-                ✓ 20% Multi-Module Bundle Savings Active
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ModuleShell module="BUILDPACKAGE" />
 
       {/* Main Content */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column: Interactive Holiday Configurator */}
           <div className="lg:col-span-2 space-y-6">

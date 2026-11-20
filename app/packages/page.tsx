@@ -3,7 +3,8 @@
 import React, { Suspense } from "react";
 import { useSearchParams, redirect } from "next/navigation";
 import { getCanonicalModuleUrl } from "@/lib/navigation";
-import ModuleHomePage from "@/components/home/ModuleHomePage";
+import ResultsLayout from "@/components/search/ResultsLayout";
+import PackageCard, { PackageItem } from "@/components/packages/PackageCard";
 
 function PackagesPageContent() {
   const searchParams = useSearchParams();
@@ -13,7 +14,13 @@ function PackagesPageContent() {
     redirect(getCanonicalModuleUrl("PACKAGE"));
   }
 
-  return <ModuleHomePage module="PACKAGE" />;
+  return (
+    <ResultsLayout<PackageItem>
+      module="PACKAGE"
+      endpoint="/api/packages"
+      renderCard={(pkg) => <PackageCard item={pkg} />}
+    />
+  );
 }
 
 export default function PackagesPage() {

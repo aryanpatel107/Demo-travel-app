@@ -63,15 +63,23 @@ public class PackagesController : ControllerBase
     public async Task<ActionResult<IEnumerable<HolidayPackage>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
         [FromQuery] string? category = null,
         [FromQuery] int? durationNights = null,
+        [FromQuery] int? nights = null,
+        [FromQuery] string? startDate = null,
+        [FromQuery] int? adults = null,
+        [FromQuery] int? rooms = null,
+        [FromQuery] string? nationality = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
         [FromQuery] string? sortBy = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -84,7 +92,6 @@ public class PackagesController : ControllerBase
             }
         }
 
-
         IQueryable<HolidayPackage> query = _db.HolidayPackages.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
@@ -93,9 +100,10 @@ public class PackagesController : ControllerBase
             query = query.Where(p => brandAliases.Contains(p.BrandId));
         }
 
-        if (durationNights.HasValue)
+        var effNights = nights ?? durationNights;
+        if (effNights.HasValue && effNights.Value > 0)
         {
-            query = query.Where(p => p.DurationNights == durationNights.Value);
+            query = query.Where(p => p.DurationNights == effNights.Value);
         }
 
         if (minPrice.HasValue) query = query.Where(p => p.Price >= minPrice.Value);
@@ -112,7 +120,7 @@ public class PackagesController : ControllerBase
 
         var results = await query.ToListAsync();
 
-        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : city;
+        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
         if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var d = searchTarget.Trim().ToLower();
@@ -120,6 +128,7 @@ public class PackagesController : ControllerBase
                 (p.Title != null && p.Title.ToLower().Contains(d)) ||
                 (p.Subtitle != null && p.Subtitle.ToLower().Contains(d)) ||
                 (p.Badge != null && p.Badge.ToLower().Contains(d)) ||
+                (p.Id != null && p.Id.ToLower() == d) ||
                 (p.Destinations != null && p.Destinations.Any(x => x != null && x.ToLower().Contains(d)))
             ).ToList();
         }
@@ -144,9 +153,14 @@ public class PackagesController : ControllerBase
             ).ToList();
         }
 
-        if (limit.HasValue && limit.Value > 0)
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
         {
-            results = results.Take(limit.Value).ToList();
+            results = results.Skip((page.Value - 1) * effLimit.Value).ToList();
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            results = results.Take(effLimit.Value).ToList();
         }
 
         foreach (var p in results)

@@ -23,9 +23,16 @@ public class VisasController : ControllerBase
     public async Task<ActionResult<IEnumerable<VisaService>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? country = null,
+        [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? nationality = null,
+        [FromQuery] string? livingCountry = null,
         [FromQuery] string? category = null,
         [FromQuery] string? brand = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -38,7 +45,6 @@ public class VisasController : ControllerBase
             }
         }
 
-
         IQueryable<VisaService> query = _db.VisaServices.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
@@ -47,10 +53,11 @@ public class VisasController : ControllerBase
             query = query.Where(v => brandAliases.Contains(v.BrandId));
         }
 
-        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effectiveCountry = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(country) ? country : destinationId);
+        if (!string.IsNullOrWhiteSpace(effectiveCountry) && !effectiveCountry.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var c = country.Trim().ToLower();
-            query = query.Where(v => v.Country.ToLower().Contains(c) || v.Title.ToLower().Contains(c));
+            var c = effectiveCountry.Trim().ToLower();
+            query = query.Where(v => v.Country.ToLower().Contains(c) || v.Title.ToLower().Contains(c) || v.Id.ToLower() == c);
         }
 
         if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -59,11 +66,21 @@ public class VisasController : ControllerBase
             query = query.Where(v => v.Title.ToLower().Contains(cat) || v.Description.ToLower().Contains(cat) || v.VisaTypes.Any(vt => vt.Name.ToLower().Contains(cat)));
         }
 
-        query = query.OrderByDescending(v => v.Rating);
-
-        if (limit.HasValue && limit.Value > 0)
+        query = sortBy?.ToLower() switch
         {
-            query = query.Take(limit.Value);
+            "price_asc" => query.OrderBy(v => v.Price),
+            "price_desc" => query.OrderByDescending(v => v.Price),
+            _ => query.OrderByDescending(v => v.Rating)
+        };
+
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
         }
 
         var results = await query.ToListAsync();

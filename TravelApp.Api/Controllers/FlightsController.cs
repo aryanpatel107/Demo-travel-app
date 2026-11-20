@@ -59,14 +59,25 @@ public class FlightsController : ControllerBase
     public async Task<ActionResult<IEnumerable<FlightOffer>>> GetAll(
         [FromQuery] string? module = null,
         [FromQuery] string? origin = null,
+        [FromQuery] string? originId = null,
         [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? dates_start = null,
+        [FromQuery] string? dates_end = null,
+        [FromQuery] string? departureDate = null,
+        [FromQuery] string? returnDate = null,
         [FromQuery] string? cabinClass = null,
+        [FromQuery] string? cabin = null,
+        [FromQuery] string? passengers = null,
+        [FromQuery] string? airlines = null,
         [FromQuery] string? brand = null,
         [FromQuery] decimal? minPrice = null,
         [FromQuery] decimal? maxPrice = null,
         [FromQuery] string? sortBy = null,
         [FromQuery] bool? isDomestic = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -79,7 +90,6 @@ public class FlightsController : ControllerBase
             }
         }
 
-
         IQueryable<FlightOffer> query = _db.FlightOffers.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
@@ -88,22 +98,34 @@ public class FlightsController : ControllerBase
             query = query.Where(f => brandAliases.Contains(f.BrandId));
         }
 
-        if (!string.IsNullOrWhiteSpace(origin) && !origin.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effOrigin = !string.IsNullOrWhiteSpace(origin) ? origin : originId;
+        if (!string.IsNullOrWhiteSpace(effOrigin) && !effOrigin.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var o = origin.Trim().ToLower();
+            var o = effOrigin.Trim().ToLower();
             query = query.Where(f => f.OriginCity.ToLower().Contains(o) || f.OriginAirport.ToLower().Contains(o));
         }
 
-        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effDest = !string.IsNullOrWhiteSpace(destination) ? destination : destinationId;
+        if (!string.IsNullOrWhiteSpace(effDest) && !effDest.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var d = destination.Trim().ToLower();
+            var d = effDest.Trim().ToLower();
             query = query.Where(f => f.DestinationCity.ToLower().Contains(d) || f.DestinationAirport.ToLower().Contains(d));
         }
 
-        if (!string.IsNullOrWhiteSpace(cabinClass) && !cabinClass.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effCabin = !string.IsNullOrWhiteSpace(cabin) ? cabin : cabinClass;
+        if (!string.IsNullOrWhiteSpace(effCabin) && !effCabin.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var c = cabinClass.Trim().ToLower();
-            query = query.Where(f => f.CabinClass.ToLower() == c);
+            var c = effCabin.Trim().ToLower();
+            query = query.Where(f => f.CabinClass.ToLower() == c || f.CabinClass.ToLower().Contains(c));
+        }
+
+        if (!string.IsNullOrWhiteSpace(airlines) && !airlines.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var airlineTokens = airlines.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (airlineTokens.Length > 0)
+            {
+                query = query.Where(f => airlineTokens.Any(a => f.Airline.ToLower().Contains(a.ToLower())));
+            }
         }
 
         if (minPrice.HasValue) query = query.Where(f => f.Price >= minPrice.Value);
@@ -116,6 +138,16 @@ public class FlightsController : ControllerBase
             "airline" => query.OrderBy(f => f.Airline),
             _ => query.OrderBy(f => f.Price)
         };
+
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
+        }
 
         var results = await query.ToListAsync();
 

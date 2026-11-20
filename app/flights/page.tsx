@@ -3,7 +3,8 @@
 import React, { Suspense, useEffect } from "react";
 import { useSearchParams, useRouter, redirect } from "next/navigation";
 import { getCanonicalModuleUrl } from "@/lib/navigation";
-import ModuleHomePage from "@/components/home/ModuleHomePage";
+import ResultsLayout from "@/components/search/ResultsLayout";
+import FlightCard, { FlightOfferItem } from "@/components/flights/FlightCard";
 
 function FlightsPageContent() {
   const searchParams = useSearchParams();
@@ -36,7 +37,14 @@ function FlightsPageContent() {
     );
   }
 
-  return <ModuleHomePage module="FLIGHT" />;
+  return (
+    <ResultsLayout<FlightOfferItem>
+      module="FLIGHT"
+      endpoint="/api/flights"
+      gridClassName="grid grid-cols-1 md:grid-cols-2 gap-6"
+      renderCard={(flight) => <FlightCard item={flight} />}
+    />
+  );
 }
 
 export default function FlightsPage() {

@@ -10,6 +10,7 @@ import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { getRestaurants } from "@/lib/moduleDataService";
 import type { RestaurantDetail } from "@/data/detailedModuleData";
 import { handleImageError, getModulePlaceholder } from "@/lib/images";
+import { ModuleShell } from "@/components/shell/ModuleShell";
 
 function RestaurantsListingContent() {
   const searchParams = useSearchParams();
@@ -88,33 +89,9 @@ function RestaurantsListingContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
-      <div className="relative bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 text-white">
-        <div className="mx-auto max-w-6xl">
-          <nav className="text-xs text-slate-400 mb-3 flex items-center gap-2">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-white font-medium">Indian & Veg Dining</span>
-          </nav>
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-            Curated Indian, Jain & Pure Veg Restaurants
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
-            Savor authentic North Indian, Gujarati thalis, Kathiyawadi cuisine and 100% pure vegetarian Jain dining across global tourist hubs.
-          </p>
+      <ModuleShell module="RESTAURANT" />
 
-          <div className="mt-6 max-w-md">
-            <input
-              type="text"
-              placeholder="Search restaurant, cuisine (e.g. Jain Thali, Dubai, Bali)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl bg-white px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-10">
         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
           <p className="text-sm font-semibold text-slate-600">
             Showing <span className="font-bold text-slate-900">{filtered.length}</span> curated restaurants

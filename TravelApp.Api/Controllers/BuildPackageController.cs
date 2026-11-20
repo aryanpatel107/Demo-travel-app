@@ -24,9 +24,14 @@ public class BuildPackageController : ControllerBase
     public async Task<ActionResult<IEnumerable<BuildPackageItem>>> GetAll(
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
+        [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? budgetTier = null,
         [FromQuery] string? category = null,
         [FromQuery] string? brand = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -38,10 +43,11 @@ public class BuildPackageController : ControllerBase
             query = query.Where(p => brandAliases.Contains(p.BrandId));
         }
 
-        if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effDest = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
+        if (!string.IsNullOrWhiteSpace(effDest) && !effDest.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var c = city.Trim().ToLower();
-            query = query.Where(p => p.City.ToLower().Contains(c) || p.Country.ToLower().Contains(c));
+            var c = effDest.Trim().ToLower();
+            query = query.Where(p => p.City.ToLower().Contains(c) || p.Country.ToLower().Contains(c) || p.Title.ToLower().Contains(c) || p.Id.ToLower() == c);
         }
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -50,15 +56,21 @@ public class BuildPackageController : ControllerBase
             query = query.Where(p => p.Country.ToLower().Contains(ctry));
         }
 
-        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effCategory = !string.IsNullOrWhiteSpace(budgetTier) ? budgetTier : category;
+        if (!string.IsNullOrWhiteSpace(effCategory) && !effCategory.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var cat = category.Trim().ToLower();
+            var cat = effCategory.Trim().ToLower();
             query = query.Where(p => p.Title.ToLower().Contains(cat) || p.Subtitle.ToLower().Contains(cat));
         }
 
-        if (limit.HasValue && limit.Value > 0)
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
         {
-            query = query.Take(limit.Value);
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
         }
 
         var results = await query.ToListAsync();

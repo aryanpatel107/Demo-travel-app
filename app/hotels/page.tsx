@@ -3,7 +3,8 @@
 import React, { Suspense } from "react";
 import { useSearchParams, redirect } from "next/navigation";
 import { getCanonicalModuleUrl } from "@/lib/navigation";
-import ModuleHomePage from "@/components/home/ModuleHomePage";
+import ResultsLayout from "@/components/search/ResultsLayout";
+import HotelCard, { HotelCardItem } from "@/components/hotels/HotelCard";
 
 function HotelsPageContent() {
   const searchParams = useSearchParams();
@@ -13,7 +14,13 @@ function HotelsPageContent() {
     redirect(getCanonicalModuleUrl("HOTEL"));
   }
 
-  return <ModuleHomePage module="HOTEL" />;
+  return (
+    <ResultsLayout<HotelCardItem>
+      module="HOTEL"
+      endpoint="/api/hotels"
+      renderCard={(hotel) => <HotelCard item={hotel} />}
+    />
+  );
 }
 
 export default function HotelsPage() {

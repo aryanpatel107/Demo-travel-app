@@ -10,6 +10,7 @@ import { useWishlist } from "@/components/wishlist/WishlistProvider";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { getCruises } from "@/lib/moduleDataService";
 import { handleImageError, getModulePlaceholder } from "@/lib/images";
+import { ModuleShell } from "@/components/shell/ModuleShell";
 
 function CruisesContent() {
   const router = useRouter();
@@ -126,85 +127,10 @@ function CruisesContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-20 font-body">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-sky-900 via-blue-900 to-indigo-950 py-12 px-4 sm:px-6 lg:px-8 text-white shadow-md">
-        <div className="mx-auto max-w-6xl">
-          <nav className="text-xs text-sky-200 mb-2 flex items-center gap-2">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-white font-medium">Cruises &amp; Ocean Voyages</span>
-          </nav>
-
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <span className="rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-sky-300 border border-sky-400/30">
-                🚢 Premium Cruise Vacations
-              </span>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight mt-2 text-white">
-                All-Inclusive Ocean &amp; Island Cruises
-              </h1>
-              <p className="text-xs sm:text-sm text-sky-100/80 mt-1 max-w-2xl">
-                Experience world-class sailing across Singapore, Dubai Arabian Gulf, Goa &amp; Lakshadweep, and the Mediterranean with full dining and live entertainment.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold text-sky-100 border border-white/10">
-                ⭐ {cruises.length} Curated Sailings Live
-              </span>
-            </div>
-          </div>
-
-          {/* Filter Bar */}
-          <div className="mt-8 rounded-2xl bg-white/10 backdrop-blur-md p-3 sm:p-4 border border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">
-                Search Ships &amp; Destinations
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Dubai, Cordelia, Singapore..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none shadow-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">
-                Departure Port
-              </label>
-              <select
-                value={selectedPort}
-                onChange={(e) => setSelectedPort(e.target.value)}
-                className="w-full rounded-xl bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none shadow-sm"
-              >
-                {ports.map((port) => (
-                  <option key={port} value={port}>{port === "All" ? "All Departure Ports" : port}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-sky-200 mb-1">
-                Sailing Length
-              </label>
-              <select
-                value={selectedDuration}
-                onChange={(e) => setSelectedDuration(e.target.value)}
-                className="w-full rounded-xl bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none shadow-sm"
-              >
-                <option value="All">All Durations</option>
-                <option value="short">Short Weekend Cruises (2–4 Nights)</option>
-                <option value="long">Grand Voyages (5+ Nights)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ModuleShell module="CRUISE" />
 
       {/* Main Listing Grid */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-10">
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (

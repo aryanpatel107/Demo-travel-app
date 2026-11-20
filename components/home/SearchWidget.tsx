@@ -19,6 +19,7 @@ export interface SearchWidgetProps {
   actionUrl?: string;
   module?: string;
   resolvedPrimary?: string;
+  initialValues?: Record<string, unknown>;
 }
 
 function parseDateRule(rule?: string | null): string {
@@ -43,16 +44,19 @@ function HotelSearchWidget({
   fields,
   actionUrl = "/hotels",
   resolvedPrimary = "#0284c7",
+  initialValues,
 }: {
   fields: SearchField[];
   actionUrl?: string;
   resolvedPrimary?: string;
+  initialValues?: Record<string, unknown>;
 }) {
   const { formState, setFieldValue, errors, clearFieldError, submit } =
     useSearchForm({
       fields,
       actionUrl,
       module: "HOTEL",
+      initialValues,
     });
 
   const destField = fields.find((f) => f.key === "destination");
@@ -192,6 +196,7 @@ export default function SearchWidget({
   actionUrl = "/search",
   module,
   resolvedPrimary = "#0284c7",
+  initialValues,
 }: SearchWidgetProps) {
   const router = useRouter();
   const formUid = useId();
@@ -208,27 +213,53 @@ export default function SearchWidget({
         fields={fields}
         actionUrl={actionUrl}
         resolvedPrimary={resolvedPrimary}
+        initialValues={initialValues}
       />
     );
   }
 
-  // Initialize form state from defaultRule for other modules
+  // Initialize form state from defaultRule or initialValues for other modules
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [formValues, setFormValues] = useState<Record<string, unknown>>(() => {
     const initial: Record<string, unknown> = {};
     for (const f of fields) {
-      if (f.type === "date") {
+      if (initialValues?.[f.key] !== undefined && initialValues?.[f.key] !== "") {
+        initial[f.key] = initialValues[f.key];
+      } else if (f.type === "date") {
         initial[f.key] = parseDateRule(f.defaultRule);
       } else if (f.type === "dateRange") {
         initial[`${f.key}_start`] =
-          parseDateRule(f.defaultRule) || parseDateRule("now+7d");
-        initial[`${f.key}_end`] = parseDateRule("now+8d");
+          (initialValues?.[`${f.key}_start`] as string) ||
+          parseDateRule(f.defaultRule) ||
+          parseDateRule("now+7d");
+        initial[`${f.key}_end`] =
+          (initialValues?.[`${f.key}_end`] as string) ||
+          parseDateRule("now+8d");
       } else if (f.type === "chips") {
-        initial[f.key] = f.defaultRule ? [f.defaultRule] : [];
+        if (initialValues?.[f.key]) {
+          initial[f.key] = Array.isArray(initialValues[f.key])
+            ? initialValues[f.key]
+            : String(initialValues[f.key])
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+        } else {
+          initial[f.key] = f.defaultRule ? [f.defaultRule] : [];
+        }
       } else if (f.type === "checkbox") {
-        initial[f.key] = f.defaultRule === "true";
+        initial[f.key] =
+          initialValues?.[f.key] !== undefined
+            ? String(initialValues[f.key]) === "true"
+            : f.defaultRule === "true";
       } else {
         initial[f.key] = f.defaultRule || "";
+      }
+    }
+    if (initialValues) {
+      for (const [k, v] of Object.entries(initialValues)) {
+        if (v !== undefined && v !== null && v !== "" && initial[k] === undefined) {
+          initial[k] = v;
+        }
       }
     }
     return initial;
@@ -238,7 +269,41 @@ export default function SearchWidget({
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [autocompleteQuery, setAutocompleteQuery] = useState<
     Record<string, string>
-  >({});
+  >(() => {
+    const initial: Record<string, string> = {};
+    if (initialValues) {
+      for (const [k, v] of Object.entries(initialValues)) {
+        if (typeof v === "string" && v.trim()) {
+          initial[k] = v;
+        }
+      }
+    }
+    return initial;
+  });
+
+  // Sync initialValues changes
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  useEffect(() => {
+    if (!initialValues || Object.keys(initialValues).length === 0) return;
+    setFormValues((prev) => {
+      const next = { ...prev };
+      for (const [k, v] of Object.entries(initialValues)) {
+        if (v !== undefined && v !== null && v !== "") {
+          next[k] = v;
+        }
+      }
+      return next;
+    });
+    setAutocompleteQuery((prev) => {
+      const next = { ...prev };
+      for (const [k, v] of Object.entries(initialValues)) {
+        if (typeof v === "string" && v.trim()) {
+          next[k] = v;
+        }
+      }
+      return next;
+    });
+  }, [initialValues]);
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [suggestions, setSuggestions] = useState<
     Record<string, Array<{ name: string; city?: string; country?: string }>>

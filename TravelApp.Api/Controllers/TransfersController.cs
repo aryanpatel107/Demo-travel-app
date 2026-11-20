@@ -47,10 +47,18 @@ public class TransfersController : ControllerBase
         [FromQuery] string? country = null,
         [FromQuery] string? category = null,
         [FromQuery] string? from = null,
+        [FromQuery] string? pickup = null,
+        [FromQuery] string? pickupId = null,
         [FromQuery] string? to = null,
+        [FromQuery] string? dropoff = null,
+        [FromQuery] string? dropoffId = null,
+        [FromQuery] string? date = null,
+        [FromQuery] string? time = null,
         [FromQuery] string? route = null,
         [FromQuery] string? brand = null,
         [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null,
         [FromQuery] string? sortBy = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
@@ -84,15 +92,17 @@ public class TransfersController : ControllerBase
             query = query.Where(t => t.Country.ToLower().Contains(ctry));
         }
 
-        if (!string.IsNullOrWhiteSpace(from))
+        var effectiveFrom = !string.IsNullOrWhiteSpace(pickup) ? pickup : (!string.IsNullOrWhiteSpace(from) ? from : pickupId);
+        if (!string.IsNullOrWhiteSpace(effectiveFrom) && !effectiveFrom.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var f = from.Trim().ToLower();
+            var f = effectiveFrom.Trim().ToLower();
             query = query.Where(t => t.From.Name.ToLower().Contains(f) || t.From.City.ToLower().Contains(f) || t.Route.ToLower().Contains(f) || t.Title.ToLower().Contains(f));
         }
 
-        if (!string.IsNullOrWhiteSpace(to))
+        var effectiveTo = !string.IsNullOrWhiteSpace(dropoff) ? dropoff : (!string.IsNullOrWhiteSpace(to) ? to : dropoffId);
+        if (!string.IsNullOrWhiteSpace(effectiveTo) && !effectiveTo.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var targetTo = to.Trim().ToLower();
+            var targetTo = effectiveTo.Trim().ToLower();
             query = query.Where(t => t.To.Name.ToLower().Contains(targetTo) || t.To.City.ToLower().Contains(targetTo) || t.Route.ToLower().Contains(targetTo) || t.Title.ToLower().Contains(targetTo));
         }
 
@@ -109,9 +119,14 @@ public class TransfersController : ControllerBase
             _ => query.OrderByDescending(t => t.Rating)
         };
 
-        if (limit.HasValue && limit.Value > 0)
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
         {
-            query = query.Take(limit.Value);
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
         }
 
         var results = await query.ToListAsync();

@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import useModuleHome from "@/hooks/useModuleHome";
 import SearchWidget from "@/components/home/SearchWidget";
@@ -12,12 +13,14 @@ export interface ModuleShellProps {
   module: string;
   onTabChange?: (tab: string) => void;
   resolvedPrimary?: string;
+  initialValues?: Record<string, unknown>;
 }
 
 export function ModuleShell({
   module,
   onTabChange,
   resolvedPrimary: customPrimary,
+  initialValues,
 }: ModuleShellProps) {
   const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary =
@@ -25,6 +28,24 @@ export function ModuleShell({
   const normalizedModule = normalizeModuleKey(module) || "HOTEL";
 
   const { data: layout, loading } = useModuleHome(normalizedModule);
+
+  let searchParams: ReturnType<typeof useSearchParams> | null = null;
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    searchParams = useSearchParams();
+  } catch {
+    // Graceful fallback if not inside a Suspense boundary
+  }
+
+  const effectiveInitialValues = useMemo(() => {
+    if (initialValues) return initialValues;
+    if (!searchParams) return undefined;
+    const parsed: Record<string, unknown> = {};
+    searchParams.forEach((val, key) => {
+      parsed[key] = val;
+    });
+    return Object.keys(parsed).length > 0 ? parsed : undefined;
+  }, [initialValues, searchParams]);
 
   return (
     <div className="relative w-full">
@@ -51,6 +72,7 @@ export function ModuleShell({
                 actionUrl={layout.search.actionUrl}
                 module={normalizedModule}
                 resolvedPrimary={resolvedPrimary}
+                initialValues={effectiveInitialValues}
               />
             ) : null}
           </div>

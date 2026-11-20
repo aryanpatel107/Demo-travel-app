@@ -24,10 +24,18 @@ public class RestaurantsController : ControllerBase
         [FromQuery] string? module = null,
         [FromQuery] string? city = null,
         [FromQuery] string? country = null,
+        [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? date = null,
+        [FromQuery] string? time = null,
+        [FromQuery] int? guests = null,
         [FromQuery] string? cuisine = null,
         [FromQuery] string? category = null,
         [FromQuery] string? brand = null,
-        [FromQuery] int? limit = null)
+        [FromQuery] string? sortBy = null,
+        [FromQuery] int? limit = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
 
@@ -40,7 +48,6 @@ public class RestaurantsController : ControllerBase
             }
         }
 
-
         IQueryable<RestaurantItem> query = _db.RestaurantItems.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
@@ -49,10 +56,11 @@ public class RestaurantsController : ControllerBase
             query = query.Where(r => brandAliases.Contains(r.BrandId));
         }
 
-        if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        var effectiveCity = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
+        if (!string.IsNullOrWhiteSpace(effectiveCity) && !effectiveCity.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var c = city.Trim().ToLower();
-            query = query.Where(r => r.City.ToLower().Contains(c) || r.Country.ToLower().Contains(c));
+            var c = effectiveCity.Trim().ToLower();
+            query = query.Where(r => r.City.ToLower().Contains(c) || r.Country.ToLower().Contains(c) || r.Name.ToLower().Contains(c));
         }
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -68,11 +76,21 @@ public class RestaurantsController : ControllerBase
             query = query.Where(r => r.Cuisine.ToLower().Contains(cu));
         }
 
-        query = query.OrderByDescending(r => r.Rating);
-
-        if (limit.HasValue && limit.Value > 0)
+        query = sortBy?.ToLower() switch
         {
-            query = query.Take(limit.Value);
+            "price_asc" => query.OrderBy(r => r.Price),
+            "price_desc" => query.OrderByDescending(r => r.Price),
+            _ => query.OrderByDescending(r => r.Rating)
+        };
+
+        var effLimit = limit ?? pageSize;
+        if (page.HasValue && page.Value > 1 && effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Skip((page.Value - 1) * effLimit.Value);
+        }
+        if (effLimit.HasValue && effLimit.Value > 0)
+        {
+            query = query.Take(effLimit.Value);
         }
 
         var results = await query.ToListAsync();

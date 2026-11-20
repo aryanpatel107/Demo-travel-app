@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { SearchField } from "@/types/module-home.types";
 import type { AutocompleteItem } from "./AutocompleteField";
@@ -21,11 +21,13 @@ export interface UseSearchFormOptions {
   fields: SearchField[];
   actionUrl?: string;
   module?: string;
+  initialValues?: Record<string, unknown>;
 }
 
 export function useSearchForm({
   fields,
   actionUrl = "/hotels",
+  initialValues,
 }: UseSearchFormOptions) {
   const router = useRouter();
 
@@ -40,22 +42,127 @@ export function useSearchForm({
     : addDays(today(), 1);
   const defaultEnd = addDays(defaultStart, 1);
 
+  const initDest: AutocompleteItem | null = (() => {
+    if (initialValues?.destination || initialValues?.destinationId) {
+      const destName = String(initialValues.destination || initialValues.destinationId || "");
+      const destId = String(initialValues.destinationId || initialValues.destination || "");
+      const destType = String(initialValues.destType || "City");
+      return {
+        id: destId,
+        name: destName,
+        label: destName,
+        type: destType,
+        city: destType === "City" ? destName : undefined,
+      };
+    }
+    return null;
+  })();
+
+  const initCheckIn = initialValues?.checkIn ? String(initialValues.checkIn) : defaultStart;
+  const initCheckOut = initialValues?.checkOut ? String(initialValues.checkOut) : defaultEnd;
+
+  const initOccupancy: OccupancyValue = {
+    rooms: initialValues?.rooms ? Number(initialValues.rooms) : 1,
+    adults: initialValues?.adults ? Number(initialValues.adults) : 2,
+    children: initialValues?.children !== undefined ? Number(initialValues.children) : 0,
+    childAges: initialValues?.childAges
+      ? String(initialValues.childAges)
+          .split(",")
+          .map((a) => Number(a.trim()))
+          .filter((n) => !isNaN(n))
+      : [],
+  };
+
+  const initNationality = initialValues?.nationality ? String(initialValues.nationality) : defaultNat;
+
+  const initStars = initialValues?.stars
+    ? Array.isArray(initialValues.stars)
+      ? initialValues.stars
+      : String(initialValues.stars)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+    : [];
+
+  const initTypes = initialValues?.types
+    ? Array.isArray(initialValues.types)
+      ? initialValues.types
+      : String(initialValues.types)
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+    : [];
+
   const [formState, setFormState] = useState<SearchFormState>({
-    destination: null,
-    checkIn: defaultStart,
-    checkOut: defaultEnd,
-    occupancy: {
-      rooms: 1,
-      adults: 2,
-      children: 0,
-      childAges: [],
-    },
-    nationality: defaultNat,
-    stars: [],
-    types: [],
+    destination: initDest,
+    checkIn: initCheckIn,
+    checkOut: initCheckOut,
+    occupancy: initOccupancy,
+    nationality: initNationality,
+    stars: initStars,
+    types: initTypes,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!initialValues || Object.keys(initialValues).length === 0) return;
+    setFormState((prev) => {
+      const next = { ...prev };
+      if (initialValues.destination || initialValues.destinationId) {
+        const dName = String(initialValues.destination || initialValues.destinationId || "");
+        const dId = String(initialValues.destinationId || initialValues.destination || "");
+        const dType = String(initialValues.destType || "City");
+        next.destination = {
+          id: dId,
+          name: dName,
+          label: dName,
+          type: dType,
+          city: dType === "City" ? dName : undefined,
+        };
+      }
+      if (initialValues.checkIn) next.checkIn = String(initialValues.checkIn);
+      if (initialValues.checkOut) next.checkOut = String(initialValues.checkOut);
+      if (
+        initialValues.rooms ||
+        initialValues.adults ||
+        initialValues.children !== undefined
+      ) {
+        next.occupancy = {
+          rooms: initialValues.rooms ? Number(initialValues.rooms) : next.occupancy.rooms,
+          adults: initialValues.adults ? Number(initialValues.adults) : next.occupancy.adults,
+          children:
+            initialValues.children !== undefined
+              ? Number(initialValues.children)
+              : next.occupancy.children,
+          childAges: initialValues.childAges
+            ? String(initialValues.childAges)
+                .split(",")
+                .map((a) => Number(a.trim()))
+                .filter((n) => !isNaN(n))
+            : next.occupancy.childAges,
+        };
+      }
+      if (initialValues.nationality) next.nationality = String(initialValues.nationality);
+      if (initialValues.stars) {
+        next.stars = Array.isArray(initialValues.stars)
+          ? initialValues.stars
+          : String(initialValues.stars)
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+      }
+      if (initialValues.types) {
+        next.types = Array.isArray(initialValues.types)
+          ? initialValues.types
+          : String(initialValues.types)
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean);
+      }
+      return next;
+    });
+  }, [initialValues]);
 
   const setFieldValue = useCallback(
     <K extends keyof SearchFormState>(key: K, value: SearchFormState[K]) => {
