@@ -2,27 +2,37 @@
 
 import React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import useModuleHome from "@/hooks/useModuleHome";
 import { ModuleShell } from "@/components/shell";
+import { normalizeModuleKey, parseModule } from "@/lib/navigation";
 import Section from "./Section";
 import { FeatureCards, LinkChipGroup, BannerTiles } from "./sections";
 
 export interface ModuleHomePageProps {
-  module: string;
+  module?: string;
   resolvedPrimary?: string;
 }
 
 export default function ModuleHomePage({
-  module,
+  module: propModule,
   resolvedPrimary: customPrimary,
 }: ModuleHomePageProps) {
+  const searchParams = useSearchParams();
   const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary =
     customPrimary || primaryColor || branding?.primaryColor || "#0284c7";
-  const normalizedModule = (module || "HOTEL").toUpperCase();
 
-  const { data: layout, loading, error, retry, isEmpty } = useModuleHome(normalizedModule);
+  const urlModule = parseModule(searchParams);
+  const normalizedModule =
+    (propModule ? normalizeModuleKey(propModule) : null) || urlModule;
+
+  const { data: layout, loading, error, retry, isEmpty } =
+    useModuleHome(normalizedModule);
+
+  const isWrongModule =
+    Boolean(layout && layout.module?.toUpperCase() !== normalizedModule);
 
   // Active sections sorted by order
   const activeSections = [...(layout?.sections || [])]
@@ -36,13 +46,18 @@ export default function ModuleHomePage({
     >
       {/* 1. Unified Shell (Hero + ModuleTabs + SearchWidget) */}
       <ModuleShell
+        key={normalizedModule}
         module={normalizedModule}
         resolvedPrimary={resolvedPrimary}
       />
 
       {/* 2. Module Sections Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 sm:mt-12 space-y-12">
-        {loading && !layout ? (
+      <main
+        key={normalizedModule}
+        data-sections-module={normalizedModule}
+        className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 sm:mt-12 space-y-12"
+      >
+        {loading || isWrongModule || !layout ? (
           <div className="space-y-8 animate-pulse">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[1, 2, 3, 4].map((i) => (
@@ -50,13 +65,13 @@ export default function ModuleHomePage({
               ))}
             </div>
           </div>
-        ) : error || !layout ? (
+        ) : error ? (
           <div className="min-h-[30vh] flex flex-col items-center justify-center px-4 text-center">
             <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center text-xl mb-3">
               ⚠️
             </div>
             <h2 className="text-lg font-bold text-slate-900 mb-1">
-              Failed to load {module} sections
+              Failed to load {normalizedModule} sections
             </h2>
             <p className="text-xs text-slate-500 max-w-md mb-4 leading-relaxed">
               {error?.message ||
@@ -77,7 +92,7 @@ export default function ModuleHomePage({
               📭
             </div>
             <h2 className="text-lg font-bold text-slate-900 mb-1">
-              No active sections found for {module}
+              No active sections found for {normalizedModule}
             </h2>
             <p className="text-xs text-slate-500 max-w-md mb-4 leading-relaxed">
               The layout configuration currently has no published sections for this category.

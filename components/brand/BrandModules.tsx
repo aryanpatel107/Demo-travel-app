@@ -30,7 +30,7 @@ const DEFAULT_ICONS: Record<string, string> = {
 
 export default function BrandModules() {
   const { branding, remoteConfig, primaryColor } = useAppConfig();
-  const [activeTab, setActiveTab] = useState<string | null>(null);
+  const [selectedModuleCode, setSelectedModuleCode] = useState<string | null>(null);
 
   const rawModules = (
     Array.isArray(branding.modules) && branding.modules.length > 0
@@ -87,13 +87,13 @@ export default function BrandModules() {
                   ? effectiveIcon
                   : `${base.replace(/\/?$/, "/")}${effectiveIcon.replace(/^\//, "")}`)
               : null;
-            const isSelected = activeTab === code;
+            const isSelected = selectedModuleCode === code;
 
             return (
               <Link
                 key={`module-${index}-${module.serviceTypeId ?? module.serviceCode}`}
                 href={`/trips/create?service=${encodeURIComponent(code)}`}
-                onClick={() => setActiveTab(code)}
+                onClick={() => setSelectedModuleCode(code)}
                 className={`group flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
                   isSelected
                     ? "border-slate-400 bg-slate-50 shadow"

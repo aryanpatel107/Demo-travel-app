@@ -13,6 +13,8 @@ import {
   saveModuleScroll,
   restoreModuleScroll,
   VALID_MODULES,
+  parseModule,
+  moduleHref,
 } from "@/lib/navigation";
 import Section from "@/components/home/Section";
 import { FeatureCards, LinkChipGroup } from "@/components/home/sections";
@@ -431,31 +433,42 @@ function ModuleTabIcon({
 }
 
 function HomeModuleSections({
-  activeTab,
+  module,
   resolvedPrimary,
 }: {
-  activeTab: string;
+  module: string;
   resolvedPrimary: string;
 }) {
-  const { data: layout, loading } = useModuleHome(activeTab);
+  const normalized = normalizeModuleKey(module) || "HOTEL";
+  const { data: layout, loading } = useModuleHome(normalized);
 
-  if (loading) {
+  const isWrongModule = Boolean(
+    layout && layout.module?.toUpperCase() !== normalized
+  );
+
+  if (loading || isWrongModule || !layout) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 py-6">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="aspect-4/3 bg-slate-100 rounded-2xl animate-pulse" />
+          <div
+            key={i}
+            className="aspect-4/3 bg-slate-100 rounded-2xl animate-pulse"
+          />
         ))}
       </div>
     );
   }
 
-  if (!layout) return null;
   const activeSections = (layout.sections || [])
     .filter((s) => s.isActive)
     .sort((a, b) => a.order - b.order);
 
   return (
-    <div className="space-y-12">
+    <main
+      key={normalized}
+      data-sections-module={normalized}
+      className="space-y-12"
+    >
       {activeSections.map((section) => (
         <Section
           key={section.id}
@@ -464,12 +477,18 @@ function HomeModuleSections({
         />
       ))}
       {layout.featureCards?.length > 0 && (
-        <FeatureCards items={layout.featureCards} resolvedPrimary={resolvedPrimary} />
+        <FeatureCards
+          items={layout.featureCards}
+          resolvedPrimary={resolvedPrimary}
+        />
       )}
       {layout.linkGroups?.length > 0 && (
-        <LinkChipGroup items={layout.linkGroups} resolvedPrimary={resolvedPrimary} />
+        <LinkChipGroup
+          items={layout.linkGroups}
+          resolvedPrimary={resolvedPrimary}
+        />
       )}
-    </div>
+    </main>
   );
 }
 
@@ -602,19 +621,7 @@ function HomePageContent() {
   );
 
   const searchParams = useSearchParams();
-  const queryModule = useMemo(() => {
-    return normalizeModuleKey(searchParams?.get("module") || searchParams?.get("tab"));
-  }, [searchParams]);
-
-  // URL is the single source of truth for the active module
-  const [activeTab, setActiveTab] = useState<string>(() => queryModule || "HOTEL");
-
-  // Keep activeTab strictly in sync with URL searchParams (browser back/forward, deep links)
-  useEffect(() => {
-    if (queryModule && queryModule !== activeTab) {
-      setActiveTab(queryModule);
-    }
-  }, [queryModule, activeTab]);
+  const currentModule = parseModule(searchParams);
 
   // Sync with Navbar or external module switch events
   useEffect(() => {
@@ -622,22 +629,18 @@ function HomePageContent() {
       const ce = e as CustomEvent<{ module: string }>;
       const mapped = normalizeModuleKey(ce.detail?.module);
       if (mapped) {
-        saveModuleScroll(activeTab);
-        setActiveTab(mapped);
-        const newUrl = mapped === "HOTEL" ? "/" : `/?module=${mapped}`;
-        if (typeof window !== "undefined") {
-          window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, "", newUrl);
-        }
+        saveModuleScroll(currentModule);
+        router.replace(moduleHref(mapped), { scroll: false });
       }
     };
     window.addEventListener("tripgo_module_change", handleCustomModule);
     return () => window.removeEventListener("tripgo_module_change", handleCustomModule);
-  }, [activeTab]);
+  }, [currentModule, router]);
 
   // Restore scroll position when returning from detail page or switching module
   useEffect(() => {
-    restoreModuleScroll(activeTab);
-  }, [activeTab]);
+    restoreModuleScroll(currentModule);
+  }, [currentModule]);
 
   const [userTrips, setUserTrips] = useState<BookedTripItem[]>([]);
   const [loadingUserTrips, setLoadingUserTrips] = useState(false);
@@ -662,7 +665,7 @@ function HomePageContent() {
     return () => {
       isMounted = false;
     };
-  }, [user, activeTab]);
+  }, [user, currentModule]);
 
 
   // Search State for TravelPro brand forms
@@ -693,13 +696,13 @@ function HomePageContent() {
   const [heroPaused, setHeroPaused] = useState(false);
 
   const currentModuleBanners = useMemo(() => {
-    const code = activeTab.toUpperCase();
+    const code = currentModule.toUpperCase();
     return TRIPGO_MODULE_BANNERS[code] || TRIPGO_MODULE_BANNERS.TOUR;
-  }, [activeTab]);
+  }, [currentModule]);
 
   useEffect(() => {
     setCurrentBannerIndex(0);
-  }, [activeTab]);
+  }, [currentModule]);
 
   useEffect(() => {
     if (activeBrandKey !== "travelpro" || heroPaused) return;
@@ -724,7 +727,7 @@ function HomePageContent() {
   // Dynamic SQL Backend Inventory Filter (100% Live)
   const filteredDemoItems = useMemo(() => {
     return liveDemoItems.filter((item) => {
-      const tabUpper = activeTab.toUpperCase();
+      const tabUpper = currentModule.toUpperCase();
       const codeUpper = item.moduleCode.toUpperCase();
       const matchesModule =
         tabUpper === codeUpper ||
@@ -750,7 +753,7 @@ function HomePageContent() {
       }
 
       // Query filter
-      const queryTarget = activeTab.includes("FLIGHT") ? toCity : destination;
+      const queryTarget = currentModule.includes("FLIGHT") ? toCity : destination;
       if (queryTarget.trim()) {
         const q = queryTarget.toLowerCase().trim();
         const matchesQuery =
@@ -773,7 +776,7 @@ function HomePageContent() {
 
       return true;
     });
-  }, [liveDemoItems, activeTab, activeBrandKey, destination, toCity, selectedStar, selectedCategory]);
+  }, [liveDemoItems, currentModule, activeBrandKey, destination, toCity, selectedStar, selectedCategory]);
 
   const featuredIds = useMemo(() => {
     return new Set([
@@ -964,19 +967,15 @@ function HomePageContent() {
                 const code = String(m.serviceCode ?? m.code ?? "").toUpperCase();
                 const serviceName = String(m.serviceName ?? m.name ?? "Service");
                 const iconUrl = m.serviceIcon || (typeof m.icon === "string" ? m.icon : "");
-                const isActive = activeTab === code;
+                const isActive = currentModule === code;
 
                 return (
                   <button
                     key={`module-${index}-${code}`}
                     type="button"
                     onClick={() => {
-                      saveModuleScroll(activeTab);
-                      setActiveTab(code);
-                      const newUrl = code === "HOTEL" ? "/" : `/?module=${code}`;
-                      if (typeof window !== "undefined") {
-                        window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, "", newUrl);
-                      }
+                      saveModuleScroll(currentModule);
+                      router.replace(moduleHref(code), { scroll: false });
                       setIsSearching(true);
                       setTimeout(() => setIsSearching(false), 200);
                     }}
@@ -1011,7 +1010,7 @@ function HomePageContent() {
           </div>
 
           {/* Module-Specific Search Form Fields for TripGoAsia */}
-          {activeTab === "CARRENTAL" ? (
+          {currentModule === "CARRENTAL" ? (
               /* --- TRIPGOASIA CAR RENTAL SEARCH --- */
               <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="flex flex-col">
@@ -1094,7 +1093,7 @@ function HomePageContent() {
                   </button>
                 </div>
               </div>
-            ) : activeTab === "TRANSFER" ? (
+            ) : currentModule === "TRANSFER" ? (
               /* --- TRIPGOASIA AIRPORT TRANSFERS SEARCH --- */
               <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="flex flex-col">
@@ -1177,7 +1176,7 @@ function HomePageContent() {
                   </button>
                 </div>
               </div>
-            ) : activeTab === "HOTEL" ? (
+            ) : currentModule === "HOTEL" ? (
               /* --- TRIPGOASIA HOTELS SEARCH --- */
               <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="flex flex-col">
@@ -1264,7 +1263,7 @@ function HomePageContent() {
                   </button>
                 </div>
               </div>
-            ) : activeTab === "PACKAGE" ? (
+            ) : currentModule === "PACKAGE" ? (
               /* --- TRIPGOASIA HOLIDAYS SEARCH --- */
               <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="flex flex-col">
@@ -1461,8 +1460,8 @@ function HomePageContent() {
       ) : (
         /* Default Brand (Wanderly / GujjuTours): Unified Module Shell */
         <ModuleShell
-          module={activeTab}
-          onTabChange={setActiveTab}
+          key={currentModule}
+          module={currentModule}
           resolvedPrimary={resolvedPrimary}
         />
       )}
@@ -1487,7 +1486,7 @@ function HomePageContent() {
       {activeBrandKey === "wanderly" && (
         <section className="mx-auto mt-8 sm:mt-10 max-w-6xl px-4 sm:px-6 space-y-10">
           {/* GujjuTours Trips Hub for Tour */}
-          {activeTab === "TOUR" && (
+          {currentModule === "TOUR" && (
             <div className="rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-50/70 via-white to-blue-50/70 p-4 sm:p-6 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
@@ -1588,7 +1587,8 @@ function HomePageContent() {
           )}
 
           <HomeModuleSections
-            activeTab={activeTab}
+            key={currentModule}
+            module={currentModule}
             resolvedPrimary={resolvedPrimary}
           />
         </section>
@@ -1599,7 +1599,7 @@ function HomePageContent() {
           ======================================================== */}
       {activeBrandKey === "travelpro" && (
         <TravelProModuleSections
-          activeTab={activeTab}
+          activeTab={currentModule}
           resolvedPrimary={resolvedPrimary}
           demoItems={liveDemoItems}
           onSelectCityFilter={(city) => {

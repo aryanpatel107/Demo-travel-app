@@ -15,6 +15,7 @@ import {
   LANGUAGES as LOCALIZED_LANGUAGES,
 } from "@/components/localization/LocalizationContext";
 import { triggerToast } from "@/components/ui/Toast";
+import { moduleHref } from "@/lib/navigation";
 
 const LANGUAGES = [
   { code: "EN", label: "English", flag: "🇬🇧" },
@@ -283,14 +284,12 @@ export default function Navbar() {
   const handleTripGoModuleClick = (code: string, href: string) => {
     setActiveTripGoModule(code);
     if (pathname === "/") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("module", code);
-      window.history.replaceState({}, "", url.toString());
+      router.replace(moduleHref(code), { scroll: false });
       window.dispatchEvent(
         new CustomEvent("tripgo_module_change", { detail: { module: code } })
       );
     } else {
-      router.push(`${href}?module=${code}`);
+      router.push(moduleHref(code));
     }
   };
 

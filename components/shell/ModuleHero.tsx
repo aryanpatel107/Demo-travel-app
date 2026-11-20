@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { normalizeModuleKey } from "@/lib/navigation";
 
 export interface ModuleHeroScene {
@@ -85,68 +85,128 @@ export interface ModuleHeroProps {
   module: string;
 }
 
+interface HeroLayer {
+  module: string;
+  scene: ModuleHeroScene;
+}
+
 export function ModuleHero({ module }: ModuleHeroProps) {
   const norm = normalizeModuleKey(module) || "HOTEL";
-  const scene = GUJJU_MODULE_HERO_SCENES[norm] || GUJJU_MODULE_HERO_SCENES.HOTEL;
-  const isHotel = norm === "HOTEL" && Boolean(scene.videoUrl);
+  const [activeLayer, setActiveLayer] = useState<HeroLayer>(() => ({
+    module: norm,
+    scene: GUJJU_MODULE_HERO_SCENES[norm] || GUJJU_MODULE_HERO_SCENES.HOTEL,
+  }));
+  const [outgoingLayer, setOutgoingLayer] = useState<HeroLayer | null>(null);
+
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    const nextScene =
+      GUJJU_MODULE_HERO_SCENES[norm] || GUJJU_MODULE_HERO_SCENES.HOTEL;
+
+    if (norm !== activeLayer.module) {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+      setOutgoingLayer(activeLayer);
+      setActiveLayer({ module: norm, scene: nextScene });
+
+      // Fallback: unmount outgoing layer after 600ms if transitionend didn't fire
+      timerRef.current = setTimeout(() => {
+        setOutgoingLayer(null);
+        timerRef.current = null;
+      }, 600);
+    }
+  }, [norm, activeLayer]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const renderMedia = (layer: HeroLayer, isOutgoing: boolean) => {
+    const isHotel = layer.module === "HOTEL" && Boolean(layer.scene.videoUrl);
+
+    return (
+      <div
+        key={`hero-layer-${layer.module}`}
+        onTransitionEnd={() => {
+          if (isOutgoing) {
+            if (timerRef.current) {
+              clearTimeout(timerRef.current);
+              timerRef.current = null;
+            }
+            setOutgoingLayer(null);
+          }
+        }}
+        className={`absolute inset-0 z-0 overflow-hidden bg-slate-900 transition-opacity duration-500 ${
+          isOutgoing ? "opacity-0 pointer-events-none" : "opacity-100"
+        }`}
+      >
+        {isHotel ? (
+          <>
+            <img
+              src={layer.scene.underlayImage}
+              alt={layer.scene.accent}
+              onError={(e) => {
+                e.currentTarget.src = layer.scene.fallbackImage;
+              }}
+              className="hotel-hero-underlay brightness-[0.92]"
+            />
+            <video
+              key="hotel-gujju-video-clip"
+              autoPlay
+              muted
+              loop
+              playsInline
+              // @ts-ignore
+              webkit-playsinline="true"
+              preload="auto"
+              className="hotel-hero-video brightness-[0.95]"
+              onCanPlay={(e) => {
+                e.currentTarget.muted = true;
+                const p = e.currentTarget.play();
+                if (p !== undefined) p.catch(() => {});
+              }}
+            >
+              <source src={layer.scene.videoUrl} type="video/mp4" />
+              {layer.scene.backupVideoUrl && (
+                <source src={layer.scene.backupVideoUrl} type="video/mp4" />
+              )}
+            </video>
+            <div className="pointer-events-none absolute bottom-0 z-10 h-16 w-full bg-gradient-to-t from-black/50 to-transparent sm:hidden" />
+            <div className="absolute inset-0 z-20 bg-gradient-to-b from-black/35 via-transparent to-black/55 pointer-events-none" />
+          </>
+        ) : (
+          <>
+            <img
+              key={`module-bg-${layer.module}-${layer.scene.underlayImage}`}
+              src={layer.scene.underlayImage}
+              alt={layer.scene.badge}
+              onError={(e) => {
+                e.currentTarget.src = layer.scene.fallbackImage;
+              }}
+              className="h-full w-full object-cover object-center brightness-[0.88] transition-all duration-500"
+            />
+            <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/50 via-black/25 to-black/60 pointer-events-none" />
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const isHotel = activeLayer.module === "HOTEL" && Boolean(activeLayer.scene.videoUrl);
 
   return (
-    <section className="relative w-full overflow-hidden bg-slate-900">
-      {/* Background Layer: Real Running World Travel Clip for HOTEL module, or high-res Image for all other modules */}
-      {isHotel ? (
-        <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
-          {/* Underlay image guarantees NO BLACK SCREEN under any condition */}
-          <img
-            src={scene.underlayImage}
-            alt={scene.accent}
-            onError={(e) => {
-              e.currentTarget.src = scene.fallbackImage;
-            }}
-            className="hotel-hero-underlay brightness-[0.92]"
-          />
-
-          {/* Live Video Clip: Plays seamlessly over underlay for HOTEL module */}
-          <video
-            key="hotel-gujju-video-clip"
-            autoPlay
-            muted
-            loop
-            playsInline
-            // @ts-ignore
-            webkit-playsinline="true"
-            preload="auto"
-            className="hotel-hero-video brightness-[0.95]"
-            onCanPlay={(e) => {
-              e.currentTarget.muted = true;
-              const p = e.currentTarget.play();
-              if (p !== undefined) p.catch(() => {});
-            }}
-          >
-            <source src={scene.videoUrl} type="video/mp4" />
-            {scene.backupVideoUrl && (
-              <source src={scene.backupVideoUrl} type="video/mp4" />
-            )}
-          </video>
-
-          {/* Ambient vignette and readable gradient overlay matching GujjuTours */}
-          <div className="pointer-events-none absolute bottom-0 z-10 h-16 w-full bg-gradient-to-t from-black/50 to-transparent sm:hidden" />
-          <div className="absolute inset-0 z-20 bg-gradient-to-b from-black/35 via-transparent to-black/55 pointer-events-none" />
-        </div>
-      ) : (
-        <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900">
-          {/* Dynamic Module Background Image */}
-          <img
-            key={`module-bg-${norm}-${scene.underlayImage}`}
-            src={scene.underlayImage}
-            alt={scene.badge}
-            onError={(e) => {
-              e.currentTarget.src = scene.fallbackImage;
-            }}
-            className="h-full w-full object-cover object-center brightness-[0.88] transition-all duration-500"
-          />
-          <div className="absolute inset-0 z-10 bg-gradient-to-b from-black/50 via-black/25 to-black/60 pointer-events-none" />
-        </div>
-      )}
+    <section
+      className="relative w-full overflow-hidden bg-slate-900"
+      data-hero-module={activeLayer.module}
+    >
+      {outgoingLayer && renderMedia(outgoingLayer, true)}
+      {renderMedia(activeLayer, false)}
 
       {/* Hero Text */}
       <div
@@ -159,10 +219,10 @@ export function ModuleHero({ module }: ModuleHeroProps) {
         {!isHotel && (
           <div className="mb-2">
             <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-3xl md:text-4xl text-left">
-              {scene.title || "Explore more. Worry less."}
+              {activeLayer.scene.title || "Explore more. Worry less."}
             </h1>
             <p className="mt-1 sm:mt-1.5 font-black text-[#f59e0b] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-xl sm:text-2xl md:text-3xl text-left">
-              {scene.accent || "Travel With Confidence"}
+              {activeLayer.scene.accent || "Travel With Confidence"}
             </p>
           </div>
         )}

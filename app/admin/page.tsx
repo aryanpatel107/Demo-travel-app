@@ -39,7 +39,7 @@ interface UnifiedInventoryItem {
 
 export default function AdminDashboardPage() {
   const { branding, primaryColor, brandKey } = useAppConfig();
-  const [activeTab, setActiveTab] = useState<"leads" | "bookings" | "inventory">("leads");
+  const [adminTab, setAdminTab] = useState<"leads" | "bookings" | "inventory">("leads");
 
   const isTripGo = brandKey === "travelpro" || branding.name?.toLowerCase().includes("tripgo");
   const resolvedPrimary = isTripGo ? "#FF932C" : primaryColor || branding.primaryColor || "#2882c5";
@@ -354,9 +354,9 @@ export default function AdminDashboardPage() {
         <div className="mx-auto max-w-7xl mt-6 flex gap-2 border-b border-slate-800 overflow-x-auto no-scrollbar">
           <button
             type="button"
-            onClick={() => setActiveTab("leads")}
+            onClick={() => setAdminTab("leads")}
             className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "leads"
+              adminTab === "leads"
                 ? "border-[#FF932C] text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
@@ -370,9 +370,9 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("bookings")}
+            onClick={() => setAdminTab("bookings")}
             className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "bookings"
+              adminTab === "bookings"
                 ? "border-emerald-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
@@ -386,9 +386,9 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("inventory")}
+            onClick={() => setAdminTab("inventory")}
             className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === "inventory"
+              adminTab === "inventory"
                 ? "border-sky-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
@@ -409,7 +409,7 @@ export default function AdminDashboardPage() {
         {/* ========================================================
             TAB 1: CUSTOMER INQUIRIES & LEADS INBOX
             ======================================================== */}
-        {activeTab === "leads" && (
+        {adminTab === "leads" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>
@@ -550,7 +550,7 @@ export default function AdminDashboardPage() {
         {/* ========================================================
             TAB 2: BOOKINGS & VOUCHERS
             ======================================================== */}
-        {activeTab === "bookings" && (
+        {adminTab === "bookings" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>
@@ -677,7 +677,7 @@ export default function AdminDashboardPage() {
         {/* ========================================================
             TAB 3: PRODUCT INVENTORY (All 5 Modules)
             ======================================================== */}
-        {activeTab === "inventory" && (
+        {adminTab === "inventory" && (
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div>

@@ -1,34 +1,63 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import useModuleHome from "@/hooks/useModuleHome";
 import SearchWidget from "@/components/home/SearchWidget";
 import { ModuleHero } from "./ModuleHero";
 import { ModuleTabs } from "./ModuleTabs";
-import { normalizeModuleKey } from "@/lib/navigation";
+import { normalizeModuleKey, parseModule, moduleHref } from "@/lib/navigation";
 
 export interface ModuleShellProps {
-  module: string;
+  module?: string;
   onTabChange?: (tab: string) => void;
   resolvedPrimary?: string;
   initialValues?: Record<string, unknown>;
 }
 
 export function ModuleShell({
-  module,
+  module: propModule,
   onTabChange,
   resolvedPrimary: customPrimary,
   initialValues,
 }: ModuleShellProps) {
-  const { branding, primaryColor } = useAppConfig();
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary =
     customPrimary || primaryColor || branding?.primaryColor || "#0284c7";
-  const normalizedModule = normalizeModuleKey(module) || "HOTEL";
+
+  const urlModule = parseModule(searchParams);
+  const normalizedModule =
+    (propModule ? normalizeModuleKey(propModule) : null) || urlModule;
+
+  if (process.env.NODE_ENV !== "production" && propModule) {
+    const normProp = normalizeModuleKey(propModule);
+    if (normProp && normProp !== urlModule) {
+      console.error(
+        `[ModuleShell] Module mismatch: prop="${normProp}" vs url="${urlModule}"`
+      );
+    }
+  }
 
   const { data: layout, loading } = useModuleHome(normalizedModule);
+
+  // Dev-only guard: if shell module, URL module, or layout module differ, console.error with the three values
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") {
+      const shellMod = normalizedModule;
+      const urlMod = parseModule(searchParams);
+      const layoutMod = layout?.module
+        ? normalizeModuleKey(layout.module)
+        : null;
+      if (layoutMod && (shellMod !== urlMod || layoutMod !== urlMod)) {
+        console.error(
+          `[ModuleShell Guard] Module mismatch detected! urlModule="${urlMod}", shellModule="${shellMod}", layoutModule="${layoutMod}"`
+        );
+      }
+    }
+  }, [normalizedModule, searchParams, layout?.module]);
 
   const effectiveInitialValues = useMemo(() => {
     if (initialValues) return initialValues;
@@ -41,17 +70,20 @@ export function ModuleShell({
   }, [initialValues, searchParams]);
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full" data-shell-module={normalizedModule}>
       {/* 1. Unified Multi-Scene Module Hero */}
-      <ModuleHero module={normalizedModule} />
+      <ModuleHero key={normalizedModule} module={normalizedModule} />
 
       {/* 2. Overlapping Module Search Shell Card */}
       <section className="relative z-30 mx-auto -mt-6 sm:-mt-8 md:-mt-10 max-w-6xl px-4 sm:px-6">
         <div className="rounded-2xl md:rounded-3xl border border-slate-100/90 bg-white p-4 sm:p-7 shadow-2xl backdrop-blur-md">
           {/* Single Module Tab Bar */}
           <ModuleTabs
-            activeTab={normalizedModule}
-            onTabChange={onTabChange}
+            activeModule={normalizedModule}
+            onTabClick={(key) => {
+              onTabChange?.(key);
+              router.replace(moduleHref(key), { scroll: false });
+            }}
             resolvedPrimary={resolvedPrimary}
           />
 
@@ -61,9 +93,11 @@ export function ModuleShell({
               <div className="h-28 bg-slate-100 rounded-2xl animate-pulse" />
             ) : layout?.search?.fields ? (
               <SearchWidget
+                key={normalizedModule}
+                module={normalizedModule}
+                submitLabel={layout.search?.submitLabel}
                 fields={layout.search.fields}
                 actionUrl={layout.search.actionUrl}
-                module={normalizedModule}
                 resolvedPrimary={resolvedPrimary}
                 initialValues={effectiveInitialValues}
               />

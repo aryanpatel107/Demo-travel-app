@@ -12,6 +12,7 @@ export interface SingleDatePickerProps {
   value?: string;
   onChange: (iso: string) => void;
   required?: boolean;
+  hideInnerLabel?: boolean;
   error?: string | null;
 }
 
@@ -21,6 +22,7 @@ export default function SingleDatePicker({
   value = "",
   onChange,
   required = false,
+  hideInnerLabel = false,
   error,
 }: SingleDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -49,9 +51,11 @@ export default function SingleDatePicker({
       }`}
     >
       <div className="flex flex-col min-w-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          {label} {required && <span className="text-rose-500">*</span>}
-        </span>
+        {!hideInnerLabel && (
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            {label} {required && <span className="text-rose-500">*</span>}
+          </span>
+        )}
         <span
           className={`truncate text-xs sm:text-sm font-semibold ${
             value ? "text-slate-900" : "text-slate-400"

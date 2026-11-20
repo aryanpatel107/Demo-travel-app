@@ -1,30 +1,35 @@
 "use client";
 
 import React, { useRef } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import {
   normalizeModuleKey,
   saveModuleScroll,
   resolveBrandModules,
   DEFAULT_ICONS,
-  getCanonicalModuleUrl,
+  moduleHref,
+  parseModule,
   ServiceModuleItem,
 } from "@/lib/navigation";
 
 export interface ModuleTabsProps {
-  activeTab: string;
+  activeTab?: string;
+  activeModule?: string;
   onTabChange?: (tab: string) => void;
+  onTabClick?: (tab: string) => void;
   resolvedPrimary?: string;
 }
 
 export function ModuleTabs({
   activeTab,
+  activeModule,
   onTabChange,
+  onTabClick,
   resolvedPrimary: customPrimary,
 }: ModuleTabsProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const tabsScrollRef = useRef<HTMLDivElement>(null);
   const { remoteConfig, branding, brandKey, primaryColor } = useAppConfig();
   const resolvedPrimary =
@@ -36,25 +41,19 @@ export function ModuleTabs({
     branding?.modules as ServiceModuleItem[] | undefined
   );
 
-  const normalizedActive = normalizeModuleKey(activeTab) || "HOTEL";
+  const urlModule = parseModule(searchParams);
+  const normalizedActive =
+    normalizeModuleKey(activeModule || activeTab) || urlModule;
 
   const handleTabClick = (code: string) => {
-    saveModuleScroll(activeTab);
-    onTabChange?.(code);
-
-    const targetUrl = getCanonicalModuleUrl(code);
-    const isHomePage = pathname === "/" || pathname === "";
-
-    if (typeof window !== "undefined") {
-      if (isHomePage) {
-        window.history.replaceState(
-          { ...window.history.state, as: targetUrl, url: targetUrl },
-          "",
-          targetUrl
-        );
-      } else {
-        router.push(targetUrl);
-      }
+    saveModuleScroll(normalizedActive);
+    if (onTabClick) {
+      onTabClick(code);
+    } else if (onTabChange) {
+      onTabChange(code);
+      router.replace(moduleHref(code), { scroll: false });
+    } else {
+      router.replace(moduleHref(code), { scroll: false });
     }
   };
 

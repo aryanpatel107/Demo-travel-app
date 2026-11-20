@@ -18,8 +18,30 @@ export interface SearchWidgetProps {
   fields: SearchField[];
   actionUrl?: string;
   module?: string;
+  submitLabel?: string | null;
   resolvedPrimary?: string;
   initialValues?: Record<string, unknown>;
+}
+
+function resolveSubmitLabel(
+  explicitLabel?: string | null,
+  module?: string,
+  defaultFallback?: string
+): string {
+  if (explicitLabel && explicitLabel.trim()) return explicitLabel.trim();
+  const norm = (module || "HOTEL").toUpperCase();
+  const moduleLabels: Record<string, string> = {
+    HOTEL: "Search Hotels",
+    TOUR: "Search Tours",
+    PACKAGE: "Search Packages",
+    FLIGHT: "Search Flights",
+    TRANSFER: "Search Transfers",
+    VISA: "Check Visa Requirements",
+    RESTAURANT: "Find Restaurants",
+    CRUISE: "Search Cruises",
+    BUILDPACKAGE: "Build Custom Package",
+  };
+  return moduleLabels[norm] || defaultFallback || `Search ${norm.charAt(0) + norm.slice(1).toLowerCase()}s`;
 }
 
 function parseDateRule(rule?: string | null): string {
@@ -43,11 +65,13 @@ function parseDateRule(rule?: string | null): string {
 function HotelSearchWidget({
   fields,
   actionUrl = "/hotels",
+  submitLabel,
   resolvedPrimary = "#0284c7",
   initialValues,
 }: {
   fields: SearchField[];
   actionUrl?: string;
+  submitLabel?: string | null;
   resolvedPrimary?: string;
   initialValues?: Record<string, unknown>;
 }) {
@@ -72,9 +96,12 @@ function HotelSearchWidget({
   const starsField = fields.find((f) => f.key === "stars");
   const typesField = fields.find((f) => f.key === "types");
 
+  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, "HOTEL", "Search Hotels");
+
   return (
     <div
       data-search-widget="true"
+      data-search-module="HOTEL"
       className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900"
     >
       <form onSubmit={submit} className="space-y-4">
@@ -102,9 +129,19 @@ function HotelSearchWidget({
 
           {/* 2. Dates DateRangePicker: lg:col-span-3 */}
           <div className="col-span-1 md:col-span-1 lg:col-span-3">
+            <label
+              htmlFor="hotel-search-dates"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+            >
+              {datesField?.label || "Check-in – Check-out"}
+              {(datesField?.required ?? true) && (
+                <span className="text-rose-500 ml-0.5">*</span>
+              )}
+            </label>
             <DateRangePicker
               id="hotel-search-dates"
               label={datesField?.label || "Check-in – Check-out"}
+              hideInnerLabel={true}
               startIso={formState.checkIn}
               endIso={formState.checkOut}
               required={datesField?.required ?? true}
@@ -120,9 +157,19 @@ function HotelSearchWidget({
 
           {/* 3. Occupancy Popover: lg:col-span-3 */}
           <div className="col-span-1 md:col-span-1 lg:col-span-3">
+            <label
+              htmlFor="hotel-search-occupancy"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+            >
+              {occField?.label || "Guests & Rooms"}
+              {(occField?.required ?? true) && (
+                <span className="text-rose-500 ml-0.5">*</span>
+              )}
+            </label>
             <OccupancyPopover
               id="hotel-search-occupancy"
               label={occField?.label || "Guests & Rooms"}
+              hideInnerLabel={true}
               value={formState.occupancy}
               rules={occField?.rules ?? undefined}
               required={occField?.required ?? true}
@@ -133,9 +180,19 @@ function HotelSearchWidget({
 
           {/* 4. Guest Nationality: lg:col-span-2 */}
           <div className="col-span-1 md:col-span-2 lg:col-span-2">
+            <label
+              htmlFor="hotel-search-nationality"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+            >
+              {natField?.label || "Guest Nationality"}
+              {(natField?.required ?? false) && (
+                <span className="text-rose-500 ml-0.5">*</span>
+              )}
+            </label>
             <NationalitySelect
               id="hotel-search-nationality"
               label={natField?.label || "Guest Nationality"}
+              hideInnerLabel={true}
               value={formState.nationality}
               dataSource={natField?.dataSource || "/api/countries"}
               rules={natField?.rules ?? undefined}
@@ -175,11 +232,12 @@ function HotelSearchWidget({
           <div className="flex justify-end pt-2 lg:pt-0">
             <button
               type="submit"
+              data-submit-label={resolvedCtaLabel}
               className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
               style={{ backgroundColor: resolvedPrimary }}
             >
               <span>🏨</span>
-              <span>Search Hotels</span>
+              <span>{resolvedCtaLabel}</span>
             </button>
           </div>
         </div>
@@ -195,11 +253,24 @@ function GenericSearchWidget({
   fields,
   actionUrl = "/search",
   module,
+  submitLabel,
   resolvedPrimary = "#0284c7",
   initialValues,
 }: SearchWidgetProps) {
   const router = useRouter();
   const formUid = useId();
+  const autocompleteAbortRef = useRef<AbortController | null>(null);
+
+  // Cancel any inflight autocomplete request when module changes or on unmount
+  useEffect(() => {
+    return () => {
+      if (autocompleteAbortRef.current) {
+        autocompleteAbortRef.current.abort();
+      }
+    };
+  }, [module]);
+
+  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, module, "Search Experiences");
 
   // Initialize form state from defaultRule or initialValues for other modules
   const [formValues, setFormValues] = useState<Record<string, unknown>>(() => {
@@ -329,6 +400,11 @@ function GenericSearchWidget({
       return;
     }
 
+    if (autocompleteAbortRef.current) {
+      autocompleteAbortRef.current.abort();
+    }
+    autocompleteAbortRef.current = new AbortController();
+
     try {
       const apiBase =
         process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
@@ -341,7 +417,10 @@ function GenericSearchWidget({
         ? endpoint
         : `${apiBase}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
-      const res = await fetch(url, { headers: { "X-Brand": "wanderly" } });
+      const res = await fetch(url, {
+        signal: autocompleteAbortRef.current.signal,
+        headers: { "X-Brand": "wanderly" },
+      });
       if (res.ok) {
         const text = await res.text();
         if (text && text.trim()) {
@@ -351,7 +430,10 @@ function GenericSearchWidget({
           setActiveDropdown(field.key);
         }
       }
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
       // Ignore network errors on suggest typing
     }
   };
@@ -379,6 +461,7 @@ function GenericSearchWidget({
     <div
       ref={dropdownRef}
       data-search-widget="true"
+      data-search-module={module || "SEARCH"}
       className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -484,21 +567,25 @@ function GenericSearchWidget({
 
                 {/* 2. SELECT */}
                 {field.type === "select" && (
-                  <select
-                    id={fieldId}
-                    required={field.required}
-                    value={String(formValues[field.key] || "")}
-                    onChange={(e) =>
-                      handleFieldChange(field.key, e.target.value)
-                    }
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs font-medium cursor-pointer"
-                  >
-                    {options.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  options.length === 0 ? (
+                    <div className="h-11 bg-slate-100 rounded-xl animate-pulse" />
+                  ) : (
+                    <select
+                      id={fieldId}
+                      required={field.required}
+                      value={String(formValues[field.key] || "")}
+                      onChange={(e) =>
+                        handleFieldChange(field.key, e.target.value)
+                      }
+                      className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs font-medium cursor-pointer"
+                    >
+                      {options.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  )
                 )}
 
                 {/* 3. DATE */}
@@ -506,6 +593,7 @@ function GenericSearchWidget({
                   <SingleDatePicker
                     id={fieldId}
                     label={field.label}
+                    hideInnerLabel={true}
                     value={String(formValues[field.key] || "")}
                     required={field.required}
                     onChange={(iso) => handleFieldChange(field.key, iso)}
@@ -517,6 +605,7 @@ function GenericSearchWidget({
                   <DateRangePicker
                     id={fieldId}
                     label={field.label}
+                    hideInnerLabel={true}
                     startIso={String(formValues[`${field.key}_start`] || "")}
                     endIso={String(formValues[`${field.key}_end`] || "")}
                     required={field.required}
@@ -547,6 +636,7 @@ function GenericSearchWidget({
                   <OccupancyPopover
                     id={fieldId}
                     label={field.label}
+                    hideInnerLabel={true}
                     rules={field.rules ?? undefined}
                     required={field.required}
                     onChange={(val) => handleFieldChange(field.key, val)}
@@ -636,11 +726,12 @@ function GenericSearchWidget({
         <div className="flex justify-end pt-2">
           <button
             type="submit"
+            data-submit-label={resolvedCtaLabel}
             className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             style={{ backgroundColor: resolvedPrimary }}
           >
             <span>🔍</span>
-            <span>Search Experiences</span>
+            <span>{resolvedCtaLabel}</span>
           </button>
         </div>
       </form>

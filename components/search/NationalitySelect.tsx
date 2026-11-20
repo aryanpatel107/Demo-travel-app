@@ -19,6 +19,7 @@ export interface NationalitySelectProps {
     defaultNationality?: string;
   };
   required?: boolean;
+  hideInnerLabel?: boolean;
   error?: string | null;
 }
 
@@ -30,6 +31,7 @@ export default function NationalitySelect({
   dataSource = "/api/countries",
   rules,
   required = false,
+  hideInnerLabel = false,
   error,
 }: NationalitySelectProps) {
   const [countries, setCountries] = useState<CountryItem[]>([]);
@@ -100,9 +102,11 @@ export default function NationalitySelect({
       }`}
     >
       <div className="flex flex-col min-w-0">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          {label} {required && <span className="text-rose-500">*</span>}
-        </span>
+        {!hideInnerLabel && (
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            {label} {required && <span className="text-rose-500">*</span>}
+          </span>
+        )}
         <span className="truncate text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-1.5">
           {selectedCountry ? (
             <>
