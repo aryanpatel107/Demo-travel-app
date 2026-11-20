@@ -353,27 +353,83 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Demo exchange rates pegged to INR (Source: demo rates from GET /api/currency/rates)
+  const [ratesFromInr, setRatesFromInr] = useState<Record<string, number>>({
+    INR: 1.0,
+    AED: 0.044,
+    USD: 0.012,
+    EUR: 0.011,
+    GBP: 0.0095,
+    SGD: 0.016,
+    THB: 0.42,
+    MYR: 0.055,
+    VND: 300.0,
+    EGP: 0.58,
+  });
+
+  // Fetch exchange rates from backend GET /api/currency/rates
+  useEffect(() => {
+    fetch("/api/currency/rates")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.rates && typeof data.rates === "object") {
+          setRatesFromInr((prev) => ({ ...prev, ...data.rates }));
+        }
+      })
+      .catch(() => {
+        // Fallback to initial demo rates
+      });
+  }, []);
+
   const convertPrice = useCallback(
-    (amountInBase: number, customCurrency?: CurrencyCode): number => {
-      const targetCur = customCurrency || currency;
-      const rate = CURRENCIES[targetCur]?.rateFromINR ?? 1.0;
-      const converted = isTechnoheaven
-        ? targetCur === "USD"
-          ? amountInBase
-          : amountInBase * (rate / CURRENCIES.USD.rateFromINR)
-        : amountInBase * rate;
+    (
+      amount: number,
+      sourceCurrencyOrTarget?: string,
+      customTarget?: CurrencyCode
+    ): number => {
+      // If 3rd arg provided: convert from sourceCurrency to customTarget
+      // If 2nd arg provided: treat as sourceCurrency (e.g. item.currency), convert to current user display currency
+      // If no 2nd arg: treat amount as base (INR or USD depending on brand), convert to current user display currency
+      let fromCur = "INR";
+      let toCur = currency;
+
+      if (customTarget) {
+        fromCur = (sourceCurrencyOrTarget || "INR").toUpperCase();
+        toCur = customTarget;
+      } else if (sourceCurrencyOrTarget && sourceCurrencyOrTarget in CURRENCIES) {
+        fromCur = sourceCurrencyOrTarget.toUpperCase();
+        toCur = currency;
+      } else if (sourceCurrencyOrTarget && ratesFromInr[sourceCurrencyOrTarget.toUpperCase()]) {
+        fromCur = sourceCurrencyOrTarget.toUpperCase();
+        toCur = currency;
+      } else {
+        fromCur = isTechnoheaven ? "USD" : "INR";
+        toCur = currency;
+      }
+
+      if (fromCur === toCur) return Math.round(amount);
+
+      const fromRate = ratesFromInr[fromCur] ?? (CURRENCIES[fromCur as CurrencyCode]?.rateFromINR || 1.0);
+      const toRate = ratesFromInr[toCur] ?? (CURRENCIES[toCur]?.rateFromINR || 1.0);
+
+      const inrAmount = amount / fromRate;
+      const converted = inrAmount * toRate;
       return Math.round(converted);
     },
-    [currency, isTechnoheaven]
+    [currency, isTechnoheaven, ratesFromInr]
   );
 
   const formatPrice = useCallback(
-    (amountOrString: number | string, customCurrency?: CurrencyCode): string => {
-      const targetCur = customCurrency || currency;
+    (
+      amountOrString: number | string,
+      sourceCurrencyOrTarget?: string,
+      customTarget?: CurrencyCode
+    ): string => {
+      const targetCur = customTarget || currency;
       const config = CURRENCIES[targetCur] || CURRENCIES.INR;
 
       if (typeof amountOrString === "number") {
-        const converted = convertPrice(amountOrString, targetCur);
+        const converted = convertPrice(amountOrString, sourceCurrencyOrTarget, targetCur);
         return `${config.symbol}${converted.toLocaleString()}`;
       }
 
@@ -393,7 +449,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
       const num = parseFloat(digitsOnly);
       if (isNaN(num)) return str;
 
-      const converted = convertPrice(num, targetCur);
+      const converted = convertPrice(num, sourceCurrencyOrTarget, targetCur);
       return `${config.symbol}${converted.toLocaleString()}${suffix}`;
     },
     [currency, convertPrice]

@@ -19,5 +19,11 @@ public record DestinationResponseDto(
     List<string>? DataIssues = null,
     int HotelCount = 0,
     int TourCount = 0,
-    int PackageCount = 0
+    int PackageCount = 0,
+    int Count = 0,
+    string Type = "international",
+    bool IsDomestic = false,
+    string? ParentId = null,
+    string Slug = "",
+    List<string>? Images = null
 );

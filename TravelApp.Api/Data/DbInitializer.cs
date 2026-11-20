@@ -24,6 +24,9 @@ public static class DbInitializer
         SeedCarRentals(db);
         SeedBookings(db);
         ModuleHomeLayoutSeeder.Seed(db);
+        SeedExchangeRates(db);
+        SeedDestinationImages(db);
+        UpdateDestinationReferences(db);
         db.SaveChanges();
     }
 
@@ -71,7 +74,6 @@ BEGIN
         [MinRule] nvarchar(128) NULL,
         [Group] nvarchar(64) NULL,
         [Order] int NOT NULL DEFAULT 0,
-        [SwapWith] nvarchar(64) NULL
         [SwapWith] nvarchar(64) NULL,
         [RulesJson] nvarchar(max) NULL
     );
@@ -311,6 +313,74 @@ BEGIN
     BEGIN
         ALTER TABLE [TransferServices] ADD [DurationMinutes] int NOT NULL DEFAULT 0;
     END
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ExchangeRates')
+BEGIN
+    CREATE TABLE [ExchangeRates] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [FromCurrency] nvarchar(8) NOT NULL,
+        [ToCurrency] nvarchar(8) NOT NULL,
+        [Rate] decimal(18,6) NOT NULL,
+        [Source] nvarchar(64) NOT NULL,
+        [UpdatedAt] datetime2 NOT NULL DEFAULT GETUTCDATE()
+    );
+    CREATE INDEX [IX_ExchangeRates_Currencies] ON [ExchangeRates] ([FromCurrency], [ToCurrency]);
+END
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'DestinationImages')
+BEGIN
+    CREATE TABLE [DestinationImages] (
+        [Id] nvarchar(450) NOT NULL PRIMARY KEY,
+        [DestinationId] nvarchar(128) NOT NULL,
+        [Url] nvarchar(512) NOT NULL,
+        [Alt] nvarchar(256) NOT NULL,
+        [Role] nvarchar(32) NOT NULL,
+        [SortOrder] int NOT NULL DEFAULT 0
+    );
+    CREATE INDEX [IX_DestinationImages_DestinationId] ON [DestinationImages] ([DestinationId]);
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Destinations')
+BEGIN
+    IF COL_LENGTH('Destinations', 'Type') IS NULL
+        ALTER TABLE [Destinations] ADD [Type] nvarchar(32) NOT NULL DEFAULT 'international';
+    IF COL_LENGTH('Destinations', 'ParentId') IS NULL
+        ALTER TABLE [Destinations] ADD [ParentId] nvarchar(128) NULL;
+    IF COL_LENGTH('Destinations', 'Slug') IS NULL
+        ALTER TABLE [Destinations] ADD [Slug] nvarchar(128) NOT NULL DEFAULT '';
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Hotels')
+BEGIN
+    IF COL_LENGTH('Hotels', 'DestinationId') IS NULL
+        ALTER TABLE [Hotels] ADD [DestinationId] nvarchar(128) NOT NULL DEFAULT '';
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Tours')
+BEGIN
+    IF COL_LENGTH('Tours', 'DestinationId') IS NULL
+        ALTER TABLE [Tours] ADD [DestinationId] nvarchar(128) NOT NULL DEFAULT '';
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'HolidayPackages')
+BEGIN
+    IF COL_LENGTH('HolidayPackages', 'DestinationId') IS NULL
+        ALTER TABLE [HolidayPackages] ADD [DestinationId] nvarchar(128) NOT NULL DEFAULT '';
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'Vehicles')
+BEGIN
+    IF COL_LENGTH('Vehicles', 'Currency') IS NULL
+        ALTER TABLE [Vehicles] ADD [Currency] nvarchar(16) NOT NULL DEFAULT 'INR';
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'RestaurantItems')
+BEGIN
+    IF COL_LENGTH('RestaurantItems', 'Price') IS NULL
+        ALTER TABLE [RestaurantItems] ADD [Price] decimal(18,2) NOT NULL DEFAULT 450.00;
+    IF COL_LENGTH('RestaurantItems', 'Currency') IS NULL
+        ALTER TABLE [RestaurantItems] ADD [Currency] nvarchar(16) NOT NULL DEFAULT 'INR';
 END
 ");
         }
@@ -6181,5 +6251,195 @@ private static void SeedVehicles(AppDbContext db)
         };
 
         AddMissingEntities(db, destinations, d => d.Id, existingIds);
+    }
+
+    private static void SeedExchangeRates(AppDbContext db)
+    {
+        var rates = new List<ExchangeRate>
+        {
+            // Rates from INR (Base currency) - Clearly marked "demo rates"
+            new() { Id = "rate-inr-inr", FromCurrency = "INR", ToCurrency = "INR", Rate = 1.0m, Source = "demo rates" },
+            new() { Id = "rate-inr-usd", FromCurrency = "INR", ToCurrency = "USD", Rate = 0.012m, Source = "demo rates" },
+            new() { Id = "rate-inr-aed", FromCurrency = "INR", ToCurrency = "AED", Rate = 0.044m, Source = "demo rates" },
+            new() { Id = "rate-inr-eur", FromCurrency = "INR", ToCurrency = "EUR", Rate = 0.011m, Source = "demo rates" },
+            new() { Id = "rate-inr-gbp", FromCurrency = "INR", ToCurrency = "GBP", Rate = 0.0095m, Source = "demo rates" },
+            new() { Id = "rate-inr-sgd", FromCurrency = "INR", ToCurrency = "SGD", Rate = 0.016m, Source = "demo rates" },
+            new() { Id = "rate-inr-thb", FromCurrency = "INR", ToCurrency = "THB", Rate = 0.42m, Source = "demo rates" },
+            new() { Id = "rate-inr-myr", FromCurrency = "INR", ToCurrency = "MYR", Rate = 0.054m, Source = "demo rates" },
+            new() { Id = "rate-inr-idr", FromCurrency = "INR", ToCurrency = "IDR", Rate = 195.0m, Source = "demo rates" },
+
+            // Rates from USD
+            new() { Id = "rate-usd-usd", FromCurrency = "USD", ToCurrency = "USD", Rate = 1.0m, Source = "demo rates" },
+            new() { Id = "rate-usd-inr", FromCurrency = "USD", ToCurrency = "INR", Rate = 83.333m, Source = "demo rates" },
+            new() { Id = "rate-usd-aed", FromCurrency = "USD", ToCurrency = "AED", Rate = 3.672m, Source = "demo rates" },
+            new() { Id = "rate-usd-eur", FromCurrency = "USD", ToCurrency = "EUR", Rate = 0.92m, Source = "demo rates" },
+            new() { Id = "rate-usd-gbp", FromCurrency = "USD", ToCurrency = "GBP", Rate = 0.79m, Source = "demo rates" },
+
+            // Cross rates to INR
+            new() { Id = "rate-aed-inr", FromCurrency = "AED", ToCurrency = "INR", Rate = 22.727m, Source = "demo rates" },
+            new() { Id = "rate-eur-inr", FromCurrency = "EUR", ToCurrency = "INR", Rate = 90.909m, Source = "demo rates" },
+            new() { Id = "rate-gbp-inr", FromCurrency = "GBP", ToCurrency = "INR", Rate = 105.263m, Source = "demo rates" }
+        };
+
+        foreach (var r in rates)
+        {
+            var dbRate = db.ExchangeRates.Find(r.Id);
+            if (dbRate == null)
+            {
+                db.ExchangeRates.Add(r);
+            }
+            else
+            {
+                dbRate.FromCurrency = r.FromCurrency;
+                dbRate.ToCurrency = r.ToCurrency;
+                dbRate.Rate = r.Rate;
+                dbRate.Source = r.Source;
+                dbRate.UpdatedAt = DateTime.UtcNow;
+            }
+        }
+    }
+
+    private static void SeedDestinationImages(AppDbContext db)
+    {
+        var existing = new HashSet<string>(db.DestinationImages.AsNoTracking().Select(i => i.Id), StringComparer.OrdinalIgnoreCase);
+        var destinations = db.Destinations.AsNoTracking().ToList();
+
+        foreach (var d in destinations)
+        {
+            var mainId = $"dimg-{d.Id}-main";
+            if (!existing.Contains(mainId))
+            {
+                db.DestinationImages.Add(new DestinationImage
+                {
+                    Id = mainId,
+                    DestinationId = d.Id,
+                    Url = !string.IsNullOrWhiteSpace(d.ImageUrl) ? d.ImageUrl : "/placeholders/default.svg",
+                    Alt = $"{d.Name}, {d.Country}",
+                    Role = "main",
+                    SortOrder = 0
+                });
+            }
+        }
+    }
+
+    private static void UpdateDestinationReferences(AppDbContext db)
+    {
+        // 1. Ensure all destinations have Type, Slug, ParentId, and deactivate hotel names
+        var allDestinations = db.Destinations.ToList();
+        foreach (var d in allDestinations)
+        {
+            d.Type = string.Equals(d.Country, "India", StringComparison.OrdinalIgnoreCase) ? "domestic" : "international";
+            if (string.IsNullOrWhiteSpace(d.Slug))
+            {
+                d.Slug = d.Id;
+            }
+
+            // Deactivate fake destinations that are hotel / corporate hub names
+            if (d.Id.Equals("dubai-b2b-hub", StringComparison.OrdinalIgnoreCase) ||
+                d.Name.Contains("Corporate Hub", StringComparison.OrdinalIgnoreCase) ||
+                d.Id.Equals("singapore-business", StringComparison.OrdinalIgnoreCase) ||
+                d.Name.Contains("Financial District", StringComparison.OrdinalIgnoreCase))
+            {
+                d.IsActive = false;
+            }
+        }
+
+        // Canonical mapping for city/region tokens to valid destination IDs
+        var destMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Dubai", "dubai-gujju" },
+            { "Dubai Corporate Hub", "dubai-gujju" },
+            { "Abu Dhabi", "abu-dhabi-gujju" },
+            { "Singapore", "singapore-gujju" },
+            { "Singapore Financial District", "singapore-gujju" },
+            { "Bali", "bali-indonesia" },
+            { "Langkawi", "langkawi-malaysia" },
+            { "Kuala Lumpur", "kuala-lumpur-malaysia" },
+            { "Phuket", "phuket-thailand" },
+            { "Bangkok", "phuket-thailand" },
+            { "Da Nang", "danang-vietnam" },
+            { "Scotland", "scotland-highlands" },
+            { "Edinburgh", "scotland-highlands" },
+            { "Egypt", "egypt-cairo-luxor" },
+            { "Cairo", "egypt-cairo-luxor" },
+            { "Switzerland", "switzerland-alps" },
+            { "Zurich", "switzerland-alps" },
+            { "Interlaken", "switzerland-alps" }
+        };
+
+        // 2. Link Hotels to DestinationId
+        var hotels = db.Hotels.ToList();
+        foreach (var h in hotels)
+        {
+            if (destMap.TryGetValue(h.City, out var dId))
+            {
+                h.DestinationId = dId;
+            }
+            else if (destMap.TryGetValue(h.Country, out var cId))
+            {
+                h.DestinationId = cId;
+            }
+            else
+            {
+                var match = allDestinations.FirstOrDefault(d => d.IsActive && (d.Name.Equals(h.City, StringComparison.OrdinalIgnoreCase) || d.Country.Equals(h.Country, StringComparison.OrdinalIgnoreCase)));
+                if (match != null)
+                {
+                    h.DestinationId = match.Id;
+                }
+            }
+        }
+
+        // 3. Link Tours to DestinationId
+        var tours = db.Tours.ToList();
+        foreach (var t in tours)
+        {
+            if (destMap.TryGetValue(t.City, out var dId))
+            {
+                t.DestinationId = dId;
+            }
+            else if (destMap.TryGetValue(t.Country, out var cId))
+            {
+                t.DestinationId = cId;
+            }
+            else
+            {
+                var match = allDestinations.FirstOrDefault(d => d.IsActive && (d.Name.Equals(t.City, StringComparison.OrdinalIgnoreCase) || d.Country.Equals(t.Country, StringComparison.OrdinalIgnoreCase)));
+                if (match != null)
+                {
+                    t.DestinationId = match.Id;
+                }
+            }
+        }
+
+        // 4. Link HolidayPackages to DestinationId
+        var pkgs = db.HolidayPackages.ToList();
+        foreach (var p in pkgs)
+        {
+            bool assigned = false;
+            if (p.Destinations != null)
+            {
+                foreach (var dName in p.Destinations)
+                {
+                    if (destMap.TryGetValue(dName, out var dId))
+                    {
+                        p.DestinationId = dId;
+                        assigned = true;
+                        break;
+                    }
+                }
+            }
+            if (!assigned)
+            {
+                var match = allDestinations.FirstOrDefault(d => d.IsActive && (p.Title.Contains(d.Name, StringComparison.OrdinalIgnoreCase) || (p.Subtitle != null && p.Subtitle.Contains(d.Name, StringComparison.OrdinalIgnoreCase))));
+                if (match != null)
+                {
+                    p.DestinationId = match.Id;
+                }
+                else
+                {
+                    p.DestinationId = "dubai-gujju";
+                }
+            }
+        }
     }
 }

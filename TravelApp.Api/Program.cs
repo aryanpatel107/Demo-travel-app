@@ -396,6 +396,43 @@ if (args.Contains("--test-search"))
     Environment.Exit(report.AllPassed ? 0 : 1);
 }
 
+if (args.Contains("--run-audit"))
+{
+    using var auditScope = app.Services.CreateScope();
+    var auditDb = auditScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    DbInitializer.Initialize(auditDb);
+
+    // 1. Generate image review html
+    var reviewPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "scripts", "image-review.html");
+    await TravelApp.Api.Services.DataAuditService.GenerateImageReviewHtmlAsync(auditDb, reviewPath);
+    Console.WriteLine($"[Audit] Generated image review sheet: {Path.GetFullPath(reviewPath)}");
+
+    // 2. Run data issues audit
+    var audit = await TravelApp.Api.Services.DataAuditService.RunDataIssuesAuditAsync(auditDb);
+    Console.WriteLine("=== DATA ISSUES AUDIT REPORT ===");
+    Console.WriteLine($"Total Items Checked: {audit.TotalItemsChecked}");
+    Console.WriteLine($"Total Issues Found: {audit.TotalIssuesFound}");
+    Console.WriteLine("Issue Breakdown:");
+    foreach (var b in audit.IssueBreakdown)
+    {
+        Console.WriteLine($"  - {b.Key}: {b.Value}");
+    }
+    if (audit.DestinationRuleViolations.Count > 0)
+    {
+        Console.WriteLine("\nDestination Rule Violations (Hotel Names Appearing As Destinations):");
+        foreach (var v in audit.DestinationRuleViolations)
+        {
+            Console.WriteLine($"  - {v}");
+        }
+    }
+    Console.WriteLine("\nIssues Detail List:");
+    foreach (var issue in audit.Issues)
+    {
+        Console.WriteLine($"  [{issue.Module}] '{issue.Title}' ({issue.ItemId}): {issue.IssueType} -> {issue.Details}");
+    }
+    Environment.Exit(0);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

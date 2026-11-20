@@ -39,6 +39,7 @@ public class Hotel
 {
     [Key]
     public string Id { get; set; } = string.Empty; // Slug
+    public string DestinationId { get; set; } = string.Empty;
     public string BrandId { get; set; } = "wanderly"; // wanderly | travelpro
     public bool IsDemo { get; set; } = true;
     public string Name { get; set; } = string.Empty;
@@ -82,6 +83,7 @@ public class Tour
 {
     [Key]
     public string Id { get; set; } = string.Empty; // Slug
+    public string DestinationId { get; set; } = string.Empty;
     public string BrandId { get; set; } = "wanderly";
     public bool IsDemo { get; set; } = true;
     public string Title { get; set; } = string.Empty;
@@ -122,6 +124,7 @@ public class HolidayPackage
 {
     [Key]
     public string Id { get; set; } = string.Empty; // Slug
+    public string DestinationId { get; set; } = string.Empty;
     public string BrandId { get; set; } = "wanderly";
     public bool IsDemo { get; set; } = true;
     public string Title { get; set; } = string.Empty;
@@ -189,7 +192,6 @@ public class TransferVehicleMaster
     public decimal MinimumFare { get; set; } = 1200.0m;
     [NotMapped]
     public decimal Price => MinimumFare;
-    [NotMapped]
     public string Currency { get; set; } = "INR";
     [NotMapped]
     public string PriceUnit { get; set; } = "vehicle";
@@ -294,12 +296,10 @@ public class RestaurantItem
     public string City { get; set; } = string.Empty;
     public string Country { get; set; } = string.Empty;
     public string PriceLevel { get; set; } = "₹₹ (Moderate)";
-    [NotMapped]
-    public decimal Price { get; set; } = 0m;
-    [NotMapped]
+    public decimal Price { get; set; } = 450m;
     public string Currency { get; set; } = "INR";
     [NotMapped]
-    public string PriceUnit { get; set; } = "dish";
+    public string PriceUnit { get; set; } = "person";
     [NotMapped]
     public List<string> DataIssues { get; set; } = new();
     public string Address { get; set; } = string.Empty;

@@ -56,6 +56,8 @@ public class AppDbContext : DbContext
     public DbSet<CruiseMedia> CruiseMedias => Set<CruiseMedia>();
     public DbSet<BuildPackageMedia> BuildPackageMedias => Set<BuildPackageMedia>();
     public DbSet<LocationImage> LocationImages => Set<LocationImage>();
+    public DbSet<DestinationImage> DestinationImages => Set<DestinationImage>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     // ============================================================
     // MODULE HOME LAYOUT DBSETS
