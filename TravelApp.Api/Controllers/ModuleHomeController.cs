@@ -39,7 +39,8 @@ public record SearchFieldDto(
 
 public record ModuleHomeSearchDto(
     string ActionUrl,
-    List<SearchFieldDto> Fields
+    List<SearchFieldDto> Fields,
+    string? SubmitLabel = null
 );
 
 public record ModuleHomeSectionResponseDto(
@@ -201,7 +202,8 @@ public class ModuleHomeController : ControllerBase
 
         var search = new ModuleHomeSearchDto(
             ActionUrl: GetModuleActionUrl(normalized),
-            Fields: searchFields
+            Fields: searchFields,
+            SubmitLabel: GetModuleSubmitLabel(normalized)
         );
 
         // 3. Sections with Server-Side Expansion & Active-only filter
@@ -357,6 +359,20 @@ public class ModuleHomeController : ControllerBase
         "BUILDPACKAGE" => "/build-package",
         "CRUISE" => "/cruises",
         _ => "/"
+    };
+
+    private static string GetModuleSubmitLabel(string normalizedModule) => normalizedModule switch
+    {
+        "HOTEL" => "Search Hotels",
+        "TOUR" => "Search Tours",
+        "PACKAGE" => "Search Packages",
+        "FLIGHT" => "Search Flights",
+        "TRANSFER" => "Search Transfers",
+        "VISA" => "Check Visa Requirements",
+        "RESTAURANT" => "Find Restaurants",
+        "CRUISE" => "Search Cruises",
+        "BUILDPACKAGE" => "Build Custom Package",
+        _ => "Search Experiences"
     };
 
     private static ModuleHomeHeroDto GetModuleHero(string normalizedModule) => normalizedModule switch

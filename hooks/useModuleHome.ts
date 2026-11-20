@@ -31,6 +31,8 @@ export function useModuleHome(module: string): UseModuleHomeResult {
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
+    // No keepPreviousData: reset data to null immediately on module change
+    setData(null);
     setLoading(true);
     setError(null);
 
@@ -65,8 +67,14 @@ export function useModuleHome(module: string): UseModuleHomeResult {
         } catch {
           throw new Error("Invalid JSON received from module home API");
         }
-        setData(json);
-        setError(null);
+
+        if (!controller.signal.aborted) {
+          // Strict verification: only commit data if response matches current normalizedModule
+          if (json.module?.toUpperCase() === normalizedModule) {
+            setData(json);
+            setError(null);
+          }
+        }
       } catch (err: unknown) {
         if (controller.signal.aborted) return;
         const e = err instanceof Error ? err : new Error("Failed to load module home layout");

@@ -147,9 +147,29 @@ export function resolveBrandModules(
   }));
 }
 
-export function getCanonicalModuleUrl(module: string): string {
-  const norm = normalizeModuleKey(module) || "HOTEL";
+export function moduleHref(key: string): string {
+  const norm = normalizeModuleKey(key) || "HOTEL";
   return norm === "HOTEL" ? "/" : `/?module=${norm}`;
+}
+
+export function getCanonicalModuleUrl(module: string): string {
+  return moduleHref(module);
+}
+
+/**
+ * Single source of truth for parsing the active module from URL search params.
+ * If missing, empty, or invalid, falls back to the brand default module ("HOTEL").
+ */
+export function parseModule(
+  searchParams?: { get: (name: string) => string | null } | URLSearchParams | null
+): ModuleKey {
+  if (!searchParams) return "HOTEL";
+  const raw =
+    typeof searchParams.get === "function"
+      ? searchParams.get("module") || searchParams.get("tab")
+      : null;
+  const normalized = normalizeModuleKey(raw);
+  return normalized || "HOTEL";
 }
 
 /**

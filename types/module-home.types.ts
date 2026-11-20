@@ -50,6 +50,7 @@ export interface ModuleHomeHero {
 export interface ModuleHomeSearch {
   actionUrl: string;
   fields: SearchField[];
+  submitLabel?: string | null;
 }
 
 export interface ModuleHomeSection {
