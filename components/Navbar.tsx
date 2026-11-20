@@ -23,7 +23,7 @@ const LANGUAGES = [
   { code: "AR", label: "العربية", flag: "🇦🇪" },
 ];
 
-const TRIPGO_MODULE_TABS = [
+const TRIPGO_NAV_ITEMS = [
   {
     name: "Attractions",
     code: "TOUR",
@@ -635,7 +635,7 @@ export default function Navbar() {
           <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2 gap-4">
             {/* Left: 5 Module Tabs */}
             <div className="no-scrollbar flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5">
-              {TRIPGO_MODULE_TABS.map((mod) => {
+              {TRIPGO_NAV_ITEMS.map((mod) => {
                 const isActive = activeTripGoModule === mod.code;
                 return (
                   <button

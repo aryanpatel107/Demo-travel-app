@@ -14,7 +14,6 @@ import {
   restoreModuleScroll,
   VALID_MODULES,
 } from "@/lib/navigation";
-import ModuleHomePage from "@/components/home/ModuleHomePage";
 import Section from "@/components/home/Section";
 import { FeatureCards, LinkChipGroup } from "@/components/home/sections";
 import useModuleHome from "@/hooks/useModuleHome";
