@@ -23,19 +23,12 @@ export function ModuleShell({
   initialValues,
 }: ModuleShellProps) {
   const { branding, primaryColor } = useAppConfig();
+  const searchParams = useSearchParams();
   const resolvedPrimary =
     customPrimary || primaryColor || branding?.primaryColor || "#0284c7";
   const normalizedModule = normalizeModuleKey(module) || "HOTEL";
 
   const { data: layout, loading } = useModuleHome(normalizedModule);
-
-  let searchParams: ReturnType<typeof useSearchParams> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    searchParams = useSearchParams();
-  } catch {
-    // Graceful fallback if not inside a Suspense boundary
-  }
 
   const effectiveInitialValues = useMemo(() => {
     if (initialValues) return initialValues;

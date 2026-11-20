@@ -191,7 +191,7 @@ function HotelSearchWidget({
 /**
  * Generic SearchWidget (non-hotel modules)
  */
-export default function SearchWidget({
+function GenericSearchWidget({
   fields,
   actionUrl = "/search",
   module,
@@ -201,25 +201,7 @@ export default function SearchWidget({
   const router = useRouter();
   const formUid = useId();
 
-  // If HOTEL module or hotel actionUrl, use the dedicated modern hotel search widget
-  const isHotel =
-    module === "HOTEL" ||
-    actionUrl === "/hotels" ||
-    fields.some((f) => f.key === "dates" && f.type === "dateRange");
-
-  if (isHotel) {
-    return (
-      <HotelSearchWidget
-        fields={fields}
-        actionUrl={actionUrl}
-        resolvedPrimary={resolvedPrimary}
-        initialValues={initialValues}
-      />
-    );
-  }
-
   // Initialize form state from defaultRule or initialValues for other modules
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const [formValues, setFormValues] = useState<Record<string, unknown>>(() => {
     const initial: Record<string, unknown> = {};
     for (const f of fields) {
@@ -266,7 +248,6 @@ export default function SearchWidget({
   });
 
   // Autocomplete state for other modules
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const [autocompleteQuery, setAutocompleteQuery] = useState<
     Record<string, string>
   >(() => {
@@ -282,7 +263,6 @@ export default function SearchWidget({
   });
 
   // Sync initialValues changes
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   useEffect(() => {
     if (!initialValues || Object.keys(initialValues).length === 0) return;
     setFormValues((prev) => {
@@ -304,17 +284,14 @@ export default function SearchWidget({
       return next;
     });
   }, [initialValues]);
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+
   const [suggestions, setSuggestions] = useState<
     Record<string, Array<{ name: string; city?: string; country?: string }>>
   >({});
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close autocomplete on click outside
-  // eslint-disable-next-line react-hooks/rules-of-hooks
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
@@ -669,4 +646,22 @@ export default function SearchWidget({
       </form>
     </div>
   );
+}
+
+/**
+ * Root SearchWidget Component
+ * Dispatches cleanly to dedicated HotelSearchWidget or GenericSearchWidget
+ * without breaking React Rules of Hooks.
+ */
+export default function SearchWidget(props: SearchWidgetProps) {
+  const isHotel =
+    props.module === "HOTEL" ||
+    props.actionUrl === "/hotels" ||
+    props.fields.some((f) => f.key === "dates" && f.type === "dateRange");
+
+  if (isHotel) {
+    return <HotelSearchWidget {...props} />;
+  }
+
+  return <GenericSearchWidget {...props} />;
 }
