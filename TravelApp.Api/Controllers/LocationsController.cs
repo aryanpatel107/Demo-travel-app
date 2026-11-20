@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TravelApp.Api.Data;
 using TravelApp.Api.Models;
+using TravelApp.Api.Services;
 
 namespace TravelApp.Api.Controllers;
 
@@ -23,10 +24,12 @@ public class LocationSuggestionDto
 public class LocationsController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly BrandContext? _brandContext;
 
-    public LocationsController(AppDbContext db)
+    public LocationsController(AppDbContext db, BrandContext? brandContext = null)
     {
         _db = db;
+        _brandContext = brandContext;
     }
 
     [HttpGet("suggest")]
@@ -34,32 +37,132 @@ public class LocationsController : ControllerBase
     public async Task<ActionResult<IEnumerable<LocationSuggestionDto>>> Suggest(
         [FromQuery] string? q = null,
         [FromQuery] string? module = null,
-        [FromQuery] string? type = null)
+        [FromQuery] string? type = null,
+        [FromQuery] string? brand = null)
     {
         var query = q?.Trim().ToLowerInvariant() ?? "";
         var list = new List<LocationSuggestionDto>();
 
         var mod = module?.Trim().ToUpperInvariant() ?? "";
+        var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext?.CurrentBrandId ?? "wanderly");
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+
+        // Preload module items to calculate accurate itemCount
+        List<Hotel>? allHotels = null;
+        List<Tour>? allTours = null;
+        List<HolidayPackage>? allPackages = null;
+        List<TransferService>? allTransfers = null;
+
+        if (mod == "HOTEL" || string.IsNullOrEmpty(mod))
+        {
+            allHotels = await _db.Hotels.AsNoTracking().ToListAsync();
+        }
+        if (mod == "TOUR" || string.IsNullOrEmpty(mod))
+        {
+            allTours = await _db.Tours.AsNoTracking().ToListAsync();
+        }
+        if (mod == "PACKAGE" || string.IsNullOrEmpty(mod))
+        {
+            allPackages = await _db.HolidayPackages.AsNoTracking().ToListAsync();
+        }
+        if (mod == "TRANSFER" || string.IsNullOrEmpty(mod))
+        {
+            allTransfers = await _db.TransferServices.AsNoTracking().ToListAsync();
+        }
 
         // 1. Destinations / Cities
         var destinations = await _db.Destinations.AsNoTracking().Where(d => d.IsActive).ToListAsync();
         foreach (var d in destinations)
         {
-            if (string.IsNullOrEmpty(query) ||
-                d.Name.ToLowerInvariant().Contains(query) ||
-                d.Country.ToLowerInvariant().Contains(query))
+            if (!string.IsNullOrEmpty(query) &&
+                !d.Name.ToLowerInvariant().Contains(query) &&
+                !d.Country.ToLowerInvariant().Contains(query))
             {
-                list.Add(new LocationSuggestionDto
-                {
-                    Id = $"city-{d.Id}",
-                    Name = d.Name,
-                    Label = $"{d.Name}, {d.Country}",
-                    City = d.Name,
-                    Country = d.Country,
-                    Type = "city",
-                    Subtitle = d.Country
-                });
+                continue;
             }
+
+            int itemCount = 0;
+            string unitLabel = "options";
+
+            if (mod == "HOTEL")
+            {
+                var dNameLower = d.Name.ToLowerInvariant();
+                var cityKey = dNameLower.Split(' ')[0];
+                var dSlug = d.Id.ToLowerInvariant();
+
+                itemCount = allHotels?.Count(h =>
+                {
+                    var hBrand = h.BrandId.ToLower();
+                    bool brandMatch = brandAliases.Count == 0 || brandAliases.Any(b => hBrand.Contains(b)) || h.IsDemo;
+                    if (!brandMatch) return false;
+
+                    var hCity = h.City.ToLower();
+                    var hId = h.Id.ToLower();
+
+                    if (hCity.Contains(dNameLower) || dNameLower.Contains(hCity)) return true;
+                    if (cityKey.Length >= 4 && (hCity.Contains(cityKey) || cityKey.Contains(hCity))) return true;
+                    if (dSlug.Contains("scotland") && (hId.Contains("scotland") || hCity.Contains("edinburgh"))) return true;
+                    if (dSlug.Contains("bali") && hCity.Contains("bali")) return true;
+
+                    return false;
+                }) ?? 0;
+                unitLabel = itemCount == 1 ? "hotel" : "hotels";
+            }
+            else if (mod == "TOUR")
+            {
+                var dNameLower = d.Name.ToLowerInvariant();
+                var dCtryLower = d.Country.ToLowerInvariant();
+                itemCount = allTours?.Count(t =>
+                    (brandAliases.Count == 0 || brandAliases.Any(b => t.BrandId.ToLower().Contains(b)) || t.IsDemo) &&
+                    (t.City.ToLower().Contains(dNameLower) || dNameLower.Contains(t.City.ToLower()) ||
+                     t.Country.ToLower().Contains(dCtryLower))) ?? 0;
+                unitLabel = itemCount == 1 ? "tour" : "tours";
+            }
+            else if (mod == "PACKAGE")
+            {
+                var dNameLower = d.Name.ToLowerInvariant();
+                var dCtryLower = d.Country.ToLowerInvariant();
+                itemCount = allPackages?.Count(p =>
+                    (brandAliases.Count == 0 || brandAliases.Any(b => p.BrandId.ToLower().Contains(b))) &&
+                    ((p.Destinations != null && p.Destinations.Any(x => x.ToLower().Contains(dNameLower) || dNameLower.Contains(x.ToLower()))) ||
+                     (p.Title != null && p.Title.ToLower().Contains(dNameLower)) ||
+                     (p.Subtitle != null && p.Subtitle.ToLower().Contains(dNameLower)))) ?? 0;
+                unitLabel = itemCount == 1 ? "package" : "packages";
+            }
+            else if (mod == "TRANSFER")
+            {
+                var dNameLower = d.Name.ToLowerInvariant();
+                var dCtryLower = d.Country.ToLowerInvariant();
+                itemCount = allTransfers?.Count(t =>
+                    (brandAliases.Count == 0 || brandAliases.Any(b => t.BrandId.ToLower().Contains(b))) &&
+                    (t.City.ToLower().Contains(dNameLower) || dNameLower.Contains(t.City.ToLower()) ||
+                     t.Country.ToLower().Contains(dCtryLower) ||
+                     (t.From != null && t.From.City.ToLower().Contains(dNameLower)) ||
+                     (t.To != null && t.To.City.ToLower().Contains(dNameLower)))) ?? 0;
+                unitLabel = itemCount == 1 ? "transfer" : "transfers";
+            }
+            else
+            {
+                itemCount = 1;
+            }
+
+            // Only return destinations that have at least 1 item for the requested module
+            if (!string.IsNullOrEmpty(mod) && itemCount <= 0)
+            {
+                continue;
+            }
+
+            list.Add(new LocationSuggestionDto
+            {
+                Id = $"city-{d.Id}",
+                Name = d.Name,
+                Label = $"{d.Name}, {d.Country}",
+                City = d.Name,
+                Country = d.Country,
+                Type = "city",
+                Count = itemCount > 0 ? itemCount : null,
+                Subtitle = itemCount > 0 ? $"{d.Country} • {itemCount} {unitLabel}" : d.Country
+            });
         }
 
         // 2. Airports (FLIGHT / TRANSFER)
@@ -83,6 +186,7 @@ public class LocationsController : ControllerBase
                             Country = "International",
                             Type = "airport",
                             Code = f.OriginAirport,
+                            Count = 1,
                             Subtitle = "Commercial Airport"
                         });
                     }
@@ -103,6 +207,7 @@ public class LocationsController : ControllerBase
                             Country = "International",
                             Type = "airport",
                             Code = f.DestinationAirport,
+                            Count = 1,
                             Subtitle = "Commercial Airport"
                         });
                     }
@@ -113,7 +218,10 @@ public class LocationsController : ControllerBase
         // 3. Hotels (HOTEL / TRANSFER)
         if (string.IsNullOrEmpty(mod) || mod == "HOTEL" || mod == "TRANSFER")
         {
-            var hotels = await _db.Hotels.AsNoTracking().Take(30).ToListAsync();
+            var hotels = (allHotels ?? await _db.Hotels.AsNoTracking().ToListAsync())
+                .Where(h => brandAliases.Count == 0 || brandAliases.Any(b => h.BrandId.ToLower().Contains(b)) || h.IsDemo)
+                .Take(30)
+                .ToList();
             foreach (var h in hotels)
             {
                 if (string.IsNullOrEmpty(query) ||
@@ -128,6 +236,7 @@ public class LocationsController : ControllerBase
                         City = h.City,
                         Country = h.Country,
                         Type = "hotel",
+                        Count = 1,
                         Subtitle = $"{h.StarRating} • {h.PropertyCategory} in {h.City}"
                     });
                 }
@@ -137,7 +246,10 @@ public class LocationsController : ControllerBase
         // 4. Tours & Attractions (TOUR)
         if (string.IsNullOrEmpty(mod) || mod == "TOUR")
         {
-            var tours = await _db.Tours.AsNoTracking().Take(30).ToListAsync();
+            var tours = (allTours ?? await _db.Tours.AsNoTracking().ToListAsync())
+                .Where(t => brandAliases.Count == 0 || brandAliases.Any(b => t.BrandId.ToLower().Contains(b)) || t.IsDemo)
+                .Take(30)
+                .ToList();
             foreach (var t in tours)
             {
                 if (string.IsNullOrEmpty(query) ||
@@ -152,6 +264,7 @@ public class LocationsController : ControllerBase
                         City = t.City,
                         Country = t.Country,
                         Type = "attraction",
+                        Count = 1,
                         Subtitle = $"{t.Category} • {t.Duration}"
                     });
                 }
@@ -177,6 +290,7 @@ public class LocationsController : ControllerBase
                         City = "",
                         Country = c,
                         Type = "country",
+                        Count = 1,
                         Subtitle = "Destination Country"
                     });
                 }
@@ -201,6 +315,7 @@ public class LocationsController : ControllerBase
                         City = cr.DeparturePort,
                         Country = cr.Country,
                         Type = "port",
+                        Count = 1,
                         Subtitle = $"{cr.ShipName} • {cr.DurationNights} Nights"
                     });
                 }

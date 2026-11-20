@@ -102,6 +102,8 @@ public class FlightsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(effOrigin) && !effOrigin.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var o = effOrigin.Trim().ToLower();
+            if (o.StartsWith("apt-")) o = o.Substring(4);
+            if (o.StartsWith("city-")) o = o.Substring(5).Split('-')[0];
             query = query.Where(f => f.OriginCity.ToLower().Contains(o) || f.OriginAirport.ToLower().Contains(o));
         }
 
@@ -109,6 +111,8 @@ public class FlightsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(effDest) && !effDest.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var d = effDest.Trim().ToLower();
+            if (d.StartsWith("apt-")) d = d.Substring(4);
+            if (d.StartsWith("city-")) d = d.Substring(5).Split('-')[0];
             query = query.Where(f => f.DestinationCity.ToLower().Contains(d) || f.DestinationAirport.ToLower().Contains(d));
         }
 

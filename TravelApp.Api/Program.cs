@@ -381,6 +381,21 @@ using (var scope = app.Services.CreateScope())
     DbInitializer.Initialize(db);
 }
 
+if (args.Contains("--test-search"))
+{
+    using var testScope = app.Services.CreateScope();
+    var testDb = testScope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var testBrand = testScope.ServiceProvider.GetRequiredService<BrandContext>();
+    var report = await TravelApp.Api.Tests.HotelSearchContractVerification.RunAllTestsAsync(testDb, testBrand);
+    Console.WriteLine("=== HOTEL SEARCH CONTRACT VERIFICATION REPORT ===");
+    Console.WriteLine($"Total Tests: {report.TotalTests}, Passed: {report.PassedTests}, Failed: {report.FailedTests}");
+    foreach (var r in report.Results)
+    {
+        Console.WriteLine($"[{(r.Passed ? "PASS" : "FAIL")}] {r.Name}: {r.Details}");
+    }
+    Environment.Exit(report.AllPassed ? 0 : 1);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

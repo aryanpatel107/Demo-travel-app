@@ -47,6 +47,9 @@ export function ResultsLayout<T extends object>({
   const [page, setPage] = useState<number>(1);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [hasMore, setHasMore] = useState<boolean>(false);
+  const [alternatives, setAlternatives] = useState<
+    Array<{ id: string; name: string; count?: number }>
+  >([]);
 
   const currentSort = (searchParams?.get("sortBy") as string) || defaultSort;
   const destinationQuery =
@@ -132,6 +135,39 @@ export function ResultsLayout<T extends object>({
     fetchResults(1, false);
   }, [fetchResults]);
 
+  // Fetch alternative destinations when query yields 0 results
+  useEffect(() => {
+    if (!loading && !error && items.length === 0) {
+      const fetchAlternatives = async () => {
+        try {
+          const targetBrand = brandKey || "wanderly";
+          const url = `/api/locations/suggest?module=${encodeURIComponent(module)}&brand=${encodeURIComponent(targetBrand)}`;
+          let list: Array<{ id: string; name: string; count?: number }> = [];
+          try {
+            const res = await fetch(url, { headers: { "X-Brand": targetBrand } });
+            if (res.ok) list = await res.json();
+          } catch {
+            const resFallback = await fetch(`http://localhost:5019${url}`, {
+              headers: { "X-Brand": targetBrand },
+            });
+            if (resFallback.ok) list = await resFallback.json();
+          }
+          if (Array.isArray(list)) {
+            const filtered = list.filter(
+              (x) =>
+                (x.count === undefined || x.count > 0) &&
+                x.name.toLowerCase() !== destinationQuery.toLowerCase()
+            );
+            setAlternatives(filtered.slice(0, 8));
+          }
+        } catch {
+          // ignore error in suggestion fetching
+        }
+      };
+      fetchAlternatives();
+    }
+  }, [loading, error, items.length, module, brandKey, destinationQuery]);
+
   const handleSortChange = (newSort: string) => {
     const params = new URLSearchParams(searchParams ? searchParams.toString() : "");
     params.set("sortBy", newSort);
@@ -171,10 +207,20 @@ export function ResultsLayout<T extends object>({
       ? "Custom Packages"
       : `${module} Results`);
 
+  const resultsTitle =
+    title ||
+    (module === "HOTEL"
+      ? destinationQuery
+        ? `Hotels in ${destinationQuery}`
+        : "Hotels & Stays"
+      : destinationQuery
+      ? `${moduleDisplayName} in ${destinationQuery}`
+      : `Available ${moduleDisplayName}`);
+
   return (
     <div className="min-h-screen bg-slate-50 font-body pb-24">
-      {/* 1. Universal ModuleShell with pre-filled initialValues */}
-      <ModuleShell module={module} initialValues={initialValues} />
+      {/* 1. Universal ModuleShell with pre-filled initialValues and compact hero */}
+      <ModuleShell module={module} initialValues={initialValues} compact={true} />
 
       {/* 2. Results Area */}
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 mt-10">
@@ -182,9 +228,7 @@ export function ResultsLayout<T extends object>({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {destinationQuery
-                ? `${moduleDisplayName} in ${destinationQuery}`
-                : `Available ${moduleDisplayName}`}
+              {resultsTitle}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
               {loading ? (
@@ -283,6 +327,42 @@ export function ResultsLayout<T extends object>({
               We couldn&apos;t find any {moduleDisplayName.toLowerCase()} matching your exact filters.
               Try adjusting your travel dates, destination keyword, or clearing the facet filters.
             </p>
+
+            {/* Alternative Destinations that DO have items */}
+            {alternatives.length > 0 && (
+              <div className="mt-6 pt-6 border-t border-slate-100">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                  Destinations with available {moduleDisplayName.toLowerCase()}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {alternatives.map((alt) => (
+                    <button
+                      key={alt.id}
+                      type="button"
+                      onClick={() => {
+                        const p = new URLSearchParams(
+                          searchParams ? searchParams.toString() : ""
+                        );
+                        p.set("destination", alt.name);
+                        p.set("destinationId", alt.id);
+                        p.delete("city");
+                        router.push(`${pathname}?${p.toString()}`);
+                      }}
+                      className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 text-xs font-bold text-slate-700 transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <span>📍</span>
+                      <span>{alt.name}</span>
+                      {alt.count ? (
+                        <span className="text-[10px] text-slate-400 font-semibold">
+                          ({alt.count})
+                        </span>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-6 flex items-center justify-center gap-3">
               <button
                 type="button"

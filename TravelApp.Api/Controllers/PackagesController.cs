@@ -95,9 +95,48 @@ public class PackagesController : ControllerBase
         IQueryable<HolidayPackage> query = _db.HolidayPackages.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+
+        string? targetCity = null;
+        string? searchTarget = null;
+        if (!string.IsNullOrWhiteSpace(destinationId))
+        {
+            var dId = destinationId.Trim();
+            if (dId.StartsWith("city-", StringComparison.OrdinalIgnoreCase))
+            {
+                var slug = dId.Substring(5).Trim();
+                var dest = await _db.Destinations.AsNoTracking().FirstOrDefaultAsync(d => d.Id.ToLower() == slug.ToLower() || ("city-" + d.Id.ToLower()) == dId.ToLower());
+                if (dest != null) targetCity = dest.Name;
+                else targetCity = slug.Split('-')[0];
+            }
+            else if (dId.StartsWith("pkg-", StringComparison.OrdinalIgnoreCase))
+            {
+                searchTarget = dId;
+            }
+            else
+            {
+                searchTarget = dId;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            searchTarget = destination.Trim();
+        }
+        else if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            targetCity = city.Trim();
+        }
+
         if (brandAliases.Count > 0)
         {
-            query = query.Where(p => brandAliases.Contains(p.BrandId));
+            bool hasTarget = !string.IsNullOrWhiteSpace(targetCity) || (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase));
+            if (hasTarget)
+            {
+                query = query.Where(p => brandAliases.Any(b => p.BrandId.ToLower().Contains(b)) || p.IsDemo);
+            }
+            else
+            {
+                query = query.Where(p => brandAliases.Any(b => p.BrandId.ToLower().Contains(b)));
+            }
         }
 
         var effNights = nights ?? durationNights;
@@ -120,8 +159,17 @@ public class PackagesController : ControllerBase
 
         var results = await query.ToListAsync();
 
-        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
-        if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(targetCity))
+        {
+            var tc = targetCity.Trim().ToLower();
+            results = results.Where(p =>
+                (p.Title != null && p.Title.ToLower().Contains(tc)) ||
+                (p.Subtitle != null && p.Subtitle.ToLower().Contains(tc)) ||
+                (p.Badge != null && p.Badge.ToLower().Contains(tc)) ||
+                (p.Destinations != null && p.Destinations.Any(x => x != null && (x.ToLower().Contains(tc) || tc.Contains(x.ToLower()))))
+            ).ToList();
+        }
+        else if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var d = searchTarget.Trim().ToLower();
             results = results.Where(p =>
@@ -129,7 +177,7 @@ public class PackagesController : ControllerBase
                 (p.Subtitle != null && p.Subtitle.ToLower().Contains(d)) ||
                 (p.Badge != null && p.Badge.ToLower().Contains(d)) ||
                 (p.Id != null && p.Id.ToLower() == d) ||
-                (p.Destinations != null && p.Destinations.Any(x => x != null && x.ToLower().Contains(d)))
+                (p.Destinations != null && p.Destinations.Any(x => x != null && (x.ToLower().Contains(d) || d.Contains(x.ToLower()))))
             ).ToList();
         }
 

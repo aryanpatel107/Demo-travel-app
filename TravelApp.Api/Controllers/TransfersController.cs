@@ -96,14 +96,18 @@ public class TransfersController : ControllerBase
         if (!string.IsNullOrWhiteSpace(effectiveFrom) && !effectiveFrom.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var f = effectiveFrom.Trim().ToLower();
-            query = query.Where(t => t.From.Name.ToLower().Contains(f) || t.From.City.ToLower().Contains(f) || t.Route.ToLower().Contains(f) || t.Title.ToLower().Contains(f));
+            if (f.StartsWith("apt-")) f = f.Substring(4);
+            if (f.StartsWith("city-")) f = f.Substring(5).Split('-')[0];
+            query = query.Where(t => t.Route.ToLower().Contains(f) || t.Title.ToLower().Contains(f) || t.City.ToLower().Contains(f));
         }
 
         var effectiveTo = !string.IsNullOrWhiteSpace(dropoff) ? dropoff : (!string.IsNullOrWhiteSpace(to) ? to : dropoffId);
         if (!string.IsNullOrWhiteSpace(effectiveTo) && !effectiveTo.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var targetTo = effectiveTo.Trim().ToLower();
-            query = query.Where(t => t.To.Name.ToLower().Contains(targetTo) || t.To.City.ToLower().Contains(targetTo) || t.Route.ToLower().Contains(targetTo) || t.Title.ToLower().Contains(targetTo));
+            if (targetTo.StartsWith("apt-")) targetTo = targetTo.Substring(4);
+            if (targetTo.StartsWith("city-")) targetTo = targetTo.Substring(5).Split('-')[0];
+            query = query.Where(t => t.Route.ToLower().Contains(targetTo) || t.Title.ToLower().Contains(targetTo) || t.City.ToLower().Contains(targetTo));
         }
 
         if (!string.IsNullOrWhiteSpace(route) && !route.Equals("All", StringComparison.OrdinalIgnoreCase))
@@ -130,6 +134,33 @@ public class TransfersController : ControllerBase
         }
 
         var results = await query.ToListAsync();
+
+        if (!string.IsNullOrWhiteSpace(effectiveFrom) && !effectiveFrom.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var f = effectiveFrom.Trim().ToLower();
+            if (f.StartsWith("apt-")) f = f.Substring(4);
+            if (f.StartsWith("city-")) f = f.Substring(5).Split('-')[0];
+            results = results.Where(t =>
+                (t.From != null && ((t.From.Name != null && t.From.Name.ToLower().Contains(f)) || (t.From.City != null && t.From.City.ToLower().Contains(f)))) ||
+                (t.Route != null && t.Route.ToLower().Contains(f)) ||
+                (t.Title != null && t.Title.ToLower().Contains(f)) ||
+                (t.City != null && t.City.ToLower().Contains(f))
+            ).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(effectiveTo) && !effectiveTo.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var targetTo = effectiveTo.Trim().ToLower();
+            if (targetTo.StartsWith("apt-")) targetTo = targetTo.Substring(4);
+            if (targetTo.StartsWith("city-")) targetTo = targetTo.Substring(5).Split('-')[0];
+            results = results.Where(t =>
+                (t.To != null && ((t.To.Name != null && t.To.Name.ToLower().Contains(targetTo)) || (t.To.City != null && t.To.City.ToLower().Contains(targetTo)))) ||
+                (t.Route != null && t.Route.ToLower().Contains(targetTo)) ||
+                (t.Title != null && t.Title.ToLower().Contains(targetTo)) ||
+                (t.City != null && t.City.ToLower().Contains(targetTo))
+            ).ToList();
+        }
+
         if (!string.IsNullOrWhiteSpace(category) && !category.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var cat = category.Trim().ToLower();

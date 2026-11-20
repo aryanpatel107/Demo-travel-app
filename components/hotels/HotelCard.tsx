@@ -3,6 +3,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { handleImageError } from "@/lib/images";
 
 export interface HotelCardItem {
@@ -54,6 +55,7 @@ export default function HotelCard({
   item,
   resolvedPrimary = "#0284c7",
 }: HotelCardProps) {
+  const searchParams = useSearchParams();
   if (!item) return null;
 
   const id = item.Id || item.id || item.Slug || item.slug || "";
@@ -63,6 +65,23 @@ export default function HotelCard({
   const starRating = (item.StarRating || item.starRating || "").trim();
   const propertyCategory = (item.PropertyCategory || item.propertyCategory || "").trim();
   const badge = (item.Badge || item.badge || "").trim();
+  const rating = item.Rating ?? item.rating;
+  const reviewsCount = item.ReviewsCount ?? item.reviewsCount;
+
+  // Search stay info
+  const checkIn = searchParams?.get("checkIn");
+  const checkOut = searchParams?.get("checkOut");
+  const adults = Number(searchParams?.get("adults") || "2");
+  const children = Number(searchParams?.get("children") || "0");
+  const totalGuests = Math.max(1, adults + children);
+
+  let nights = 1;
+  if (checkIn && checkOut) {
+    const diff = new Date(checkOut).getTime() - new Date(checkIn).getTime();
+    if (!isNaN(diff) && diff > 0) {
+      nights = Math.max(1, Math.round(diff / (1000 * 60 * 60 * 24)));
+    }
+  }
 
   // Element 2: Chip (Star rating or Property Category or Badge)
   let chipText = "";
@@ -103,9 +122,11 @@ export default function HotelCard({
   const currencyCode = (item.Currency || item.currency || "").trim();
 
   let formattedPrice = "";
+  let formattedTotalPrice = "";
   const hasValidPrice = priceNum > 0;
 
   if (hasValidPrice) {
+    const totalPriceNum = priceNum * nights;
     if (currencyCode) {
       try {
         formattedPrice = new Intl.NumberFormat("en-IN", {
@@ -113,12 +134,18 @@ export default function HotelCard({
           currency: currencyCode,
           maximumFractionDigits: 0,
         }).format(priceNum);
+        formattedTotalPrice = new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: currencyCode,
+          maximumFractionDigits: 0,
+        }).format(totalPriceNum);
       } catch {
         formattedPrice = `${currencyCode} ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(priceNum)}`;
+        formattedTotalPrice = `${currencyCode} ${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(totalPriceNum)}`;
       }
     } else {
-      // If currency is missing, show no symbol
       formattedPrice = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(priceNum);
+      formattedTotalPrice = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(totalPriceNum);
     }
   }
 
@@ -155,27 +182,52 @@ export default function HotelCard({
                 {chipText}
               </span>
             )}
+            {/* Available Room Badge */}
+            <span className="absolute right-3 top-3 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm backdrop-blur-xs flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              Room Available
+            </span>
           </div>
         )}
 
         {/* Content Section */}
         <div className="p-4 space-y-2">
           {/* If image is missing, show chip inline */}
-          {!rawImage && chipText && (
-            <span
-              className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white mb-1"
-              style={{ backgroundColor: resolvedPrimary }}
-            >
-              {chipText}
-            </span>
+          {!rawImage && (
+            <div className="flex items-center justify-between gap-2 mb-1">
+              {chipText && (
+                <span
+                  className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-white"
+                  style={{ backgroundColor: resolvedPrimary }}
+                >
+                  {chipText}
+                </span>
+              )}
+              <span className="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
+                Room Available
+              </span>
+            </div>
           )}
 
-          {/* Element 3: Hotel Name clamped to 2 lines */}
-          {name && (
-            <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
-              {name}
-            </h3>
-          )}
+          {/* Element 3: Hotel Name & Rating Badge */}
+          <div className="flex items-start justify-between gap-2">
+            {name && (
+              <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
+                {name}
+              </h3>
+            )}
+            {typeof rating === "number" && rating > 0 && (
+              <div className="shrink-0 flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg text-amber-800 text-xs font-black">
+                <span>⭐</span>
+                <span>{rating.toFixed(1)}</span>
+                {typeof reviewsCount === "number" && reviewsCount > 0 && (
+                  <span className="text-[10px] text-amber-600 font-semibold">
+                    ({reviewsCount})
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Element 4: Location / Amenity Line (omitted if missing) */}
           {locationOrAmenity && (
@@ -192,17 +244,26 @@ export default function HotelCard({
         <div className="min-w-0">
           {hasValidPrice ? (
             <>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                Starting from
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Price for dates
               </span>
               <div className="flex items-baseline gap-1">
                 <span className="text-sm sm:text-base font-black text-slate-900 truncate">
                   {formattedPrice}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-600">
+                <span className="text-[11px] font-semibold text-slate-500">
                   / night
                 </span>
               </div>
+              {nights > 1 ? (
+                <span className="block text-[11px] font-bold text-emerald-700 mt-0.5">
+                  {nights} nights, {totalGuests} guests · Total: {formattedTotalPrice}
+                </span>
+              ) : (
+                <span className="block text-[10px] font-semibold text-slate-500 mt-0.5">
+                  1 night, {totalGuests} {totalGuests === 1 ? "guest" : "guests"}
+                </span>
+              )}
             </>
           ) : (
             <span className="text-xs font-bold text-slate-700">

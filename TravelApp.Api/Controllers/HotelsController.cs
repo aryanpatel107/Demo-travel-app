@@ -20,9 +20,105 @@ public class HotelsController : ControllerBase
     }
 
     [HttpGet("facets")]
-    public async Task<ActionResult<object>> GetFacets()
+    public async Task<ActionResult<object>> GetFacets(
+        [FromQuery] string? destination = null,
+        [FromQuery] string? destinationId = null,
+        [FromQuery] string? city = null,
+        [FromQuery] string? country = null,
+        [FromQuery] string? brand = null)
     {
-        var hotels = await _db.Hotels.AsNoTracking().ToListAsync();
+        var targetBrand = !string.IsNullOrWhiteSpace(brand) ? brand.Trim().ToLower() : (_brandContext.CurrentBrandId ?? "wanderly");
+        IQueryable<Hotel> query = _db.Hotels.AsNoTracking();
+
+        var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
+
+        string? targetCity = null;
+        string? targetCountry = null;
+        string? searchTarget = null;
+        string? targetHotelId = null;
+
+        if (!string.IsNullOrWhiteSpace(destinationId))
+        {
+            var dId = destinationId.Trim();
+            if (dId.StartsWith("hotel-", StringComparison.OrdinalIgnoreCase))
+            {
+                targetHotelId = dId;
+            }
+            else if (dId.StartsWith("city-", StringComparison.OrdinalIgnoreCase))
+            {
+                var slug = dId.Substring(5).Trim();
+                var dest = await _db.Destinations.AsNoTracking().FirstOrDefaultAsync(d => d.Id.ToLower() == slug.ToLower() || ("city-" + d.Id.ToLower()) == dId.ToLower());
+                if (dest != null)
+                {
+                    targetCity = dest.Name;
+                    targetCountry = dest.Country;
+                }
+                else
+                {
+                    var parts = slug.Split('-', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length > 0)
+                    {
+                        targetCity = parts[0];
+                        if (parts.Length > 1) targetCountry = parts[1];
+                    }
+                }
+            }
+            else
+            {
+                searchTarget = dId;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            searchTarget = destination.Trim();
+        }
+        else if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            targetCity = city.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(targetHotelId))
+        {
+            var hId = targetHotelId.ToLower();
+            query = query.Where(h => h.Id.ToLower() == hId);
+        }
+        else if (!string.IsNullOrWhiteSpace(targetCity))
+        {
+            var cLower = targetCity.ToLower();
+            var cityKey = cLower.Split(' ')[0];
+            query = query.Where(h => h.City.ToLower().Contains(cLower) ||
+                                     h.Name.ToLower().Contains(cLower) ||
+                                     (cityKey.Length >= 4 && h.City.ToLower().Contains(cityKey)) ||
+                                     (cLower.Contains("scotland") && (h.Id.ToLower().Contains("scotland") || h.City.ToLower().Contains("edinburgh"))) ||
+                                     (cLower.Contains("bali") && h.City.ToLower().Contains("bali")));
+        }
+        else if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var sLower = searchTarget.ToLower();
+            var cityKey = sLower.Split(' ')[0];
+            query = query.Where(h => h.City.ToLower().Contains(sLower) ||
+                                     h.Name.ToLower().Contains(sLower) ||
+                                     (cityKey.Length >= 4 && h.City.ToLower().Contains(cityKey)) ||
+                                     (sLower.Contains("scotland") && (h.Id.ToLower().Contains("scotland") || h.City.ToLower().Contains("edinburgh"))) ||
+                                     (sLower.Contains("bali") && h.City.ToLower().Contains("bali")) ||
+                                     h.Id.ToLower() == sLower);
+        }
+
+        if (brandAliases.Count > 0)
+        {
+            bool hasTarget = !string.IsNullOrWhiteSpace(targetHotelId) || !string.IsNullOrWhiteSpace(targetCity) || (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase));
+            if (hasTarget)
+            {
+                query = query.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly") || h.IsDemo);
+            }
+            else
+            {
+                query = query.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly"));
+            }
+        }
+
+        var hotels = await query.ToListAsync();
 
         var starRatings = new[] { 5, 4, 3 }
             .Select(s => new
@@ -93,17 +189,117 @@ public class HotelsController : ControllerBase
         IQueryable<Hotel> query = _db.Hotels.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
-        if (brandAliases.Count > 0)
+
+        // Resolve destinationId, destination, and city
+        string? targetCity = null;
+        string? targetCountry = null;
+        string? searchTarget = null;
+        string? targetHotelId = null;
+
+        if (!string.IsNullOrWhiteSpace(destinationId))
         {
-            query = query.Where(h => brandAliases.Contains(h.BrandId));
+            var dId = destinationId.Trim();
+            if (dId.StartsWith("hotel-", StringComparison.OrdinalIgnoreCase))
+            {
+                targetHotelId = dId;
+            }
+            else if (dId.StartsWith("city-", StringComparison.OrdinalIgnoreCase))
+            {
+                var slug = dId.Substring(5).Trim();
+                var dest = await _db.Destinations.AsNoTracking().FirstOrDefaultAsync(d => d.Id.ToLower() == slug.ToLower() || ("city-" + d.Id.ToLower()) == dId.ToLower());
+                if (dest != null)
+                {
+                    targetCity = dest.Name;
+                    targetCountry = dest.Country;
+                }
+                else
+                {
+                    var parts = slug.Split('-', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length > 0)
+                    {
+                        targetCity = parts[0];
+                        if (parts.Length > 1) targetCountry = parts[1];
+                    }
+                }
+            }
+            else
+            {
+                searchTarget = dId;
+            }
         }
 
-        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
-        if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
-            var target = searchTarget.Trim().ToLower();
-            query = query.Where(h => h.City.ToLower().Contains(target) || h.Country.ToLower().Contains(target) || h.Name.ToLower().Contains(target) || h.Id.ToLower() == target);
+            searchTarget = destination.Trim();
         }
+        else if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            targetCity = city.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(targetHotelId))
+        {
+            var hId = targetHotelId.ToLower();
+            query = query.Where(h => h.Id.ToLower() == hId);
+        }
+        else if (!string.IsNullOrWhiteSpace(targetCity))
+        {
+            var cLower = targetCity.ToLower();
+            var cityKey = cLower.Split(' ')[0];
+            query = query.Where(h => h.City.ToLower().Contains(cLower) ||
+                                     h.Name.ToLower().Contains(cLower) ||
+                                     (cityKey.Length >= 4 && h.City.ToLower().Contains(cityKey)) ||
+                                     (cLower.Contains("scotland") && (h.Id.ToLower().Contains("scotland") || h.City.ToLower().Contains("edinburgh"))) ||
+                                     (cLower.Contains("bali") && h.City.ToLower().Contains("bali")));
+        }
+        else if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var sLower = searchTarget.ToLower();
+            var cityKey = sLower.Split(' ')[0];
+            query = query.Where(h => h.City.ToLower().Contains(sLower) ||
+                                     h.Name.ToLower().Contains(sLower) ||
+                                     (cityKey.Length >= 4 && h.City.ToLower().Contains(cityKey)) ||
+                                     (sLower.Contains("scotland") && (h.Id.ToLower().Contains("scotland") || h.City.ToLower().Contains("edinburgh"))) ||
+                                     (sLower.Contains("bali") && h.City.ToLower().Contains("bali")) ||
+                                     h.Id.ToLower() == sLower);
+        }
+
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var ctry = country.Trim().ToLower();
+            query = query.Where(h => h.Country.ToLower().Contains(ctry));
+        }
+
+        // Brand filtering with demo fallback for requested destinations
+        if (brandAliases.Count > 0)
+        {
+            bool hasTarget = !string.IsNullOrWhiteSpace(targetHotelId) || !string.IsNullOrWhiteSpace(targetCity) || (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase));
+            if (hasTarget)
+            {
+                query = query.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly") || h.IsDemo);
+            }
+            else
+            {
+                query = query.Where(h => brandAliases.Contains(h.BrandId) || h.BrandId.Contains("wanderly"));
+            }
+        }
+
+        // Echo search params and compute nights
+        int nights = 1;
+        if (!string.IsNullOrWhiteSpace(checkIn) && !string.IsNullOrWhiteSpace(checkOut) &&
+            DateTime.TryParse(checkIn, out var ci) && DateTime.TryParse(checkOut, out var co) && co > ci)
+        {
+            nights = Math.Max(1, (int)(co - ci).TotalDays);
+        }
+
+        Response.Headers["X-Search-Destination"] = searchTarget ?? targetCity ?? "";
+        Response.Headers["X-Search-CheckIn"] = checkIn ?? "";
+        Response.Headers["X-Search-CheckOut"] = checkOut ?? "";
+        Response.Headers["X-Search-Adults"] = adults?.ToString() ?? "2";
+        Response.Headers["X-Search-Children"] = children?.ToString() ?? "0";
+        Response.Headers["X-Search-Rooms"] = rooms?.ToString() ?? "1";
+        Response.Headers["X-Search-Nationality"] = nationality ?? "";
+        Response.Headers["X-Search-Nights"] = nights.ToString();
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
@@ -154,6 +350,11 @@ public class HotelsController : ControllerBase
         }
 
         var results = await query.ToListAsync();
+        if (!string.IsNullOrWhiteSpace(nationality) && !nationality.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            var nat = nationality.Trim().ToUpperInvariant();
+            results = results.Where(h => h.Policies == null || !h.Policies.Any(p => p.Contains("RESTRICTED_NATIONALITY_" + nat))).ToList();
+        }
         foreach (var h in results)
         {
             h.PriceUnit = "night";

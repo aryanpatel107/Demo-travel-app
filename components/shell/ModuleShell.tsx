@@ -14,6 +14,7 @@ export interface ModuleShellProps {
   onTabChange?: (tab: string) => void;
   resolvedPrimary?: string;
   initialValues?: Record<string, unknown>;
+  compact?: boolean;
 }
 
 export function ModuleShell({
@@ -21,6 +22,7 @@ export function ModuleShell({
   onTabChange,
   resolvedPrimary: customPrimary,
   initialValues,
+  compact = false,
 }: ModuleShellProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -72,7 +74,7 @@ export function ModuleShell({
   return (
     <div className="relative w-full" data-shell-module={normalizedModule}>
       {/* 1. Unified Multi-Scene Module Hero */}
-      <ModuleHero key={normalizedModule} module={normalizedModule} />
+      <ModuleHero key={normalizedModule} module={normalizedModule} compact={compact} />
 
       {/* 2. Overlapping Module Search Shell Card */}
       <section className="relative z-30 mx-auto -mt-6 sm:-mt-8 md:-mt-10 max-w-6xl px-4 sm:px-6">

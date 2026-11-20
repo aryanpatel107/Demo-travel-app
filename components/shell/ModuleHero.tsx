@@ -83,6 +83,7 @@ export const GUJJU_MODULE_HERO_SCENES: Record<string, ModuleHeroScene> = {
 
 export interface ModuleHeroProps {
   module: string;
+  compact?: boolean;
 }
 
 interface HeroLayer {
@@ -90,7 +91,7 @@ interface HeroLayer {
   scene: ModuleHeroScene;
 }
 
-export function ModuleHero({ module }: ModuleHeroProps) {
+export function ModuleHero({ module, compact = false }: ModuleHeroProps) {
   const norm = normalizeModuleKey(module) || "HOTEL";
   const [activeLayer, setActiveLayer] = useState<HeroLayer>(() => ({
     module: norm,
@@ -202,7 +203,9 @@ export function ModuleHero({ module }: ModuleHeroProps) {
 
   return (
     <section
-      className="relative w-full overflow-hidden bg-slate-900"
+      className={`relative w-full overflow-hidden bg-slate-900 ${
+        compact ? "h-28 sm:h-32" : ""
+      }`}
       data-hero-module={activeLayer.module}
     >
       {outgoingLayer && renderMedia(outgoingLayer, true)}
@@ -211,12 +214,14 @@ export function ModuleHero({ module }: ModuleHeroProps) {
       {/* Hero Text */}
       <div
         className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 sm:px-8 md:px-10 text-white ${
-          isHotel
+          compact
+            ? "h-28 sm:h-32 items-center justify-center pt-0 pb-0"
+            : isHotel
             ? "aspect-video sm:aspect-auto sm:min-h-[390px] md:min-h-[490px] items-start justify-end pt-4 pb-8 sm:pb-16 md:pb-20 text-left"
             : "min-h-[360px] sm:min-h-[430px] md:min-h-[490px] items-start justify-end pt-8 pb-14 sm:pb-16 md:pb-20 text-left"
         }`}
       >
-        {!isHotel && (
+        {!compact && !isHotel && (
           <div className="mb-2">
             <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-3xl md:text-4xl text-left">
               {activeLayer.scene.title || "Explore more. Worry less."}

@@ -28,4 +28,15 @@ public class TestModuleHomeController : ControllerBase
         }
         return StatusCode(500, report);
     }
+
+    [HttpGet("hotel-search")]
+    public async Task<ActionResult<TestReport>> RunHotelSearchTests()
+    {
+        var report = await HotelSearchContractVerification.RunAllTestsAsync(_db, _brandContext);
+        if (report.AllPassed)
+        {
+            return Ok(report);
+        }
+        return StatusCode(500, report);
+    }
 }

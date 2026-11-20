@@ -206,26 +206,41 @@ function HotelSearchWidget({
         {/* Facet Filters & Actions Row */}
         <div className="pt-2 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4">
-            {starsField && (
-              <ChipsMulti
-                id="hotel-search-stars"
-                label={starsField.label || "Star Rating"}
-                value={formState.stars}
-                dataSource={starsField.dataSource || "/api/hotels/facets"}
-                rules={starsField.rules ?? undefined}
-                onChange={(val) => setFieldValue("stars", val)}
-              />
-            )}
-            {typesField && (
-              <ChipsMulti
-                id="hotel-search-types"
-                label={typesField.label || "Property Type"}
-                value={formState.types}
-                dataSource={typesField.dataSource || "/api/hotels/facets"}
-                rules={typesField.rules ?? undefined}
-                onChange={(val) => setFieldValue("types", val)}
-              />
-            )}
+            {(() => {
+              const facetDest = formState.destination?.name || formState.destination?.id || "";
+              const facetParam = facetDest ? `?destination=${encodeURIComponent(facetDest)}` : "";
+              const baseStars = starsField?.dataSource || "/api/hotels/facets";
+              const starsUrl = `${baseStars}${baseStars.includes("?") ? (facetParam ? `&${facetParam.slice(1)}` : "") : facetParam}`;
+              const baseTypes = typesField?.dataSource || "/api/hotels/facets";
+              const typesUrl = `${baseTypes}${baseTypes.includes("?") ? (facetParam ? `&${facetParam.slice(1)}` : "") : facetParam}`;
+
+              return (
+                <>
+                  {starsField && (
+                    <ChipsMulti
+                      key={`stars-${facetDest}`}
+                      id="hotel-search-stars"
+                      label={starsField.label || "Star Rating"}
+                      value={formState.stars}
+                      dataSource={starsUrl}
+                      rules={starsField.rules ?? undefined}
+                      onChange={(val) => setFieldValue("stars", val)}
+                    />
+                  )}
+                  {typesField && (
+                    <ChipsMulti
+                      key={`types-${facetDest}`}
+                      id="hotel-search-types"
+                      label={typesField.label || "Property Type"}
+                      value={formState.types}
+                      dataSource={typesUrl}
+                      rules={typesField.rules ?? undefined}
+                      onChange={(val) => setFieldValue("types", val)}
+                    />
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           {/* Submit CTA */}

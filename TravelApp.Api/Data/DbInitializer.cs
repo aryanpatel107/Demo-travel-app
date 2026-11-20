@@ -466,6 +466,12 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
 
     private static void SeedHotels(AppDbContext db)
     {
+        var ayanaExisting = db.Hotels.FirstOrDefault(h => h.Id == "hotel-ayana-bali");
+        if (ayanaExisting != null && !ayanaExisting.BrandId.Contains("wanderly"))
+        {
+            ayanaExisting.BrandId = "wanderly,travelpro";
+        }
+
         var existingIds = new HashSet<string>(db.Hotels.AsNoTracking().Select(h => h.Id), StringComparer.OrdinalIgnoreCase);
 
         var hotels = new List<Hotel>
@@ -795,7 +801,7 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
             new Hotel
             {
                 Id = "hotel-ayana-bali",
-                BrandId = "travelpro",
+                BrandId = "wanderly,travelpro",
                 IsDemo = true,
                 Name = "AYANA Resort & Spa Bali",
                 City = "Bali",
@@ -6150,6 +6156,24 @@ private static void SeedVehicles(AppDbContext db)
                 Duration = "4 Days / 3 Nights",
                 Tags = new List<string> { "culture", "theme-parks", "family" },
                 Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "bali-indonesia",
+                Name = "Bali",
+                Country = "Indonesia",
+                Description = "Lush rice terraces, sacred temples, and world-class surf breaks.",
+                LongDescription = "Bali blends spiritual tradition with tropical escape. Explore the terraced rice paddies of Ubud, surf the swells off Uluwatu, and unwind on white-sand beaches.",
+                ImageUrl = "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1000&q=80",
+                Price = 899m,
+                Currency = "USD",
+                DurationDays = 7,
+                Duration = "7 Days / 6 Nights",
+                Tags = new List<string> { "beach", "culture", "nature" },
+                Rating = 4.8,
                 IsActive = true,
                 Brand = "wanderly",
                 CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)

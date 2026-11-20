@@ -51,16 +51,60 @@ public class ToursController : ControllerBase
         IQueryable<Tour> query = _db.Tours.AsNoTracking();
 
         var brandAliases = BrandContext.ResolveBrandAliases(targetBrand);
-        if (brandAliases.Count > 0)
+
+        string? targetCity = null;
+        string? searchTarget = null;
+        if (!string.IsNullOrWhiteSpace(destinationId))
         {
-            query = query.Where(t => brandAliases.Contains(t.BrandId));
+            var dId = destinationId.Trim();
+            if (dId.StartsWith("city-", StringComparison.OrdinalIgnoreCase))
+            {
+                var slug = dId.Substring(5).Trim();
+                var dest = await _db.Destinations.AsNoTracking().FirstOrDefaultAsync(d => d.Id.ToLower() == slug.ToLower() || ("city-" + d.Id.ToLower()) == dId.ToLower());
+                if (dest != null) targetCity = dest.Name;
+                else targetCity = slug.Split('-')[0];
+            }
+            else if (dId.StartsWith("tour-", StringComparison.OrdinalIgnoreCase))
+            {
+                var tourId = dId.Substring(5);
+                query = query.Where(t => t.Id.ToLower() == tourId.ToLower() || t.Id.ToLower() == dId.ToLower());
+            }
+            else
+            {
+                searchTarget = dId;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(destination) && !destination.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            searchTarget = destination.Trim();
+        }
+        else if (!string.IsNullOrWhiteSpace(city) && !city.Equals("All", StringComparison.OrdinalIgnoreCase))
+        {
+            targetCity = city.Trim();
         }
 
-        var searchTarget = !string.IsNullOrWhiteSpace(destination) ? destination : (!string.IsNullOrWhiteSpace(city) ? city : destinationId);
-        if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
+        if (brandAliases.Count > 0)
+        {
+            bool hasTarget = !string.IsNullOrWhiteSpace(targetCity) || (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase));
+            if (hasTarget)
+            {
+                query = query.Where(t => brandAliases.Any(b => t.BrandId.ToLower().Contains(b)) || t.IsDemo);
+            }
+            else
+            {
+                query = query.Where(t => brandAliases.Any(b => t.BrandId.ToLower().Contains(b)));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(targetCity))
+        {
+            var tc = targetCity.Trim().ToLower();
+            query = query.Where(t => t.City.ToLower().Contains(tc) || tc.Contains(t.City.ToLower()) || t.Country.ToLower().Contains(tc) || t.Title.ToLower().Contains(tc));
+        }
+        else if (!string.IsNullOrWhiteSpace(searchTarget) && !searchTarget.Equals("All", StringComparison.OrdinalIgnoreCase))
         {
             var target = searchTarget.Trim().ToLower();
-            query = query.Where(t => t.City.ToLower().Contains(target) || t.Country.ToLower().Contains(target) || t.Title.ToLower().Contains(target) || t.Id.ToLower() == target);
+            query = query.Where(t => t.City.ToLower().Contains(target) || target.Contains(t.City.ToLower()) || t.Country.ToLower().Contains(target) || t.Title.ToLower().Contains(target) || t.Id.ToLower() == target);
         }
 
         if (!string.IsNullOrWhiteSpace(country) && !country.Equals("All", StringComparison.OrdinalIgnoreCase))

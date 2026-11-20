@@ -124,41 +124,46 @@ export default function ChipsMulti({
         </div>
       )}
 
-      {!isLoading && !fetchError && (
-        <div className="flex flex-wrap items-center gap-1.5 min-h-12 py-1">
-          {options.map((opt) => {
-            const isSelected = (value || []).map(String).includes(String(opt.value));
-            return (
-              <button
-                key={String(opt.value)}
-                type="button"
-                onClick={() => toggleOption(opt.value)}
-                className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 ${
-                  isSelected
-                    ? "bg-blue-600 text-white border-blue-600 shadow-xs ring-1 ring-blue-600"
-                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
-                }`}
-              >
-                <span>{opt.label}</span>
-                {opt.count !== undefined && (
-                  <span
-                    className={`text-[10px] px-1 rounded-full ${
-                      isSelected
-                        ? "bg-blue-500 text-white"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {opt.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          {options.length === 0 && (
-            <span className="text-xs text-slate-400">No filters available</span>
-          )}
-        </div>
-      )}
+      {!isLoading && !fetchError && (() => {
+        const visibleOptions = options.filter(
+          (opt) => opt.count === undefined || opt.count > 0
+        );
+        return (
+          <div className="flex flex-wrap items-center gap-1.5 min-h-12 py-1">
+            {visibleOptions.map((opt) => {
+              const isSelected = (value || []).map(String).includes(String(opt.value));
+              return (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  onClick={() => toggleOption(opt.value)}
+                  className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 ${
+                    isSelected
+                      ? "bg-blue-600 text-white border-blue-600 shadow-xs ring-1 ring-blue-600"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {opt.count !== undefined && (
+                    <span
+                      className={`text-[10px] px-1 rounded-full ${
+                        isSelected
+                          ? "bg-blue-500 text-white"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {opt.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            {visibleOptions.length === 0 && (
+              <span className="text-xs text-slate-400">No filters available</span>
+            )}
+          </div>
+        );
+      })()}
 
       {error && (
         <span className="mt-1 text-[11px] font-semibold text-rose-500">
