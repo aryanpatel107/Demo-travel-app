@@ -88,31 +88,35 @@ export default function ChipsMulti({
     onChange(next);
   };
 
+  const isStarFacet =
+    label.toLowerCase().includes("star") || facetKey?.toLowerCase().includes("star");
+
   return (
-    <div className="flex-1 flex flex-col justify-end">
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-          {label} {required && <span className="text-rose-500">*</span>}
+    <div className="flex items-center gap-2 max-w-full">
+      <div className="flex items-center gap-1.5 shrink-0">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 whitespace-nowrap">
+          {label}
         </span>
         {value.length > 0 && (
           <button
             type="button"
             onClick={() => onChange([])}
-            className="text-[10px] font-bold text-slate-400 hover:text-slate-600 cursor-pointer"
+            className="text-[10px] font-bold text-neutral-400 hover:text-neutral-600 cursor-pointer ml-0.5"
+            title="Clear filter"
           >
-            Clear
+            ✕
           </button>
         )}
       </div>
 
       {isLoading && (
-        <div className="flex h-12 items-center text-xs text-slate-400">
-          Loading options...
+        <div className="flex h-7 items-center text-xs text-neutral-400">
+          Loading...
         </div>
       )}
 
       {fetchError && !isLoading && (
-        <div className="flex h-12 items-center gap-2 text-xs font-semibold text-rose-600">
+        <div className="flex h-7 items-center gap-1.5 text-xs font-semibold text-rose-600">
           <span>{fetchError}</span>
           <button
             type="button"
@@ -125,31 +129,42 @@ export default function ChipsMulti({
       )}
 
       {!isLoading && !fetchError && (() => {
+        // Never show a chip with count 0
         const visibleOptions = options.filter(
           (opt) => opt.count === undefined || opt.count > 0
         );
         return (
-          <div className="flex flex-wrap items-center gap-1.5 min-h-12 py-1">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          >
             {visibleOptions.map((opt) => {
               const isSelected = (value || []).map(String).includes(String(opt.value));
+              const rawLabel = opt.label;
+              const displayLabel = isStarFacet
+                ? rawLabel.includes("★")
+                  ? rawLabel
+                  : `${opt.value} ★`
+                : rawLabel;
+
               return (
                 <button
                   key={String(opt.value)}
                   type="button"
                   onClick={() => toggleOption(opt.value)}
-                  className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`h-7 shrink-0 text-xs font-semibold px-2.5 rounded-[8px] border transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                     isSelected
-                      ? "bg-blue-600 text-white border-blue-600 shadow-xs ring-1 ring-blue-600"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
+                      ? "border-sky-600 text-sky-700 bg-sky-50 shadow-2xs font-bold"
+                      : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50 hover:border-neutral-300"
                   }`}
                 >
-                  <span>{opt.label}</span>
+                  <span>{displayLabel}</span>
                   {opt.count !== undefined && (
                     <span
-                      className={`text-[10px] px-1 rounded-full ${
+                      className={`text-[10px] px-1 py-0.2 rounded-full font-medium ${
                         isSelected
-                          ? "bg-blue-500 text-white"
-                          : "bg-slate-100 text-slate-500"
+                          ? "bg-sky-200/80 text-sky-800"
+                          : "bg-neutral-100 text-neutral-500"
                       }`}
                     >
                       {opt.count}
@@ -159,14 +174,14 @@ export default function ChipsMulti({
               );
             })}
             {visibleOptions.length === 0 && (
-              <span className="text-xs text-slate-400">No filters available</span>
+              <span className="text-[11px] text-neutral-400 whitespace-nowrap">No options</span>
             )}
           </div>
         );
       })()}
 
       {error && (
-        <span className="mt-1 text-[11px] font-semibold text-rose-500">
+        <span className="text-[11px] font-semibold text-rose-500 shrink-0">
           {error}
         </span>
       )}

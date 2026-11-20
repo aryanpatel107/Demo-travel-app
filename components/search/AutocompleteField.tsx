@@ -242,53 +242,58 @@ export default function AutocompleteField({
 
   return (
     <div className="relative flex-1 flex flex-col justify-end">
-      <label
-        htmlFor={id}
-        className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-      >
-        {label} {required && <span className="text-rose-500">*</span>}
-      </label>
-
       <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
         <Popover.Anchor asChild>
-          <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+          <div
+            className={`flex items-center h-[52px] w-full rounded-[10px] bg-neutral-50 border px-3 py-1.5 transition-all cursor-text ${
+              displayError
+                ? "border-rose-400 ring-2 ring-rose-200 bg-white"
+                : isOpen
+                ? "border-blue-500 ring-2 ring-blue-100 bg-white"
+                : "border-neutral-200 hover:border-neutral-300"
+            }`}
+            onClick={() => inputRef.current?.focus()}
+          >
+            <span className="w-[18px] h-[18px] shrink-0 text-slate-400 mr-2 flex items-center justify-center text-sm">
               📍
             </span>
-            <input
-              id={id}
-              ref={inputRef}
-              type="text"
-              role="combobox"
-              aria-expanded={isOpen}
-              aria-haspopup="listbox"
-              aria-autocomplete="list"
-              value={query}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              onFocus={() => {
-                if (!query.trim() && recentSearches.length > 0) {
-                  setIsOpen(true);
-                } else if (results.length > 0) {
-                  setIsOpen(true);
-                }
-              }}
-              onBlur={handleBlur}
-              placeholder={placeholder}
-              className={`w-full h-12 pl-9 pr-8 rounded-xl border bg-white text-xs sm:text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none transition-all ${
-                displayError
-                  ? "border-rose-400 ring-2 ring-rose-200"
-                  : isOpen
-                  ? "border-blue-500 ring-2 ring-blue-100"
-                  : "border-slate-300 hover:border-slate-400"
-              }`}
-            />
+            <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
+              <input
+                id={id}
+                ref={inputRef}
+                type="text"
+                role="combobox"
+                aria-expanded={isOpen}
+                aria-haspopup="listbox"
+                aria-autocomplete="list"
+                aria-invalid={Boolean(displayError)}
+                value={query}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                onFocus={() => {
+                  if (!query.trim() && recentSearches.length > 0) {
+                    setIsOpen(true);
+                  } else if (results.length > 0) {
+                    setIsOpen(true);
+                  }
+                }}
+                onBlur={handleBlur}
+                placeholder={placeholder || "Where are you going?"}
+                className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 placeholder:text-neutral-500 placeholder:font-normal focus:outline-none truncate"
+              />
+              <span className="text-[11px] text-neutral-500 leading-tight truncate">
+                {placeholder || "Where are you going?"}
+              </span>
+            </div>
             {query && (
               <button
                 type="button"
-                onClick={handleClear}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleClear();
+                }}
                 aria-label="Clear destination"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-xs text-slate-500 hover:bg-slate-200 cursor-pointer"
+                className="ml-1 shrink-0 flex h-4 w-4 items-center justify-center rounded-full bg-slate-200 text-[10px] text-slate-600 hover:bg-slate-300 cursor-pointer"
               >
                 ✕
               </button>

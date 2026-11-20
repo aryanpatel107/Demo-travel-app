@@ -96,19 +96,19 @@ function HotelSearchWidget({
   const starsField = fields.find((f) => f.key === "stars");
   const typesField = fields.find((f) => f.key === "types");
 
-  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, "HOTEL", "Search Hotels");
+  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, "HOTEL", "Search");
 
   return (
     <div
       data-search-widget="true"
       data-search-module="HOTEL"
-      className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900"
+      className="rounded-[14px] bg-white p-3 shadow-md border border-neutral-200/80 text-slate-900"
     >
-      <form onSubmit={submit} className="space-y-4">
-        {/* Main Search Inputs Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
-          {/* 1. Destination Autocomplete: lg:col-span-4 */}
-          <div className="col-span-1 md:col-span-2 lg:col-span-4">
+      <form onSubmit={submit} className="space-y-2">
+        {/* Main Search Row: Grid (Destination 1.4fr, Others 1fr, Search CTA auto) */}
+        <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] gap-2.5 items-center">
+          {/* 1. Destination Autocomplete: 1.4fr */}
+          <div className="min-w-0">
             <AutocompleteField
               id="hotel-search-destination"
               label={destField?.label || "City or Destination"}
@@ -127,20 +127,26 @@ function HotelSearchWidget({
             />
           </div>
 
-          {/* 2. Dates DateRangePicker: lg:col-span-3 */}
-          <div className="col-span-1 md:col-span-1 lg:col-span-3">
-            <label
-              htmlFor="hotel-search-dates"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-            >
-              {datesField?.label || "Check-in – Check-out"}
-              {(datesField?.required ?? true) && (
-                <span className="text-rose-500 ml-0.5">*</span>
-              )}
-            </label>
+          {/* 2. Guest Nationality: 1fr */}
+          <div className="min-w-0">
+            <NationalitySelect
+              id="hotel-search-nationality"
+              label={natField?.label || "Nationality"}
+              hideInnerLabel={true}
+              value={formState.nationality}
+              dataSource={natField?.dataSource || "/api/countries"}
+              rules={natField?.rules ?? undefined}
+              required={natField?.required ?? false}
+              error={errors.nationality}
+              onChange={(iso) => setFieldValue("nationality", iso)}
+            />
+          </div>
+
+          {/* 3. Dates DateRangePicker: 1fr */}
+          <div className="min-w-0">
             <DateRangePicker
               id="hotel-search-dates"
-              label={datesField?.label || "Check-in – Check-out"}
+              label={datesField?.label || "Dates"}
               hideInnerLabel={true}
               startIso={formState.checkIn}
               endIso={formState.checkOut}
@@ -155,17 +161,8 @@ function HotelSearchWidget({
             />
           </div>
 
-          {/* 3. Occupancy Popover: lg:col-span-3 */}
-          <div className="col-span-1 md:col-span-1 lg:col-span-3">
-            <label
-              htmlFor="hotel-search-occupancy"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-            >
-              {occField?.label || "Guests & Rooms"}
-              {(occField?.required ?? true) && (
-                <span className="text-rose-500 ml-0.5">*</span>
-              )}
-            </label>
+          {/* 4. Occupancy Popover: 1fr */}
+          <div className="min-w-0">
             <OccupancyPopover
               id="hotel-search-occupancy"
               label={occField?.label || "Guests & Rooms"}
@@ -178,34 +175,22 @@ function HotelSearchWidget({
             />
           </div>
 
-          {/* 4. Guest Nationality: lg:col-span-2 */}
-          <div className="col-span-1 md:col-span-2 lg:col-span-2">
-            <label
-              htmlFor="hotel-search-nationality"
-              className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+          {/* 5. Search Button: Same height 52px, primary, text only */}
+          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
+            <button
+              type="submit"
+              data-submit-label={resolvedCtaLabel}
+              className="w-full md:w-auto h-[52px] px-7 rounded-[10px] font-bold text-[15px] text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center cursor-pointer select-none"
+              style={{ backgroundColor: resolvedPrimary }}
             >
-              {natField?.label || "Guest Nationality"}
-              {(natField?.required ?? false) && (
-                <span className="text-rose-500 ml-0.5">*</span>
-              )}
-            </label>
-            <NationalitySelect
-              id="hotel-search-nationality"
-              label={natField?.label || "Guest Nationality"}
-              hideInnerLabel={true}
-              value={formState.nationality}
-              dataSource={natField?.dataSource || "/api/countries"}
-              rules={natField?.rules ?? undefined}
-              required={natField?.required ?? false}
-              error={errors.nationality}
-              onChange={(iso) => setFieldValue("nationality", iso)}
-            />
+              <span>{resolvedCtaLabel}</span>
+            </button>
           </div>
         </div>
 
-        {/* Facet Filters & Actions Row */}
-        <div className="pt-2 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
+        {/* Second Row: Facet Chips (Star Rating & Property Category) */}
+        {(starsField || typesField) && (
+          <div className="pt-2 border-t border-neutral-100 flex items-center gap-3 overflow-x-auto scrollbar-none">
             {(() => {
               const facetDest = formState.destination?.name || formState.destination?.id || "";
               const facetParam = facetDest ? `?destination=${encodeURIComponent(facetDest)}` : "";
@@ -220,18 +205,23 @@ function HotelSearchWidget({
                     <ChipsMulti
                       key={`stars-${facetDest}`}
                       id="hotel-search-stars"
-                      label={starsField.label || "Star Rating"}
+                      label="STAR RATING"
                       value={formState.stars}
                       dataSource={starsUrl}
                       rules={starsField.rules ?? undefined}
                       onChange={(val) => setFieldValue("stars", val)}
                     />
                   )}
+
+                  {starsField && typesField && (
+                    <div className="h-5 w-px bg-neutral-200 shrink-0 mx-1" />
+                  )}
+
                   {typesField && (
                     <ChipsMulti
                       key={`types-${facetDest}`}
                       id="hotel-search-types"
-                      label={typesField.label || "Property Type"}
+                      label="PROPERTY CATEGORY"
                       value={formState.types}
                       dataSource={typesUrl}
                       rules={typesField.rules ?? undefined}
@@ -242,20 +232,7 @@ function HotelSearchWidget({
               );
             })()}
           </div>
-
-          {/* Submit CTA */}
-          <div className="flex justify-end pt-2 lg:pt-0">
-            <button
-              type="submit"
-              data-submit-label={resolvedCtaLabel}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-              style={{ backgroundColor: resolvedPrimary }}
-            >
-              <span>🏨</span>
-              <span>{resolvedCtaLabel}</span>
-            </button>
-          </div>
-        </div>
+        )}
       </form>
     </div>
   );
@@ -477,10 +454,10 @@ function GenericSearchWidget({
       ref={dropdownRef}
       data-search-widget="true"
       data-search-module={module || "SEARCH"}
-      className="rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xl p-5 sm:p-7 text-slate-900"
+      className="rounded-[14px] bg-white p-3 shadow-md border border-neutral-200/80 text-slate-900"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+      <form onSubmit={handleSubmit} className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))_auto] gap-2.5 items-center">
           {fields.map((field) => {
             const fieldId = `${formUid}-${field.key}`;
 
@@ -500,52 +477,53 @@ function GenericSearchWidget({
             return (
               <div
                 key={field.key}
-                className="relative flex-1 flex flex-col justify-end"
+                className="min-w-0"
               >
-                <label
-                  htmlFor={fieldId}
-                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
-                >
-                  {field.label}
-                  {field.required && (
-                    <span className="text-rose-500 ml-0.5">*</span>
-                  )}
-                </label>
-
                 {/* 1. AUTOCOMPLETE */}
                 {field.type === "autocomplete" && (
                   <div className="relative">
-                    <input
-                      id={fieldId}
-                      type="text"
-                      required={field.required}
-                      placeholder={field.placeholder || "Start typing..."}
-                      value={String(
-                        formValues[field.key] ||
-                          autocompleteQuery[field.key] ||
-                          ""
+                    <div
+                      className="flex items-center h-[52px] w-full rounded-[10px] bg-neutral-50 border border-neutral-200 px-3 py-1.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 focus-within:bg-white transition-all cursor-text"
+                    >
+                      <span className="w-[18px] h-[18px] shrink-0 text-slate-400 mr-2 flex items-center justify-center text-sm">
+                        📍
+                      </span>
+                      <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
+                        <input
+                          id={fieldId}
+                          type="text"
+                          required={field.required}
+                          placeholder={field.placeholder || "Start typing..."}
+                          value={String(
+                            formValues[field.key] ||
+                              autocompleteQuery[field.key] ||
+                              ""
+                          )}
+                          onChange={(e) =>
+                            handleAutocompleteInput(field, e.target.value)
+                          }
+                          onFocus={() => {
+                            if (suggestions[field.key]?.length) {
+                              setActiveDropdown(field.key);
+                            }
+                          }}
+                          className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 placeholder:text-neutral-500 placeholder:font-normal focus:outline-none truncate"
+                        />
+                        <span className="text-[11px] text-neutral-500 leading-tight truncate">
+                          {field.label}
+                        </span>
+                      </div>
+                      {field.swapWith && (
+                        <button
+                          type="button"
+                          onClick={() => handleSwap(field.key, field.swapWith!)}
+                          title={`Swap with ${field.swapWith}`}
+                          className="ml-1 w-6 h-6 rounded-md bg-slate-200/70 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-[10px] font-bold transition-colors cursor-pointer"
+                        >
+                          ⇄
+                        </button>
                       )}
-                      onChange={(e) =>
-                        handleAutocompleteInput(field, e.target.value)
-                      }
-                      onFocus={() => {
-                        if (suggestions[field.key]?.length) {
-                          setActiveDropdown(field.key);
-                        }
-                      }}
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs font-medium"
-                    />
-
-                    {field.swapWith && (
-                      <button
-                        type="button"
-                        onClick={() => handleSwap(field.key, field.swapWith!)}
-                        title={`Swap with ${field.swapWith}`}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        ⇄
-                      </button>
-                    )}
+                    </div>
 
                     {activeDropdown === field.key &&
                       suggestions[field.key]?.length > 0 && (
@@ -583,23 +561,30 @@ function GenericSearchWidget({
                 {/* 2. SELECT */}
                 {field.type === "select" && (
                   options.length === 0 ? (
-                    <div className="h-11 bg-slate-100 rounded-xl animate-pulse" />
+                    <div className="h-[52px] bg-neutral-100 rounded-[10px] animate-pulse" />
                   ) : (
-                    <select
-                      id={fieldId}
-                      required={field.required}
-                      value={String(formValues[field.key] || "")}
-                      onChange={(e) =>
-                        handleFieldChange(field.key, e.target.value)
-                      }
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs font-medium cursor-pointer"
-                    >
-                      {options.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative flex items-center h-[52px] w-full rounded-[10px] bg-neutral-50 border border-neutral-200 px-3 py-1.5">
+                      <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
+                        <select
+                          id={fieldId}
+                          required={field.required}
+                          value={String(formValues[field.key] || "")}
+                          onChange={(e) =>
+                            handleFieldChange(field.key, e.target.value)
+                          }
+                          className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 focus:outline-none cursor-pointer"
+                        >
+                          {options.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="text-[11px] text-neutral-500 leading-tight truncate">
+                          {field.label}
+                        </span>
+                      </div>
+                    </div>
                   )
                 )}
 
@@ -634,16 +619,26 @@ function GenericSearchWidget({
 
                 {/* 5. TIME */}
                 {field.type === "time" && (
-                  <input
-                    id={fieldId}
-                    type="time"
-                    required={field.required}
-                    value={String(formValues[field.key] || "12:00")}
-                    onChange={(e) =>
-                      handleFieldChange(field.key, e.target.value)
-                    }
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs font-medium cursor-pointer"
-                  />
+                  <div className="flex items-center h-[52px] w-full rounded-[10px] bg-neutral-50 border border-neutral-200 px-3 py-1.5">
+                    <span className="w-[18px] h-[18px] shrink-0 text-slate-400 mr-2 flex items-center justify-center text-sm">
+                      🕒
+                    </span>
+                    <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
+                      <input
+                        id={fieldId}
+                        type="time"
+                        required={field.required}
+                        value={String(formValues[field.key] || "12:00")}
+                        onChange={(e) =>
+                          handleFieldChange(field.key, e.target.value)
+                        }
+                        className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 focus:outline-none cursor-pointer"
+                      />
+                      <span className="text-[11px] text-neutral-500 leading-tight truncate">
+                        {field.label}
+                      </span>
+                    </div>
+                  </div>
                 )}
 
                 {/* 6. OCCUPANCY */}
@@ -660,7 +655,7 @@ function GenericSearchWidget({
 
                 {/* 7. RADIO */}
                 {field.type === "radio" && (
-                  <div className="flex items-center gap-3 h-11">
+                  <div className="flex items-center gap-3 h-[52px] px-3 bg-neutral-50 border border-neutral-200 rounded-[10px]">
                     {options.map((opt) => (
                       <label
                         key={opt.value}
@@ -676,7 +671,7 @@ function GenericSearchWidget({
                           }
                           className="accent-blue-600"
                         />
-                        <span>{opt.label}</span>
+                        <span className="text-xs font-semibold">{opt.label}</span>
                       </label>
                     ))}
                   </div>
@@ -684,7 +679,7 @@ function GenericSearchWidget({
 
                 {/* 8. CHECKBOX */}
                 {field.type === "checkbox" && (
-                  <div className="flex items-center gap-2 h-11">
+                  <div className="flex items-center gap-2 h-[52px] px-3 bg-neutral-50 border border-neutral-200 rounded-[10px]">
                     <input
                       id={fieldId}
                       type="checkbox"
@@ -705,7 +700,7 @@ function GenericSearchWidget({
 
                 {/* 9. CHIPS (MULTI-SELECT) */}
                 {field.type === "chips" && (
-                  <div className="flex items-center gap-1.5 flex-wrap min-h-11">
+                  <div className="flex items-center gap-1.5 flex-wrap min-h-[52px] py-1">
                     {options.map((opt) => {
                       const currentChips =
                         (formValues[field.key] as string[]) || [];
@@ -720,10 +715,10 @@ function GenericSearchWidget({
                               : [...currentChips, opt.value];
                             handleFieldChange(field.key, next);
                           }}
-                          className={`text-xs font-bold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
+                          className={`h-7 text-xs font-semibold px-2.5 rounded-[8px] border transition-all cursor-pointer ${
                             isSelected
-                              ? "bg-blue-600 text-white border-blue-600 shadow-2xs"
-                              : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                              ? "bg-sky-600 text-white border-sky-600 shadow-2xs font-bold"
+                              : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50"
                           }`}
                         >
                           {opt.label}
@@ -735,19 +730,18 @@ function GenericSearchWidget({
               </div>
             );
           })}
-        </div>
 
-        {/* Submit Button */}
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            data-submit-label={resolvedCtaLabel}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-extrabold text-sm text-white shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-            style={{ backgroundColor: resolvedPrimary }}
-          >
-            <span>🔍</span>
-            <span>{resolvedCtaLabel}</span>
-          </button>
+          {/* Submit Button: same height 52px, primary, text only */}
+          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
+            <button
+              type="submit"
+              data-submit-label={resolvedCtaLabel}
+              className="w-full md:w-auto h-[52px] px-7 rounded-[10px] font-bold text-[15px] text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center cursor-pointer select-none"
+              style={{ backgroundColor: resolvedPrimary }}
+            >
+              <span>{resolvedCtaLabel}</span>
+            </button>
+          </div>
         </div>
       </form>
     </div>

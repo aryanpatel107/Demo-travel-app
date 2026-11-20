@@ -76,10 +76,10 @@ export function ModuleShell({
       {/* 1. Unified Multi-Scene Module Hero */}
       <ModuleHero key={normalizedModule} module={normalizedModule} compact={compact} />
 
-      {/* 2. Overlapping Module Search Shell Card */}
-      <section className="relative z-30 mx-auto -mt-6 sm:-mt-8 md:-mt-10 max-w-6xl px-4 sm:px-6">
-        <div className="rounded-2xl md:rounded-3xl border border-slate-100/90 bg-white p-4 sm:p-7 shadow-2xl backdrop-blur-md">
-          {/* Single Module Tab Bar */}
+      {/* 2. Overlapping Module Search Shell */}
+      <section className="relative z-30 mx-auto -mt-8 sm:-mt-10 md:-mt-12 max-w-6xl px-4 sm:px-6">
+        {/* Module Tab Bar: Thin strip directly above form card, same container width */}
+        <div className="mb-2">
           <ModuleTabs
             activeModule={normalizedModule}
             onTabClick={(key) => {
@@ -88,23 +88,23 @@ export function ModuleShell({
             }}
             resolvedPrimary={resolvedPrimary}
           />
+        </div>
 
-          {/* Dynamic SearchWidget: Exactly one per page */}
-          <div className="mt-5 sm:mt-6">
-            {loading && !layout ? (
-              <div className="h-28 bg-slate-100 rounded-2xl animate-pulse" />
-            ) : layout?.search?.fields ? (
-              <SearchWidget
-                key={normalizedModule}
-                module={normalizedModule}
-                submitLabel={layout.search?.submitLabel}
-                fields={layout.search.fields}
-                actionUrl={layout.search.actionUrl}
-                resolvedPrimary={resolvedPrimary}
-                initialValues={effectiveInitialValues}
-              />
-            ) : null}
-          </div>
+        {/* Dynamic SearchWidget: ONE card only (no card inside a card) */}
+        <div>
+          {loading && !layout ? (
+            <div className="h-28 bg-white/90 rounded-[14px] p-3 shadow-md border border-neutral-200 animate-pulse" />
+          ) : layout?.search?.fields ? (
+            <SearchWidget
+              key={normalizedModule}
+              module={normalizedModule}
+              submitLabel={layout.search?.submitLabel}
+              fields={layout.search.fields}
+              actionUrl={layout.search.actionUrl}
+              resolvedPrimary={resolvedPrimary}
+              initialValues={effectiveInitialValues}
+            />
+          ) : null}
         </div>
       </section>
     </div>
