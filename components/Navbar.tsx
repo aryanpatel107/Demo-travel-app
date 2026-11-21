@@ -842,7 +842,7 @@ export default function Navbar() {
               <img
                 src={logoUrl}
                 alt={`${brandName} Logo`}
-                className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
+                className="h-7 sm:h-9 md:h-10 w-auto shrink-0 object-contain max-w-[160px] sm:max-w-[220px]"
                 onError={() => {
                   if (isTripGo && logoUrl === officialTripGoLogo) {
                     setImageError(false);
@@ -858,7 +858,7 @@ export default function Navbar() {
               <img
                 src={remoteTripGoLogo}
                 alt="Tripgoasia Logo"
-                className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
+                className="h-7 sm:h-9 md:h-10 w-auto shrink-0 object-contain max-w-[160px] sm:max-w-[220px]"
               />
             ) : isTechnoheaven ? (
               <img
@@ -870,7 +870,7 @@ export default function Navbar() {
               <img
                 src={officialGujjuLogo}
                 alt={`${brandName} Logo`}
-                className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
+                className="h-7 sm:h-9 md:h-10 w-auto shrink-0 object-contain max-w-[160px] sm:max-w-[220px]"
                 onError={() => setImageError(true)}
               />
             )}
