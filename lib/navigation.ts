@@ -45,17 +45,44 @@ export interface ServiceModuleItem {
   [key: string]: unknown;
 }
 
+export const CANONICAL_MODULE_ORDER: Record<string, number> = {
+  HOTEL: 1,
+  TOUR: 2,
+  PACKAGE: 3,
+  FLIGHT: 4,
+  TRANSFER: 5,
+  VISA: 6,
+  RESTAURANT: 7,
+  BUILDPACKAGE: 8,
+  CRUISE: 9,
+  CARRENTAL: 10,
+  FLIGHTHOTEL: 11,
+};
+
+export const CANONICAL_MODULE_NAMES: Record<string, string> = {
+  HOTEL: "Hotels",
+  TOUR: "Tour",
+  PACKAGE: "Package",
+  FLIGHT: "Flight",
+  TRANSFER: "Transfer",
+  VISA: "Visa",
+  RESTAURANT: "Restaurant",
+  BUILDPACKAGE: "BuildPackage",
+  CRUISE: "Cruises",
+  CARRENTAL: "Car Rental",
+};
+
 export const BRAND_DEFAULT_MODULES: Record<string, ServiceModuleItem[]> = {
   wanderly: [
-    { serviceTypeId: 1, serviceCode: "HOTEL", serviceName: "Hotels", icon: "🏨" },
-    { serviceTypeId: 2, serviceCode: "TOUR", serviceName: "Tour", icon: "/tour.svg", serviceIcon: "/tour.svg" },
-    { serviceTypeId: 3, serviceCode: "PACKAGE", serviceName: "Packages", icon: "📦" },
-    { serviceTypeId: 5, serviceCode: "FLIGHT", serviceName: "Flight", icon: "✈️" },
-    { serviceTypeId: 6, serviceCode: "TRANSFER", serviceName: "Transfer", icon: "🚗" },
-    { serviceTypeId: 7, serviceCode: "VISA", serviceName: "Visa", icon: "🛂" },
-    { serviceTypeId: 8, serviceCode: "RESTAURANT", serviceName: "Restaurant", icon: "🍽️" },
-    { serviceTypeId: 9, serviceCode: "BUILDPACKAGE", serviceName: "Build Package", icon: "🧳" },
-    { serviceTypeId: 10, serviceCode: "CRUISE", serviceName: "Cruises", icon: "🚢" },
+    { serviceTypeId: 1, serviceCode: "HOTEL", serviceName: "Hotels" },
+    { serviceTypeId: 2, serviceCode: "TOUR", serviceName: "Tour" },
+    { serviceTypeId: 3, serviceCode: "PACKAGE", serviceName: "Package" },
+    { serviceTypeId: 4, serviceCode: "FLIGHT", serviceName: "Flight" },
+    { serviceTypeId: 5, serviceCode: "TRANSFER", serviceName: "Transfer" },
+    { serviceTypeId: 6, serviceCode: "VISA", serviceName: "Visa" },
+    { serviceTypeId: 7, serviceCode: "RESTAURANT", serviceName: "Restaurant" },
+    { serviceTypeId: 8, serviceCode: "BUILDPACKAGE", serviceName: "BuildPackage" },
+    { serviceTypeId: 9, serviceCode: "CRUISE", serviceName: "Cruises" },
   ],
   travelpro: [
     { serviceTypeId: 1, serviceCode: "TOUR", serviceName: "Attractions", icon: "/icons/tripgo/activities-icon.webp", serviceIcon: "/icons/tripgo/activities-icon.webp" },
@@ -82,51 +109,63 @@ export function resolveBrandModules(
   brandingModules?: ServiceModuleItem[] | null
 ): ServiceModuleItem[] {
   if (brandKey === "wanderly") {
-    const defaultList = BRAND_DEFAULT_MODULES.wanderly;
-    if (Array.isArray(remoteModules) && remoteModules.length > 0) {
-      const remoteList = remoteModules.map((m) => ({
-        ...m,
-        serviceCode: (m.serviceCode || m.code || "").toUpperCase(),
-        serviceName: m.serviceName || m.name || "Service",
-      }));
-      const hasTour = remoteList.some(
-        (m) =>
-          String(m.serviceName ?? m.name ?? "").toLowerCase() === "tour" ||
-          String(m.serviceCode ?? m.code ?? "").toUpperCase() === "TOUR"
-      );
-      if (hasTour) return remoteList;
+    // 1. Start with remote or branding modules if provided, else defaults
+    const rawList =
+      Array.isArray(remoteModules) && remoteModules.length > 0
+        ? remoteModules
+        : Array.isArray(brandingModules) && brandingModules.length > 0
+        ? brandingModules
+        : BRAND_DEFAULT_MODULES.wanderly;
 
-      const merged: ServiceModuleItem[] = [];
-      let tourInserted = false;
-      for (const m of remoteList) {
-        merged.push(m);
-        if (m.serviceCode === "HOTEL" && !tourInserted) {
-          merged.push({
-            serviceTypeId: 2,
-            serviceCode: "TOUR",
-            code: "TOUR",
-            serviceName: "Tour",
-            name: "Tour",
-            icon: "/tour.svg",
-            serviceIcon: "/tour.svg",
-          });
-          tourInserted = true;
-        }
+    // 2. Map, normalize module codes and canonicalize names
+    const seenCodes = new Set<string>();
+    const normalizedList: ServiceModuleItem[] = [];
+
+    for (const item of rawList) {
+      let code = (item.serviceCode || item.code || "").toUpperCase().trim();
+      // Normalize aliases: "ACTIVITIES" or "ACTIVITY" -> "TOUR"
+      if (
+        code === "ACTIVITIES" ||
+        code === "ACTIVITY" ||
+        code === "ATTRACTION" ||
+        code === "ATTRACTIONS"
+      ) {
+        code = "TOUR";
       }
-      if (!tourInserted) {
-        merged.splice(1, 0, {
-          serviceTypeId: 2,
-          serviceCode: "TOUR",
-          code: "TOUR",
-          serviceName: "Tour",
-          name: "Tour",
-          icon: "/tour.svg",
-          serviceIcon: "/tour.svg",
-        });
-      }
-      return merged;
+      if (!code || seenCodes.has(code)) continue;
+      seenCodes.add(code);
+
+      const canonicalName =
+        CANONICAL_MODULE_NAMES[code] || item.serviceName || item.name || code;
+
+      normalizedList.push({
+        ...item,
+        serviceCode: code,
+        code,
+        serviceName: canonicalName,
+        name: canonicalName,
+      });
     }
-    return defaultList;
+
+    // 3. Ensure essential canonical modules exist if missing from remote
+    for (const def of BRAND_DEFAULT_MODULES.wanderly) {
+      const code = (def.serviceCode || def.code || "").toUpperCase();
+      if (!seenCodes.has(code)) {
+        seenCodes.add(code);
+        normalizedList.push(def);
+      }
+    }
+
+    // 4. Sort strictly by CANONICAL_MODULE_ORDER so Tour is #2 and Package is #3!
+    normalizedList.sort((a, b) => {
+      const orderA =
+        CANONICAL_MODULE_ORDER[(a.serviceCode || a.code || "").toUpperCase()] ?? 99;
+      const orderB =
+        CANONICAL_MODULE_ORDER[(b.serviceCode || b.code || "").toUpperCase()] ?? 99;
+      return orderA - orderB;
+    });
+
+    return normalizedList;
   }
 
   if (brandKey === "travelpro") {
@@ -140,11 +179,16 @@ export function resolveBrandModules(
       ? brandingModules
       : BRAND_DEFAULT_MODULES[brandKey] || BRAND_DEFAULT_MODULES.wanderly;
 
-  return baseList.map((m) => ({
-    ...m,
-    serviceCode: (m.serviceCode || m.code || "").toUpperCase(),
-    serviceName: m.serviceName || m.name || "Service",
-  }));
+  return baseList.map((m) => {
+    let code = (m.serviceCode || m.code || "").toUpperCase().trim();
+    if (code === "ACTIVITIES" || code === "ACTIVITY") code = "TOUR";
+    return {
+      ...m,
+      serviceCode: code,
+      serviceName:
+        CANONICAL_MODULE_NAMES[code] || m.serviceName || m.name || "Service",
+    };
+  });
 }
 
 export function moduleHref(key: string): string {

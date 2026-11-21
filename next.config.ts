@@ -105,6 +105,10 @@ const nextConfig: NextConfig = {
         source: "/api/cruises/:path*",
         destination: "http://localhost:5019/api/cruises/:path*",
       },
+      {
+        source: "/api/currency/:path*",
+        destination: "http://localhost:5019/api/currency/:path*",
+      },
     ];
   },
 };

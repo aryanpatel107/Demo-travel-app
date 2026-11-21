@@ -31,12 +31,12 @@ function resolveSubmitLabel(
   if (explicitLabel && explicitLabel.trim()) return explicitLabel.trim();
   const norm = (module || "HOTEL").toUpperCase();
   const moduleLabels: Record<string, string> = {
-    HOTEL: "Search Hotels",
-    TOUR: "Search Tours",
-    PACKAGE: "Search Packages",
+    HOTEL: "Search",
+    TOUR: "Search",
+    PACKAGE: "Search",
     FLIGHT: "Search Flights",
     TRANSFER: "Search Transfers",
-    VISA: "Check Visa Requirements",
+    VISA: "Check Visa",
     RESTAURANT: "Find Restaurants",
     CRUISE: "Search Cruises",
     BUILDPACKAGE: "Build Custom Package",

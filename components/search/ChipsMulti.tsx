@@ -18,6 +18,7 @@ export interface ChipsMultiProps {
     facetKey?: string;
     options?: ChipOption[];
   };
+  showCount?: boolean;
   required?: boolean;
   error?: string | null;
 }
@@ -28,6 +29,7 @@ export default function ChipsMulti({
   onChange,
   dataSource,
   rules,
+  showCount = false,
   required = false,
   error,
 }: ChipsMultiProps) {
@@ -159,7 +161,7 @@ export default function ChipsMulti({
                   }`}
                 >
                   <span>{displayLabel}</span>
-                  {opt.count !== undefined && (
+                  {showCount && opt.count !== undefined && (
                     <span
                       className={`text-[10px] px-1 py-0.2 rounded-full font-medium ${
                         isSelected

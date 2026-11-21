@@ -135,28 +135,28 @@ public class HotelsController : ControllerBase
 
         var allHotels = await baseQuery.ToListAsync();
 
-        // 1. Star ratings
-        var starOptions = new[] { 5, 4, 3, 2, 1 };
+        // 1. Star ratings (0 to 5 in ascending order matching design)
+        var starOptions = new[] { 0, 1, 2, 3, 4, 5 };
         var starsList = starOptions.Select(s => new
         {
             value = s.ToString(),
             label = $"{s} ★",
             count = allHotels.Count(h => (h.StarRating != null && h.StarRating.Contains(s.ToString())) || Math.Floor(h.Rating) == s)
-        }).Where(o => o.count > 0).ToList();
+        }).ToList();
 
-        // 2. Property types
-        var propertyTypesList = allHotels
+        // 2. Property types (Standard categories matching target design)
+        var standardCategories = new[] { "Hotel", "Aparthotel", "Apartment", "Hostel", "Villa" };
+        var categoryCounts = allHotels
             .Where(h => !string.IsNullOrWhiteSpace(h.PropertyCategory))
             .GroupBy(h => h.PropertyCategory.Trim(), StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(g => g.Count())
-            .Select(g => new
-            {
-                value = g.Key,
-                label = g.Key,
-                count = g.Count()
-            })
-            .Where(o => o.count > 0)
-            .ToList();
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+
+        var propertyTypesList = standardCategories.Select(cat => new
+        {
+            value = cat,
+            label = cat,
+            count = categoryCounts.GetValueOrDefault(cat, 0)
+        }).ToList();
 
         // 3. Booking Policy (Refundable / Non-refundable)
         int refundableCount = allHotels.Count(h => h.RoomTypes != null && h.RoomTypes.Any(r => r.CancellationRule != null && r.CancellationRule.Contains("free cancellation", StringComparison.OrdinalIgnoreCase)));

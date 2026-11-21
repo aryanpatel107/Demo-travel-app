@@ -34,7 +34,9 @@ export function ModuleShell({
   const normalizedModule =
     (propModule ? normalizeModuleKey(propModule) : null) || urlModule;
 
-  if (process.env.NODE_ENV !== "production" && propModule) {
+  const hasExplicitUrlModule = searchParams ? searchParams.has("module") : false;
+
+  if (process.env.NODE_ENV !== "production" && propModule && hasExplicitUrlModule) {
     const normProp = normalizeModuleKey(propModule);
     if (normProp && normProp !== urlModule) {
       console.error(
@@ -49,17 +51,17 @@ export function ModuleShell({
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") {
       const shellMod = normalizedModule;
-      const urlMod = parseModule(searchParams);
+      const urlMod = hasExplicitUrlModule ? parseModule(searchParams) : shellMod;
       const layoutMod = layout?.module
         ? normalizeModuleKey(layout.module)
         : null;
-      if (layoutMod && (shellMod !== urlMod || layoutMod !== urlMod)) {
+      if (layoutMod && (shellMod !== urlMod || layoutMod !== shellMod)) {
         console.error(
           `[ModuleShell Guard] Module mismatch detected! urlModule="${urlMod}", shellModule="${shellMod}", layoutModule="${layoutMod}"`
         );
       }
     }
-  }, [normalizedModule, searchParams, layout?.module]);
+  }, [normalizedModule, searchParams, layout?.module, hasExplicitUrlModule]);
 
   const effectiveInitialValues = useMemo(() => {
     if (initialValues) return initialValues;
