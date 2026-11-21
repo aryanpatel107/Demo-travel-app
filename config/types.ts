@@ -120,6 +120,8 @@ export interface BrandConfig {
 
   logo: string;
 
+  logoUrl?: string;
+
   visualStyle: VisualStyle;
 
   colors: BrandColors;

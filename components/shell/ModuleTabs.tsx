@@ -25,48 +25,52 @@ function isRealImageUrl(url?: string): boolean {
   );
 }
 
-function ModuleTabSvgIcon({ module }: { module: string }) {
+function ModuleTabSvgIcon({
+  module,
+  color = "#2882c5",
+}: {
+  module: string;
+  color?: string;
+}) {
   const norm = module.toUpperCase();
   switch (norm) {
     case "HOTEL":
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-          />
+          {/* Symmetrical Hotel Building with Windows, Doorway and Parapet */}
+          <rect x="4" y="3" width="16" height="18" rx="2" fill={color} fillOpacity={0.12} />
+          <path d="M9 21v-4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4" />
+          <path d="M7.5 7h2.5v2H7.5zM14 7h2.5v2H14zM7.5 11h2.5v2H7.5zM14 11h2.5v2H14z" fill={color} stroke="none" />
+          <path d="M2 21h20M8 3v-1h8v1" />
         </svg>
       );
     case "TOUR":
       return (
         <svg
           className="w-4 h-4 shrink-0"
+          viewBox="0 0 22 24"
           fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          viewBox="0 0 24 24"
         >
+          {/* Authentic GujjuTours Hot Air Balloon with Basket and Clouds */}
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 2a6.5 6.5 0 00-6.5 6.5c0 3.2 2 5.5 4.5 7.2v1.3h4v-1.3c2.5-1.7 4.5-4 4.5-7.2A6.5 6.5 0 0012 2z"
+            d="M7.93 24c-.11-.04-.23-.07-.34-.11-.8-.32-1.32-.91-1.37-1.79-.06-1-.01-2-.01-3.02h1.34v-1.5h-1.65c-.04-.28-.1-.54-.12-.8-.03-.64-.15-1.25-.41-1.83-.05-.13-.13-.18-.28-.18-1 0-2.03.01-3.04 0-1.06 0-1.92-.8-2.04-1.89-.1-1.02.56-2 1.55-2.25.28-.07.57-.07.88-.1C1.75 8.48 1.84 6.43 2.8 4.45 3.5 2.97 4.58 1.85 5.97 1.01 8.56-.56 12.95-.3 15.46 2.79c.78-.6 1.64-.8 2.58-.48.93.31 1.53.99 1.81 1.94.26.02.51.02.75.06.85.16 1.45.97 1.38 1.85-.07.88-.78 1.6-1.65 1.61-.93.02-1.86.01-2.79.01h-.25c-.03.39-.06.76-.1 1.13-.22 1.73-.93 3.22-2.14 4.45-.7.71-1.25 1.5-1.45 2.51-.09.43-.1.88-.16 1.32-.02.14-.06.27-.09.42h-1.64v1.5h1.32v.06c0 .98.02 1.95-.01 2.93-.03.91-.7 1.67-1.58 1.88-.05.01-.1.03-.15.05h-3.41zM10.1 16.16c.01-.12.01-.24.03-.34.08-.63.13-1.28.27-1.9.14-.65.39-1.27.56-1.92.7-2.7.66-5.41.05-8.12-.16-.71-.38-1.39-.79-2-.41-.59-.78-.61-1.16 0-.27.45-.5 1-.66 1.45-.55 1.82-.67 3.69-.58 5.58.06 1.25.24 2.49.67 3.68.27.76.46 1.54.55 2.36.04.4.08.8.12 1.21h1zM11.78 1.84c.11.3.22.57.31.85.43 1.33.64 2.7.71 4.08.1 1.89-.02 3.75-.51 5.58-.22.81-.47 1.63-.66 2.45-.1.44-.11.9-.16 1.38h.67c.03-.19.05-.34.08-.5.26-1.29.88-2.36 1.79-3.27 1.19-1.18 1.8-2.65 1.88-4.33.11-2.67-1.48-5.17-3.89-6.16-.07-.04-.13-.05-.22-.08zM7.49 1.83h-.14C4.5 2.95 2.83 6.2 3.53 9.24c.3 1.28.93 2.36 1.86 3.26.6.59 1.06 1.28 1.34 2.07.18.5.3 1.03.45 1.54h.59c0-.06 0-.11 0-.17-.05-1.08-.31-2.11-.63-3.14-.85-2.68-.87-5.43-.45-8.18.15-.96.4-1.89.8-2.82zM11.68 20.49H7.57v1.44c.02.36.29.64.64.65.95.01 1.89.01 2.84 0 .35-.01.62-.29.63-.65v-1.44z"
+            fill={color}
           />
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 2c-2 2.2-3 4.5-3 6.5s1 4.5 3 6.2m0-12.7c2 2.2 3 4.5 3 6.5s-1 4.5-3 6.2M10.5 19h3m-2.5 2.5h2"
+            d="M18.53 16.16h-1.33c-.08-.82.57-1.74 1.41-2 .84-.25 1.59-.05 2.16.62.56.66.69 1.42.34 2.23-.35.82-.99 1.25-1.87 1.26-1.36.02-2.72.01-4.1 0v-1.4c.08 0 .16 0 .24 0 1.27 0 2.55 0 3.82 0 .52 0 .86-.49.67-.96-.1-.26-.35-.44-.62-.44-.27-.01-.54.16-.65.43-.03.07-.05.15-.07.25z"
+            fill={color}
           />
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M3 10c.8-.5 1.5-.5 2.2 0M2.5 13c.8-.5 1.5-.5 2.2 0"
+            d="M.71 19.66v-1.37h3.4v1.37H.71z"
+            fill={color}
           />
         </svg>
       );
@@ -74,36 +78,41 @@ function ModuleTabSvgIcon({ module }: { module: string }) {
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
+          {/* Beach Umbrella and Sun Lounger */}
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M7 4.5c-2.8 0-5 2.2-5 4.5h10c0-2.3-2.2-4.5-5-4.5zM7 9v10M7 4.5V3"
+            d="M3 11c0-4.4 3.6-8 8-8s8 3.6 8 8H3z"
+            fill={color}
+            fillOpacity={0.15}
           />
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12.5 14l3-3.5 6.5 1.5M15.5 10.5v6.5M20.5 12v5"
-          />
+          <path d="M11 3v13c0 .6-.4 1-1 1" />
+          <path d="M7 11c1-2 2.5-3 4-3s3 1 4 3" />
+          <path d="M5 19l4-3h11l1.5 3" />
+          <path d="M9 16v3M17 16v3" />
         </svg>
       );
     case "FLIGHT":
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
+          {/* Commercial Passenger Airliner Jet (Angled ~45 deg) */}
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M3.5 13.5l5.5-2 9-7.5-3 10.5 5.5-2 1.5 2-4 3-1.5 5-2-1.5 1-3.5-4-3-4 1.5-2-2z"
+            d="M21 3.5a1.8 1.8 0 0 0-2.5 0l-5 5L3.8 6.2a1 1 0 0 0-1.2 1.4l5.5 5.5-2.5 2.5-2.2-.6a.8.8 0 0 0-.9.9l.7 2.2 2.2.7a.8.8 0 0 0 .9-.9l-.6-2.2 2.5-2.5 5.5 5.5a1 1 0 0 0 1.4-1.2l-2.3-9.7 5-5a1.8 1.8 0 0 0 0-2.5z"
+            fill={color}
+            fillOpacity={0.18}
           />
         </svg>
       );
@@ -111,80 +120,104 @@ function ModuleTabSvgIcon({ module }: { module: string }) {
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
+          {/* Airport Transfer Van / Shuttle Bus */}
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M5 16h14a2 2 0 002-2v-4a2 2 0 00-2-2h-3l-2-3H8L6 8H5a2 2 0 00-2 2v4a2 2 0 002 2zm2 0v2m10-2v2M6.5 13a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm11 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"
+            d="M2 15V8a2 2 0 0 1 2-2h10l4 4h3a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2h-1"
+            fill={color}
+            fillOpacity={0.15}
           />
+          <path d="M2 15h3m6 0h6" />
+          <path d="M14 6v4h6" />
+          <path d="M6 10h4" />
+          <circle cx="7" cy="16" r="2" fill="#fff" stroke={color} strokeWidth={1.7} />
+          <circle cx="17" cy="16" r="2" fill="#fff" stroke={color} strokeWidth={1.7} />
         </svg>
       );
     case "VISA":
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M3 10h18M7 15h1m4 0h1m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-          />
+          {/* Passport Booklet with Photo Box and Seal */}
+          <rect x="4" y="3" width="16" height="18" rx="2" fill={color} fillOpacity={0.15} />
+          <rect x="7" y="6" width="4.5" height="5.5" rx="1" />
+          <path d="M14 7h3M14 10h3M7 15h10M7 18h7" />
+          <circle cx="16.5" cy="14.5" r="2" fill={color} stroke="none" />
         </svg>
       );
     case "RESTAURANT":
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
+          {/* Food Cloche Dome on Serving Platter */}
+          <circle cx="12" cy="5" r="1.5" fill={color} stroke="none" />
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 4v2m-8 9a8 8 0 0116 0H4zm-1 3h18"
+            d="M4 16c0-4.4 3.6-8 8-8s8 3.6 8 8H4z"
+            fill={color}
+            fillOpacity={0.15}
           />
+          <path d="M2 19h20M5 19v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1" />
         </svg>
       );
     case "BUILDPACKAGE":
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2m-12 3h16a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2v-8a2 2 0 012-2zm4 5l3 3 5-5"
-          />
+          {/* Suitcase with Travel Accent */}
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          <rect x="4" y="6" width="16" height="15" rx="2" fill={color} fillOpacity={0.15} />
+          <path d="M9 6v15M15 6v15" strokeDasharray="2 2" />
+          <path d="M11 11l3 2.5-3 2.5v-1.5l1.5-1-1.5-1z" fill={color} stroke="none" />
         </svg>
       );
     case "CRUISE":
       return (
         <svg
           className="w-4 h-4 shrink-0"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
           viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
+          {/* Cruise Ship Liner on Ocean Waves */}
           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M3 18c1.5 1 3.5 1 5 0s3.5-1 5 0 3.5 1 5 0m-14-3l2-7h12l2 7H4zm4-7V5h8v3"
+            d="M3 15l2 3h14l2-3H3z"
+            fill={color}
+            fillOpacity={0.2}
           />
+          <path d="M6 15v-3h12v3" />
+          <path d="M8 12V9h8v3" />
+          <path d="M11 9V6h2v3" fill={color} stroke="none" />
+          <path d="M2 20c1.5.8 3 .8 4.5 0s3-.8 4.5 0 3 .8 4.5 0 3-.8 4.5 0" />
         </svg>
       );
     default:
@@ -192,7 +225,7 @@ function ModuleTabSvgIcon({ module }: { module: string }) {
         <svg
           className="w-4 h-4 shrink-0"
           fill="none"
-          stroke="currentColor"
+          stroke={color}
           strokeWidth={1.8}
           viewBox="0 0 24 24"
         >
@@ -324,7 +357,7 @@ export function ModuleTabs({
               }
             >
               {brandKey === "wanderly" || !isRealImageUrl(iconUrl) ? (
-                <ModuleTabSvgIcon module={code} />
+                <ModuleTabSvgIcon module={code} color={resolvedPrimary || "#2882c5"} />
               ) : (
                 <img
                   src={iconUrl}

@@ -2,7 +2,8 @@ import { BrandConfig } from "./types";
 
 export const wanderlyConfig: BrandConfig = {
   name: "GujjuTours",
-  logo: "G",
+  logo: "/gujjutours-logo.svg",
+  logoUrl: "/gujjutours-logo.svg",
   visualStyle: "editorial",
 
   colors: {

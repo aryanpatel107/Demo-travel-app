@@ -201,10 +201,13 @@ export default function Navbar() {
     ? ["USD", "INR", "EUR", "GBP", "AED"]
     : ["INR", "AED", "USD", "EUR", "GBP"];
 
-  // Logo: Authentic TripGoAsia SVG logo
+  // Logo: Authentic TripGoAsia & GujjuTours SVG logos
   const officialTripGoLogo = "/tripgoasia-logo.svg";
   const remoteTripGoLogo =
     "https://d21bqxhdty55n7.cloudfront.net/uploads/fd63c771-6a91-924c-ae5c-3a1fa5fca46b/WebsiteMaster/iconId/388648ed-fca5-4b63-95c8-9d3386ad8e4c_logo.svg";
+  const officialGujjuLogo = "/gujjutours-logo.svg";
+  const remoteGujjuLogo =
+    "https://d3bfv5x1dw8ekm.cloudfront.net/uploads/a29cd3ee-d050-a34a-3a53-3a20e4faf5f3/WebsiteMaster/iconId/fdad654c-a4f9-4abc-8633-b23a28a38107_gujju-logo.svg";
 
   const rawLogo = isTripGo
     ? officialTripGoLogo
@@ -213,7 +216,7 @@ export default function Navbar() {
     (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
     branding.logoUrl ||
     branding.logo ||
-    staticAppConfig.logo;
+    (!isTechnoheaven ? officialGujjuLogo : staticAppConfig.logo);
 
   const isImagePath = Boolean(
     rawLogo && (rawLogo.includes("/") || rawLogo.includes(".") || rawLogo.startsWith("http"))
@@ -225,7 +228,7 @@ export default function Navbar() {
       ? /^(https?:|\/\/|data:)/i.test(rawLogo)
         ? rawLogo
         : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`
-      : null;
+      : (!isTechnoheaven ? officialGujjuLogo : null);
 
   useEffect(() => {
     setImageError(false);
@@ -840,7 +843,9 @@ export default function Navbar() {
                 className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
                 onError={() => {
                   if (isTripGo && logoUrl === officialTripGoLogo) {
-                    // Try fallback remote SVG
+                    setImageError(false);
+                  } else if (!isTripGo && !isTechnoheaven && logoUrl !== officialGujjuLogo) {
+                    // Try fallback official Gujju logo
                     setImageError(false);
                   } else {
                     setImageError(true);
@@ -860,17 +865,12 @@ export default function Navbar() {
                 className="h-7 sm:h-9 w-auto max-h-7 sm:max-h-9 shrink-0 object-contain max-w-[140px] sm:max-w-[200px]"
               />
             ) : (
-              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                <span
-                  className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl text-white font-black text-base sm:text-lg shadow-sm"
-                  style={{ backgroundColor: resolvedPrimary }}
-                >
-                  {brandName.charAt(0).toUpperCase()}
-                </span>
-                <span className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 truncate max-w-[125px] sm:max-w-none">
-                  {brandName}
-                </span>
-              </div>
+              <img
+                src={officialGujjuLogo}
+                alt={`${brandName} Logo`}
+                className="h-7 sm:h-10 w-auto max-h-7 sm:max-h-10 shrink-0 object-contain max-w-[110px] sm:max-w-[200px]"
+                onError={() => setImageError(true)}
+              />
             )}
           </Link>
 
