@@ -22,6 +22,8 @@ import TourCard from "@/components/tours/TourCard";
 import PackageCard from "@/components/packages/PackageCard";
 import VehicleCard from "@/components/home/cards/VehicleCard";
 import FlightCard from "@/components/flights/FlightCard";
+import FlightResultRow from "@/components/flights/FlightResultRow";
+import CruiseCard from "@/components/home/cards/CruiseCard";
 import VisaCard from "@/components/home/cards/VisaCard";
 import RestaurantCard from "@/components/home/cards/RestaurantCard";
 
@@ -362,10 +364,14 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
       case "VehicleCard":
       case "transfer":
         return <VehicleCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
-      case "FlightCard":
       case "FlightResultRow":
       case "flight":
-        return <FlightCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
+      case "FLIGHT":
+        return <FlightResultRow key={key} item={item} resolvedPrimary={resolvedPrimary} />;
+      case "CruiseCard":
+      case "cruise":
+      case "CRUISE":
+        return <CruiseCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
       case "VisaCard":
       case "visa":
         return <VisaCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
