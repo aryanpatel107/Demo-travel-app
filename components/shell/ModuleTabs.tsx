@@ -7,27 +7,14 @@ import {
   normalizeModuleKey,
   saveModuleScroll,
   resolveBrandModules,
-  DEFAULT_ICONS,
   moduleHref,
   parseModule,
   ServiceModuleItem,
 } from "@/lib/navigation";
 
-function isRealImageUrl(url?: string): boolean {
-  if (!url || typeof url !== "string") return false;
-  const clean = url.trim();
-  return (
-    (clean.startsWith("/") ||
-      clean.startsWith("http://") ||
-      clean.startsWith("https://") ||
-      clean.startsWith("data:")) &&
-    /\.(svg|png|jpg|jpeg|webp|gif)($|\?)/i.test(clean)
-  );
-}
-
-function ModuleTabSvgIcon({
+export function ModuleTabSvgIcon({
   module,
-  color = "#2882c5",
+  color = "#0284c7",
 }: {
   module: string;
   color?: string;
@@ -37,7 +24,7 @@ function ModuleTabSvgIcon({
     case "HOTEL":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -45,20 +32,17 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Symmetrical Hotel Building with Wings and Entrance Doorway */}
-          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18" />
-          <path d="M6 11H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
-          <path d="M18 11h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2" />
-          <path d="M10 22v-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4" />
-          <path d="M9 6h2M13 6h2" />
-          <path d="M9 10h2M13 10h2" />
-          <path d="M9 14h2M13 14h2" />
+          {/* Symmetrical Hotel Building with Windows, Doorway and Parapet */}
+          <rect x="4" y="3" width="16" height="18" rx="2" fill={color} fillOpacity={0.12} />
+          <path d="M9 21v-4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4" />
+          <path d="M7.5 7h2.5v2H7.5zM14 7h2.5v2H14zM7.5 11h2.5v2H7.5zM14 11h2.5v2H14z" fill={color} stroke="none" />
+          <path d="M2 21h20M8 3v-1h8v1" />
         </svg>
       );
     case "TOUR":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 22 24"
           fill="none"
         >
@@ -71,13 +55,16 @@ function ModuleTabSvgIcon({
             d="M18.53 16.16h-1.33c-.08-.82.57-1.74 1.41-2 .84-.25 1.59-.05 2.16.62.56.66.69 1.42.34 2.23-.35.82-.99 1.25-1.87 1.26-1.36.02-2.72.01-4.1 0v-1.4c.08 0 .16 0 .24 0 1.27 0 2.55 0 3.82 0 .52 0 .86-.49.67-.96-.1-.26-.35-.44-.62-.44-.27-.01-.54.16-.65.43-.03.07-.05.15-.07.25z"
             fill={color}
           />
-          <path d="M.71 19.66v-1.37h3.4v1.37H.71z" fill={color} />
+          <path
+            d="M.71 19.66v-1.37h3.4v1.37H.71z"
+            fill={color}
+          />
         </svg>
       );
     case "PACKAGE":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -85,34 +72,41 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Beach Umbrella and Sun Lounger matching reference screenshot */}
-          <path d="M14 3a6 6 0 0 1 6 6H8a6 6 0 0 1 6-6z" />
-          <path d="M14 9v11" />
-          <path d="M14 3v6" />
-          <path d="M3 16l4-3h6l2 3" />
-          <path d="M5 16v3M13 16v3" />
-          <path d="M2 20h19" />
+          {/* Beach Umbrella and Sun Lounger */}
+          <path
+            d="M3 11c0-4.4 3.6-8 8-8s8 3.6 8 8H3z"
+            fill={color}
+            fillOpacity={0.15}
+          />
+          <path d="M11 3v13c0 .6-.4 1-1 1" />
+          <path d="M7 11c1-2 2.5-3 4-3s3 1 4 3" />
+          <path d="M5 19l4-3h11l1.5 3" />
+          <path d="M9 16v3M17 16v3" />
         </svg>
       );
     case "FLIGHT":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
-          strokeWidth={1.8}
+          strokeWidth={1.7}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Exact Lucide Plane Airliner matching reference screenshot */}
-          <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+          {/* Commercial Passenger Airliner Jet (Angled ~45 deg) */}
+          <path
+            d="M21 3.5a1.8 1.8 0 0 0-2.5 0l-5 5L3.8 6.2a1 1 0 0 0-1.2 1.4l5.5 5.5-2.5 2.5-2.2-.6a.8.8 0 0 0-.9.9l.7 2.2 2.2.7a.8.8 0 0 0 .9-.9l-.6-2.2 2.5-2.5 5.5 5.5a1 1 0 0 0 1.4-1.2l-2.3-9.7 5-5a1.8 1.8 0 0 0 0-2.5z"
+            fill={color}
+            fillOpacity={0.18}
+          />
         </svg>
       );
     case "TRANSFER":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -120,17 +114,23 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Airport Transfer Van / Shuttle Bus matching reference screenshot */}
-          <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-1.1 0-2 .9-2 2v7h2" />
-          <circle cx="7" cy="17" r="2" />
-          <path d="M9 17h6" />
-          <circle cx="17" cy="17" r="2" />
+          {/* Airport Transfer Van / Shuttle Bus */}
+          <path
+            d="M2 15V8a2 2 0 0 1 2-2h10l4 4h3a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2h-1"
+            fill={color}
+            fillOpacity={0.15}
+          />
+          <path d="M2 15h3m6 0h6" />
+          <path d="M14 6v4h6" />
+          <path d="M6 10h4" />
+          <circle cx="7" cy="16" r="2" fill="#fff" stroke={color} strokeWidth={1.8} />
+          <circle cx="17" cy="16" r="2" fill="#fff" stroke={color} strokeWidth={1.8} />
         </svg>
       );
     case "VISA":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -138,21 +138,17 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Passport Document Booklet with Star Seal Award matching reference screenshot */}
-          <rect x="4" y="4" width="17" height="16" rx="3" />
-          <circle cx="9.5" cy="11.5" r="3" />
-          <path
-            d="m9.5 10 .5 1.1 1.2.2-.9.8.2 1.2-1-.5-1 .5.2-1.2-.9-.8 1.2-.2z"
-            fill={color}
-            stroke="none"
-          />
-          <path d="M14.5 9h3M14.5 12h3M14.5 15h3" />
+          {/* Passport Booklet with Photo Box and Seal */}
+          <rect x="4" y="3" width="16" height="18" rx="2" fill={color} fillOpacity={0.15} />
+          <rect x="7" y="6" width="4.5" height="5.5" rx="1" />
+          <path d="M14 7h3M14 10h3M7 15h10M7 18h7" />
+          <circle cx="16.5" cy="14.5" r="2" fill={color} stroke="none" />
         </svg>
       );
     case "RESTAURANT":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -160,20 +156,20 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Hanging Restaurant Signboard with Food Cloche matching reference screenshot */}
-          <path d="M2 3v18" />
-          <path d="M2 4h18" />
-          <path d="M6 4v3M16 4v3" />
-          <rect x="4" y="7" width="15" height="13" rx="2" />
-          <path d="M8 16a3.5 3.5 0 0 1 7 0" />
-          <path d="M7 16h9" />
-          <circle cx="11.5" cy="12.5" r="0.8" fill={color} stroke="none" />
+          {/* Food Cloche Dome on Serving Platter */}
+          <circle cx="12" cy="5" r="1.5" fill={color} stroke="none" />
+          <path
+            d="M4 16c0-4.4 3.6-8 8-8s8 3.6 8 8H4z"
+            fill={color}
+            fillOpacity={0.15}
+          />
+          <path d="M2 19h20M5 19v1a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1" />
         </svg>
       );
     case "BUILDPACKAGE":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -181,18 +177,17 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Suitcase with Flight Route Curve and Plane matching reference screenshot */}
-          <rect x="4" y="8" width="14" height="13" rx="2" />
-          <path d="M8 8V6a2 2 0 0 1 4 0v2" />
-          <path d="M11 8v13" />
-          <path d="M15 14a6 6 0 0 0 5-6" strokeDasharray="2 2" />
-          <path d="m19 6 3 1-1.5 1.5L20 10l-1-2-2-1z" fill={color} stroke="none" />
+          {/* Suitcase with Travel Accent */}
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          <rect x="4" y="6" width="16" height="15" rx="2" fill={color} fillOpacity={0.15} />
+          <path d="M9 6v15M15 6v15" strokeDasharray="2 2" />
+          <path d="M11 11l3 2.5-3 2.5v-1.5l1.5-1-1.5-1z" fill={color} stroke="none" />
         </svg>
       );
     case "CRUISE":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -200,20 +195,22 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Cruise Ship Liner Bow View with Waves matching reference screenshot */}
-          <path d="M12 2v4" />
-          <path d="M7 6h10" />
-          <path d="M5 10h14" />
-          <path d="M4 14h16" />
-          <path d="M4 14l2 6h12l2-6" />
-          <path d="M12 10v10" />
-          <path d="M2 21c2.5 1 4.5 1 7 0s4.5-1 7 0 4.5 1 6 0" />
+          {/* Cruise Ship Liner on Ocean Waves */}
+          <path
+            d="M3 15l2 3h14l2-3H3z"
+            fill={color}
+            fillOpacity={0.2}
+          />
+          <path d="M6 15v-3h12v3" />
+          <path d="M8 12V9h8v3" />
+          <path d="M11 9V6h2v3" fill={color} stroke="none" />
+          <path d="M2 20c1.5.8 3 .8 4.5 0s3-.8 4.5 0 3 .8 4.5 0 3-.8 4.5 0" />
         </svg>
       );
     default:
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-5 h-5 shrink-0"
           fill="none"
           stroke={color}
           strokeWidth={1.8}
@@ -291,7 +288,7 @@ export function ModuleTabs({
   };
 
   return (
-    <div className="relative w-full rounded-[12px] bg-white/70 backdrop-blur-md border border-white/60 p-[6px_8px] shadow-xs select-none">
+    <div className="relative w-full rounded-[14px] bg-white/75 backdrop-blur-md border border-white/60 p-[8px_10px] shadow-xs select-none">
       {/* Left Fade Edge (below 1024px) */}
       {canScrollLeft && (
         <div className="pointer-events-none absolute left-2 top-[6px] bottom-[6px] w-6 bg-gradient-to-r from-white/90 to-transparent z-10 lg:hidden rounded-l-[10px]" />
@@ -315,26 +312,23 @@ export function ModuleTabs({
       <div
         ref={tabsScrollRef}
         onScroll={checkScroll}
-        className="flex items-center gap-[6px] overflow-x-auto lg:overflow-x-visible lg:flex-nowrap scrollbar-none snap-x snap-mandatory py-0.5"
+        className="flex items-center gap-2 overflow-x-auto lg:overflow-x-visible lg:flex-nowrap scrollbar-none snap-x snap-mandatory py-0.5"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
         {modules.map((m, index) => {
           const code = (m.serviceCode || m.code || "").toUpperCase();
           const serviceName = m.serviceName || m.name || "Service";
-          const iconUrl =
-            m.serviceIcon || (typeof m.icon === "string" ? m.icon : "");
           const isActive = normalizedActive === code;
-          const defaultEmoji = DEFAULT_ICONS[code] || "✨";
 
           return (
             <button
               key={`module-tab-${index}-${code}`}
               type="button"
               onClick={() => handleTabClick(code)}
-              className={`flex shrink-0 h-[36px] items-center gap-[6px] rounded-full px-[14px] text-[13px] font-medium whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer snap-start ${
+              className={`flex shrink-0 h-[42px] items-center gap-2 rounded-full px-[18px] text-[14px] sm:text-[14.5px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer snap-start ${
                 isActive
-                  ? "border font-semibold shadow-2xs"
-                  : "bg-white border border-neutral-200 text-slate-700 hover:bg-neutral-50 hover:border-neutral-300"
+                  ? "border font-bold shadow-2xs"
+                  : "bg-white border border-neutral-200 text-slate-800 hover:bg-neutral-50 hover:border-neutral-300"
               }`}
               style={
                 isActive
@@ -346,15 +340,10 @@ export function ModuleTabs({
                   : undefined
               }
             >
-              {brandKey === "wanderly" || !isRealImageUrl(iconUrl) ? (
-                <ModuleTabSvgIcon module={code} color={resolvedPrimary || "#2882c5"} />
-              ) : (
-                <img
-                  src={iconUrl}
-                  alt={serviceName}
-                  className="h-4 w-4 object-contain"
-                />
-              )}
+              <ModuleTabSvgIcon
+                module={code}
+                color={isActive ? resolvedPrimary : "#0284c7"}
+              />
               <span>{serviceName}</span>
             </button>
           );
