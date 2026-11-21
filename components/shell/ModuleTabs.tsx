@@ -45,14 +45,14 @@ function ModuleTabSvgIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          {/* Exact Lucide Building2 Hotel matching reference screenshot */}
-          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-          <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-          <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
-          <path d="M10 6h4" />
-          <path d="M10 10h4" />
-          <path d="M10 14h4" />
-          <path d="M10 18h4" />
+          {/* Symmetrical Hotel Building with Wings and Entrance Doorway */}
+          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18" />
+          <path d="M6 11H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+          <path d="M18 11h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2" />
+          <path d="M10 22v-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4" />
+          <path d="M9 6h2M13 6h2" />
+          <path d="M9 10h2M13 10h2" />
+          <path d="M9 14h2M13 14h2" />
         </svg>
       );
     case "TOUR":
@@ -139,14 +139,14 @@ function ModuleTabSvgIcon({
           strokeLinejoin="round"
         >
           {/* Passport Document Booklet with Star Seal Award matching reference screenshot */}
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <circle cx="12" cy="11" r="3.5" />
+          <rect x="4" y="4" width="17" height="16" rx="3" />
+          <circle cx="9.5" cy="11.5" r="3" />
           <path
-            d="m12 9 .7 1.5 1.7.2-1.2 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.2-1.2 1.7-.2z"
+            d="m9.5 10 .5 1.1 1.2.2-.9.8.2 1.2-1-.5-1 .5.2-1.2-.9-.8 1.2-.2z"
             fill={color}
             stroke="none"
           />
-          <path d="M8 17h8" />
+          <path d="M14.5 9h3M14.5 12h3M14.5 15h3" />
         </svg>
       );
     case "RESTAURANT":
@@ -161,12 +161,13 @@ function ModuleTabSvgIcon({
           strokeLinejoin="round"
         >
           {/* Hanging Restaurant Signboard with Food Cloche matching reference screenshot */}
-          <path d="M2 3h20" />
-          <path d="M6 3v3M18 3v3" />
-          <rect x="3" y="6" width="18" height="15" rx="3" />
-          <path d="M7 16h10" />
-          <path d="M8 16a4 4 0 0 1 8 0" />
-          <circle cx="12" cy="11" r="1" fill={color} stroke="none" />
+          <path d="M2 3v18" />
+          <path d="M2 4h18" />
+          <path d="M6 4v3M16 4v3" />
+          <rect x="4" y="7" width="15" height="13" rx="2" />
+          <path d="M8 16a3.5 3.5 0 0 1 7 0" />
+          <path d="M7 16h9" />
+          <circle cx="11.5" cy="12.5" r="0.8" fill={color} stroke="none" />
         </svg>
       );
     case "BUILDPACKAGE":

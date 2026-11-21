@@ -88,6 +88,7 @@ export const wanderlyConfig: BrandConfig = {
     "VISA",
     "RESTAURANT",
     "BUILDPACKAGE",
+    "CRUISE",
   ],
   recommendations: ["PACKAGE", "HOTEL", "TOUR"],
   socialMediaConfig: [],

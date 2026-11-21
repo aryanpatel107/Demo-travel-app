@@ -211,12 +211,12 @@ export default function Navbar() {
 
   const rawLogo = isTripGo
     ? officialTripGoLogo
-    : (typeof website.icon === "string" && website.icon.trim()) ||
-    (typeof website.faviconImagePath === "string" && website.faviconImagePath.trim()) ||
-    (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
-    branding.logoUrl ||
-    branding.logo ||
-    (!isTechnoheaven ? officialGujjuLogo : staticAppConfig.logo);
+    : !isTechnoheaven
+      ? officialGujjuLogo
+      : (typeof website.darkThemeLogoPath === "string" && website.darkThemeLogoPath.trim()) ||
+      branding.logoUrl ||
+      branding.logo ||
+      staticAppConfig.logo;
 
   const isImagePath = Boolean(
     rawLogo && (rawLogo.includes("/") || rawLogo.includes(".") || rawLogo.startsWith("http"))
@@ -224,11 +224,13 @@ export default function Navbar() {
 
   const logoUrl = isTripGo
     ? officialTripGoLogo
-    : rawLogo && isImagePath
-      ? /^(https?:|\/\/|data:)/i.test(rawLogo)
-        ? rawLogo
-        : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`
-      : (!isTechnoheaven ? officialGujjuLogo : null);
+    : !isTechnoheaven
+      ? officialGujjuLogo
+      : rawLogo && isImagePath
+        ? /^(https?:|\/\/|data:)/i.test(rawLogo)
+          ? rawLogo
+          : `${base.replace(/\/?$/, "/")}${rawLogo.replace(/^\//, "")}`
+        : null;
 
   useEffect(() => {
     setImageError(false);
