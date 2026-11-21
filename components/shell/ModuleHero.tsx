@@ -204,7 +204,7 @@ export function ModuleHero({ module, compact = false }: ModuleHeroProps) {
   return (
     <section
       className={`relative w-full overflow-hidden bg-slate-900 ${
-        compact ? "h-24 sm:h-28" : "h-[160px] sm:h-[180px] md:h-[220px]"
+        compact ? "h-28 sm:h-32" : ""
       }`}
       data-hero-module={activeLayer.module}
     >
@@ -213,14 +213,20 @@ export function ModuleHero({ module, compact = false }: ModuleHeroProps) {
 
       {/* Hero Text */}
       <div
-        className={`relative z-10 mx-auto flex max-w-6xl flex-col px-4 sm:px-6 md:px-8 text-white h-full justify-center pt-2 pb-6`}
+        className={`relative z-10 mx-auto flex max-w-6xl flex-col px-6 sm:px-8 md:px-10 text-white ${
+          compact
+            ? "h-28 sm:h-32 items-center justify-center pt-0 pb-0"
+            : isHotel
+            ? "aspect-video sm:aspect-auto sm:min-h-[390px] md:min-h-[490px] items-start justify-end pt-4 pb-8 sm:pb-16 md:pb-20 text-left"
+            : "min-h-[360px] sm:min-h-[430px] md:min-h-[490px] items-start justify-end pt-8 pb-14 sm:pb-16 md:pb-20 text-left"
+        }`}
       >
         {!compact && !isHotel && (
-          <div className="mb-1">
-            <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] text-xl sm:text-2xl md:text-3xl text-left">
+          <div className="mb-2">
+            <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-3xl md:text-4xl text-left">
               {activeLayer.scene.title || "Explore more. Worry less."}
             </h1>
-            <p className="mt-0.5 sm:mt-1 font-black text-[#f59e0b] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] text-base sm:text-xl md:text-2xl text-left">
+            <p className="mt-1 sm:mt-1.5 font-black text-[#f59e0b] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-xl sm:text-2xl md:text-3xl text-left">
               {activeLayer.scene.accent || "Travel With Confidence"}
             </p>
           </div>
