@@ -11,6 +11,7 @@ import {
   OccupancyPopover,
   ChipsMulti,
   useSearchForm,
+  OccupancyValue,
 } from "@/components/search";
 import { today, addDays } from "@/lib/dates";
 
@@ -239,6 +240,250 @@ function HotelSearchWidget({
 }
 
 /**
+ * Dedicated Package Search Widget (Two Rows)
+ * Row 1: Destination Autocomplete, Departure Date, Duration (Nights)
+ * Row 2: Guest Nationality, Rooms & Guests, Submit Button
+ */
+function PackageSearchWidget({
+  fields,
+  actionUrl = "/packages",
+  submitLabel,
+  resolvedPrimary = "#0284c7",
+  initialValues,
+}: {
+  fields: SearchField[];
+  actionUrl?: string;
+  submitLabel?: string | null;
+  resolvedPrimary?: string;
+  initialValues?: Record<string, unknown>;
+}) {
+  const router = useRouter();
+  const formUid = useId();
+
+  const destField = fields.find((f) => f.key === "destination");
+  const dateField = fields.find(
+    (f) => f.key === "startDate" || f.key === "date" || f.type === "date"
+  );
+  const nightsField = fields.find((f) => f.key === "nights");
+  const natField = fields.find(
+    (f) => f.key === "nationality" || f.type === "nationality"
+  );
+  const occField = fields.find(
+    (f) => f.key === "occupancy" || f.type === "occupancy"
+  );
+
+  const [destination, setDestination] = useState<{ id?: string; name: string }>(
+    () => ({
+      id: (initialValues?.destinationId as string) || "",
+      name: (initialValues?.destination as string) || "",
+    })
+  );
+  const [startDate, setStartDate] = useState<string>(() => {
+    return (
+      (initialValues?.startDate as string) ||
+      parseDateRule(dateField?.defaultRule) ||
+      parseDateRule("now+7d")
+    );
+  });
+  const [nights, setNights] = useState<string>(() => {
+    return (initialValues?.nights as string) || nightsField?.defaultRule || "5";
+  });
+  const [nationality, setNationality] = useState<string>(() => {
+    return (
+      (initialValues?.nationality as string) || natField?.defaultRule || "IN"
+    );
+  });
+  const [occupancy, setOccupancy] = useState<OccupancyValue | undefined>(() => {
+    return (
+      (initialValues?.occupancy as OccupancyValue) || {
+        rooms: 1,
+        adults: 2,
+        children: 0,
+      }
+    );
+  });
+
+  const [options, setOptions] = useState<SearchFieldOption[]>([]);
+  useEffect(() => {
+    if (nightsField?.dataSource) {
+      const apiBase =
+        process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
+        "http://localhost:5019";
+      const cleanPath = nightsField.dataSource.startsWith("/")
+        ? nightsField.dataSource
+        : `/${nightsField.dataSource}`;
+      fetch(`${apiBase}${cleanPath}`, {
+        headers: { "X-Brand": "wanderly" },
+      })
+        .then((r) => r.json())
+        .then((json) => {
+          if (json?.nightsOptions && Array.isArray(json.nightsOptions)) {
+            setOptions(
+              json.nightsOptions.map(
+                (n: { value: number | string; label: string }) => ({
+                  value: String(n.value),
+                  label: n.label,
+                })
+              )
+            );
+          }
+        })
+        .catch(() => {
+          setOptions([
+            { value: "3", label: "3 Nights" },
+            { value: "4", label: "4 Nights" },
+            { value: "5", label: "5 Nights" },
+            { value: "7", label: "7 Nights" },
+            { value: "10", label: "10 Nights" },
+            { value: "14", label: "14 Nights" },
+          ]);
+        });
+    } else {
+      setOptions([
+        { value: "3", label: "3 Nights" },
+        { value: "4", label: "4 Nights" },
+        { value: "5", label: "5 Nights" },
+        { value: "7", label: "7 Nights" },
+        { value: "10", label: "10 Nights" },
+        { value: "14", label: "14 Nights" },
+      ]);
+    }
+  }, [nightsField?.dataSource]);
+
+  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, "PACKAGE", "Search");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (destination.name) params.set("destination", destination.name);
+    if (destination.id) params.set("destinationId", destination.id);
+    if (startDate) params.set("startDate", startDate);
+    if (nights) params.set("nights", nights);
+    if (nationality) params.set("nationality", nationality);
+    if (occupancy) {
+      if (typeof occupancy === "object") {
+        if ("rooms" in occupancy && occupancy.rooms) params.set("rooms", String(occupancy.rooms));
+        if ("adults" in occupancy && occupancy.adults) params.set("adults", String(occupancy.adults));
+        if ("children" in occupancy && occupancy.children) params.set("children", String(occupancy.children));
+      } else {
+        params.set("occupancy", String(occupancy));
+      }
+    }
+    const cleanAction = actionUrl.startsWith("/") ? actionUrl : `/${actionUrl}`;
+    const qs = params.toString();
+    router.push(qs ? `${cleanAction}?${qs}` : cleanAction);
+  };
+
+  return (
+    <div
+      data-search-widget="true"
+      data-search-module="PACKAGE"
+      className="rounded-[14px] bg-white p-3.5 shadow-md border border-neutral-200/80 text-slate-900"
+    >
+      <form onSubmit={handleSubmit} className="space-y-2.5">
+        {/* Row 1: Destination (1.5fr), Departure Date (1fr), Nights (1fr) */}
+        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr_1fr] gap-2.5 items-center">
+          <div className="min-w-0">
+            <AutocompleteField
+              id={`${formUid}-pkg-dest`}
+              label={destField?.label || "Where to?"}
+              placeholder={destField?.placeholder || "Search destinations..."}
+              value={destination.name}
+              selectedId={destination.id}
+              dataSource={
+                destField?.dataSource ||
+                "/api/locations/suggest?module=PACKAGE"
+              }
+              module="PACKAGE"
+              required={destField?.required ?? true}
+              rules={destField?.rules ?? undefined}
+              onSelect={(item) =>
+                setDestination({ id: item?.id || "", name: item?.name || "" })
+              }
+            />
+          </div>
+
+          <div className="min-w-0">
+            <SingleDatePicker
+              id={`${formUid}-pkg-date`}
+              label={dateField?.label || "Departure Date"}
+              hideInnerLabel={true}
+              value={startDate}
+              required={dateField?.required ?? true}
+              onChange={(iso) => setStartDate(iso)}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <div className="relative flex items-center h-[52px] w-full rounded-[10px] bg-neutral-50 border border-neutral-200 px-3 py-1.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 focus-within:bg-white transition-all">
+              <span className="w-[18px] h-[18px] shrink-0 text-slate-400 mr-2 flex items-center justify-center text-sm">
+                🌙
+              </span>
+              <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
+                <select
+                  id={`${formUid}-pkg-nights`}
+                  value={nights}
+                  onChange={(e) => setNights(e.target.value)}
+                  className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 focus:outline-none cursor-pointer"
+                >
+                  {options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[11px] text-neutral-500 leading-tight truncate">
+                  {nightsField?.label || "Duration (Nights)"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: Guest Nationality (1.5fr), Rooms & Guests (2fr), Submit Button (auto) */}
+        <div className="grid grid-cols-1 md:grid-cols-[1.5fr_2fr_auto] gap-2.5 items-center">
+          <div className="min-w-0">
+            <NationalitySelect
+              id={`${formUid}-pkg-nat`}
+              label={natField?.label || "Guest Nationality"}
+              hideInnerLabel={true}
+              value={nationality}
+              dataSource={natField?.dataSource || "/api/countries"}
+              rules={natField?.rules ?? undefined}
+              required={natField?.required ?? false}
+              onChange={(iso) => setNationality(iso)}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <OccupancyPopover
+              id={`${formUid}-pkg-occ`}
+              label={occField?.label || "Rooms & Guests"}
+              hideInnerLabel={true}
+              value={occupancy}
+              rules={occField?.rules ?? undefined}
+              required={occField?.required ?? true}
+              onChange={(val) => setOccupancy(val)}
+            />
+          </div>
+
+          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
+            <button
+              type="submit"
+              data-submit-label={resolvedCtaLabel}
+              className="w-full md:w-auto min-w-[140px] h-[52px] px-8 rounded-[10px] font-bold text-[15px] text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center cursor-pointer select-none"
+              style={{ backgroundColor: resolvedPrimary }}
+            >
+              <span>{resolvedCtaLabel}</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/**
  * Generic SearchWidget (non-hotel modules)
  */
 function GenericSearchWidget({
@@ -457,7 +702,15 @@ function GenericSearchWidget({
       className="rounded-[14px] bg-white p-3 shadow-md border border-neutral-200/80 text-slate-900"
     >
       <form onSubmit={handleSubmit} className="space-y-2">
-        <div className="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))_auto] gap-2.5 items-center">
+        <div
+          className={`grid grid-cols-1 ${
+            fields.length === 1
+              ? "md:grid-cols-[1fr_auto]"
+              : module === "CRUISE"
+              ? "md:grid-cols-[1.4fr_1fr_1fr_auto]"
+              : "md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))_auto]"
+          } gap-2.5 items-center`}
+        >
           {fields.map((field) => {
             const fieldId = `${formUid}-${field.key}`;
 
@@ -754,13 +1007,19 @@ function GenericSearchWidget({
  * without breaking React Rules of Hooks.
  */
 export default function SearchWidget(props: SearchWidgetProps) {
+  const norm = (props.module || "").toUpperCase();
   const isHotel =
-    props.module === "HOTEL" ||
+    norm === "HOTEL" ||
     props.actionUrl === "/hotels" ||
     props.fields.some((f) => f.key === "dates" && f.type === "dateRange");
 
   if (isHotel) {
     return <HotelSearchWidget {...props} />;
+  }
+
+  const isPackage = norm === "PACKAGE" || props.actionUrl === "/packages";
+  if (isPackage) {
+    return <PackageSearchWidget {...props} />;
   }
 
   return <GenericSearchWidget {...props} />;

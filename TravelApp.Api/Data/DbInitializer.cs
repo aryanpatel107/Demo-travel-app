@@ -85,6 +85,11 @@ BEGIN
     ALTER TABLE [ModuleSearchFields] ADD [RulesJson] nvarchar(max) NULL;
 END
 
+IF COL_LENGTH('ModuleHomeSections', 'FilterEndpoint') IS NULL
+BEGIN
+    ALTER TABLE [ModuleHomeSections] ADD [FilterEndpoint] nvarchar(256) NULL;
+END
+
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'ModuleFeatureCards')
 BEGIN
     CREATE TABLE [ModuleFeatureCards] (
@@ -6188,7 +6193,7 @@ private static void SeedVehicles(AppDbContext db)
                 Currency = "INR",
                 DurationDays = 5,
                 Duration = "5 Days / 4 Nights",
-                Tags = new List<string> { "family", "pure-veg", "shopping" },
+                Tags = new List<string> { "visafree", "family", "pure-veg", "shopping" },
                 Rating = 4.9,
                 IsActive = true,
                 Brand = "wanderly",
@@ -6206,7 +6211,7 @@ private static void SeedVehicles(AppDbContext db)
                 Currency = "INR",
                 DurationDays = 6,
                 Duration = "6 Days / 5 Nights",
-                Tags = new List<string> { "family", "theme-parks", "city" },
+                Tags = new List<string> { "visafree", "family", "theme-parks", "city" },
                 Rating = 4.9,
                 IsActive = true,
                 Brand = "wanderly",
@@ -6224,7 +6229,7 @@ private static void SeedVehicles(AppDbContext db)
                 Currency = "INR",
                 DurationDays = 4,
                 Duration = "4 Days / 3 Nights",
-                Tags = new List<string> { "culture", "theme-parks", "family" },
+                Tags = new List<string> { "spiritual", "culture", "theme-parks", "family" },
                 Rating = 4.9,
                 IsActive = true,
                 Brand = "wanderly",
@@ -6242,15 +6247,140 @@ private static void SeedVehicles(AppDbContext db)
                 Currency = "USD",
                 DurationDays = 7,
                 Duration = "7 Days / 6 Nights",
-                Tags = new List<string> { "beach", "culture", "nature" },
+                Tags = new List<string> { "scenic", "spiritual", "visafree", "honeymoon", "beach", "culture" },
                 Rating = 4.8,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "kashmir-india",
+                Name = "Kashmir",
+                Country = "India",
+                Description = "Srinagar Dal Lake houseboats, Gulmarg Gondola rides, and Pahalgam pine valleys.",
+                LongDescription = "Heaven on Earth with shikara rides, snowcapped Himalayan peaks, and saffron valley excursions.",
+                ImageUrl = "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=1000&q=80",
+                Price = 24999m,
+                Currency = "INR",
+                DurationDays = 6,
+                Duration = "6 Days / 5 Nights",
+                Tags = new List<string> { "scenic", "honeymoon", "mountains", "nature" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "kerala-india",
+                Name = "Kerala",
+                Country = "India",
+                Description = "Alleppey backwater houseboats, Munnar tea estates, and spice gardens of Thekkady.",
+                LongDescription = "God's Own Country offering authentic Ayurvedic rejuvenation, serene backwaters, and misty green hills.",
+                ImageUrl = "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1000&q=80",
+                Price = 22999m,
+                Currency = "INR",
+                DurationDays = 5,
+                Duration = "5 Days / 4 Nights",
+                Tags = new List<string> { "scenic", "honeymoon", "backwaters", "nature" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "maldives-islands",
+                Name = "Maldives",
+                Country = "Maldives",
+                Description = "Overwater villas, private seaplane transfers, and crystal-clear turquoise lagoons.",
+                LongDescription = "The ultimate tropical honeymoon haven with luxury all-inclusive meal plans and house reef snorkeling.",
+                ImageUrl = "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1000&q=80",
+                Price = 49999m,
+                Currency = "INR",
+                DurationDays = 4,
+                Duration = "4 Days / 3 Nights",
+                Tags = new List<string> { "visafree", "honeymoon", "beach", "luxury" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "varanasi-india",
+                Name = "Varanasi",
+                Country = "India",
+                Description = "Ancient Ganga river aarti, Kashi Vishwanath corridor, and Sarnath Buddhist shrines.",
+                LongDescription = "The world's oldest living city offering profound spiritual peace, dawn boat rides, and sacred temple darshans.",
+                ImageUrl = "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1000&q=80",
+                Price = 14999m,
+                Currency = "INR",
+                DurationDays = 4,
+                Duration = "4 Days / 3 Nights",
+                Tags = new List<string> { "spiritual", "ghats", "temples", "pilgrimage" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "dwarka-india",
+                Name = "Dwarka",
+                Country = "India",
+                Description = "Dwarkadhish Temple, Bet Dwarka boat crossing, and Somnath Jyotirlinga darshan.",
+                LongDescription = "Sacred Saurashtra pilgrimage along Arabian Sea coast with certified pure vegetarian and Jain dining.",
+                ImageUrl = "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=1000&q=80",
+                Price = 12999m,
+                Currency = "INR",
+                DurationDays = 3,
+                Duration = "3 Days / 2 Nights",
+                Tags = new List<string> { "spiritual", "gujarat", "temples", "pilgrimage" },
+                Rating = 4.9,
+                IsActive = true,
+                Brand = "wanderly",
+                CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new Destination
+            {
+                Id = "haridwar-india",
+                Name = "Haridwar",
+                Country = "India",
+                Description = "Har Ki Pauri evening aarti, Rishikesh Laxman Jhula, and Himalayan foothills.",
+                LongDescription = "Gateway to the Char Dham pilgrimage with Holy Ganga riverside stays and peaceful yoga ashrams.",
+                ImageUrl = "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1000&q=80",
+                Price = 18999m,
+                Currency = "INR",
+                DurationDays = 5,
+                Duration = "5 Days / 4 Nights",
+                Tags = new List<string> { "spiritual", "himalayas", "ganga", "pilgrimage" },
+                Rating = 4.9,
                 IsActive = true,
                 Brand = "wanderly",
                 CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
             }
         };
 
-        AddMissingEntities(db, destinations, d => d.Id, existingIds);
+        foreach (var d in destinations)
+        {
+            var dbDest = db.Destinations.Find(d.Id);
+            if (dbDest == null)
+            {
+                db.Destinations.Add(d);
+            }
+            else
+            {
+                dbDest.Tags = d.Tags;
+                dbDest.Name = d.Name;
+                dbDest.Country = d.Country;
+                dbDest.ImageUrl = d.ImageUrl;
+                dbDest.Price = d.Price;
+                dbDest.IsActive = d.IsActive;
+            }
+        }
+        db.SaveChanges();
     }
 
     private static void SeedExchangeRates(AppDbContext db)

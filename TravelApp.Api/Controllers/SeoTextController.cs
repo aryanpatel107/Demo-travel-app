@@ -22,6 +22,7 @@ public class SeoTextResponseDto
 
 [ApiController]
 [Route("api/seo-text")]
+[Route("api/seotext")]
 public class SeoTextController : ControllerBase
 {
     [HttpGet]
@@ -34,6 +35,38 @@ public class SeoTextController : ControllerBase
 
         var response = mod switch
         {
+            "PACKAGE" => new SeoTextResponseDto
+            {
+                Module = "PACKAGE",
+                Destination = dest,
+                Heading = $"Best Holiday Packages & Tour Deals for {dest}",
+                Intro = $"Experience handpicked domestic and international holiday packages for {dest}. Every itinerary includes verified hotel stays, daily breakfast with Pure Veg and Jain dining arrangements, private airport transfers, and iconic sightseeing.",
+                BestTimeToVisit = "Year-round seasonal getaways with customized departure options.",
+                Highlights = new()
+                {
+                    $"All-inclusive holiday itineraries covering top attractions in {dest}",
+                    "Certified Pure Vegetarian & Jain dining care",
+                    "Dedicated chauffeur-driven private vehicle for the entire tour",
+                    "Transparent pricing with no hidden tourist tax surprises"
+                },
+                Faqs = new()
+                {
+                    new()
+                    {
+                        Question = $"Can holiday packages to {dest} be customized?",
+                        Answer = "Yes! You can adjust tour duration, upgrade hotel categories, and add custom day excursions using our BuildPackage feature or through your dedicated trip coordinator."
+                    },
+                    new()
+                    {
+                        Question = "Are flights and visas included in the package?",
+                        Answer = "Packages include stays, sightseeing, and ground transfers. Flights and express visa assistance can be seamlessly bundled upon booking."
+                    }
+                },
+                Tips = new()
+                {
+                    "Book early to lock in peak-season hotel allocations and complimentary room upgrades."
+                }
+            },
             "HOTEL" => new SeoTextResponseDto
             {
                 Module = "HOTEL",

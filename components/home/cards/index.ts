@@ -9,6 +9,7 @@ import PackageCard from "./PackageCard";
 import VisaCard from "./VisaCard";
 import RouteCard from "./RouteCard";
 import FlightCard from "./FlightCard";
+import CruiseCard from "./CruiseCard";
 
 export {
   HotelCard,
@@ -19,6 +20,7 @@ export {
   VisaCard,
   RouteCard,
   FlightCard,
+  CruiseCard,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,6 +33,7 @@ const CARD_MAP: Record<string, React.ComponentType<{ item: any; resolvedPrimary?
   visa: VisaCard,
   route: RouteCard,
   flight: FlightCard,
+  cruise: CruiseCard,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,6 +65,7 @@ export function getCardComponent(
   if (normalized.includes("package") || normalized.includes("holiday")) return PackageCard;
   if (normalized.includes("visa")) return VisaCard;
   if (normalized.includes("route") || normalized.includes("transfer")) return RouteCard;
+  if (normalized.includes("cruise") || normalized.includes("ship") || normalized.includes("sailing")) return CruiseCard;
 
   // Fallback based on module context
   if (mod === "hotel") return HotelCard;
@@ -69,6 +73,7 @@ export function getCardComponent(
   if (mod === "restaurant") return RestaurantCard;
   if (mod === "visa") return VisaCard;
   if (mod === "transfer") return RouteCard;
+  if (mod === "cruise") return CruiseCard;
 
   // Fallback to TourCard if unspecified
   return TourCard;

@@ -70,6 +70,7 @@ export interface ModuleHomeSection {
   expandTitleTemplate?: string | null;
   minItems?: number;
   viewAllHref?: string | null;
+  filterEndpoint?: string | null;
   isActive: boolean;
 }
 
@@ -188,6 +189,7 @@ export interface RestaurantItem {
   id: string;
   name: string;
   title?: string;
+  address?: string;
   cuisine?: string;
   city?: string;
   country?: string;
@@ -232,6 +234,8 @@ export interface VisaItem {
   priceUnit?: string;
   flagEmoji?: string;
   badge?: string | null;
+  visaTypesCount?: number;
+  visaTypes?: unknown[];
   dataIssues?: string[];
 }
 

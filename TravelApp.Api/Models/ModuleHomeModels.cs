@@ -55,6 +55,9 @@ public class ModuleHomeSection
     [MaxLength(256)]
     public string? ViewAllHref { get; set; }
 
+    [MaxLength(256)]
+    public string? FilterEndpoint { get; set; }
+
     public bool IsActive { get; set; } = true;
 }
 

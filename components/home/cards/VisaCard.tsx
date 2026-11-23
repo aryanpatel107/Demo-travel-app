@@ -73,6 +73,20 @@ export default function VisaCard({
             </span>
           )}
         </div>
+
+        {/* N Visa Types Link */}
+        {item.visaTypesCount && item.visaTypesCount > 1 ? (
+          <div className="mt-3 pt-2 border-t border-slate-100">
+            <Link
+              href={`/visas?country=${encodeURIComponent(countryName)}`}
+              className="inline-flex items-center gap-1 text-[12px] font-bold hover:underline transition-colors"
+              style={{ color: resolvedPrimary }}
+            >
+              <span>{item.visaTypesCount} visa types</span>
+              <span>→</span>
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       {/* Element 5: Bottom pinned pricing and CTA */}

@@ -60,7 +60,8 @@ public record ModuleHomeSectionResponseDto(
     string? ExpandTitleTemplate,
     int MinItems,
     string? ViewAllHref,
-    bool IsActive
+    bool IsActive,
+    string? FilterEndpoint = null
 );
 
 public record ModuleFeatureCardDto(
@@ -135,8 +136,11 @@ public class ModuleHomeController : ControllerBase
             return NotFound(new { message = $"Module layout not found for '{module}'." });
         }
 
-        // Ensure database layout data is seeded if empty
-        if (!await _db.ModuleHomeSections.AnyAsync(s => s.Module == normalized))
+        // Ensure database layout data is seeded if empty or missing updated sections
+        if (!await _db.ModuleHomeSections.AnyAsync(s => s.Module == normalized) ||
+            (normalized == "TOUR" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-tour-best-cities")) ||
+            (normalized == "PACKAGE" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-pkg-seo")) ||
+            (normalized == "VISA" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-visa-banners")))
         {
             ModuleHomeLayoutSeeder.Seed(_db);
         }
@@ -250,7 +254,8 @@ public class ModuleHomeController : ControllerBase
                             ExpandTitleTemplate: sec.ExpandTitleTemplate,
                             MinItems: sec.MinItems,
                             ViewAllHref: viewAll,
-                            IsActive: true
+                            IsActive: true,
+                            FilterEndpoint: sec.FilterEndpoint
                         ));
                         index++;
                     }
@@ -364,7 +369,7 @@ public class ModuleHomeController : ControllerBase
     private static string GetModuleSubmitLabel(string normalizedModule) => normalizedModule switch
     {
         "HOTEL" => "Search Hotels",
-        "TOUR" => "Search Tours",
+        "TOUR" => "Search",
         "PACKAGE" => "Search Packages",
         "FLIGHT" => "Search Flights",
         "TRANSFER" => "Search Transfers",
@@ -580,6 +585,48 @@ public class ModuleHomeController : ControllerBase
         }
     }
 
+    [HttpGet("/api/feature-cards")]
+    public async Task<ActionResult<IEnumerable<ModuleFeatureCardDto>>> GetFeatureCards([FromQuery] string? module = null)
+    {
+        IQueryable<ModuleFeatureCard> query = _db.ModuleFeatureCards.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var norm = NormalizeModuleName(module) ?? module.ToUpperInvariant();
+            query = query.Where(c => c.Module == norm);
+        }
+        var cards = await query.OrderBy(c => c.Order)
+            .Select(c => new ModuleFeatureCardDto(c.Id, c.Module, c.Icon, c.Title, c.Text, c.ColorToken, c.Order))
+            .ToListAsync();
+        return Ok(cards);
+    }
+
+    [HttpGet("/api/link-groups")]
+    public async Task<ActionResult<IEnumerable<object>>> GetLinkGroups([FromQuery] string? module = null)
+    {
+        IQueryable<ModuleLinkGroup> query = _db.ModuleLinkGroups.AsNoTracking().Include(g => g.Links);
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            var norm = NormalizeModuleName(module) ?? module.ToUpperInvariant();
+            query = query.Where(g => g.Module == norm);
+        }
+        var groups = await query.OrderBy(g => g.Order).ToListAsync();
+        var projected = groups.Select(g => new
+        {
+            id = g.Id,
+            module = g.Module,
+            groupTitle = g.GroupTitle,
+            order = g.Order,
+            links = g.Links.OrderBy(l => l.Order).Select(l => new
+            {
+                id = l.Id,
+                label = l.Label,
+                href = l.Href,
+                order = l.Order
+            }).ToList()
+        }).ToList();
+        return Ok(projected);
+    }
+
     private static ModuleHomeSectionResponseDto MapSectionToDto(ModuleHomeSection sec, string normalizedModule)
     {
         var dataSource = BuildDataSourceUrl(sec.DataSourceEndpoint, sec.DataSourceParams);
@@ -602,7 +649,8 @@ public class ModuleHomeController : ControllerBase
             ExpandTitleTemplate: sec.ExpandTitleTemplate,
             MinItems: sec.MinItems,
             ViewAllHref: viewAll,
-            IsActive: sec.IsActive
+            IsActive: sec.IsActive,
+            FilterEndpoint: sec.FilterEndpoint
         );
     }
 }

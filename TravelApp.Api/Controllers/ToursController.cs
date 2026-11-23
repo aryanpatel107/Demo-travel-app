@@ -171,9 +171,13 @@ public class ToursController : ControllerBase
             .GroupBy(t => new { t.City, t.Country })
             .Select(g => new
             {
+                id = $"city-{g.Key.City.ToLowerInvariant().Replace(" ", "-")}",
+                name = g.Key.City,
+                title = g.Key.City,
                 city = g.Key.City,
                 country = g.Key.Country,
                 count = g.Count(),
+                tourCount = g.Count(),
                 imageUrl = g.SelectMany(t => t.Images ?? new List<string>()).FirstOrDefault() ?? ""
             })
             .OrderByDescending(x => x.count)

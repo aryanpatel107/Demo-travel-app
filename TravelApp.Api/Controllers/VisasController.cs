@@ -94,7 +94,46 @@ public class VisasController : ControllerBase
                 PriceHelper.ValidatePrice(vt.Price, vt.Currency, vt.DataIssues);
             }
         }
-        return Ok(results);
+
+        // Group duplicate visas of the same country into one card with a "N visa types" link
+        var grouped = results
+            .GroupBy(v => v.Country, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var rep = g.First();
+                rep.VisaTypesCount = g.Sum(x => x.VisaTypes?.Count > 0 ? x.VisaTypes.Count : 1);
+                return rep;
+            })
+            .ToList();
+
+        return Ok(grouped);
+    }
+
+    [HttpGet("link-groups")]
+    public async Task<ActionResult> GetLinkGroups()
+    {
+        var groups = await _db.ModuleLinkGroups
+            .AsNoTracking()
+            .Where(g => g.Module == "VISA")
+            .OrderBy(g => g.Order)
+            .Include(g => g.Links)
+            .Select(g => new
+            {
+                id = g.Id,
+                module = g.Module,
+                title = g.GroupTitle,
+                groupTitle = g.GroupTitle,
+                order = g.Order,
+                links = g.Links.OrderBy(l => l.Order).Select(l => new
+                {
+                    id = l.Id,
+                    label = l.Label,
+                    href = l.Href,
+                    order = l.Order
+                }).ToList()
+            })
+            .ToListAsync();
+        return Ok(groups);
     }
 
     [HttpGet("comparison")]

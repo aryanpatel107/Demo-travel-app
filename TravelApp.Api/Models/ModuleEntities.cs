@@ -279,6 +279,8 @@ public class VisaService
     public List<string> DataIssues { get; set; } = new();
     public double Rating { get; set; } = 4.9;
     public int SuccessRate { get; set; } = 99;
+    [NotMapped]
+    public int VisaTypesCount { get; set; } = 1;
     public List<VisaTypeDetail> VisaTypes { get; set; } = new();
     public List<string> DocumentsRequired { get; set; } = new();
     public List<FaqItem> Faqs { get; set; } = new();

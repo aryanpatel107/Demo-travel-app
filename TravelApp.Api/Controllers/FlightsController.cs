@@ -224,6 +224,13 @@ public class FlightsController : ControllerBase
         return Ok(routeGroups);
     }
 
+    [HttpGet("recent-searches")]
+    public ActionResult<IEnumerable<object>> GetRecentSearches()
+    {
+        // Fresh session: returns empty list so RecentSearches is hidden per Prompt 6 ("recent searches (hidden if empty)")
+        return Ok(Array.Empty<object>());
+    }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<FlightOffer>> GetById(string id)
     {

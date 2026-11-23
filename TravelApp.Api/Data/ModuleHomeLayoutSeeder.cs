@@ -154,18 +154,15 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
-                Id = "sec-tour-expand-city",
+                Id = "sec-tour-best-cities",
                 Module = "TOUR",
-                Type = "row",
-                Title = "Top Things to Do in {value}",
-                Subtitle = "Iconic sightseeing, desert safaris, and ticket passes in {value}",
+                Type = "tile-carousel",
+                Title = "Best Cities to Visit",
+                Subtitle = "Explore iconic global travel hubs and top urban destinations",
                 Order = 1,
-                CardType = "tour",
-                DataSourceEndpoint = "/api/tours",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
-                ExpandBy = "city",
-                ExpandTop = 3,
-                ExpandTitleTemplate = "Top Things to Do in {value}",
+                CardType = "tile",
+                DataSourceEndpoint = "/api/tours/cities",
+                FilterEndpoint = "/api/tours/countries",
                 MinItems = 3,
                 ViewAllHref = "/tours",
                 IsActive = true
@@ -187,48 +184,21 @@ public static class ModuleHomeLayoutSeeder
             },
             new()
             {
-                Id = "sec-tour-waterparks",
+                Id = "sec-tour-expand-city",
                 Module = "TOUR",
-                Type = "grid",
-                Title = "Thrilling Theme Parks & Waterparks",
-                Subtitle = "World-class rollercoasters, wave pools, and interactive family entertainment",
+                Type = "row",
+                Title = "Things to Do in {value}",
+                Subtitle = "Iconic sightseeing, desert safaris, and ticket passes in {value}",
                 Order = 3,
                 CardType = "tour",
                 DataSourceEndpoint = "/api/tours",
-                DataSourceParams = JsonSerializer.Serialize(new { category = "Waterparks", brand = "all" }),
-                MinItems = 3,
-                ViewAllHref = "/tours?category=Waterparks",
-                IsActive = true
-            },
-            new()
-            {
-                Id = "sec-tour-all",
-                Module = "TOUR",
-                Type = "grid",
-                Title = "Explore All Activities & Attractions",
-                Subtitle = "Full portfolio of verified sightseeing tickets, day tours, and guided excursions",
-                Order = 4,
-                CardType = "tour",
-                DataSourceEndpoint = "/api/tours",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
+                ExpandBy = "city",
+                ExpandTop = 4,
+                ExpandTitleTemplate = "Things to Do in {value}",
                 MinItems = 3,
                 ViewAllHref = "/tours",
                 IsActive = true
-            },
-            new()
-            {
-                Id = "sec-tour-inactive-draft",
-                Module = "TOUR",
-                Type = "grid",
-                Title = "Winter Skiing Adventures (Draft)",
-                Subtitle = "Cold weather excursions",
-                Order = 99,
-                CardType = "tour",
-                DataSourceEndpoint = "/api/tours",
-                DataSourceParams = JsonSerializer.Serialize(new { category = "Skiing", brand = "all" }),
-                MinItems = 3,
-                ViewAllHref = "/tours",
-                IsActive = false // INACTIVE: Must be omitted
             },
 
             // ==========================================
@@ -236,47 +206,86 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
-                Id = "sec-pkg-destinations",
+                Id = "sec-pkg-seo",
                 Module = "PACKAGE",
-                Type = "tiles",
-                Title = "Top Trending Holiday Destinations",
-                Subtitle = "Explore iconic international getaways and Indian circuits curated for every traveler",
+                Type = "seo-text",
+                Title = "Curated Holiday Packages & Vacation Deals",
+                Subtitle = "Discover unforgettable international and domestic holiday packages crafted for families, couples, and group travelers",
                 Order = 1,
                 CardType = "package",
-                DataSourceEndpoint = "/api/destinations",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
-                MinItems = 3,
+                DataSourceEndpoint = "/api/seo-text?module=PACKAGE",
+                MinItems = 1,
                 ViewAllHref = "/packages",
                 IsActive = true
             },
             new()
             {
-                Id = "sec-pkg-nature",
+                Id = "sec-pkg-banners",
                 Module = "PACKAGE",
-                Type = "grid",
-                Title = "Scenic Nature & Mountain Escapes",
-                Subtitle = "Breathtaking mountain valleys, backwaters, and pristine hill retreats",
+                Type = "banner-carousel",
+                Title = "Featured Holiday Packages",
+                Subtitle = "Limited-time luxury escapes with exclusive inclusions and seasonal perks",
                 Order = 2,
-                CardType = "package",
-                DataSourceEndpoint = "/api/packages",
-                DataSourceParams = JsonSerializer.Serialize(new { destination = "Nature", brand = "all" }),
-                MinItems = 3,
-                ViewAllHref = "/packages?destination=Nature",
+                CardType = "banner",
+                DataSourceEndpoint = "/api/banners?module=PACKAGE",
+                MinItems = 1,
+                ViewAllHref = "/packages",
                 IsActive = true
             },
             new()
             {
-                Id = "sec-pkg-all",
+                Id = "sec-pkg-scenic",
                 Module = "PACKAGE",
-                Type = "grid",
-                Title = "Explore Packages",
-                Subtitle = "Complete catalog of curated all-inclusive holiday itineraries with verified hotels and chauffeur transfers",
+                Type = "tile-carousel",
+                Title = "Scenic Escapes",
+                Subtitle = "Breathtaking mountain valleys, backwaters, and pristine hill retreats",
                 Order = 3,
-                CardType = "package",
-                DataSourceEndpoint = "/api/packages",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
+                CardType = "destination",
+                DataSourceEndpoint = "/api/destinations?tag=scenic&module=PACKAGE",
                 MinItems = 3,
-                ViewAllHref = "/packages",
+                ViewAllHref = "/packages?theme=Scenic",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-pkg-spiritual",
+                Module = "PACKAGE",
+                Type = "tile-carousel",
+                Title = "Spiritual Escapes",
+                Subtitle = "Sacred temples, river ghats, and peaceful pilgrimage sanctuaries",
+                Order = 4,
+                CardType = "destination",
+                DataSourceEndpoint = "/api/destinations?tag=spiritual&module=PACKAGE",
+                MinItems = 3,
+                ViewAllHref = "/packages?theme=Spiritual",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-pkg-visafree",
+                Module = "PACKAGE",
+                Type = "tile-carousel",
+                Title = "Visa-Free Escapes",
+                Subtitle = "Hassle-free international holidays with on-arrival entry for Indian travelers",
+                Order = 5,
+                CardType = "destination",
+                DataSourceEndpoint = "/api/destinations?tag=visafree&module=PACKAGE",
+                MinItems = 3,
+                ViewAllHref = "/packages?theme=VisaFree",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-pkg-honeymoon",
+                Module = "PACKAGE",
+                Type = "tile-carousel",
+                Title = "Honeymoon",
+                Subtitle = "Romantic private pool villas, candlelight dinners, and scenic cruises",
+                Order = 6,
+                CardType = "destination",
+                DataSourceEndpoint = "/api/destinations?tag=honeymoon&module=PACKAGE",
+                MinItems = 3,
+                ViewAllHref = "/packages?theme=Honeymoon",
                 IsActive = true
             },
 
@@ -285,32 +294,58 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
-                Id = "sec-flight-popular",
+                Id = "sec-flight-recent",
                 Module = "FLIGHT",
-                Type = "grid",
-                Title = "Popular Flight Routes",
-                Subtitle = "High-frequency commercial passenger routes with confirmed instant ticketing",
+                Type = "recent-searches",
+                Title = "Recent Searches",
+                Subtitle = "Pick up where you left off",
                 Order = 1,
-                CardType = "flight",
-                DataSourceEndpoint = "/api/flights",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
-                MinItems = 3,
+                CardType = "recent-search",
+                DataSourceEndpoint = "/api/flights/recent-searches",
+                MinItems = 1,
                 ViewAllHref = "/flights",
                 IsActive = true
             },
             new()
             {
-                Id = "sec-flight-international",
+                Id = "sec-flight-banners",
                 Module = "FLIGHT",
-                Type = "grid",
-                Title = "Direct Flights to Dubai & Global Hubs",
-                Subtitle = "Non-stop commercial flights connecting Ahmedabad, Mumbai, and Delhi to Dubai International",
+                Type = "banner-tiles",
+                Title = "Domestic & International Flights",
+                Subtitle = "Exclusive airfares for domestic circuits and global destinations",
                 Order = 2,
-                CardType = "flight",
-                DataSourceEndpoint = "/api/flights",
-                DataSourceParams = JsonSerializer.Serialize(new { destination = "Dubai", brand = "all" }),
+                CardType = "banner-tile",
+                DataSourceEndpoint = "/api/banners?module=FLIGHT",
+                MinItems = 2,
+                ViewAllHref = "/flights",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-flight-routes",
+                Module = "FLIGHT",
+                Type = "route-groups",
+                Title = "Popular Flight Routes",
+                Subtitle = "Flights from major gateways: Dubai, Singapore, and beyond",
+                Order = 3,
+                CardType = "route-group",
+                DataSourceEndpoint = "/api/flights/route-groups",
+                MinItems = 1,
+                ViewAllHref = "/flights",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-flight-features",
+                Module = "FLIGHT",
+                Type = "feature-cards",
+                Title = "Why Book Flights With Us?",
+                Subtitle = "Instant digital ticketing, transparent airfares, and 24/7 dedicated flight support",
+                Order = 4,
+                CardType = "feature-card",
+                DataSourceEndpoint = "/api/feature-cards?module=FLIGHT",
                 MinItems = 3,
-                ViewAllHref = "/flights?destination=Dubai",
+                ViewAllHref = "/flights",
                 IsActive = true
             },
 
@@ -319,12 +354,26 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
+                Id = "sec-transfer-features",
+                Module = "TRANSFER",
+                Type = "feature-cards",
+                Title = "Why Book Transfers With Us?",
+                Subtitle = "Reliable chauffeurs, fixed transparent fares, and 24/7 dispatch coordination",
+                Order = 1,
+                CardType = "feature-card",
+                DataSourceEndpoint = "/api/feature-cards?module=TRANSFER",
+                MinItems = 3,
+                ViewAllHref = "/transfers",
+                IsActive = true
+            },
+            new()
+            {
                 Id = "sec-transfer-vehicles",
                 Module = "TRANSFER",
                 Type = "grid",
                 Title = "Our Vehicles",
                 Subtitle = "Chauffeur-driven sedans, SUVs, MPVs, vans & luxury cars",
-                Order = 1,
+                Order = 2,
                 CardType = "vehicle",
                 DataSourceEndpoint = "/api/transfers/vehicles",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
@@ -337,13 +386,27 @@ public static class ModuleHomeLayoutSeeder
                 Id = "sec-transfer-routes",
                 Module = "TRANSFER",
                 Type = "grid",
-                Title = "Reliable Airport Transfers / Popular Routes",
+                Title = "Popular Routes",
                 Subtitle = "Fixed-fare airport pickups and hotel drop-off routes with 60 minutes complimentary wait time",
-                Order = 2,
+                Order = 3,
                 CardType = "route",
                 DataSourceEndpoint = "/api/transfers",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
                 MinItems = 3,
+                ViewAllHref = "/transfers",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-transfer-links",
+                Module = "TRANSFER",
+                Type = "link-chips",
+                Title = "Popular Transfer Routes",
+                Subtitle = "Quick links to airport and city point-to-point routes",
+                Order = 4,
+                CardType = "link-chips",
+                DataSourceEndpoint = "/api/link-groups?module=TRANSFER",
+                MinItems = 1,
                 ViewAllHref = "/transfers",
                 IsActive = true
             },
@@ -353,16 +416,43 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
-                Id = "sec-visa-popular",
+                Id = "sec-visa-banners",
                 Module = "VISA",
-                Type = "grid",
-                Title = "Your Journey Starts with a Visa",
+                Type = "banner-carousel",
+                Title = "Top Tourist Visas",
                 Subtitle = "Fast-track tourist & business eVisa services with 99.4% approval rate",
                 Order = 1,
-                CardType = "visa",
-                DataSourceEndpoint = "/api/visas",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
+                CardType = "visa-banner",
+                DataSourceEndpoint = "/api/banners?module=VISA",
                 MinItems = 3,
+                ViewAllHref = "/visas",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-visa-comparison",
+                Module = "VISA",
+                Type = "comparison",
+                Title = "What Makes Our Visa Service Different?",
+                Subtitle = "Compare standard self-service applications with GujjuTours white-glove visa assistance",
+                Order = 2,
+                CardType = "comparison",
+                DataSourceEndpoint = "/api/visas/comparison",
+                MinItems = 1,
+                ViewAllHref = "/visas",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-visa-links",
+                Module = "VISA",
+                Type = "link-chips",
+                Title = "Popular Visa Destinations & Categories",
+                Subtitle = "Browse tourist and transit visas by global region",
+                Order = 3,
+                CardType = "link-chips",
+                DataSourceEndpoint = "/api/visas/link-groups",
+                MinItems = 1,
                 ViewAllHref = "/visas",
                 IsActive = true
             },
@@ -400,38 +490,49 @@ public static class ModuleHomeLayoutSeeder
                 ViewAllHref = "/restaurants",
                 IsActive = true
             },
+            new()
+            {
+                Id = "sec-rest-links",
+                Module = "RESTAURANT",
+                Type = "link-chips",
+                Title = "Popular Dining Destinations",
+                Subtitle = "Find top vegetarian and Jain restaurants worldwide",
+                Order = 3,
+                CardType = "link-chips",
+                DataSourceEndpoint = "/api/link-groups?module=RESTAURANT",
+                MinItems = 1,
+                ViewAllHref = "/restaurants",
+                IsActive = true
+            },
 
             // ==========================================
             // BUILDPACKAGE
             // ==========================================
             new()
             {
-                Id = "sec-build-destinations",
+                Id = "sec-build-widget",
                 Module = "BUILDPACKAGE",
-                Type = "tiles",
-                Title = "Choose Your Dream Destination",
-                Subtitle = "Select a destination to start building your customized day-by-day itinerary",
+                Type = "builder",
+                Title = "Custom Package Builder",
+                Subtitle = "Select your destinations, handpick verified hotels and activities, and get an instant quotation",
                 Order = 1,
-                CardType = "package",
-                DataSourceEndpoint = "/api/destinations",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
-                MinItems = 3,
+                CardType = "builder",
+                MinItems = 1,
                 ViewAllHref = "/build-package",
                 IsActive = true
             },
             new()
             {
-                Id = "sec-build-packages",
+                Id = "sec-build-links",
                 Module = "BUILDPACKAGE",
-                Type = "grid",
-                Title = "Popular Base Itineraries",
-                Subtitle = "Start with a tried-and-tested customizable base circuit and tailor it to your preferences",
+                Type = "link-chips",
+                Title = "Popular Custom Package Circuits",
+                Subtitle = "Browse multi-city holiday packages customized by destination experts",
                 Order = 2,
-                CardType = "package",
-                DataSourceEndpoint = "/api/packages",
-                DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
-                MinItems = 3,
-                ViewAllHref = "/packages",
+                CardType = "link-chips",
+                DataSourceEndpoint = "/api/link-groups?module=BUILDPACKAGE",
+                MinItems = 1,
+                ViewAllHref = "/build-package",
                 IsActive = true
             },
 
@@ -450,6 +551,20 @@ public static class ModuleHomeLayoutSeeder
                 DataSourceEndpoint = "/api/cruises",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
                 MinItems = 3,
+                ViewAllHref = "/cruises",
+                IsActive = true
+            },
+            new()
+            {
+                Id = "sec-cruise-links",
+                Module = "CRUISE",
+                Type = "link-chips",
+                Title = "Popular Cruise Destinations",
+                Subtitle = "Explore iconic ocean liners, dhow dinner cruises & houseboats",
+                Order = 2,
+                CardType = "link-chips",
+                DataSourceEndpoint = "/api/link-groups?module=CRUISE",
+                MinItems = 1,
                 ViewAllHref = "/cruises",
                 IsActive = true
             }
@@ -478,9 +593,75 @@ public static class ModuleHomeLayoutSeeder
                 dbSec.ExpandTitleTemplate = sec.ExpandTitleTemplate;
                 dbSec.MinItems = sec.MinItems;
                 dbSec.ViewAllHref = sec.ViewAllHref;
+                dbSec.FilterEndpoint = sec.FilterEndpoint;
                 dbSec.IsActive = sec.IsActive;
             }
         }
+
+        // Clean up obsolete TOUR sections
+        var obsoleteTour = db.ModuleHomeSections.Where(s => s.Module == "TOUR" && s.Id != "sec-tour-best-cities" && s.Id != "sec-tour-top-worldwide" && s.Id != "sec-tour-expand-city").ToList();
+        if (obsoleteTour.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteTour);
+        }
+
+        // Clean up obsolete PACKAGE sections
+        var validPkgIds = new HashSet<string> { "sec-pkg-seo", "sec-pkg-banners", "sec-pkg-scenic", "sec-pkg-spiritual", "sec-pkg-visafree", "sec-pkg-honeymoon" };
+        var obsoletePkg = db.ModuleHomeSections.Where(s => s.Module == "PACKAGE" && !validPkgIds.Contains(s.Id)).ToList();
+        if (obsoletePkg.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoletePkg);
+        }
+
+        // Clean up obsolete VISA sections (DELETE text cards grid)
+        var validVisaIds = new HashSet<string> { "sec-visa-banners", "sec-visa-comparison", "sec-visa-links" };
+        var obsoleteVisa = db.ModuleHomeSections.Where(s => s.Module == "VISA" && !validVisaIds.Contains(s.Id)).ToList();
+        if (obsoleteVisa.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteVisa);
+        }
+
+        // Clean up obsolete FLIGHT sections
+        var validFlightIds = new HashSet<string> { "sec-flight-recent", "sec-flight-banners", "sec-flight-routes", "sec-flight-features" };
+        var obsoleteFlight = db.ModuleHomeSections.Where(s => s.Module == "FLIGHT" && !validFlightIds.Contains(s.Id)).ToList();
+        if (obsoleteFlight.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteFlight);
+        }
+
+        // Clean up obsolete TRANSFER sections
+        var validTransferIds = new HashSet<string> { "sec-transfer-features", "sec-transfer-vehicles", "sec-transfer-routes", "sec-transfer-links" };
+        var obsoleteTransfer = db.ModuleHomeSections.Where(s => s.Module == "TRANSFER" && !validTransferIds.Contains(s.Id)).ToList();
+        if (obsoleteTransfer.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteTransfer);
+        }
+
+        // Clean up obsolete BUILDPACKAGE sections (DELETE destination tiles & base packages listing)
+        var validBuildIds = new HashSet<string> { "sec-build-widget", "sec-build-links" };
+        var obsoleteBuild = db.ModuleHomeSections.Where(s => s.Module == "BUILDPACKAGE" && !validBuildIds.Contains(s.Id)).ToList();
+        if (obsoleteBuild.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteBuild);
+        }
+
+        // Clean up obsolete RESTAURANT sections
+        var validRestIds = new HashSet<string> { "sec-rest-jain", "sec-rest-all", "sec-rest-links" };
+        var obsoleteRest = db.ModuleHomeSections.Where(s => s.Module == "RESTAURANT" && !validRestIds.Contains(s.Id)).ToList();
+        if (obsoleteRest.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteRest);
+        }
+
+        // Clean up obsolete CRUISE sections
+        var validCruiseIds = new HashSet<string> { "sec-cruise-popular", "sec-cruise-links" };
+        var obsoleteCruise = db.ModuleHomeSections.Where(s => s.Module == "CRUISE" && !validCruiseIds.Contains(s.Id)).ToList();
+        if (obsoleteCruise.Count > 0)
+        {
+            db.ModuleHomeSections.RemoveRange(obsoleteCruise);
+        }
+
+        db.SaveChanges();
     }
 
     private static void SeedSearchFields(AppDbContext db)
@@ -611,17 +792,6 @@ public static class ModuleHomeLayoutSeeder
             },
             new()
             {
-                Id = "fld-pkg-occupancy",
-                Module = "PACKAGE",
-                Key = "occupancy",
-                Type = "occupancy",
-                Label = "Rooms & Guests",
-                Required = true,
-                RulesJson = JsonSerializer.Serialize(new { maxRooms = 4, maxAdultsPerRoom = 4, maxChildrenPerRoom = 3, childMaxAge = 17 }),
-                Order = 4
-            },
-            new()
-            {
                 Id = "fld-pkg-nationality",
                 Module = "PACKAGE",
                 Key = "nationality",
@@ -631,6 +801,17 @@ public static class ModuleHomeLayoutSeeder
                 DataSource = "/api/countries",
                 RulesJson = JsonSerializer.Serialize(new { defaultNationality = "IN" }),
                 DefaultRule = "IN",
+                Order = 4
+            },
+            new()
+            {
+                Id = "fld-pkg-occupancy",
+                Module = "PACKAGE",
+                Key = "occupancy",
+                Type = "occupancy",
+                Label = "Rooms & Guests",
+                Required = true,
+                RulesJson = JsonSerializer.Serialize(new { maxRooms = 4, maxAdultsPerRoom = 4, maxChildrenPerRoom = 3, childMaxAge = 17 }),
                 Order = 5
             },
 
@@ -647,18 +828,6 @@ public static class ModuleHomeLayoutSeeder
                 DataSource = "/api/locations/suggest?module=TOUR",
                 RulesJson = JsonSerializer.Serialize(new { destinationTypes = new[] { "city", "attraction" }, minChars = 2, debounceMs = 250 }),
                 Order = 1
-            },
-            new()
-            {
-                Id = "fld-tour-date",
-                Module = "TOUR",
-                Key = "date",
-                Type = "date",
-                Label = "Tour Date",
-                Required = false,
-                DefaultRule = "now+3d",
-                RulesJson = JsonSerializer.Serialize(new { maxAdvanceDays = 365 }),
-                Order = 2
             },
 
             // FLIGHT
@@ -867,6 +1036,15 @@ public static class ModuleHomeLayoutSeeder
                 Type = "select",
                 Label = "Guests",
                 Required = true,
+                OptionsJson = JsonSerializer.Serialize(new[]
+                {
+                    new { value = "1", label = "1 Guest" },
+                    new { value = "2", label = "2 Guests" },
+                    new { value = "3", label = "3 Guests" },
+                    new { value = "4", label = "4 Guests" },
+                    new { value = "5", label = "5 Guests" },
+                    new { value = "6", label = "6+ Guests" }
+                }),
                 RulesJson = JsonSerializer.Serialize(new { minGuests = 1, maxGuests = 20 }),
                 DefaultRule = "2",
                 Order = 4
@@ -879,8 +1057,8 @@ public static class ModuleHomeLayoutSeeder
                 Module = "CRUISE",
                 Key = "destination",
                 Type = "autocomplete",
-                Label = "Port or Sailing Destination",
-                Placeholder = "Select sailing port or region...",
+                Label = "Port / Destination",
+                Placeholder = "Select port or destination...",
                 Required = true,
                 DataSource = "/api/locations/suggest?module=CRUISE",
                 RulesJson = JsonSerializer.Serialize(new { destinationTypes = new[] { "port", "city", "region" }, minChars = 2, debounceMs = 250 }),
@@ -895,7 +1073,20 @@ public static class ModuleHomeLayoutSeeder
                 Label = "Sailing Month",
                 Required = false,
                 DataSource = "/api/cruises/facets",
+                OptionsJson = JsonSerializer.Serialize(new[]
+                {
+                    new { value = "all", label = "All Months" },
+                    new { value = "2026-11", label = "Nov 2026" },
+                    new { value = "2026-12", label = "Dec 2026" },
+                    new { value = "2027-01", label = "Jan 2027" },
+                    new { value = "2027-02", label = "Feb 2027" },
+                    new { value = "2027-03", label = "Mar 2027" },
+                    new { value = "2027-04", label = "Apr 2027" },
+                    new { value = "2027-05", label = "May 2027" },
+                    new { value = "2027-06", label = "Jun 2027" }
+                }),
                 RulesJson = JsonSerializer.Serialize(new { facetKey = "sailingMonths", monthsAhead = 12 }),
+                DefaultRule = "all",
                 Order = 2
             },
             new()
@@ -907,7 +1098,16 @@ public static class ModuleHomeLayoutSeeder
                 Label = "Duration",
                 Required = false,
                 DataSource = "/api/cruises/facets",
-                RulesJson = JsonSerializer.Serialize(new { facetKey = "durationOptions", durationOptions = new[] { "2-3 Nights", "4-6 Nights", "7+ Nights" } }),
+                OptionsJson = JsonSerializer.Serialize(new[]
+                {
+                    new { value = "all", label = "All Durations" },
+                    new { value = "Day Cruise", label = "Day Cruise" },
+                    new { value = "2-3", label = "2 - 3 Nights" },
+                    new { value = "4-6", label = "4 - 6 Nights" },
+                    new { value = "7+", label = "7+ Nights" }
+                }),
+                RulesJson = JsonSerializer.Serialize(new { facetKey = "durationOptions", durationOptions = new[] { "Day Cruise", "2-3 Nights", "4-6 Nights", "7+ Nights" } }),
+                DefaultRule = "all",
                 Order = 3
             },
 
@@ -1203,14 +1403,62 @@ public static class ModuleHomeLayoutSeeder
                 Order = 2
             },
 
+            // VISA Promo Banners (3 VisaBanner cards: large image, "Dubai Tourist Visa", etc.)
             new()
             {
-                Id = "ban-pkg-builder",
-                Module = "PACKAGE",
-                Title = "Build Your Perfect Custom Holiday Escape",
-                Href = "/build-package",
-                ImageUrl = "/placeholders/package.svg",
+                Id = "ban-visa-dubai",
+                Module = "VISA",
+                Title = "Dubai Tourist Visa",
+                Href = "/visas?country=Dubai",
+                ImageUrl = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
                 Order = 1
+            },
+            new()
+            {
+                Id = "ban-visa-singapore",
+                Module = "VISA",
+                Title = "Singapore Tourist Visa",
+                Href = "/visas?country=Singapore",
+                ImageUrl = "https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80",
+                Order = 2
+            },
+            new()
+            {
+                Id = "ban-visa-schengen",
+                Module = "VISA",
+                Title = "Schengen Tourist Visa",
+                Href = "/visas?country=Schengen",
+                ImageUrl = "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80",
+                Order = 3
+            },
+
+            // PACKAGE Promo Banners
+            new()
+            {
+                Id = "ban-pkg-maldives",
+                Module = "PACKAGE",
+                Title = "Maldives Water Villa Escapes",
+                Href = "/packages?destination=Maldives",
+                ImageUrl = "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=1200&q=80",
+                Order = 1
+            },
+            new()
+            {
+                Id = "ban-pkg-kashmir",
+                Module = "PACKAGE",
+                Title = "Kashmir Saffron Valley & Houseboat Retreats",
+                Href = "/packages?destination=Kashmir",
+                ImageUrl = "https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=1200&q=80",
+                Order = 2
+            },
+            new()
+            {
+                Id = "ban-pkg-dubai",
+                Module = "PACKAGE",
+                Title = "Dubai Grand Luxury Delights",
+                Href = "/packages?destination=Dubai",
+                ImageUrl = "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80",
+                Order = 3
             },
             new()
             {
@@ -1220,6 +1468,26 @@ public static class ModuleHomeLayoutSeeder
                 Href = "/transfers",
                 ImageUrl = "/placeholders/transfer.svg",
                 Order = 1
+            },
+
+            // FLIGHT Domestic and International Banner Tiles
+            new()
+            {
+                Id = "ban-flight-domestic",
+                Module = "FLIGHT",
+                Title = "Domestic Flight Offers: Goa, Kashmir & Kerala",
+                Href = "/flights?type=domestic",
+                ImageUrl = "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+                Order = 1
+            },
+            new()
+            {
+                Id = "ban-flight-intl",
+                Module = "FLIGHT",
+                Title = "Direct International Flights: Dubai, Singapore & London",
+                Href = "/flights?type=international",
+                ImageUrl = "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=80",
+                Order = 2
             }
         };
 
