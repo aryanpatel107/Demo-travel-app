@@ -61,6 +61,7 @@ export default function BannerTiles({
             <Link
               key={banner.id || idx}
               href={banner.href || "#"}
+              prefetch={false}
               className="relative w-full aspect-16/9 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all border border-slate-200/80 group flex flex-col justify-end p-5 sm:p-6"
             >
               {hasImage ? (
@@ -165,6 +166,7 @@ export default function BannerTiles({
             <Link
               key={banner.id || idx}
               href={banner.href || "#"}
+              prefetch={false}
               className="relative w-full min-w-full md:w-[calc(50%-0.625rem)] md:min-w-[calc(50%-0.625rem)] aspect-16/9 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all border border-slate-200/80 group shrink-0 snap-start flex flex-col justify-end p-5 sm:p-6"
             >
               {hasImage ? (

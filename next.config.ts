@@ -126,8 +126,8 @@ const nextConfig: NextConfig = {
         destination: "http://localhost:5019/api/banners",
       },
       {
-        source: "/api/module-home/:path*",
-        destination: "http://localhost:5019/api/module-home/:path*",
+        source: "/api/module-home/:module",
+        destination: "http://localhost:5019/api/module-home/:module",
       },
     ];
   },

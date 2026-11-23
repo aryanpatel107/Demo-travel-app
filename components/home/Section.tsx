@@ -191,6 +191,7 @@ export default function Section({
         {section.viewAllHref && (
           <Link
             href={section.viewAllHref}
+            prefetch={false}
             className="text-xs sm:text-sm font-bold inline-flex items-center gap-1 hover:underline shrink-0"
             style={{ color: resolvedPrimary }}
           >
