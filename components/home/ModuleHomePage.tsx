@@ -123,25 +123,7 @@ export default function ModuleHomePage({
           </div>
         ) : (
           <>
-            {/* Promotional Banners */}
-            {layout.banners && layout.banners.length > 0 && (
-              <BannerTiles
-                section={{
-                  id: "sec-banners",
-                  module: normalizedModule,
-                  type: "banner-tiles",
-                  title: "Promotions",
-                  order: 0,
-                  cardType: "banner",
-                  dataSource: "",
-                  isActive: true,
-                }}
-                items={layout.banners}
-                resolvedPrimary={resolvedPrimary}
-              />
-            )}
-
-            {/* Dynamic Sections In Order */}
+            {/* Dynamic Sections In Order (all banners, routes, features, etc. defined per module layout) */}
             <div className="space-y-12">
               {activeSections.map((section) => (
                 <Section
@@ -151,16 +133,6 @@ export default function ModuleHomePage({
                 />
               ))}
             </div>
-
-            {/* Feature Cards */}
-            {layout.featureCards && layout.featureCards.length > 0 && (
-              <div className="pt-4">
-                <FeatureCards
-                  items={layout.featureCards}
-                  resolvedPrimary={resolvedPrimary}
-                />
-              </div>
-            )}
 
             {/* Link Groups */}
             {layout.linkGroups && layout.linkGroups.length > 0 && (

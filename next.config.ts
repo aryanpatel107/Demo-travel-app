@@ -109,6 +109,26 @@ const nextConfig: NextConfig = {
         source: "/api/currency/:path*",
         destination: "http://localhost:5019/api/currency/:path*",
       },
+      {
+        source: "/api/feature-cards/:path*",
+        destination: "http://localhost:5019/api/feature-cards/:path*",
+      },
+      {
+        source: "/api/feature-cards",
+        destination: "http://localhost:5019/api/feature-cards",
+      },
+      {
+        source: "/api/banners/:path*",
+        destination: "http://localhost:5019/api/banners/:path*",
+      },
+      {
+        source: "/api/banners",
+        destination: "http://localhost:5019/api/banners",
+      },
+      {
+        source: "/api/module-home/:path*",
+        destination: "http://localhost:5019/api/module-home/:path*",
+      },
     ];
   },
 };

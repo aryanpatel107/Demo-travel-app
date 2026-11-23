@@ -49,6 +49,60 @@ export default function BannerTiles({
 
   if (!items || items.length === 0) return null;
 
+  // When exactly two items: fill the row with 2 equal tiles (100% width, no empty half)
+  if (items.length === 2) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 w-full">
+        {items.map((banner, idx) => {
+          const hasImage = Boolean(banner.imageUrl && banner.imageUrl.trim());
+          const ctaLabel = banner.ctaText || "Explore Now →";
+
+          return (
+            <Link
+              key={banner.id || idx}
+              href={banner.href || "#"}
+              className="relative w-full aspect-16/9 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg transition-all border border-slate-200/80 group flex flex-col justify-end p-5 sm:p-6"
+            >
+              {hasImage ? (
+                <>
+                  <Image
+                    src={banner.imageUrl!}
+                    alt={banner.title || "Banner"}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
+                </>
+              ) : (
+                /* Neutral gradient with no image, and nothing else */
+                <div className="absolute inset-0 bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900" />
+              )}
+
+              {/* Title & Single-line CTA (No fallback text or emoji overlays) */}
+              <div className="relative z-10">
+                <h4
+                  title={banner.title}
+                  className="text-white font-extrabold text-base sm:text-lg drop-shadow-xs line-clamp-2"
+                >
+                  {banner.title}
+                </h4>
+                <div className="mt-2.5">
+                  <span
+                    className="inline-flex items-center text-xs font-bold px-3 py-1.5 rounded-lg text-white shadow-xs whitespace-nowrap"
+                    style={{ backgroundColor: resolvedPrimary }}
+                  >
+                    {ctaLabel}
+                  </span>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    );
+  }
+
   const scroll = (direction: "left" | "right") => {
     if (!containerRef.current) return;
     const clientWidth = containerRef.current.clientWidth;
