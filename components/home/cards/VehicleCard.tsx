@@ -98,7 +98,7 @@ export default function VehicleCard({
             </span>
             {!onReq && (
               <span className="text-[11px] text-slate-500 font-medium">
-                /{unit}
+                / {unit}
               </span>
             )}
           </div>

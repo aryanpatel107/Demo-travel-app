@@ -135,12 +135,16 @@ export default function ModuleHomePage({
             </div>
 
             {/* Link Groups */}
-            {layout.linkGroups && layout.linkGroups.length > 0 && (
-              <LinkChipGroup
-                items={layout.linkGroups}
-                resolvedPrimary={resolvedPrimary}
-              />
-            )}
+            {layout.linkGroups &&
+              layout.linkGroups.length > 0 &&
+              !activeSections.some(
+                (s) => s.type === "link-chips" || s.cardType === "link-chips"
+              ) && (
+                <LinkChipGroup
+                  items={layout.linkGroups}
+                  resolvedPrimary={resolvedPrimary}
+                />
+              )}
           </>
         )}
       </main>

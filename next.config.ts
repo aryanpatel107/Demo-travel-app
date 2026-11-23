@@ -90,8 +90,20 @@ const nextConfig: NextConfig = {
         destination: "http://localhost:5019/api/tours/:path*",
       },
       {
+        source: "/api/transfers",
+        destination: "http://localhost:5019/api/transfers",
+      },
+      {
         source: "/api/transfers/:path*",
         destination: "http://localhost:5019/api/transfers/:path*",
+      },
+      {
+        source: "/api/link-groups/:path*",
+        destination: "http://localhost:5019/api/link-groups/:path*",
+      },
+      {
+        source: "/api/link-groups",
+        destination: "http://localhost:5019/api/link-groups",
       },
       {
         source: "/api/visas/:path*",

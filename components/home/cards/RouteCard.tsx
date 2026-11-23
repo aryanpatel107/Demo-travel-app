@@ -33,9 +33,19 @@ export default function RouteCard({
   const onReq = isPriceOnRequest(effectivePrice);
   const priceDisplay = formatPrice(effectivePrice, effectiveCurrency);
 
-  const title = item.title || item.route || "";
+  // Format title as "Pickup → Drop"
+  let title = item.title;
+  if (!title && item.route) {
+    title = item.route.replace(/\s*⇄\s*/g, " → ").replace(/\s*<->\s*/g, " → ");
+  }
+  if (!title && item.from && item.to) {
+    const pickup = item.from.city || item.from.name || "";
+    const drop = item.to.city || item.to.name || "";
+    title = pickup && drop ? `${pickup} → ${drop}` : item.route || "";
+  }
+  title = title || item.route || "";
+
   const imageUrl = item.images?.[0] || "/placeholders/transfer.svg";
-  const unit = item.priceUnit || (item.vehicleType || item.vehicleTypes?.length ? "vehicle" : "person");
 
   // Distance & Duration string
   const distanceStr = item.distance || (item.distanceKm ? `${item.distanceKm} km` : "");
@@ -111,11 +121,6 @@ export default function RouteCard({
             <span className="font-extrabold text-sm sm:text-base text-slate-900">
               {priceDisplay}
             </span>
-            {!onReq && (
-              <span className="text-[11px] text-slate-500 font-medium">
-                /{unit}
-              </span>
-            )}
           </div>
         </div>
 
