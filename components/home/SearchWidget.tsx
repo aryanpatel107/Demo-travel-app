@@ -112,8 +112,9 @@ function HotelSearchWidget({
           <div className="min-w-0">
             <AutocompleteField
               id="hotel-search-destination"
-              label={destField?.label || "City or Destination"}
-              placeholder={destField?.placeholder || "Where are you going?"}
+              label={destField?.label || "Destinations"}
+              placeholder="Destinations"
+              caption={destField?.placeholder || "Where are you going?"}
               value={formState.destination?.name || ""}
               selectedId={formState.destination?.id}
               dataSource={

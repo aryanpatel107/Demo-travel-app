@@ -368,9 +368,9 @@ public class ModuleHomeController : ControllerBase
 
     private static string GetModuleSubmitLabel(string normalizedModule) => normalizedModule switch
     {
-        "HOTEL" => "Search Hotels",
+        "HOTEL" => "Search",
         "TOUR" => "Search",
-        "PACKAGE" => "Search Packages",
+        "PACKAGE" => "Search",
         "FLIGHT" => "Search Flights",
         "TRANSFER" => "Search Transfers",
         "VISA" => "Check Visa Requirements",

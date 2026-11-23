@@ -50,6 +50,39 @@ public class FlightsController : ControllerBase
         });
     }
 
+    [HttpGet("airlines")]
+    public async Task<ActionResult<IEnumerable<object>>> GetAirlines()
+    {
+        var flights = await _db.FlightOffers.AsNoTracking().ToListAsync();
+        var airlines = flights
+            .Where(f => !string.IsNullOrWhiteSpace(f.Airline))
+            .GroupBy(f => f.Airline.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new
+            {
+                value = g.Key,
+                label = g.Key,
+                count = g.Count()
+            })
+            .OrderByDescending(x => x.count)
+            .ToList();
+
+        return Ok(airlines);
+    }
+
+    [HttpGet("cabins")]
+    public ActionResult<IEnumerable<object>> GetCabins()
+    {
+        var cabinClasses = new[]
+        {
+            new { value = "Economy", label = "Economy" },
+            new { value = "Premium Economy", label = "Premium Economy" },
+            new { value = "Business", label = "Business Class" },
+            new { value = "First", label = "First Class" }
+        };
+
+        return Ok(cabinClasses);
+    }
+
     private static readonly List<string> DomesticCities = new()
     {
         "Ahmedabad", "Mumbai", "Delhi", "Bengaluru", "Bangalore", "Kolkata", "Chennai", "Jaipur", "Goa", "Pune", "Hyderabad", "Kochi", "Srinagar"

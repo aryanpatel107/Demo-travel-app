@@ -111,9 +111,12 @@ export default function NationalitySelect({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={flagSrc}
-          alt={countryName}
+          alt=""
           className="w-full h-full object-cover"
           loading="eager"
+          onError={(e) => {
+            (e.currentTarget as HTMLElement).style.display = "none";
+          }}
         />
       </div>
       <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">

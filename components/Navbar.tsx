@@ -120,8 +120,7 @@ export default function Navbar() {
     setMounted(true);
     if (typeof window !== "undefined") {
       const savedTheme = window.localStorage.getItem("theme");
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
+      if (savedTheme === "dark") {
         setIsDarkMode(true);
         document.documentElement.classList.add("dark");
       }

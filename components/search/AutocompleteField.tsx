@@ -18,6 +18,7 @@ export interface AutocompleteFieldProps {
   id?: string;
   label: string;
   placeholder?: string;
+  caption?: string;
   value?: string;
   selectedId?: string;
   dataSource?: string | null;
@@ -60,6 +61,7 @@ export default function AutocompleteField({
   id = "autocomplete-field",
   label,
   placeholder = "Search destination...",
+  caption,
   value = "",
   selectedId,
   dataSource,
@@ -283,12 +285,21 @@ export default function AutocompleteField({
                 className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 placeholder:text-neutral-500 placeholder:font-normal focus:outline-none truncate"
               />
               <span
-                title={query ? "Selected Destination" : "City, Airport or Landmark"}
+                title={caption || (query ? "Selected Destination" : "City, Airport or Landmark")}
                 className="text-[11px] text-neutral-500 leading-tight truncate"
               >
-                {query ? "Selected Destination" : "City, Airport or Landmark"}
+                {caption || (query ? "Selected Destination" : "City, Airport or Landmark")}
               </span>
             </div>
+            {!query && (
+              <span className="ml-1 shrink-0 text-neutral-400 select-none pointer-events-none" aria-hidden="true">
+                <svg className="w-4 h-4 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </span>
+            )}
             {query && (
               <button
                 type="button"
