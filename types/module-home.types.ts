@@ -107,6 +107,7 @@ export interface ModuleBanner {
   title: string;
   href: string;
   order: number;
+  ctaText?: string;
 }
 
 export interface ModuleHomeLayout {

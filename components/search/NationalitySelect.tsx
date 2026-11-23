@@ -7,6 +7,7 @@ export interface CountryItem {
   iso: string;
   name: string;
   flag: string;
+  flagUrl?: string;
 }
 
 export interface NationalitySelectProps {
@@ -83,6 +84,9 @@ export default function NationalitySelect({
     (c) => c.iso.toUpperCase() === currentIso.toUpperCase()
   );
 
+  const countryName = selectedCountry ? selectedCountry.name : (currentIso === "IN" ? "India" : currentIso);
+  const flagSrc = selectedCountry?.flagUrl || `/flags/${currentIso.toLowerCase()}.svg`;
+
   const filteredCountries = countries.filter(
     (c) =>
       c.name.toLowerCase().includes(filter.toLowerCase()) ||
@@ -93,6 +97,7 @@ export default function NationalitySelect({
     <button
       id={id}
       type="button"
+      title={`Nationality: ${countryName}`}
       aria-invalid={Boolean(error)}
       className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${
         error
@@ -102,12 +107,21 @@ export default function NationalitySelect({
           : "border-neutral-200 hover:border-neutral-300"
       }`}
     >
-      <span className="w-[18px] h-[18px] shrink-0 text-base mr-2 flex items-center justify-center">
-        {selectedCountry?.flag || "🇮🇳"}
-      </span>
+      <div className="w-[20px] h-[15px] shrink-0 mr-2.5 overflow-hidden rounded-[2px] border border-slate-200 shadow-2xs flex items-center justify-center bg-slate-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={flagSrc}
+          alt={countryName}
+          className="w-full h-full object-cover"
+          loading="eager"
+        />
+      </div>
       <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
-        <span className="truncate text-[14px] font-semibold text-neutral-900">
-          {selectedCountry ? selectedCountry.name : currentIso}
+        <span
+          title={countryName}
+          className="truncate text-[14px] font-semibold text-neutral-900"
+        >
+          {countryName}
         </span>
         <span className="text-[11px] text-neutral-500 leading-tight truncate">
           Select Nationality
@@ -179,7 +193,15 @@ export default function NationalitySelect({
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    <span className="text-base">{c.flag}</span>
+                    <div className="w-[18px] h-[13px] shrink-0 overflow-hidden rounded-[2px] border border-slate-200 shadow-2xs flex items-center justify-center bg-slate-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={c.flagUrl || `/flags/${c.iso.toLowerCase()}.svg`}
+                        alt={c.name}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    </div>
                     <span>{c.name}</span>
                   </span>
                   <span className="text-[11px] font-mono text-slate-400">

@@ -45,36 +45,40 @@ export default function VehicleCard({
 
       {/* 2 & 3 & 4. Info Content */}
       <div className="p-4 flex-1 flex flex-col">
-        {/* Element 2: Title (2-line clamp) */}
-        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+        {/* Element 2: Title (2-line clamp with tooltip) */}
+        <h3
+          title={title}
+          className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
+        >
           {title}
         </h3>
 
         {/* Element 3: Passenger & Luggage & AC Badges */}
-        <div className="mt-2 flex items-center gap-2.5 text-xs text-slate-600 font-medium flex-wrap">
+        <div className="mt-2 flex items-center gap-2.5 text-xs text-slate-600 font-medium overflow-hidden whitespace-nowrap">
           {seats != null && seats > 0 && (
-            <span className="flex items-center gap-1">
+            <span title={`${seats} Passenger Seats`} className="flex items-center gap-1 shrink-0">
               👤 {seats} Seats
             </span>
           )}
           {luggage != null && luggage > 0 && (
-            <span className="flex items-center gap-1">
+            <span title={`${luggage} Luggage Capacity`} className="flex items-center gap-1 shrink-0">
               🧳 {luggage} Luggage
             </span>
           )}
           {item.ac && (
-            <span className="text-sky-600 font-semibold">
+            <span title="Air Conditioned" className="text-sky-600 font-semibold shrink-0">
               ❄️ AC
             </span>
           )}
         </div>
 
-        {/* Element 4: Key Feature / Highlights */}
-        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+        {/* Element 4: Key Feature / Highlights on 1 line with tooltip */}
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
           {item.features?.slice(0, 2).map((feat, idx) => (
             <span
               key={idx}
-              className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[120px]"
+              title={feat}
+              className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[120px] cursor-help"
             >
               ✓ {feat}
             </span>
@@ -102,7 +106,7 @@ export default function VehicleCard({
 
         <Link
           href={onReq ? `/contact?vehicle=${encodeURIComponent(item.id)}` : `/transfers?vehicle=${encodeURIComponent(item.id)}`}
-          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           {onReq ? "Enquire" : "Book Transfer"}

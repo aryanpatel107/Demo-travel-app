@@ -45,17 +45,6 @@ export default function ComparisonTable({
 
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs">
-      <div className="p-5 bg-slate-50 border-b border-slate-200/80">
-        <h4 className="font-extrabold text-sm sm:text-base text-slate-900">
-          {section.title || rawObj.title || "How We Compare"}
-        </h4>
-        {(section.subtitle || rawObj.subtitle) && (
-          <p className="text-xs text-slate-500 mt-1">
-            {section.subtitle || rawObj.subtitle}
-          </p>
-        )}
-      </div>
-
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs sm:text-sm">
           <thead>

@@ -14,9 +14,20 @@ export default function LinkChipGroup({
 }: LinkChipGroupProps) {
   if (!items || items.length === 0) return null;
 
+  // Deduplicate: a link-chip group id renders once per page
+  const seenIds = new Set<string>();
+  const uniqueItems = items.filter((group, idx) => {
+    const key = group.id || group.groupTitle || group.title || `linkgroup-${idx}`;
+    if (seenIds.has(key)) return false;
+    seenIds.add(key);
+    return true;
+  });
+
+  if (uniqueItems.length === 0) return null;
+
   return (
     <div className="space-y-6 pt-4 border-t border-slate-200/80">
-      {items.map((group, idx) => {
+      {uniqueItems.map((group, idx) => {
         const title = group.groupTitle || group.title || "Related Searches";
         return (
           <div key={group.id || idx} className="space-y-3">

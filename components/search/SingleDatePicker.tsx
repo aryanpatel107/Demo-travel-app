@@ -38,10 +38,15 @@ export default function SingleDatePicker({
     }
   };
 
+  const intlDate = value ? formatSingleDate(value, false) : "";
+  const fullTooltip = value ? formatSingleDate(value, true) : "Select date";
+  const caption = label || "Travel Date";
+
   const trigger = (
     <button
       id={id}
       type="button"
+      title={fullTooltip}
       aria-invalid={Boolean(error)}
       className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${
         error
@@ -56,14 +61,15 @@ export default function SingleDatePicker({
       </span>
       <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
         <span
+          title={fullTooltip}
           className={`truncate text-[14px] font-semibold ${
             value ? "text-neutral-900" : "text-neutral-500 font-normal"
           }`}
         >
-          {value ? formatSingleDate(value, true) : "Select date"}
+          {value ? intlDate : "Select date"}
         </span>
         <span className="text-[11px] text-neutral-500 leading-tight truncate">
-          {label || "Date"}
+          {caption}
         </span>
       </div>
     </button>

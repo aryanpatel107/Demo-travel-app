@@ -79,7 +79,7 @@ export function ModuleShell({
       <ModuleHero key={normalizedModule} module={normalizedModule} compact={compact} />
 
       {/* 2. Overlapping Module Search Shell */}
-      <section className="relative z-30 mx-auto -mt-8 sm:-mt-10 md:-mt-12 max-w-6xl px-4 sm:px-6">
+      <section className="relative z-30 mx-auto -mt-8 sm:-mt-10 md:-mt-12 max-w-[1100px] px-4 sm:px-6">
         {/* Module Tab Bar: Thin strip directly above form card, same container width */}
         <div className="mb-2">
           <ModuleTabs

@@ -66,32 +66,35 @@ export default function RouteCard({
 
       {/* 2 & 3 & 4. Info Content */}
       <div className="p-4 flex-1 flex flex-col">
-        {/* Element 2: Route title (2-line clamp) */}
-        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+        {/* Element 2: Route title (2-line clamp with tooltip) */}
+        <h3
+          title={title}
+          className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
+        >
           {title}
         </h3>
 
         {/* Element 3: Distance & Duration */}
         {distanceDuration && (
-          <p className="mt-1.5 text-xs text-slate-500 font-semibold">
+          <p className="mt-1.5 text-xs text-slate-500 font-semibold truncate">
             🚗 {distanceDuration}
           </p>
         )}
 
-        {/* Element 4: Badges & Inclusions */}
-        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+        {/* Element 4: Badges & Inclusions on 1 line with tooltip */}
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
           {item.tollsIncluded && (
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium">
+            <span title="Tolls Included" className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium truncate shrink-0">
               ✓ Tolls Included
             </span>
           )}
           {item.freeWaitingMinutes && (
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium">
+            <span title={`${item.freeWaitingMinutes}m Free Wait`} className="text-[11px] px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium truncate shrink-0">
               ⏱ {item.freeWaitingMinutes}m Free Wait
             </span>
           )}
           {item.meetAndGreet && (
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-medium">
+            <span title="Meet & Greet" className="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 font-medium truncate shrink-0">
               ✓ Meet & Greet
             </span>
           )}
@@ -122,7 +125,7 @@ export default function RouteCard({
               ? `/contact?transferRoute=${encodeURIComponent(item.id)}`
               : `/transfers?route=${encodeURIComponent(item.id)}`
           }
-          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           {onReq ? "Enquire" : "Book Transfer"}

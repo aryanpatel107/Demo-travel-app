@@ -9,6 +9,7 @@ import {
   parseLocalISO,
   today,
   nightsBetween,
+  formatIntlDateRange,
   formatRangeLabel,
   addDays,
 } from "@/lib/dates";
@@ -144,12 +145,13 @@ export default function DateRangePicker({
   }
 
   const displayError = controlledError || localError;
-  const labelText = formatRangeLabel(startIso, endIso);
+  const intlRange = formatIntlDateRange(startIso, endIso);
 
   const trigger = (
     <button
       id={id}
       type="button"
+      title={intlRange.fullTooltip}
       aria-invalid={Boolean(displayError)}
       className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${
         displayError
@@ -164,14 +166,15 @@ export default function DateRangePicker({
       </span>
       <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
         <span
+          title={intlRange.fullTooltip}
           className={`truncate text-[14px] font-semibold ${
             startIso ? "text-neutral-900" : "text-neutral-500 font-normal"
           }`}
         >
-          {startIso ? labelText : "Select Dates"}
+          {intlRange.valueText}
         </span>
         <span className="text-[11px] text-neutral-500 leading-tight truncate">
-          Check-in – Check-out
+          {intlRange.captionText}
         </span>
       </div>
     </button>

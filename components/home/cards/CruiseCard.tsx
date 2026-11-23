@@ -157,7 +157,7 @@ export default function CruiseCard({
 
         <Link
           href={detailHref}
-          className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-95 transition-opacity"
+          className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-95 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           View Sailing

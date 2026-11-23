@@ -171,7 +171,7 @@ export default function FlightCard({
 
         <Link
           href={detailUrl}
-          className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity flex items-center gap-1.5"
+          className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity flex items-center gap-1.5 whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           <span>Book Flight</span>

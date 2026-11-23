@@ -48,27 +48,36 @@ export default function VisaCard({
 
       {/* 2 & 3 & 4. Info Content */}
       <div className="p-4 flex-1 flex flex-col">
-        {/* Element 2: Title (2-line clamp) */}
-        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+        {/* Element 2: Title (2-line clamp with tooltip) */}
+        <h3
+          title={title}
+          className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
+        >
           {title}
         </h3>
 
         {/* Element 3: Processing Time */}
         {item.processingTime && (
-          <p className="mt-2 text-xs text-slate-600 font-medium flex items-center gap-1.5">
+          <p className="mt-2 text-xs text-slate-600 font-medium flex items-center gap-1.5 truncate">
             ⏱ <span>Processing: <strong>{item.processingTime}</strong></span>
           </p>
         )}
 
-        {/* Element 4: Entry type / validity */}
-        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+        {/* Element 4: Entry type / validity chips on 1 line with tooltip */}
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
           {item.entryType && (
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+            <span
+              title={`Entry: ${item.entryType}`}
+              className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium truncate max-w-[120px] cursor-help"
+            >
               📄 {item.entryType}
             </span>
           )}
           {item.validity && (
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/40">
+            <span
+              title={`Validity: ${item.validity}`}
+              className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium border border-emerald-200/40 truncate max-w-[120px] cursor-help"
+            >
               📅 {item.validity}
             </span>
           )}
@@ -109,7 +118,7 @@ export default function VisaCard({
 
         <Link
           href={onReq ? `/contact?visa=${encodeURIComponent(item.id)}` : `/visas/${item.id}`}
-          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           {onReq ? "Enquire" : "Apply Now"}

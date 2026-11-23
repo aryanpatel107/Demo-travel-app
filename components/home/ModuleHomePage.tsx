@@ -34,10 +34,26 @@ export default function ModuleHomePage({
   const isWrongModule =
     Boolean(layout && layout.module?.toUpperCase() !== normalizedModule);
 
-  // Active sections sorted by order
-  const activeSections = [...(layout?.sections || [])]
+  // Active sections sorted by order, skipping duplicate section titles (dev warning)
+  const rawSections = [...(layout?.sections || [])]
     .filter((s) => s.isActive)
     .sort((a, b) => a.order - b.order);
+
+  const seenTitles = new Set<string>();
+  const activeSections = rawSections.filter((section) => {
+    const norm = (section.title || "").trim().toLowerCase();
+    if (!norm) return true;
+    if (seenTitles.has(norm)) {
+      if (process.env.NODE_ENV !== "production") {
+        console.warn(
+          `[ModuleHomePage] Skipping duplicate section title "${section.title}" (section id: ${section.id})`
+        );
+      }
+      return false;
+    }
+    seenTitles.add(norm);
+    return true;
+  });
 
   return (
     <div
@@ -55,7 +71,7 @@ export default function ModuleHomePage({
       <main
         key={normalizedModule}
         data-sections-module={normalizedModule}
-        className="max-w-6xl mx-auto px-4 sm:px-6 mt-8 sm:mt-12 space-y-12"
+        className="max-w-[1100px] mx-auto px-4 sm:px-6 mt-8 sm:mt-12 space-y-12"
       >
         {loading || isWrongModule || !layout ? (
           <div className="space-y-8 animate-pulse">

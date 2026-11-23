@@ -48,20 +48,29 @@ export default function TourCard({
           {item.duration && <span className="shrink-0 font-semibold text-slate-600">⏱ {item.duration}</span>}
         </div>
 
-        {/* Element 3: Title (2-line clamp) */}
-        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+        {/* Element 3: Title (2-line clamp with tooltip) */}
+        <h3
+          title={title}
+          className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
+        >
           {title}
         </h3>
 
-        {/* Element 4: Rating / Cancellation chip */}
-        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+        {/* Element 4: Rating / Cancellation chip on 1 line with tooltip */}
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
           {item.rating != null && item.rating > 0 && (
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/50">
+            <span
+              title={`Rating: ${item.rating.toFixed(1)} ${item.reviewsCount ? `(${item.reviewsCount} reviews)` : ""}`}
+              className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/50 truncate cursor-help"
+            >
               ★ {item.rating.toFixed(1)} {item.reviewsCount ? `(${item.reviewsCount})` : ""}
             </span>
           )}
           {item.cancellationPolicy && (
-            <span className="text-[11px] px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium border border-sky-100">
+            <span
+              title={`Cancellation: ${item.cancellationPolicy}`}
+              className="text-[11px] px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium border border-sky-100 truncate max-w-[140px] cursor-help"
+            >
               ✓ {item.cancellationPolicy}
             </span>
           )}
@@ -88,7 +97,7 @@ export default function TourCard({
 
         <Link
           href={onReq ? `/contact?item=${encodeURIComponent(item.id)}` : `/tours/${item.id}`}
-          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           {onReq ? "Enquire" : "View Details"}

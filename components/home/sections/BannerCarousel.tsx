@@ -62,13 +62,17 @@ export default function BannerCarousel({
             href={banner.href || "#"}
             className="relative min-w-[300px] sm:min-w-[480px] md:min-w-[560px] aspect-21/9 shrink-0 snap-start rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all border border-slate-200/80 group/b"
           >
-            <Image
-              src={banner.imageUrl || "/placeholders/banner.svg"}
-              alt={banner.title || "Promotional banner"}
-              fill
-              sizes="(max-width: 640px) 100vw, 50vw"
-              className="object-cover group-hover/b:scale-105 transition-transform duration-500"
-            />
+            {banner.imageUrl ? (
+              <Image
+                src={banner.imageUrl}
+                alt={banner.title || "Promotional banner"}
+                fill
+                sizes="(max-width: 640px) 100vw, 50vw"
+                className="object-cover group-hover/b:scale-105 transition-transform duration-500"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900" />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent flex flex-col justify-end p-5 sm:p-6">
               <h4 className="text-white font-extrabold text-base sm:text-xl drop-shadow-sm max-w-[80%]">
                 {banner.title}

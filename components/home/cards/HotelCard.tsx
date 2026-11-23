@@ -106,8 +106,11 @@ export default function HotelCard({
           </p>
         )}
 
-        {/* Element 3: Title (2-line clamp) */}
-        <h3 className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors">
+        {/* Element 3: Title (2-line clamp with tooltip) */}
+        <h3
+          title={title}
+          className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
+        >
           {title}
         </h3>
 
@@ -160,7 +163,7 @@ export default function HotelCard({
 
         <Link
           href={onReq ? `/contact?item=${encodeURIComponent(item.id)}` : `/hotels/${item.id}`}
-          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           {onReq ? "Enquire" : "View Details"}

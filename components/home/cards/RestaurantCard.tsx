@@ -66,22 +66,29 @@ export default function RestaurantCard({
 
       {/* 2. Info Content: Name first, then Address (2-line clamp), then Cuisine chips */}
       <div className="p-4 flex-1 flex flex-col justify-start">
-        {/* Name */}
-        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
+        {/* Name (2-line clamp with tooltip) */}
+        <h3
+          title={title}
+          className="font-extrabold text-sm sm:text-base text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
+        >
           {title}
         </h3>
 
         {/* Address (2-line clamp) */}
-        <p className="mt-1 text-xs text-slate-500 line-clamp-2 min-h-[32px] leading-relaxed">
+        <p
+          title={address}
+          className="mt-1 text-xs text-slate-500 line-clamp-2 min-h-[32px] leading-relaxed"
+        >
           📍 {address}
         </p>
 
-        {/* Cuisine Chips (max 2) */}
-        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+        {/* Cuisine Chips (max 2 on 1 line with tooltip) */}
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
           {cuisineChips.map((chip, idx) => (
             <span
               key={idx}
-              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/50"
+              title={chip}
+              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/50 truncate max-w-[120px] cursor-help"
             >
               {chip}
             </span>
@@ -109,7 +116,7 @@ export default function RestaurantCard({
 
         <Link
           href={onReq ? `/contact?restaurant=${encodeURIComponent(item.id)}` : `/restaurants/${item.id}`}
-          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity"
+          className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
           {onReq ? "Enquire" : "View Menu"}

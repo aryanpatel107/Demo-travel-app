@@ -113,27 +113,27 @@ export default function PassengerPopover({
     <button
       id={id}
       type="button"
-      className={`group flex h-12 w-full items-center justify-between rounded-xl border bg-white px-3.5 text-left text-sm transition-all cursor-pointer ${
+      title={`${summary} · Travelers & Cabin`}
+      aria-invalid={Boolean(displayError)}
+      className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${
         displayError
-          ? "border-rose-400 ring-2 ring-rose-200"
+          ? "border-rose-400 ring-2 ring-rose-200 bg-white"
           : isOpen
-          ? "border-blue-500 ring-2 ring-blue-100"
-          : "border-slate-300 hover:border-slate-400"
+          ? "border-blue-500 ring-2 ring-blue-100 bg-white"
+          : "border-neutral-200 hover:border-neutral-300"
       }`}
     >
-      <div className="flex flex-col min-w-0">
-        {!hideInnerLabel && (
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            {label} {required && <span className="text-rose-500">*</span>}
-          </span>
-        )}
-        <span className="truncate text-xs sm:text-sm font-semibold text-slate-900">
-          {summary}
-        </span>
-      </div>
-      <span className="ml-2 text-base text-slate-400 group-hover:text-slate-600">
+      <span className="w-[18px] h-[18px] shrink-0 text-slate-400 mr-2 flex items-center justify-center text-sm">
         ✈️
       </span>
+      <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
+        <span title={summary} className="truncate text-[14px] font-semibold text-neutral-900">
+          {summary}
+        </span>
+        <span className="text-[11px] text-neutral-500 leading-tight truncate">
+          Travelers & Cabin
+        </span>
+      </div>
     </button>
   );
 

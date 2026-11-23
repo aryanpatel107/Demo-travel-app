@@ -92,6 +92,7 @@ export default function OccupancyPopover({
     <button
       id={id}
       type="button"
+      title={`${summary} · Occupancy & Units`}
       aria-invalid={Boolean(error)}
       className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${
         error
@@ -105,7 +106,7 @@ export default function OccupancyPopover({
         👥
       </span>
       <div className="flex flex-col min-w-0 flex-1 justify-center leading-tight">
-        <span className="truncate text-[14px] font-semibold text-neutral-900">
+        <span title={summary} className="truncate text-[14px] font-semibold text-neutral-900">
           {summary}
         </span>
         <span className="text-[11px] text-neutral-500 leading-tight truncate">

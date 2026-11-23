@@ -7,6 +7,7 @@ public class CountryDto
     public string Iso { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Flag { get; set; } = string.Empty;
+    public string FlagUrl => $"/flags/{Iso.ToLowerInvariant()}.svg";
 }
 
 [ApiController]
