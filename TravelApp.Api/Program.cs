@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -27,58 +28,6 @@ static string GetBrandCookieName(string? brandId)
         return "travelapp_auth_techno_b2b";
 
     return "travelapp_auth";
-}
-
-// ============================================================
-// Slow Query Interceptor – only logs queries ≥ threshold
-// ============================================================
-public class SlowQueryInterceptor : DbCommandInterceptor
-{
-    private readonly int _thresholdMs;
-
-    public SlowQueryInterceptor(int thresholdMs = 100)
-    {
-        _thresholdMs = thresholdMs;
-    }
-
-    public override DbDataReader ReaderExecuted(
-        DbCommand command,
-        CommandExecutedEventData eventData,
-        DbDataReader result)
-    {
-        LogIfSlow(command, eventData);
-        return base.ReaderExecuted(command, eventData, result);
-    }
-
-    public override int NonQueryExecuted(
-        DbCommand command,
-        CommandExecutedEventData eventData,
-        int result)
-    {
-        LogIfSlow(command, eventData);
-        return base.NonQueryExecuted(command, eventData, result);
-    }
-
-    public override object? ScalarExecuted(
-        DbCommand command,
-        CommandExecutedEventData eventData,
-        object? result)
-    {
-        LogIfSlow(command, eventData);
-        return base.ScalarExecuted(command, eventData, result);
-    }
-
-    private void LogIfSlow(DbCommand command, CommandExecutedEventData eventData)
-    {
-        if (eventData.Duration.TotalMilliseconds >= _thresholdMs)
-        {
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine($"[SLOW QUERY] {eventData.Duration.TotalMilliseconds:F0} ms");
-            Console.WriteLine(command.CommandText);
-            Console.WriteLine(new string('-', 80));
-            Console.ResetColor();
-        }
-    }
 }
 
 builder.Services.AddControllers();
@@ -346,3 +295,55 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// ============================================================
+// Database Interceptors (placed at bottom of top-level file)
+// ============================================================
+public class SlowQueryInterceptor : DbCommandInterceptor
+{
+    private readonly int _thresholdMs;
+
+    public SlowQueryInterceptor(int thresholdMs = 100)
+    {
+        _thresholdMs = thresholdMs;
+    }
+
+    public override DbDataReader ReaderExecuted(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        DbDataReader result)
+    {
+        LogIfSlow(command, eventData);
+        return base.ReaderExecuted(command, eventData, result);
+    }
+
+    public override int NonQueryExecuted(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        int result)
+    {
+        LogIfSlow(command, eventData);
+        return base.NonQueryExecuted(command, eventData, result);
+    }
+
+    public override object? ScalarExecuted(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        object? result)
+    {
+        LogIfSlow(command, eventData);
+        return base.ScalarExecuted(command, eventData, result);
+    }
+
+    private void LogIfSlow(DbCommand command, CommandExecutedEventData eventData)
+    {
+        if (eventData.Duration.TotalMilliseconds >= _thresholdMs)
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine($"[SLOW QUERY] {eventData.Duration.TotalMilliseconds:F0} ms");
+            Console.WriteLine(command.CommandText);
+            Console.WriteLine(new string('-', 80));
+            Console.ResetColor();
+        }
+    }
+}
