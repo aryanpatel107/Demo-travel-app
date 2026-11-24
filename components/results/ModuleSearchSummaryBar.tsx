@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import SearchWidget from "@/components/home/SearchWidget";
 import useModuleHome from "@/hooks/useModuleHome";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
@@ -23,9 +24,19 @@ export default function ModuleSearchSummaryBar({
   onOpenMobileFilters,
 }: ModuleSearchSummaryBarProps) {
   const [isModifyOpen, setIsModifyOpen] = useState(false);
+  const searchParams = useSearchParams();
   const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary = primaryColor || branding?.primaryColor || "#0284c7";
   const { data: layout } = useModuleHome(module);
+
+  const searchParamValues = useMemo(() => {
+    if (!searchParams) return {};
+    const obj: Record<string, unknown> = {};
+    searchParams.forEach((val, key) => {
+      obj[key] = val;
+    });
+    return obj;
+  }, [searchParams]);
 
   return (
     <div
@@ -134,6 +145,7 @@ export default function ModuleSearchSummaryBar({
                 actionUrl={layout.search.actionUrl}
                 submitLabel={layout.search.submitLabel || "Update Results"}
                 resolvedPrimary={resolvedPrimary}
+                initialValues={searchParamValues}
               />
             ) : (
               <div className="h-24 bg-neutral-50 rounded-xl p-4 flex items-center justify-center text-xs text-neutral-400">

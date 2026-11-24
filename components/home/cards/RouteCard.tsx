@@ -46,6 +46,7 @@ export default function RouteCard({
   title = title || item.title || "";
 
   const imageUrl = item.images?.[0] || "/placeholders/transfer.svg";
+  const detailHref = `/transfers/${encodeURIComponent(item.id || item.route || item.title || "transfer")}`;
 
   // Distance & Duration string
   const distanceStr = item.distance || (item.distanceKm ? `${item.distanceKm} km` : "");
@@ -60,15 +61,17 @@ export default function RouteCard({
     <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
       {/* 1. Media Banner / Image */}
       <div className="relative aspect-16/9 w-full overflow-hidden bg-slate-100">
-        <Image
-          src={imageUrl}
-          alt={title}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className="object-cover group-hover:scale-105 transition-transform duration-500"
-        />
+        <Link href={detailHref} className="block relative w-full h-full cursor-pointer">
+          <Image
+            src={imageUrl}
+            alt={title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+        </Link>
         {item.city && (
-          <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-xs text-[11px] font-bold text-white shadow-xs">
+          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-xs text-[11px] font-bold text-white shadow-xs">
             📍 {item.city}
           </div>
         )}
@@ -80,7 +83,7 @@ export default function RouteCard({
             subtitle: distanceDuration,
             image: imageUrl,
             price: priceDisplay,
-            link: `/transfers`,
+            link: detailHref,
             badge: item.city,
             location: title,
           }}
@@ -91,12 +94,14 @@ export default function RouteCard({
       {/* 2 & 3 & 4. Info Content */}
       <div className="p-4 flex-1 flex flex-col">
         {/* Element 2: Route title (2-line clamp with tooltip) */}
-        <h3
-          title={title}
-          className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover:text-blue-600 transition-colors"
-        >
-          {title}
-        </h3>
+        <Link href={detailHref} className="block group/title">
+          <h3
+            title={title}
+            className="font-bold text-sm text-slate-900 line-clamp-2 min-h-10 leading-snug group-hover/title:text-blue-600 transition-colors"
+          >
+            {title}
+          </h3>
+        </Link>
 
         {/* Element 3: Distance & Duration */}
         {distanceDuration && (
@@ -142,7 +147,7 @@ export default function RouteCard({
           href={
             onReq
               ? `/contact?transferRoute=${encodeURIComponent(item.id)}`
-              : `/transfers?route=${encodeURIComponent(item.id)}`
+              : detailHref
           }
           className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}

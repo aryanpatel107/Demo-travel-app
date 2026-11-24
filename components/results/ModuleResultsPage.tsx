@@ -68,7 +68,15 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
   }, [normalizedModule]);
 
   // Search parameters from URL
+  const pickupParam = searchParams?.get("pickup") || "";
+  const dropoffParam = searchParams?.get("dropoff") || searchParams?.get("drop") || "";
+  const transferRouteTitle =
+    pickupParam && dropoffParam
+      ? `${pickupParam} → ${dropoffParam}`
+      : pickupParam || dropoffParam;
+
   const destination =
+    transferRouteTitle ||
     searchParams?.get("destination") ||
     searchParams?.get("city") ||
     searchParams?.get("to") ||
@@ -325,6 +333,28 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
 
   // Format detail text for sticky summary bar
   const summaryDetails = useMemo(() => {
+    if (normalizedModule === "TRANSFER") {
+      const parts: string[] = [];
+      const tripTypeParam = searchParams?.get("tripType");
+      const timeParam = searchParams?.get("time");
+      const passengersParam = searchParams?.get("passengers");
+      const returnDateParam = searchParams?.get("returnDate");
+      const returnTimeParam = searchParams?.get("returnTime");
+
+      parts.push(tripTypeParam === "roundtrip" ? "Round Trip" : "One Way");
+      if (checkIn) {
+        parts.push(timeParam ? `${checkIn} at ${timeParam}` : checkIn);
+      }
+      if (tripTypeParam === "roundtrip" && returnDateParam) {
+        parts.push(`Return: ${returnDateParam}${returnTimeParam ? ` at ${returnTimeParam}` : ""}`);
+      }
+      if (passengersParam) {
+        const p = parseInt(passengersParam, 10);
+        if (!isNaN(p) && p > 0) parts.push(`${p} ${p === 1 ? "Passenger" : "Passengers"}`);
+      }
+      return parts.join(" · ");
+    }
+
     const parts: string[] = [];
     if (checkIn && checkOut) {
       parts.push(`${checkIn} – ${checkOut}`);
@@ -347,7 +377,7 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
     }
 
     return parts.join(" · ");
-  }, [checkIn, checkOut, nightsParam, adults, rooms, nationality]);
+  }, [normalizedModule, searchParams, checkIn, checkOut, nightsParam, adults, rooms, nationality]);
 
   // Card Dispatcher
   const renderCard = (item: any, index: number) => {

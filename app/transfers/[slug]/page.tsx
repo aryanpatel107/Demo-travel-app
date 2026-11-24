@@ -85,6 +85,30 @@ export default function TransferDetailPage() {
 
   const resolvedPrimary = primaryColor || branding?.primaryColor || "#2563EB";
 
+  // Sync search query parameters if user arrived from SearchWidget
+  useEffect(() => {
+    const qPickup = searchParams.get("pickup");
+    const qDrop = searchParams.get("dropoff") || searchParams.get("drop");
+    const qDate = searchParams.get("date");
+    const qTime = searchParams.get("time");
+    const qReturnDate = searchParams.get("returnDate");
+    const qReturnTime = searchParams.get("returnTime");
+    const qTripType = searchParams.get("tripType");
+    const qPax = searchParams.get("passengers");
+
+    if (qPickup) setPickupPoint(qPickup);
+    if (qDrop) setDropPoint(qDrop);
+    if (qDate) setPickupDate(qDate);
+    if (qTime) setPickupTime(qTime);
+    if (qReturnDate) setReturnDate(qReturnDate);
+    if (qReturnTime) setReturnTime(qReturnTime);
+    if (qTripType === "roundtrip" || qTripType === "oneway") setTripDirection(qTripType);
+    if (qPax) {
+      const p = parseInt(qPax, 10);
+      if (!isNaN(p) && p > 0) setPassengers(p);
+    }
+  }, [searchParams]);
+
   // Auto-fill user contact info if logged in
   useEffect(() => {
     if (user) {
@@ -99,23 +123,84 @@ export default function TransferDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getTransferById(slug);
+      let data = await getTransferById(slug);
+
+      // Fallback: if not found by direct ID (e.g. if slug is a vehicle ID, vehicle name, route slug, or city),
+      // look in all transfers for a match
+      if (!data) {
+        const all = await getTransfers(brandKey || "travelpro");
+        const slugLower = decodeURIComponent(slug).toLowerCase();
+        const slugClean = slugLower.replace(/^veh-/, "").replace(/-/g, " ").trim();
+        data =
+          all.find((t: any) => {
+            const tId = (t.Id || t.id || "").toLowerCase();
+            const tSlug = (t.Slug || t.slug || "").toLowerCase();
+            const tTitle = (t.Title || t.title || "").toLowerCase();
+            const tRoute = (t.Route || t.route || "").toLowerCase();
+            const hasMatchingVehicle = (t.VehicleTypes || t.vehicleTypes || []).some((v: any) => {
+              const vId = (v.Id || v.id || "").toLowerCase();
+              const vModel = (v.VehicleModel || v.name || "").toLowerCase();
+              const vCat = (v.Category || v.category || "").toLowerCase();
+              return (
+                vId === slugLower ||
+                vModel.includes(slugLower) ||
+                (slugClean && vModel.includes(slugClean)) ||
+                (slugClean && vCat.includes(slugClean)) ||
+                (slugClean && slugClean.includes(vCat))
+              );
+            });
+            return (
+              tId === slugLower ||
+              tSlug === slugLower ||
+              tTitle.includes(slugLower) ||
+              tRoute.includes(slugLower) ||
+              hasMatchingVehicle
+            );
+          }) || all[0] || null;
+      }
+
       setTransfer(data);
 
       if (data) {
-        // Initialize vehicle selection
+        // Initialize vehicle selection: check if a specific vehicle was targeted by slug or ?vehicle=
         const vehicles = data.VehicleTypes || data.vehicleTypes || [];
-        if (vehicles.length > 0) {
-          setSelectedVehicle(vehicles[0]);
-          setPassengers(Math.min(2, Number(vehicles[0].MaxPax || vehicles[0].maxPax || 4)));
-          setLuggageCount(Math.min(2, Number(vehicles[0].MaxBags || vehicles[0].maxBags || 3)));
+        const targetVehicleParam = (
+          searchParams.get("vehicle") || decodeURIComponent(slug)
+        ).toLowerCase();
+        const targetClean = targetVehicleParam.replace(/^veh-/, "").replace(/-/g, " ").trim();
+
+        const matchedVehicle = vehicles.find((v: any) => {
+          const vId = (v.Id || v.id || "").toLowerCase();
+          const vModel = (v.VehicleModel || v.name || "").toLowerCase();
+          const vCat = (v.Category || v.category || "").toLowerCase();
+          return (
+            vId === targetVehicleParam ||
+            vModel.includes(targetVehicleParam) ||
+            (targetClean && vModel.includes(targetClean)) ||
+            (targetClean && vCat.includes(targetClean))
+          );
+        });
+
+        const chosenVehicle = matchedVehicle || vehicles[0] || null;
+        if (chosenVehicle) {
+          setSelectedVehicle(chosenVehicle);
+          const maxP = Number(chosenVehicle.MaxPax || chosenVehicle.maxPax || 4);
+          const maxB = Number(chosenVehicle.MaxBags || chosenVehicle.maxBags || 3);
+          setPassengers((prev) => Math.min(prev || 2, maxP));
+          setLuggageCount((prev) => Math.min(prev || 2, maxB));
         }
 
-        // Prefill pickup & drop points from route data
-        const fromName = data.From?.Name || data.from?.name || data.From?.City || data.City || "Pickup Location";
-        const toName = data.To?.Name || data.to?.name || data.To?.City || data.Route || "Drop Location";
-        setPickupPoint(fromName);
-        setDropPoint(toName);
+        // Prefill pickup & drop points from route data if not already set by query
+        if (!searchParams.get("pickup")) {
+          const fromName =
+            data.From?.Name || data.from?.name || data.From?.City || data.City || "Pickup Location";
+          setPickupPoint(fromName);
+        }
+        if (!searchParams.get("dropoff") && !searchParams.get("drop")) {
+          const toName =
+            data.To?.Name || data.to?.name || data.To?.City || data.Route || "Drop Location";
+          setDropPoint(toName);
+        }
 
         // Load related transfers in same module (excluding current item)
         try {
@@ -135,7 +220,7 @@ export default function TransferDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [slug, brandKey]);
+  }, [slug, brandKey, searchParams]);
 
   useEffect(() => {
     loadTransferData();

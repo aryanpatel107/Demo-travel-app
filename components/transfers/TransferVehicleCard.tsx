@@ -84,7 +84,7 @@ export default function TransferVehicleCard({
   }
 
   const rawImage = item.Image || item.image || item.ImageUrl || item.imageUrl;
-  const targetHref = name ? `/transfers?vehicle=${encodeURIComponent(name)}` : `/transfers`;
+  const detailHref = `/transfers/${encodeURIComponent(item.id || item.Id || name || "transfer")}`;
 
   return (
     <div className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
@@ -92,17 +92,19 @@ export default function TransferVehicleCard({
         {/* Element 1: Image (4:3 aspect ratio, object-fit: cover) */}
         {rawImage && (
           <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-            <img
-              src={rawImage}
-              alt={name || "Transfer Vehicle"}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              onError={(e) => handleImageError(e, "TRANSFER")}
-              loading="lazy"
-            />
+            <Link href={detailHref} className="block relative w-full h-full cursor-pointer">
+              <img
+                src={rawImage}
+                alt={name || "Transfer Vehicle"}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                onError={(e) => handleImageError(e, "TRANSFER")}
+                loading="lazy"
+              />
+            </Link>
             {/* Element 2: Category Chip */}
             {category && (
               <span
-                className="absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md line-clamp-1"
+                className="pointer-events-none absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-md line-clamp-1"
                 style={{ backgroundColor: resolvedPrimary }}
               >
                 {category}
@@ -116,7 +118,7 @@ export default function TransferVehicleCard({
                 subtitle: specsText,
                 image: rawImage || "/placeholders/transfer.svg",
                 price: formattedPrice || undefined,
-                link: targetHref,
+                link: detailHref,
                 badge: category || undefined,
                 location: specsText,
               }}
@@ -137,12 +139,14 @@ export default function TransferVehicleCard({
 
           {/* Element 3: Vehicle Name (title clamped to 2 lines) */}
           {name && (
-            <h3
-              className="text-sm font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 min-h-[2.5rem] leading-snug"
-              title={name}
-            >
-              {name}
-            </h3>
+            <Link href={detailHref} className="block group/title">
+              <h3
+                className="text-sm font-extrabold text-slate-900 group-hover/title:text-blue-600 transition-colors line-clamp-2 min-h-[2.5rem] leading-snug"
+                title={name}
+              >
+                {name}
+              </h3>
+            </Link>
           )}
 
           {/* Element 4: "seats · luggage" */}
@@ -170,7 +174,7 @@ export default function TransferVehicleCard({
 
         {hasValidPrice ? (
           <Link
-            href={targetHref}
+            href={detailHref}
             className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:opacity-95 transition-opacity"
             style={{ backgroundColor: resolvedPrimary }}
           >
@@ -178,7 +182,7 @@ export default function TransferVehicleCard({
           </Link>
         ) : (
           <Link
-            href={targetHref}
+            href={detailHref}
             className="rounded-xl px-3.5 py-1.5 text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors"
           >
             Enquire

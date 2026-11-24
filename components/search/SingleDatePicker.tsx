@@ -14,6 +14,7 @@ export interface SingleDatePickerProps {
   required?: boolean;
   hideInnerLabel?: boolean;
   error?: string | null;
+  minDate?: string;
 }
 
 export default function SingleDatePicker({
@@ -24,10 +25,12 @@ export default function SingleDatePicker({
   required = false,
   hideInnerLabel = false,
   error,
+  minDate,
 }: SingleDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const selectedDate = value ? parseLocalISO(value) : undefined;
   const todayDate = parseLocalISO(today());
+  const earliestDate = minDate ? parseLocalISO(minDate) : todayDate;
 
   const handleSelect = (date: Date | undefined) => {
     if (date) {
@@ -88,7 +91,7 @@ export default function SingleDatePicker({
           mode="single"
           selected={selectedDate}
           onSelect={handleSelect}
-          disabled={{ before: todayDate }}
+          disabled={{ before: earliestDate || todayDate }}
           className="border-0 font-sans"
         />
       </FieldPopover>

@@ -243,6 +243,83 @@ public class LocationsController : ControllerBase
             }
         }
 
+        // 3b. Transfer Specific Locations (Airport, Hotel, Address)
+        if (mod == "TRANSFER")
+        {
+            var popularAddresses = new[]
+            {
+                new { Name = "Downtown Dubai (Burj Khalifa)", City = "Dubai", Country = "UAE", Sub = "Landmark & City Center" },
+                new { Name = "Dubai Marina Walk", City = "Dubai", Country = "UAE", Sub = "Waterfront Promenade" },
+                new { Name = "Palm Jumeirah Boardwalk", City = "Dubai", Country = "UAE", Sub = "Luxury Island Resort District" },
+                new { Name = "Deira City Centre", City = "Dubai", Country = "UAE", Sub = "Commercial Hub & Metro" },
+                new { Name = "Yas Island (Abu Dhabi)", City = "Abu Dhabi", Country = "UAE", Sub = "Entertainment & Theme Parks" }
+            };
+
+            foreach (var addr in popularAddresses)
+            {
+                if (string.IsNullOrEmpty(query) || addr.Name.ToLowerInvariant().Contains(query) || addr.City.ToLowerInvariant().Contains(query))
+                {
+                    list.Add(new LocationSuggestionDto
+                    {
+                        Id = $"addr-{addr.Name.ToLowerInvariant().Replace(" ", "-")}",
+                        Name = addr.Name,
+                        Label = $"{addr.Name}, {addr.City}",
+                        City = addr.City,
+                        Country = addr.Country,
+                        Type = "address",
+                        Count = 1,
+                        Subtitle = addr.Sub
+                    });
+                }
+            }
+
+            var transfers = await _db.TransferServices.AsNoTracking().ToListAsync();
+            foreach (var tr in transfers)
+            {
+                if (tr.From != null && !string.IsNullOrWhiteSpace(tr.From.Name))
+                {
+                    if (string.IsNullOrEmpty(query) || tr.From.Name.ToLowerInvariant().Contains(query) || tr.From.City.ToLowerInvariant().Contains(query))
+                    {
+                        var isAirport = tr.From.Name.ToLowerInvariant().Contains("airport") || !string.IsNullOrWhiteSpace(tr.From.Code);
+                        var isHotel = tr.From.Name.ToLowerInvariant().Contains("hotel") || tr.From.Name.ToLowerInvariant().Contains("resort");
+                        list.Add(new LocationSuggestionDto
+                        {
+                            Id = $"trf-loc-from-{tr.Id}",
+                            Name = tr.From.Name,
+                            Label = $"{tr.From.Name} ({tr.City})",
+                            City = tr.City,
+                            Country = tr.Country,
+                            Type = isAirport ? "airport" : isHotel ? "hotel" : "address",
+                            Code = tr.From.Code,
+                            Count = 1,
+                            Subtitle = isAirport ? "Airport Terminal / Gate" : isHotel ? "Hotel / Resort Accommodation" : "Street Address / Landmark"
+                        });
+                    }
+                }
+
+                if (tr.To != null && !string.IsNullOrWhiteSpace(tr.To.Name))
+                {
+                    if (string.IsNullOrEmpty(query) || tr.To.Name.ToLowerInvariant().Contains(query) || tr.To.City.ToLowerInvariant().Contains(query))
+                    {
+                        var isAirport = tr.To.Name.ToLowerInvariant().Contains("airport") || !string.IsNullOrWhiteSpace(tr.To.Code);
+                        var isHotel = tr.To.Name.ToLowerInvariant().Contains("hotel") || tr.To.Name.ToLowerInvariant().Contains("resort");
+                        list.Add(new LocationSuggestionDto
+                        {
+                            Id = $"trf-loc-to-{tr.Id}",
+                            Name = tr.To.Name,
+                            Label = $"{tr.To.Name} ({tr.City})",
+                            City = tr.City,
+                            Country = tr.Country,
+                            Type = isAirport ? "airport" : isHotel ? "hotel" : "address",
+                            Code = tr.To.Code,
+                            Count = 1,
+                            Subtitle = isAirport ? "Airport Terminal / Gate" : isHotel ? "Hotel / Resort Accommodation" : "Street Address / Landmark"
+                        });
+                    }
+                }
+            }
+        }
+
         // 4. Tours & Attractions (TOUR)
         if (string.IsNullOrEmpty(mod) || mod == "TOUR")
         {

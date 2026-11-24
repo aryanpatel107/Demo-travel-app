@@ -25,6 +25,8 @@ export interface AutocompleteFieldProps {
   module?: string;
   required?: boolean;
   error?: string | null;
+  allowCustom?: boolean;
+  onChangeText?: (text: string) => void;
   rules?: {
     minChars?: number;
     debounceMs?: number;
@@ -68,6 +70,8 @@ export default function AutocompleteField({
   module = "HOTEL",
   required = false,
   error: controlledError,
+  allowCustom = false,
+  onChangeText,
   rules,
   onSelect,
   onClearError,
@@ -160,6 +164,7 @@ export default function AutocompleteField({
     setQuery(val);
     setLocalError(null);
     onClearError?.();
+    onChangeText?.(val);
 
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -177,10 +182,12 @@ export default function AutocompleteField({
   };
 
   const handleSelect = (item: AutocompleteItem) => {
-    setQuery(item.name || item.label || "");
+    const text = item.name || item.label || "";
+    setQuery(text);
     setLocalError(null);
     setIsOpen(false);
     saveRecentSearch(item);
+    onChangeText?.(text);
     onSelect(item);
   };
 
@@ -189,6 +196,7 @@ export default function AutocompleteField({
     setResults([]);
     setLocalError(null);
     setIsOpen(false);
+    onChangeText?.("");
     onSelect(null);
     inputRef.current?.focus();
   };
@@ -221,7 +229,7 @@ export default function AutocompleteField({
   const handleBlur = () => {
     // Check if query is typed but unselected
     setTimeout(() => {
-      if (query.trim() && !selectedId) {
+      if (!allowCustom && query.trim() && !selectedId) {
         setLocalError("Please select a destination from the list");
       }
       setIsOpen(false);

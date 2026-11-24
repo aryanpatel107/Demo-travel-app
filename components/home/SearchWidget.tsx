@@ -14,6 +14,7 @@ import {
   OccupancyValue,
 } from "@/components/search";
 import { today, addDays } from "@/lib/dates";
+import TransferSearchWidget from "./TransferSearchWidget";
 
 export interface SearchWidgetProps {
   fields: SearchField[];
@@ -1051,6 +1052,14 @@ export default function SearchWidget(props: SearchWidgetProps) {
   const isPackage = norm === "PACKAGE" || props.actionUrl === "/packages";
   if (isPackage) {
     return <PackageSearchWidget {...props} />;
+  }
+
+  const isTransfer =
+    norm === "TRANSFER" ||
+    props.actionUrl === "/transfers" ||
+    props.fields.some((f) => f.key === "pickup" || f.key === "dropoff");
+  if (isTransfer) {
+    return <TransferSearchWidget {...props} />;
   }
 
   return <GenericSearchWidget {...props} />;

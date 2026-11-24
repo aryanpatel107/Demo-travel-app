@@ -38,6 +38,7 @@ export interface SearchField {
   swapWith?: string | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   rules?: Record<string, any> | null;
+  rulesJson?: string | null;
 }
 
 export interface ModuleHomeHero {

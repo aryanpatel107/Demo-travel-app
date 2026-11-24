@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using TravelApp.Api.Data;
 using TravelApp.Api.Services;
@@ -13,35 +14,71 @@ static string GetBrandCookieName(string? brandId)
         ? ""
         : brandId.Trim();
 
-    if (normalized.Equals(
-            "wanderly",
-            StringComparison.OrdinalIgnoreCase))
-    {
+    if (normalized.Equals("wanderly", StringComparison.OrdinalIgnoreCase))
         return "travelapp_auth_wanderly";
-    }
 
-    if (normalized.Equals(
-            "travelpro",
-            StringComparison.OrdinalIgnoreCase))
-    {
+    if (normalized.Equals("travelpro", StringComparison.OrdinalIgnoreCase))
         return "travelapp_auth_travelpro";
-    }
 
-    if (normalized.Equals(
-            "mytravel",
-            StringComparison.OrdinalIgnoreCase))
-    {
+    if (normalized.Equals("mytravel", StringComparison.OrdinalIgnoreCase))
         return "travelapp_auth_mytravel";
-    }
 
-    if (normalized.Equals(
-            "techno-b2b",
-            StringComparison.OrdinalIgnoreCase))
-    {
+    if (normalized.Equals("techno-b2b", StringComparison.OrdinalIgnoreCase))
         return "travelapp_auth_techno_b2b";
-    }
 
     return "travelapp_auth";
+}
+
+// ============================================================
+// Slow Query Interceptor – only logs queries ≥ threshold
+// ============================================================
+public class SlowQueryInterceptor : DbCommandInterceptor
+{
+    private readonly int _thresholdMs;
+
+    public SlowQueryInterceptor(int thresholdMs = 100)
+    {
+        _thresholdMs = thresholdMs;
+    }
+
+    public override DbDataReader ReaderExecuted(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        DbDataReader result)
+    {
+        LogIfSlow(command, eventData);
+        return base.ReaderExecuted(command, eventData, result);
+    }
+
+    public override int NonQueryExecuted(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        int result)
+    {
+        LogIfSlow(command, eventData);
+        return base.NonQueryExecuted(command, eventData, result);
+    }
+
+    public override object? ScalarExecuted(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        object? result)
+    {
+        LogIfSlow(command, eventData);
+        return base.ScalarExecuted(command, eventData, result);
+    }
+
+    private void LogIfSlow(DbCommand command, CommandExecutedEventData eventData)
+    {
+        if (eventData.Duration.TotalMilliseconds >= _thresholdMs)
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine($"[SLOW QUERY] {eventData.Duration.TotalMilliseconds:F0} ms");
+            Console.WriteLine(command.CommandText);
+            Console.WriteLine(new string('-', 80));
+            Console.ResetColor();
+        }
+    }
 }
 
 builder.Services.AddControllers();
@@ -55,8 +92,9 @@ builder.Services.AddScoped<JwtTokenService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
         ?? "Server=(local)\\SQLEXPRESS;Database=TravelBookingDB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
+
     options.UseSqlServer(connectionString, sqlOptions =>
     {
         sqlOptions.EnableRetryOnFailure(
@@ -64,8 +102,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             maxRetryDelay: TimeSpan.FromSeconds(30),
             errorNumbersToAdd: null);
     });
+
+    // Ignore the pending model changes warning
     options.ConfigureWarnings(w =>
-        w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+        w.Ignore(RelationalEventId.PendingModelChangesWarning));
+
+    // ========== ONLY LOG SLOW QUERIES (≥ 100 ms) ==========
+    options.AddInterceptors(new SlowQueryInterceptor(thresholdMs: 100));
 });
 
 var jwtKey =
@@ -83,250 +126,108 @@ var jwtAudience =
 var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
 
 builder.Services
-    .AddAuthentication(
-        JwtBearerDefaults.AuthenticationScheme)
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.TokenValidationParameters =
-            new TokenValidationParameters
-            {
-                ValidateIssuerSigningKey = true,
-
-                IssuerSigningKey =
-                    new SymmetricSecurityKey(keyBytes),
-
-                ValidateIssuer = true,
-                ValidIssuer = jwtIssuer,
-
-                ValidateAudience = true,
-                ValidAudience = jwtAudience,
-
-                ValidateLifetime = true,
-
-                ClockSkew = TimeSpan.FromMinutes(1)
-            };
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
 
         options.Events = new JwtBearerEvents
         {
-            /*
-             * --------------------------------------------------
-             * Find the correct authentication cookie.
-             *
-             * The frontend sends:
-             *
-             * X-Brand: 2
-             *
-             * The database contains:
-             *
-             * ExternalWebsiteId = 2
-             * Id = techno-b2b
-             *
-             * Therefore we resolve:
-             *
-             * 2 -> techno-b2b
-             *    -> travelapp_auth_techno_b2b
-             * --------------------------------------------------
-             */
             OnMessageReceived = async context =>
             {
                 if (!string.IsNullOrWhiteSpace(context.Request.Headers.Authorization))
-                {
                     return;
-                }
 
-                var brandFromHeader =
-                    context.Request.Headers["X-Brand"]
-                        .FirstOrDefault();
-
-                if (string.IsNullOrWhiteSpace(
-                        brandFromHeader))
-                {
+                var brandFromHeader = context.Request.Headers["X-Brand"].FirstOrDefault();
+                if (string.IsNullOrWhiteSpace(brandFromHeader))
                     return;
-                }
 
-                var normalizedBrand =
-                    brandFromHeader.Trim();
+                var normalizedBrand = brandFromHeader.Trim();
 
-                /*
-                 * Existing local brand IDs can be used
-                 * directly.
-                 */
-                if (!normalizedBrand.Equals(
-                        "wanderly",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    !normalizedBrand.Equals(
-                        "travelpro",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    !normalizedBrand.Equals(
-                        "mytravel",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    !normalizedBrand.Equals(
-                        "techno-b2b",
-                        StringComparison.OrdinalIgnoreCase))
+                if (!normalizedBrand.Equals("wanderly", StringComparison.OrdinalIgnoreCase) &&
+                    !normalizedBrand.Equals("travelpro", StringComparison.OrdinalIgnoreCase) &&
+                    !normalizedBrand.Equals("mytravel", StringComparison.OrdinalIgnoreCase) &&
+                    !normalizedBrand.Equals("techno-b2b", StringComparison.OrdinalIgnoreCase))
                 {
-                    /*
-                     * If it isn't a local brand ID,
-                     * try to resolve it as the remote
-                     * Technoheaven website ID.
-                     */
-                    if (!int.TryParse(
-                            normalizedBrand,
-                            out var externalWebsiteId))
-                    {
+                    if (!int.TryParse(normalizedBrand, out var externalWebsiteId))
                         return;
-                    }
 
-                    var db =
-                        context.HttpContext.RequestServices
-                            .GetRequiredService<AppDbContext>();
-
-                    var brand =
-                        await db.Brands
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(
-                                b =>
-                                    b.ExternalWebsiteId ==
-                                    externalWebsiteId &&
-                                    b.IsActive);
+                    var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                    var brand = await db.Brands
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(b => b.ExternalWebsiteId == externalWebsiteId && b.IsActive);
 
                     if (brand == null)
-                    {
                         return;
-                    }
 
-                    normalizedBrand =
-                        brand.Id;
+                    normalizedBrand = brand.Id;
                 }
 
-                var cookieName =
-                    GetBrandCookieName(
-                        normalizedBrand);
+                var cookieName = GetBrandCookieName(normalizedBrand);
+                var token = context.Request.Cookies[cookieName];
 
-                var token =
-                    context.Request.Cookies[
-                        cookieName];
-
-                if (!string.IsNullOrWhiteSpace(
-                        token))
-                {
+                if (!string.IsNullOrWhiteSpace(token))
                     context.Token = token;
-                }
             },
 
-            /*
-             * --------------------------------------------------
-             * Validate that the authenticated JWT belongs
-             * to the requested brand.
-             * --------------------------------------------------
-             */
             OnTokenValidated = async context =>
             {
-                var brandFromHeader =
-                    context.Request.Headers["X-Brand"]
-                        .FirstOrDefault();
-
-                var brandFromToken =
-                    context.Principal?
-                        .FindFirst("brand_id")?
-                        .Value;
+                var brandFromHeader = context.Request.Headers["X-Brand"].FirstOrDefault();
+                var brandFromToken = context.Principal?.FindFirst("brand_id")?.Value;
 
                 if (string.IsNullOrWhiteSpace(brandFromHeader))
-                {
                     brandFromHeader = brandFromToken;
-                }
 
-                if (string.IsNullOrWhiteSpace(
-                        brandFromHeader) ||
-                    string.IsNullOrWhiteSpace(
-                        brandFromToken))
+                if (string.IsNullOrWhiteSpace(brandFromHeader) ||
+                    string.IsNullOrWhiteSpace(brandFromToken))
                 {
-                    context.Fail(
-                        "Brand information is missing."
-                    );
-
+                    context.Fail("Brand information is missing.");
                     return;
                 }
 
-                var normalizedHeader =
-                    brandFromHeader.Trim();
+                var normalizedHeader = brandFromHeader.Trim();
 
-                /*
-                 * Resolve numeric remote website IDs
-                 * through the database.
-                 */
-                if (int.TryParse(
-                        normalizedHeader,
-                        out var externalWebsiteId))
+                if (int.TryParse(normalizedHeader, out var externalWebsiteId))
                 {
-                    var db =
-                        context.HttpContext.RequestServices
-                            .GetRequiredService<AppDbContext>();
-
-                    var brand =
-                        await db.Brands
-                            .AsNoTracking()
-                            .FirstOrDefaultAsync(
-                                b =>
-                                    b.ExternalWebsiteId ==
-                                    externalWebsiteId &&
-                                    b.IsActive);
+                    var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                    var brand = await db.Brands
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(b => b.ExternalWebsiteId == externalWebsiteId && b.IsActive);
 
                     if (brand == null)
                     {
-                        context.Fail(
-                            "Unknown external website ID."
-                        );
-
+                        context.Fail("Unknown external website ID.");
                         return;
                     }
 
-                    normalizedHeader =
-                        brand.Id;
+                    normalizedHeader = brand.Id;
                 }
 
-                /*
-                 * Only allow known local brands after
-                 * external IDs have been resolved.
-                 */
                 var validLocalBrand =
-                    normalizedHeader.Equals(
-                        "wanderly",
-                        StringComparison.OrdinalIgnoreCase)
-                    ||
-                    normalizedHeader.Equals(
-                        "travelpro",
-                        StringComparison.OrdinalIgnoreCase)
-                    ||
-                    normalizedHeader.Equals(
-                        "mytravel",
-                        StringComparison.OrdinalIgnoreCase)
-                    ||
-                    normalizedHeader.Equals(
-                        "techno-b2b",
-                        StringComparison.OrdinalIgnoreCase);
+                    normalizedHeader.Equals("wanderly", StringComparison.OrdinalIgnoreCase) ||
+                    normalizedHeader.Equals("travelpro", StringComparison.OrdinalIgnoreCase) ||
+                    normalizedHeader.Equals("mytravel", StringComparison.OrdinalIgnoreCase) ||
+                    normalizedHeader.Equals("techno-b2b", StringComparison.OrdinalIgnoreCase);
 
                 if (!validLocalBrand)
                 {
-                    context.Fail(
-                        "Unknown requesting brand."
-                    );
-
+                    context.Fail("Unknown requesting brand.");
                     return;
                 }
 
-                /*
-                 * Compare the resolved requesting brand
-                 * with the brand stored in the JWT.
-                 */
-                if (!string.Equals(
-                        normalizedHeader,
-                        brandFromToken.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(normalizedHeader, brandFromToken.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
-                    context.Fail(
-                        "Token brand does not match the requesting site's brand."
-                    );
-
+                    context.Fail("Token brand does not match the requesting site's brand.");
                     return;
                 }
             }
@@ -334,13 +235,10 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
-
 builder.Services.AddHttpClient();
 
 var allowedOrigins =
-    builder.Configuration
-        .GetSection("Cors:AllowedOrigins")
-        .Get<string[]>()
+    builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? new[]
     {
         "http://localhost:3000",
@@ -373,7 +271,7 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
- 
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -402,12 +300,10 @@ if (args.Contains("--run-audit"))
     var auditDb = auditScope.ServiceProvider.GetRequiredService<AppDbContext>();
     DbInitializer.Initialize(auditDb);
 
-    // 1. Generate image review html
     var reviewPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "scripts", "image-review.html");
     await TravelApp.Api.Services.DataAuditService.GenerateImageReviewHtmlAsync(auditDb, reviewPath);
     Console.WriteLine($"[Audit] Generated image review sheet: {Path.GetFullPath(reviewPath)}");
 
-    // 2. Run data issues audit
     var audit = await TravelApp.Api.Services.DataAuditService.RunDataIssuesAuditAsync(auditDb);
     Console.WriteLine("=== DATA ISSUES AUDIT REPORT ===");
     Console.WriteLine($"Total Items Checked: {audit.TotalItemsChecked}");
@@ -445,11 +341,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowNextJs");
-
 app.UseAuthentication();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();

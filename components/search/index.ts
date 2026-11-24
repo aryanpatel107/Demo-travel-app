@@ -5,6 +5,8 @@ export { default as AutocompleteField } from "./AutocompleteField";
 export { default as NationalitySelect } from "./NationalitySelect";
 export { default as OccupancyPopover } from "./OccupancyPopover";
 export { default as ChipsMulti } from "./ChipsMulti";
+export { default as TimePicker } from "./TimePicker";
+export { default as SwapButton } from "./SwapButton";
 export { default as ResultsLayout } from "./ResultsLayout";
 export { useSearchForm } from "./useSearchForm";
 export type { AutocompleteItem } from "./AutocompleteField";
