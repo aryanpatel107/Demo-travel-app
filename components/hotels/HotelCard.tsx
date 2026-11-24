@@ -5,6 +5,7 @@ import React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { handleImageError } from "@/lib/images";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface HotelCardItem {
   Id?: string;
@@ -183,10 +184,26 @@ export default function HotelCard({
               </span>
             )}
             {/* Available Room Badge */}
-            <span className="absolute right-3 top-3 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm backdrop-blur-xs flex items-center gap-1.5">
+            <span className="absolute left-3 bottom-3 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm backdrop-blur-xs flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               Room Available
             </span>
+            {/* Wishlist Heart Toggle */}
+            <WishlistHeartButton
+              item={{
+                id: String(id),
+                type: "hotel",
+                title: name,
+                subtitle: locationOrAmenity,
+                image: rawImage,
+                price: formattedPrice || undefined,
+                rating: rating != null ? Number(rating) : undefined,
+                link: targetHref,
+                badge: chipText,
+                location: locationOrAmenity,
+              }}
+              className="absolute right-3 top-3 z-10"
+            />
           </div>
         )}
 

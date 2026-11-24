@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { TourItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface TourCardProps {
   item: TourItem;
@@ -38,6 +39,21 @@ export default function TourCard({
             {item.category}
           </div>
         )}
+        <WishlistHeartButton
+          item={{
+            id: String(item.id),
+            type: "tour",
+            title,
+            subtitle: location,
+            image: imageUrl,
+            price: priceDisplay,
+            rating: item.rating,
+            link: `/tours/${encodeURIComponent(item.id)}`,
+            badge: item.category,
+            location,
+          }}
+          className="absolute top-3 right-3 z-10"
+        />
       </div>
 
       {/* 2 & 3 & 4. Info Content */}

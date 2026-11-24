@@ -5,6 +5,7 @@ import React from "react";
 import Link from "next/link";
 import { handleImageError } from "@/lib/images";
 import { buildDetailHref } from "@/lib/navigation";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface PackageItem {
   Id?: string;
@@ -101,6 +102,20 @@ export default function PackageCard({
                 {badge}
               </span>
             )}
+            <WishlistHeartButton
+              item={{
+                id: String(id),
+                type: "package",
+                title: title,
+                subtitle: durationText,
+                image: rawImage || "/placeholders/package.svg",
+                price: formattedPrice || undefined,
+                link: detailHref,
+                badge: badge || durationText,
+                location: durationText,
+              }}
+              className="absolute top-2.5 right-2.5 z-10"
+            />
           </div>
         )}
 

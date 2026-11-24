@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { RestaurantItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface RestaurantCardProps {
   item: RestaurantItem;
@@ -51,7 +52,7 @@ export default function RestaurantCard({
           </div>
         )}
         {/* Veg/Jain Badge from Data */}
-        <div className="absolute top-3 right-3 flex items-center gap-1">
+        <div className="absolute top-3 right-12 flex items-center gap-1 z-10">
           {isJain && (
             <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold uppercase tracking-wide shadow-xs">
               Jain
@@ -63,6 +64,22 @@ export default function RestaurantCard({
             </span>
           )}
         </div>
+        {/* Wishlist Heart Toggle */}
+        <WishlistHeartButton
+          item={{
+            id: String(item.id),
+            type: "restaurant",
+            title,
+            subtitle: address,
+            image: imageUrl,
+            price: priceDisplay,
+            rating: item.rating,
+            link: `/restaurants/${encodeURIComponent(item.id)}`,
+            badge: isVeg ? "Pure Veg" : isJain ? "Jain" : undefined,
+            location: address,
+          }}
+          className="absolute top-3 right-3 z-10"
+        />
       </div>
 
       {/* 2. Info Content: Name first, then Address (2-line clamp), then Cuisine chips */}

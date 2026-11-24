@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import type { FlightItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface FlightCardProps {
   item: FlightItem;
@@ -71,16 +72,33 @@ export default function FlightCard({
           </div>
         </div>
 
-        {/* Non-stop / Stops badge */}
-        <span
-          className={`shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${
-            stops.toLowerCase().includes("non")
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
-              : "bg-amber-50 text-amber-700 border border-amber-200/80"
-          }`}
-        >
-          {stops}
-        </span>
+        {/* Non-stop / Stops badge & Wishlist Heart */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={`shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${
+              stops.toLowerCase().includes("non")
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                : "bg-amber-50 text-amber-700 border border-amber-200/80"
+            }`}
+          >
+            {stops}
+          </span>
+          <WishlistHeartButton
+            item={{
+              id: String(item.id || `${item.originCity}-to-${item.destinationCity}`),
+              type: "flight",
+              title: `${item.originCity} to ${item.destinationCity} (${item.airline})`,
+              subtitle: `${item.flightNumber || ""} • ${cabin}`,
+              image: item.airlineLogo || "/placeholders/flight.svg",
+              price: priceDisplay,
+              link: detailUrl,
+              badge: stops,
+              location: `${item.originCity} → ${item.destinationCity}`,
+            }}
+            className="relative! top-auto! right-auto! z-auto"
+            size="sm"
+          />
+        </div>
       </div>
 
       {/* 2. Route Timeline Graphic */}

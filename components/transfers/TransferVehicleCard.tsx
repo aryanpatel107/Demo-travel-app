@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { handleImageError } from "@/lib/images";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface TransferVehicleItem {
   Id?: string;
@@ -107,6 +108,20 @@ export default function TransferVehicleCard({
                 {category}
               </span>
             )}
+            <WishlistHeartButton
+              item={{
+                id: String(item.id || item.Id || name || "vehicle"),
+                type: "transfer",
+                title: name || "Transfer Vehicle",
+                subtitle: specsText,
+                image: rawImage || "/placeholders/transfer.svg",
+                price: formattedPrice || undefined,
+                link: targetHref,
+                badge: category || undefined,
+                location: specsText,
+              }}
+              className="absolute top-2.5 right-2.5 z-10"
+            />
           </div>
         )}
 

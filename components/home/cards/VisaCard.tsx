@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import type { VisaItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface VisaCardProps {
   item: VisaItem;
@@ -36,14 +37,31 @@ export default function VisaCard({
             </span>
           </div>
         </div>
-        {item.badge && (
-          <span
-            className="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs"
-            style={{ backgroundColor: resolvedPrimary }}
-          >
-            {item.badge}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {item.badge && (
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs"
+              style={{ backgroundColor: resolvedPrimary }}
+            >
+              {item.badge}
+            </span>
+          )}
+          <WishlistHeartButton
+            item={{
+              id: String(item.id),
+              type: "visa",
+              title,
+              subtitle: `${countryName} • ${item.processingTime || "Standard processing"}`,
+              image: "/placeholders/visa.svg",
+              price: priceDisplay,
+              link: `/visas?country=${encodeURIComponent(countryName)}`,
+              badge: item.badge || countryName,
+              location: countryName,
+            }}
+            className="relative! top-auto! right-auto! z-auto"
+            size="sm"
+          />
+        </div>
       </div>
 
       {/* 2 & 3 & 4. Info Content */}

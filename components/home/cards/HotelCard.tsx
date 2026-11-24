@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { HotelItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface HotelCardProps {
   item: HotelItem;
@@ -15,7 +16,6 @@ export default function HotelCard({
   item,
   resolvedPrimary = "#0284c7",
 }: HotelCardProps) {
-  const [isWishlisted, setIsWishlisted] = useState(false);
 
   const imageUrl = item.images?.[0] || "/placeholders/hotel.svg";
   const title = item.name || item.title || "";
@@ -55,35 +55,21 @@ export default function HotelCard({
         )}
 
         {/* Wishlist Heart Toggle */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsWishlisted(!isWishlisted);
+        <WishlistHeartButton
+          item={{
+            id: String(item.id),
+            type: "hotel",
+            title,
+            subtitle: location,
+            image: imageUrl,
+            price: priceDisplay,
+            rating: item.starRating ? Number(item.starRating) : undefined,
+            link: `/hotels/${encodeURIComponent(item.id)}`,
+            badge: item.badge || (starCount > 0 ? `${starCount}★` : undefined),
+            location,
           }}
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-md ${
-            isWishlisted
-              ? "bg-rose-50 text-rose-500 scale-105"
-              : "bg-white/90 text-slate-600 hover:text-rose-500 hover:bg-white"
-          }`}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill={isWishlisted ? "currentColor" : "none"}
-            stroke="currentColor"
-            strokeWidth={isWishlisted ? "0" : "2"}
-            className="w-4 h-4 transition-transform active:scale-90"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
-            />
-          </svg>
-        </button>
+          className="absolute top-3 right-3 z-10"
+        />
 
         {/* Optional Badge */}
         {item.badge && (

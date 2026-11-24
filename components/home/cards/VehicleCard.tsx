@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { VehicleItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface VehicleCardProps {
   item: VehicleItem;
@@ -41,6 +42,20 @@ export default function VehicleCard({
             {category}
           </div>
         )}
+        <WishlistHeartButton
+          item={{
+            id: String(item.id),
+            type: "transfer",
+            title,
+            subtitle: `${seats ? `${seats} seats` : ""}${category ? ` • ${category}` : ""}`.trim(),
+            image: imageUrl,
+            price: priceDisplay,
+            link: `/transfers`,
+            badge: category,
+            location: [seats ? `${seats} Seats` : null, luggage ? `${luggage} Bags` : null].filter(Boolean).join(" • "),
+          }}
+          className="absolute top-3 right-3 z-10"
+        />
       </div>
 
       {/* 2 & 3 & 4. Info Content */}

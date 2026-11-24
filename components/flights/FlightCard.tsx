@@ -5,6 +5,7 @@ import React from "react";
 import Link from "next/link";
 import { handleImageError } from "@/lib/images";
 import { buildDetailHref } from "@/lib/navigation";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface FlightOfferItem {
   Id?: string;
@@ -150,6 +151,20 @@ export default function FlightCard({
                 {badge}
               </span>
             )}
+            <WishlistHeartButton
+              item={{
+                id: String(id),
+                type: "flight",
+                title: title || `${originCity} to ${destinationCity}`,
+                subtitle: `${flightNumber || ""} • ${cabinClass || "Economy"}`,
+                image: rawImage || "/placeholders/flight.svg",
+                price: formattedPrice || undefined,
+                link: detailHref,
+                badge: badge || undefined,
+                location: `${originCity} → ${destinationCity}`,
+              }}
+              className="absolute top-2.5 right-2.5 z-10"
+            />
           </div>
         )}
 

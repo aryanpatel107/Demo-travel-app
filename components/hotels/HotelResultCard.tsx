@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { handleImageError } from "@/lib/images";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface HotelResultItem {
   id?: string;
@@ -69,7 +70,6 @@ export default function HotelResultCard({
   viewMode = "grid",
 }: HotelResultCardProps) {
   const searchParams = useSearchParams();
-  const [isWishlisted, setIsWishlisted] = useState(false);
   const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary = primaryColor || branding?.primaryColor || "#0284c7";
   const { currency, formatPrice, convertPrice } = useLocalization();
@@ -176,31 +176,21 @@ export default function HotelResultCard({
         </div>
 
         {/* Top-right Wishlist Heart Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsWishlisted((prev) => !prev);
+        <WishlistHeartButton
+          item={{
+            id: String(id),
+            type: "hotel",
+            title: name,
+            subtitle: address,
+            image: rawImage || "/placeholder-hotel.jpg",
+            price: formattedPerNight,
+            rating: guestRating,
+            link: targetHref,
+            badge: (hotel.badge || hotel.Badge) ? String(hotel.badge || hotel.Badge) : undefined,
+            location: address,
           }}
-          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center text-neutral-600 hover:text-red-500 hover:bg-white shadow-xs transition-transform active:scale-90 z-10"
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-        >
-          <svg
-            className={`w-4 h-4 transition-colors ${
-              isWishlisted ? "fill-red-500 text-red-500" : "fill-none text-neutral-600"
-            }`}
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-            />
-          </svg>
-        </button>
+          className="absolute top-2.5 right-2.5 z-10"
+        />
       </div>
 
       {/* Content Body */}

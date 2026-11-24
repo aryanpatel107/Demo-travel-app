@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { PackageItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface PackageCardProps {
   item: PackageItem;
@@ -46,12 +47,27 @@ export default function PackageCard({
         )}
         {item.badge && (
           <div
-            className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shadow-xs"
+            className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-xs backdrop-blur-xs"
             style={{ backgroundColor: resolvedPrimary }}
           >
             {item.badge}
           </div>
         )}
+        <WishlistHeartButton
+          item={{
+            id: String(item.id),
+            type: "package",
+            title,
+            subtitle: destinations || undefined,
+            image: imageUrl,
+            price: priceDisplay,
+            rating: item.rating,
+            link: `/packages/${encodeURIComponent(item.id)}`,
+            badge: (duration || item.badge) ? String(duration || item.badge) : undefined,
+            location: destinations || undefined,
+          }}
+          className="absolute top-3 right-3 z-10"
+        />
       </div>
 
       {/* 2 & 3 & 4. Info Content */}

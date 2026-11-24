@@ -6,6 +6,7 @@ import Image from "next/image";
 import type { RouteItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
 import FlightCard from "./FlightCard";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface RouteCardProps {
   item: RouteItem;
@@ -71,6 +72,20 @@ export default function RouteCard({
             📍 {item.city}
           </div>
         )}
+        <WishlistHeartButton
+          item={{
+            id: String(item.id || title),
+            type: "transfer",
+            title,
+            subtitle: distanceDuration,
+            image: imageUrl,
+            price: priceDisplay,
+            link: `/transfers`,
+            badge: item.city,
+            location: title,
+          }}
+          className="absolute top-3 right-3 z-10"
+        />
       </div>
 
       {/* 2 & 3 & 4. Info Content */}

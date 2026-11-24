@@ -7,6 +7,7 @@ import { handleImageError } from "@/lib/images";
 import { buildDetailHref } from "@/lib/navigation";
 import { useLocalization } from "@/components/localization/LocalizationContext";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface CruiseCardItem {
   id?: string;
@@ -170,11 +171,28 @@ export default function CruiseCard({
 
           {/* ONE Duration Badge */}
           <span
-            className="absolute top-2.5 right-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-md tracking-wide"
+            className="absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-md tracking-wide"
             style={{ backgroundColor: resolvedPrimary }}
           >
             {durationBadge}
           </span>
+
+          {/* Wishlist Heart Toggle */}
+          <WishlistHeartButton
+            item={{
+              id: id,
+              type: "cruise",
+              title: title,
+              subtitle: shipName,
+              image: rawImage,
+              price: formattedPrice || undefined,
+              rating: rating,
+              link: detailHref,
+              badge: durationBadge,
+              location: ports.length > 0 ? ports[0] : undefined,
+            }}
+            className="absolute top-2.5 right-2.5 z-10"
+          />
         </div>
 
         {/* 2. Info: Ship Name, Title, Sailing Dates, Ports Visited */}

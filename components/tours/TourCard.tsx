@@ -4,6 +4,7 @@
 import React from "react";
 import Link from "next/link";
 import { handleImageError } from "@/lib/images";
+import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
 
 export interface TourCardItem {
   Id?: string;
@@ -139,6 +140,21 @@ export default function TourCard({
                 {category}
               </span>
             )}
+            <WishlistHeartButton
+              item={{
+                id: String(id),
+                type: "tour",
+                title: title,
+                subtitle: metaLine,
+                image: rawImage,
+                price: formattedPrice || undefined,
+                rating: ratingNum != null ? ratingNum : undefined,
+                link: `/tours/${encodeURIComponent(id)}`,
+                badge: category || undefined,
+                location: city || country || undefined,
+              }}
+              className="absolute right-3 top-3 z-10"
+            />
           </div>
         )}
 
