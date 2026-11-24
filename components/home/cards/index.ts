@@ -10,11 +10,13 @@ import VisaCard from "./VisaCard";
 import RouteCard from "./RouteCard";
 import FlightCard from "./FlightCard";
 import CruiseCard from "./CruiseCard";
+import VehicleClassCard from "./VehicleClassCard";
 
 export {
   HotelCard,
   TourCard,
   VehicleCard,
+  VehicleClassCard,
   RestaurantCard,
   PackageCard,
   VisaCard,
@@ -28,6 +30,7 @@ const CARD_MAP: Record<string, React.ComponentType<{ item: any; resolvedPrimary?
   hotel: HotelCard,
   tour: TourCard,
   vehicle: VehicleCard,
+  "vehicle-class": VehicleClassCard,
   restaurant: RestaurantCard,
   package: PackageCard,
   visa: VisaCard,
@@ -52,6 +55,11 @@ export function getCardComponent(
     normalized.includes("airline")
   ) {
     return FlightCard;
+  }
+
+  // If module is TRANSFER and card is vehicle/vehicle-class, always use VehicleClassCard
+  if ((mod === "transfer" || mod === "transfers") && (normalized.includes("vehicle") || normalized === "vehicle-class")) {
+    return VehicleClassCard;
   }
 
   if (CARD_MAP[normalized]) {

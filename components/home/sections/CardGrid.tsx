@@ -17,10 +17,21 @@ export default function CardGrid({
   resolvedPrimary = "#0284c7",
 }: CardGridProps) {
   const CardComponent = getCardComponent(section.cardType, section.module);
+  const isTransferVehicle =
+    (section.module || "").toUpperCase() === "TRANSFER" &&
+    ((section.cardType || "").includes("vehicle") || section.id === "sec-transfer-vehicles");
+
+  const displayItems = isTransferVehicle ? items.slice(0, 7) : items;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-      {items.map((item, idx) => {
+    <div
+      className={`grid gap-5 sm:gap-6 ${
+        isTransferVehicle
+          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      }`}
+    >
+      {displayItems.map((item, idx) => {
         const key = item.id || item.code || `grid-${idx}`;
         return (
           <div key={key} className="h-full flex flex-col">

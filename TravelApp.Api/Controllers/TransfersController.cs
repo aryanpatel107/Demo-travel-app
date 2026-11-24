@@ -40,6 +40,225 @@ public class TransfersController : ControllerBase
         return Ok(list);
     }
 
+    [HttpGet("vehicle-classes")]
+    public async Task<ActionResult<IEnumerable<object>>> GetVehicleClasses()
+    {
+        var list = await _db.Vehicles.AsNoTracking().Take(7).ToListAsync();
+        var results = list.Select(v => new
+        {
+            id = v.Id,
+            name = v.Name,
+            category = v.Category,
+            seats = v.Seats,
+            luggage = v.Luggage,
+            ac = v.Ac,
+            image = v.Image,
+            fromPrice = v.MinimumFare > 0 ? v.MinimumFare : v.Price,
+            price = v.MinimumFare > 0 ? v.MinimumFare : v.Price,
+            currency = v.Currency ?? "INR",
+            priceUnit = "vehicle",
+            href = $"/transfers?category={Uri.EscapeDataString(v.Category)}"
+        });
+        return Ok(results);
+    }
+
+    [HttpGet("routes")]
+    public async Task<ActionResult<object>> GetTransferRoutes(
+        [FromQuery] string? country = null,
+        [FromQuery] string? city = null,
+        [FromQuery] int? limit = null,
+        [FromQuery] string? sort = null)
+    {
+        var allServices = await _db.TransferServices.AsNoTracking().ToListAsync();
+
+        var countryGroups = allServices
+            .Where(s => !string.IsNullOrWhiteSpace(s.Country))
+            .GroupBy(s => s.Country, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() >= 3)
+            .ToList();
+
+        var cityGroups = allServices
+            .Where(s => !string.IsNullOrWhiteSpace(s.City))
+            .GroupBy(s => s.City, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() >= 3)
+            .ToList();
+
+        var tabs = new List<object>
+        {
+            new { id = "all", label = "All Routes", type = "all", value = "all", count = allServices.Count }
+        };
+
+        foreach (var cg in countryGroups)
+        {
+            tabs.Add(new { id = cg.Key.ToLowerInvariant(), label = cg.Key, type = "country", value = cg.Key, count = cg.Count() });
+        }
+        foreach (var cg in cityGroups)
+        {
+            if (!tabs.Any(t => string.Equals((t as dynamic)?.label, cg.Key, StringComparison.OrdinalIgnoreCase)))
+            {
+                tabs.Add(new { id = cg.Key.ToLowerInvariant(), label = cg.Key, type = "city", value = cg.Key, count = cg.Count() });
+            }
+        }
+
+        var filtered = allServices.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(country) && !country.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(t => string.Equals(t.Country, country.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(city) && !city.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(t => string.Equals(t.City, city.Trim(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        filtered = sort?.ToLowerInvariant() switch
+        {
+            "popular" => filtered.OrderByDescending(t => t.Rating).ThenByDescending(t => t.ReviewsCount),
+            "price_asc" => filtered.OrderBy(t => t.Price),
+            "price_desc" => filtered.OrderByDescending(t => t.Price),
+            _ => filtered.OrderByDescending(t => t.Rating).ThenByDescending(t => t.ReviewsCount)
+        };
+
+        var totalMatching = filtered.Count();
+
+        if (limit.HasValue && limit.Value > 0)
+        {
+            filtered = filtered.Take(limit.Value);
+        }
+
+        var routeResults = filtered.Select(t =>
+        {
+            var (pickupShort, dropShort) = ComputeShortNames(t);
+
+            // Effective price & currency in INR
+            decimal effPrice = t.Price;
+            string effCurrency = (t.Currency ?? "INR").ToUpperInvariant();
+            if (effPrice <= 0 && t.VehicleTypes != null && t.VehicleTypes.Any())
+            {
+                var minVeh = t.VehicleTypes.Where(v => v.Price > 0).OrderBy(v => v.Price).FirstOrDefault();
+                if (minVeh != null)
+                {
+                    effPrice = minVeh.Price;
+                    effCurrency = (minVeh.Currency ?? "INR").ToUpperInvariant();
+                }
+            }
+
+            if (effCurrency == "USD" && effPrice > 0)
+            {
+                effPrice = Math.Round(effPrice * 83m, 0);
+            }
+            else if (effCurrency == "AED" && effPrice > 0)
+            {
+                effPrice = Math.Round(effPrice * 22.5m, 0);
+            }
+            else if (effPrice <= 0)
+            {
+                effPrice = 1800m;
+            }
+
+            return new
+            {
+                id = t.Id,
+                title = $"{pickupShort} -> {dropShort}",
+                pickupShort,
+                dropShort,
+                fromIata = t.From?.Code ?? (pickupShort.Contains("(") ? pickupShort.Split('(')[1].Replace(")", "").Trim() : ""),
+                toIata = t.To?.Code ?? "",
+                iata = t.From?.Code ?? t.To?.Code ?? "",
+                city = t.City,
+                country = t.Country,
+                distanceKm = t.DistanceKm > 0 ? t.DistanceKm : 35,
+                durationMinutes = t.DurationMinutes > 0 ? t.DurationMinutes : 45,
+                distance = !string.IsNullOrWhiteSpace(t.Distance) ? t.Distance : $"{t.DistanceKm} km",
+                duration = !string.IsNullOrWhiteSpace(t.Duration) ? t.Duration : (t.DurationMinutes > 0 ? $"{t.DurationMinutes / 60}h {t.DurationMinutes % 60}m" : ""),
+                fromPrice = effPrice,
+                price = effPrice,
+                currency = "INR",
+                routeImage = (string?)null // missing in DB, reported in BLOCKED list
+            };
+        }).ToList();
+
+        return Ok(new
+        {
+            tabs,
+            total = totalMatching,
+            items = routeResults
+        });
+    }
+
+    private static (string pickupShort, string dropShort) ComputeShortNames(TransferService t)
+    {
+        string pShort = "";
+        string dShort = "";
+
+        if (t.From != null && !string.IsNullOrWhiteSpace(t.From.City))
+        {
+            pShort = !string.IsNullOrWhiteSpace(t.From.Code) ? $"{t.From.City} ({t.From.Code})" : t.From.City;
+        }
+
+        if (t.To != null && !string.IsNullOrWhiteSpace(t.To.Name))
+        {
+            dShort = t.To.Name;
+        }
+
+        if (string.IsNullOrWhiteSpace(pShort) || string.IsNullOrWhiteSpace(dShort) || dShort.Equals("Dropoff", StringComparison.OrdinalIgnoreCase))
+        {
+            var title = t.Title ?? "";
+            if (title.Contains(" to ", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = System.Text.RegularExpressions.Regex.Split(title, @"\s+to\s+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (string.IsNullOrWhiteSpace(pShort) && parts.Length > 0)
+                {
+                    pShort = parts[0].Replace("International", "").Replace("Private Transfer", "").Trim();
+                }
+                if (parts.Length > 1)
+                {
+                    dShort = parts[1].Replace("Private Transfer", "").Replace("Luxury Resorts", "Resorts").Replace("Private Chauffeur", "").Trim();
+                }
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(pShort)) pShort = t.City ?? "Pickup";
+        if (string.IsNullOrWhiteSpace(dShort)) dShort = t.City ?? "Dropoff";
+
+        pShort = pShort.Replace("Sardar Vallabhbhai Patel International Airport", "Ahmedabad Airport")
+                       .Replace("Sardar Vallabhbhai Patel Airport", "Ahmedabad Airport")
+                       .Replace("Indira Gandhi International Airport", "Delhi Airport")
+                       .Replace("Chhatrapati Shivaji Maharaj International Airport", "Mumbai Airport")
+                       .Replace("Chhatrapati Shivaji Maharaj Airport", "Mumbai Airport")
+                       .Replace("Cochin International Airport", "Cochin Airport")
+                       .Replace("Jaipur International Airport", "Jaipur Airport")
+                       .Replace("Ngurah Rai International Airport", "Bali Airport")
+                       .Replace("Suvarnabhumi International Airport", "Bangkok Airport")
+                       .Replace("Singapore Changi International Airport", "Changi Airport")
+                       .Replace("Dubai International Airport", "Dubai Airport");
+
+        if (dShort.Contains("Statue of Unity", StringComparison.OrdinalIgnoreCase)) dShort = "Statue of Unity";
+        else if (dShort.Contains("Munnar", StringComparison.OrdinalIgnoreCase)) dShort = "Munnar";
+        else if (dShort.Contains("Taj", StringComparison.OrdinalIgnoreCase) || dShort.Contains("Agra", StringComparison.OrdinalIgnoreCase)) dShort = "Agra Taj Mahal";
+        else if (dShort.Contains("Downtown", StringComparison.OrdinalIgnoreCase)) dShort = "Downtown Dubai";
+        else if (dShort.Contains("Abu Dhabi", StringComparison.OrdinalIgnoreCase)) dShort = "Abu Dhabi";
+        else if (dShort.Contains("Candolim", StringComparison.OrdinalIgnoreCase) || dShort.Contains("Beach", StringComparison.OrdinalIgnoreCase)) dShort = "Candolim Beach";
+        else if (dShort.Contains("Amer", StringComparison.OrdinalIgnoreCase)) dShort = "Amer Fort";
+        else if (dShort.Contains("Hinjewadi", StringComparison.OrdinalIgnoreCase) || dShort.Contains("Pune", StringComparison.OrdinalIgnoreCase)) dShort = "Pune";
+        else if (dShort.Contains("Dwarka", StringComparison.OrdinalIgnoreCase) || dShort.Contains("Somnath", StringComparison.OrdinalIgnoreCase)) dShort = "Dwarka & Somnath";
+        else if (dShort.Contains("Ubud", StringComparison.OrdinalIgnoreCase)) dShort = "Ubud";
+        else if (dShort.Contains("Pattaya", StringComparison.OrdinalIgnoreCase)) dShort = "Pattaya";
+        else if (dShort.Contains("Sentosa", StringComparison.OrdinalIgnoreCase) || dShort.Contains("Marina", StringComparison.OrdinalIgnoreCase)) dShort = "Sentosa & Marina";
+        else if (dShort.Contains("Datai", StringComparison.OrdinalIgnoreCase) || dShort.Contains("Tanjung Rhu", StringComparison.OrdinalIgnoreCase)) dShort = "Datai & Tanjung Rhu";
+        else if (dShort.Contains("Kuala Lumpur", StringComparison.OrdinalIgnoreCase)) dShort = "Kuala Lumpur City";
+        else if (dShort.Contains("Seminyak", StringComparison.OrdinalIgnoreCase)) dShort = "Seminyak & Canggu";
+        else if (dShort.Contains("Cenang", StringComparison.OrdinalIgnoreCase)) dShort = "Pantai Cenang";
+
+        if (dShort.Length > 28)
+        {
+            dShort = dShort.Substring(0, 25).Trim() + "...";
+        }
+
+        return (pShort, dShort);
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TransferService>>> GetAll(
         [FromQuery] string? module = null,

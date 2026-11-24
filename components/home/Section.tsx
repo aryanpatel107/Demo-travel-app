@@ -93,6 +93,11 @@ export default function Section({
           }
         }
 
+        if (json && !Array.isArray(json)) {
+          (deduped as any).tabs = json.tabs;
+          (deduped as any).total = json.total;
+        }
+
         setItems(deduped);
         setError(null);
       } catch (err: unknown) {
@@ -114,7 +119,15 @@ export default function Section({
     };
   }, [section.dataSource, section.dataSourceEndpoint, tick]);
 
-  const Component = getSectionComponent(section.type);
+  const isTransferPopularRoutes =
+    section.id === "sec-transfer-routes" ||
+    section.type === "transfer-popular-routes" ||
+    ((section.module || "").toUpperCase() === "TRANSFER" &&
+      (section.cardType === "route" || section.type === "routes"));
+
+  const Component = isTransferPopularRoutes
+    ? (getSectionComponent("transfer-popular-routes") || getSectionComponent(section.type))
+    : getSectionComponent(section.type);
 
   // Unknown section type logs warning and renders nothing
   if (!Component) {
@@ -176,30 +189,32 @@ export default function Section({
       }`}
     >
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200/60 pb-3">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            {section.title}
-          </h2>
-          {section.subtitle && (
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              {section.subtitle}
-            </p>
+      {!isTransferPopularRoutes && (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200/60 pb-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+              {section.title}
+            </h2>
+            {section.subtitle && (
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                {section.subtitle}
+              </p>
+            )}
+          </div>
+
+          {section.viewAllHref && (
+            <Link
+              href={section.viewAllHref}
+              prefetch={false}
+              className="text-xs sm:text-sm font-bold inline-flex items-center gap-1 hover:underline shrink-0"
+              style={{ color: resolvedPrimary }}
+            >
+              <span>View All</span>
+              <span>→</span>
+            </Link>
           )}
         </div>
-
-        {section.viewAllHref && (
-          <Link
-            href={section.viewAllHref}
-            prefetch={false}
-            className="text-xs sm:text-sm font-bold inline-flex items-center gap-1 hover:underline shrink-0"
-            style={{ color: resolvedPrimary }}
-          >
-            <span>View All</span>
-            <span>→</span>
-          </Link>
-        )}
-      </div>
+      )}
 
       {/* Section Body */}
       <Component section={section} items={items} resolvedPrimary={resolvedPrimary} />

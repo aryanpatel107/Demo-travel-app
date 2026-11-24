@@ -15,6 +15,7 @@ import SeoText from "./SeoText";
 import ComparisonTable from "./ComparisonTable";
 import RecentSearches from "./RecentSearches";
 import BuilderWidget from "./BuilderWidget";
+import TransferPopularRoutes from "./TransferPopularRoutes";
 
 export {
   CardCarousel,
@@ -29,6 +30,7 @@ export {
   ComparisonTable,
   RecentSearches,
   BuilderWidget,
+  TransferPopularRoutes,
 };
 
 export interface SectionComponentProps {
@@ -67,6 +69,10 @@ const SECTION_REGISTRY: Record<string, React.ComponentType<SectionComponentProps
   comparison: ComparisonTable as React.ComponentType<SectionComponentProps>,
   // Recent searches
   "recent-searches": RecentSearches as React.ComponentType<SectionComponentProps>,
+  // Transfer Popular Routes
+  "transfer-popular-routes": TransferPopularRoutes as React.ComponentType<SectionComponentProps>,
+  "popular-routes": TransferPopularRoutes as React.ComponentType<SectionComponentProps>,
+  "route-tabs": TransferPopularRoutes as React.ComponentType<SectionComponentProps>,
   // Builder
   builder: BuilderWidget as React.ComponentType<SectionComponentProps>,
 };
