@@ -476,18 +476,24 @@ function HomeModuleSections({
           resolvedPrimary={resolvedPrimary}
         />
       ))}
-      {layout.featureCards?.length > 0 && (
-        <FeatureCards
-          items={layout.featureCards}
-          resolvedPrimary={resolvedPrimary}
-        />
-      )}
-      {layout.linkGroups?.length > 0 && (
-        <LinkChipGroup
-          items={layout.linkGroups}
-          resolvedPrimary={resolvedPrimary}
-        />
-      )}
+      {layout.featureCards?.length > 0 &&
+        !activeSections.some(
+          (s) => s.type === "feature-cards" || s.cardType === "feature-card"
+        ) && (
+          <FeatureCards
+            items={layout.featureCards}
+            resolvedPrimary={resolvedPrimary}
+          />
+        )}
+      {layout.linkGroups?.length > 0 &&
+        !activeSections.some(
+          (s) => s.type === "link-chips" || s.cardType === "link-chips"
+        ) && (
+          <LinkChipGroup
+            items={layout.linkGroups}
+            resolvedPrimary={resolvedPrimary}
+          />
+        )}
     </main>
   );
 }

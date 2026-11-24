@@ -34,16 +34,15 @@ export default function RouteCard({
   const priceDisplay = formatPrice(effectivePrice, effectiveCurrency);
 
   // Format title as "Pickup → Drop"
-  let title = item.title;
-  if (!title && item.route) {
+  let title = "";
+  if (item.route) {
     title = item.route.replace(/\s*⇄\s*/g, " → ").replace(/\s*<->\s*/g, " → ");
-  }
-  if (!title && item.from && item.to) {
+  } else if (item.from && item.to) {
     const pickup = item.from.city || item.from.name || "";
     const drop = item.to.city || item.to.name || "";
-    title = pickup && drop ? `${pickup} → ${drop}` : item.route || "";
+    title = pickup && drop ? `${pickup} → ${drop}` : "";
   }
-  title = title || item.route || "";
+  title = title || item.title || "";
 
   const imageUrl = item.images?.[0] || "/placeholders/transfer.svg";
 
