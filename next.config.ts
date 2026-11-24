@@ -118,6 +118,10 @@ const nextConfig: NextConfig = {
         destination: "http://localhost:5019/api/restaurants/:path*",
       },
       {
+        source: "/api/cruises",
+        destination: "http://localhost:5019/api/cruises",
+      },
+      {
         source: "/api/cruises/:path*",
         destination: "http://localhost:5019/api/cruises/:path*",
       },

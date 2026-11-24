@@ -31,7 +31,7 @@ export default function RestaurantCard({
 
   // Badges strictly from data booleans, not from description text
   const isVeg = Boolean(item.isVeg);
-  const isJain = Boolean(item.isJainAvailable || item.isJain);
+  const isJain = Boolean(item.isJainAvailable || (item as any).isJain);
 
   return (
     <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
