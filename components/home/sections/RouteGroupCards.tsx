@@ -32,13 +32,6 @@ export interface RouteGroupCardsProps {
 
 function extractIata(rawText?: string, city?: string): string {
   if (!rawText && !city) return "";
-  if (rawText) {
-    const match = rawText.match(/\(([A-Z]{3})\)/);
-    if (match) return match[1];
-    if (rawText.trim().length === 3 && /^[A-Z]{3}$/.test(rawText.trim())) {
-      return rawText.trim();
-    }
-  }
   const normalized = (city || rawText || "").trim().toLowerCase();
   const knownIata: Record<string, string> = {
     ahmedabad: "AMD",
@@ -60,8 +53,20 @@ function extractIata(rawText?: string, city?: string): string {
     singapore: "SIN",
     london: "LHR",
     bangkok: "BKK",
+    kathmandu: "KTM",
+    bali: "DPS",
   };
-  return knownIata[normalized] || (rawText && rawText.length === 3 ? rawText.toUpperCase() : "");
+  if (knownIata[normalized]) {
+    return knownIata[normalized];
+  }
+  if (rawText) {
+    const match = rawText.match(/\(([A-Z]{3})\)/);
+    if (match) return match[1];
+    if (rawText.trim().length === 3 && /^[A-Z]{3}$/.test(rawText.trim())) {
+      return rawText.trim();
+    }
+  }
+  return (rawText && rawText.length === 3 ? rawText.toUpperCase() : "");
 }
 
 function cleanCityName(rawCity?: string, rawAirport?: string): string {

@@ -38,8 +38,8 @@ export default function RouteCard({
   if (item.route) {
     title = item.route.replace(/\s*⇄\s*/g, " → ").replace(/\s*<->\s*/g, " → ");
   } else if (item.from && item.to) {
-    const pickup = item.from.city || item.from.name || "";
-    const drop = item.to.city || item.to.name || "";
+    const pickup = typeof item.from === "object" ? ((item.from as any).city || (item.from as any).name || "") : String(item.from);
+    const drop = typeof item.to === "object" ? ((item.to as any).city || (item.to as any).name || "") : String(item.to);
     title = pickup && drop ? `${pickup} → ${drop}` : "";
   }
   title = title || item.title || "";
