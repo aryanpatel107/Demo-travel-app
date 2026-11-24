@@ -21,16 +21,17 @@ export default function RestaurantCard({
   const onReq = isPriceOnRequest(item.price);
   const priceDisplay = formatPrice(item.price, item.currency || "INR");
 
-  // Cuisine chips (max 2)
-  const rawCuisine = item.cuisine || "Indian Vegetarian";
+  // Cuisine chips (max 2 short tags)
+  const rawCuisine = item.cuisine || "";
   const cuisineChips = rawCuisine
     .split(/[,/]/)
     .map((c) => c.trim())
     .filter(Boolean)
     .slice(0, 2);
 
-  const isVeg = item.isVeg || rawCuisine.toLowerCase().includes("veg");
-  const isJain = item.isJainAvailable || rawCuisine.toLowerCase().includes("jain");
+  // Badges strictly from data booleans, not from description text
+  const isVeg = Boolean(item.isVeg);
+  const isJain = Boolean(item.isJainAvailable || item.isJain);
 
   return (
     <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
@@ -74,33 +75,35 @@ export default function RestaurantCard({
           {title}
         </h3>
 
-        {/* Address (2-line clamp) */}
+        {/* Address (strictly 1 line with tooltip) */}
         <p
           title={address}
-          className="mt-1 text-xs text-slate-500 line-clamp-2 min-h-[32px] leading-relaxed"
+          className="mt-1 text-xs text-slate-500 truncate leading-relaxed"
         >
           📍 {address}
         </p>
 
-        {/* Cuisine Chips (max 2 on 1 line with tooltip) */}
-        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
-          {cuisineChips.map((chip, idx) => (
-            <span
-              key={idx}
-              title={chip}
-              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/50 truncate max-w-[120px] cursor-help"
-            >
-              {chip}
-            </span>
-          ))}
-        </div>
+        {/* Cuisine Chips (max 2 short tags on 1 line with tooltip) */}
+        {cuisineChips.length > 0 && (
+          <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
+            {cuisineChips.map((chip, idx) => (
+              <span
+                key={idx}
+                title={chip}
+                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/50 truncate max-w-[130px] cursor-help"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 3. Bottom pinned pricing (per person or Price on request) and CTA */}
       <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto bg-slate-50/50">
         <div>
           <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-            {onReq ? "Inquire" : "Dining Fare"}
+            {onReq ? "Inquire" : "From"}
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-extrabold text-sm sm:text-base text-slate-900">

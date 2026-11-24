@@ -140,7 +140,8 @@ public class ModuleHomeController : ControllerBase
         if (!await _db.ModuleHomeSections.AnyAsync(s => s.Module == normalized) ||
             (normalized == "TOUR" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-tour-best-cities")) ||
             (normalized == "PACKAGE" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-pkg-seo")) ||
-            (normalized == "VISA" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-visa-banners")))
+            (normalized == "VISA" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-visa-banners")) ||
+            (normalized == "RESTAURANT" && !await _db.ModuleHomeSections.AnyAsync(s => s.Id == "sec-rest-links" && s.Order >= 20)))
         {
             ModuleHomeLayoutSeeder.Seed(_db);
         }
@@ -502,6 +503,7 @@ public class ModuleHomeController : ControllerBase
                 return await _db.RestaurantItems.AsNoTracking()
                     .Where(r => !string.IsNullOrEmpty(r.City))
                     .GroupBy(r => r.City)
+                    .Where(g => g.Count() >= 3)
                     .OrderByDescending(g => g.Count())
                     .Select(g => g.Key)
                     .Take(top)

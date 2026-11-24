@@ -303,6 +303,10 @@ public class RestaurantItem
     [NotMapped]
     public string PriceUnit { get; set; } = "person";
     [NotMapped]
+    public bool IsVeg { get; set; } = true;
+    [NotMapped]
+    public bool IsJainAvailable { get; set; } = false;
+    [NotMapped]
     public List<string> DataIssues { get; set; } = new();
     public string Address { get; set; } = string.Empty;
     public string OpeningHours { get; set; } = "12:00 PM – 3:30 PM, 7:00 PM – 11:30 PM";

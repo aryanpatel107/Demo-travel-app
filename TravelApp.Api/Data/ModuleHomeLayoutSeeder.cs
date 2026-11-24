@@ -462,30 +462,18 @@ public static class ModuleHomeLayoutSeeder
             // ==========================================
             new()
             {
-                Id = "sec-rest-jain",
+                Id = "sec-rest-city",
                 Module = "RESTAURANT",
                 Type = "grid",
-                Title = "Certified Jain & Pure Veg Dining",
-                Subtitle = "Dedicated vegetarian dining with zero-onion, zero-garlic, root-free Jain menus",
+                Title = "Pure Veg & Jain Dining in {value}",
+                Subtitle = "Handpicked authentic pure vegetarian and Jain dining in {value}",
                 Order = 1,
                 CardType = "restaurant",
                 DataSourceEndpoint = "/api/restaurants",
-                DataSourceParams = JsonSerializer.Serialize(new { cuisine = "Jain", brand = "all" }),
-                MinItems = 3,
-                ViewAllHref = "/restaurants?cuisine=Jain",
-                IsActive = true
-            },
-            new()
-            {
-                Id = "sec-rest-all",
-                Module = "RESTAURANT",
-                Type = "grid",
-                Title = "Explore Amazing Restaurants",
-                Subtitle = "Handpicked dining destinations with authentic Indian vegetarian food",
-                Order = 2,
-                CardType = "restaurant",
-                DataSourceEndpoint = "/api/restaurants",
                 DataSourceParams = JsonSerializer.Serialize(new { brand = "all" }),
+                ExpandBy = "city",
+                ExpandTop = 4,
+                ExpandTitleTemplate = "Pure Veg & Jain Dining in {value}",
                 MinItems = 3,
                 ViewAllHref = "/restaurants",
                 IsActive = true
@@ -497,7 +485,7 @@ public static class ModuleHomeLayoutSeeder
                 Type = "link-chips",
                 Title = "Popular Dining Destinations",
                 Subtitle = "Find top vegetarian and Jain restaurants worldwide",
-                Order = 3,
+                Order = 20,
                 CardType = "link-chips",
                 DataSourceEndpoint = "/api/link-groups?module=RESTAURANT",
                 MinItems = 1,
@@ -646,7 +634,7 @@ public static class ModuleHomeLayoutSeeder
         }
 
         // Clean up obsolete RESTAURANT sections
-        var validRestIds = new HashSet<string> { "sec-rest-jain", "sec-rest-all", "sec-rest-links" };
+        var validRestIds = new HashSet<string> { "sec-rest-city", "sec-rest-links" };
         var obsoleteRest = db.ModuleHomeSections.Where(s => s.Module == "RESTAURANT" && !validRestIds.Contains(s.Id)).ToList();
         if (obsoleteRest.Count > 0)
         {

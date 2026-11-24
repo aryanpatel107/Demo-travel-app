@@ -96,8 +96,13 @@ public class RestaurantsController : ControllerBase
         var results = await query.ToListAsync();
         foreach (var r in results)
         {
-            r.PriceUnit = "dish";
+            r.PriceUnit = "person";
             PriceHelper.ValidatePrice(r.Price, r.Currency, r.DataIssues);
+            r.IsVeg = r.Cuisine.Contains("Veg", StringComparison.OrdinalIgnoreCase) ||
+                      r.Cuisine.Contains("Satvik", StringComparison.OrdinalIgnoreCase) ||
+                      r.Features.Any(f => f.Contains("Veg", StringComparison.OrdinalIgnoreCase) || f.Contains("Satvik", StringComparison.OrdinalIgnoreCase));
+            r.IsJainAvailable = r.Cuisine.Contains("Jain", StringComparison.OrdinalIgnoreCase) ||
+                                r.Features.Any(f => f.Contains("Jain", StringComparison.OrdinalIgnoreCase));
         }
         return Ok(results);
     }
@@ -110,6 +115,13 @@ public class RestaurantsController : ControllerBase
         {
             return NotFound(new { message = $"Restaurant with id '{id}' was not found." });
         }
+        rest.PriceUnit = "person";
+        PriceHelper.ValidatePrice(rest.Price, rest.Currency, rest.DataIssues);
+        rest.IsVeg = rest.Cuisine.Contains("Veg", StringComparison.OrdinalIgnoreCase) ||
+                     rest.Cuisine.Contains("Satvik", StringComparison.OrdinalIgnoreCase) ||
+                     rest.Features.Any(f => f.Contains("Veg", StringComparison.OrdinalIgnoreCase) || f.Contains("Satvik", StringComparison.OrdinalIgnoreCase));
+        rest.IsJainAvailable = rest.Cuisine.Contains("Jain", StringComparison.OrdinalIgnoreCase) ||
+                               rest.Features.Any(f => f.Contains("Jain", StringComparison.OrdinalIgnoreCase));
         return Ok(rest);
     }
 
