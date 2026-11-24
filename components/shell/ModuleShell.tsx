@@ -79,9 +79,14 @@ export function ModuleShell({
       <ModuleHero key={normalizedModule} module={normalizedModule} compact={compact} />
 
       {/* 2. Overlapping Module Search Shell */}
-      <section className="relative z-30 mx-auto -mt-8 sm:-mt-10 md:-mt-12 max-w-[1100px] px-4 sm:px-6">
-        {/* Module Tab Bar: Thin strip directly above form card, same container width */}
-        <div className="mb-2">
+      <section className="relative z-30 mx-auto -mt-8 sm:-mt-10 md:-mt-12 w-full max-w-[1100px] px-4">
+        {/* Connected Unit: Single wrapper, single shadow & border */}
+        <div
+          data-search-unit="true"
+          className="w-full rounded-[16px] shadow-lg border border-neutral-200/80 bg-white overflow-hidden"
+          style={{ "--shell-pad": "16px" } as React.CSSProperties}
+        >
+          {/* Module Tab Strip: Flush on top, same width and horizontal padding */}
           <ModuleTabs
             activeModule={normalizedModule}
             onTabClick={(key) => {
@@ -90,23 +95,23 @@ export function ModuleShell({
             }}
             resolvedPrimary={resolvedPrimary}
           />
-        </div>
 
-        {/* Dynamic SearchWidget: ONE card only (no card inside a card) */}
-        <div>
-          {loading && !layout ? (
-            <div className="h-28 bg-white/90 rounded-[14px] p-3 shadow-md border border-neutral-200 animate-pulse" />
-          ) : layout?.search?.fields ? (
-            <SearchWidget
-              key={normalizedModule}
-              module={normalizedModule}
-              submitLabel={layout.search?.submitLabel}
-              fields={layout.search.fields}
-              actionUrl={layout.search.actionUrl}
-              resolvedPrimary={resolvedPrimary}
-              initialValues={effectiveInitialValues}
-            />
-          ) : null}
+          {/* Dynamic SearchWidget Card: Flush below strip divider */}
+          <div data-search-card="true" className="w-full bg-white">
+            {loading && !layout ? (
+              <div className="h-28 bg-white/90 p-3 animate-pulse" />
+            ) : layout?.search?.fields ? (
+              <SearchWidget
+                key={normalizedModule}
+                module={normalizedModule}
+                submitLabel={layout.search?.submitLabel}
+                fields={layout.search.fields}
+                actionUrl={layout.search.actionUrl}
+                resolvedPrimary={resolvedPrimary}
+                initialValues={effectiveInitialValues}
+              />
+            ) : null}
+          </div>
         </div>
       </section>
     </div>

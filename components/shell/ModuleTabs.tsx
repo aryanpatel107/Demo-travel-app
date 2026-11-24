@@ -26,7 +26,7 @@ export function ModuleTabSvgIcon({
     case "HOTELS":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -50,7 +50,7 @@ export function ModuleTabSvgIcon({
     case "ACTIVITIES":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 22 24"
           fill="none"
         >
@@ -72,7 +72,7 @@ export function ModuleTabSvgIcon({
     case "HOLIDAYS":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -93,7 +93,7 @@ export function ModuleTabSvgIcon({
     case "FLIGHTS":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -109,7 +109,7 @@ export function ModuleTabSvgIcon({
     case "TRANSFERS":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -128,7 +128,7 @@ export function ModuleTabSvgIcon({
     case "VISAS":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -151,7 +151,7 @@ export function ModuleTabSvgIcon({
     case "RESTAURANTS":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -173,7 +173,7 @@ export function ModuleTabSvgIcon({
     case "BUILD-PACKAGE":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -193,7 +193,7 @@ export function ModuleTabSvgIcon({
     case "CRUISES":
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke={color}
@@ -214,7 +214,7 @@ export function ModuleTabSvgIcon({
     default:
       return (
         <svg
-          className="w-[18px] h-[18px] shrink-0"
+          className="w-4 h-4 shrink-0"
           fill="none"
           stroke={color}
           strokeWidth={1.8}
@@ -252,9 +252,9 @@ export function ModuleTabs({
 
   const [availableWidth, setAvailableWidth] = useState<number>(() => {
     if (typeof window !== "undefined") {
-      return Math.min(1100, Math.max(200, window.innerWidth - 32));
+      return Math.min(1036, Math.max(200, window.innerWidth - 64));
     }
-    return 1100;
+    return 1036;
   });
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
@@ -287,22 +287,25 @@ export function ModuleTabs({
     const checkViewport = () => {
       const w = window.innerWidth;
       setIsMobile(w < 640);
-      // Available width is parent container or window clamped to 1100
-      const parentWidth = containerRef.current?.parentElement?.clientWidth || (w - 32);
-      setAvailableWidth(Math.min(1100, Math.max(200, parentWidth)));
+      const measured = containerRef.current?.clientWidth;
+      if (measured && measured > 0) {
+        setAvailableWidth(Math.max(200, measured - 32));
+      } else {
+        setAvailableWidth(Math.min(1036, Math.max(200, w - 64)));
+      }
     };
 
     checkViewport();
     window.addEventListener("resize", checkViewport);
 
-    const el = containerRef.current?.parentElement;
+    const el = containerRef.current;
     let ro: ResizeObserver | null = null;
     if (el) {
       ro = new ResizeObserver((entries) => {
         for (const entry of entries) {
           const w = entry.contentRect.width;
           if (w > 0) {
-            setAvailableWidth(Math.min(1100, Math.max(200, w)));
+            setAvailableWidth(w);
           }
         }
       });
@@ -341,35 +344,30 @@ export function ModuleTabs({
     }
   };
 
-  // Measured width per tab: padding(32px) + icon(18px) + gap(8px) + text(charCount * 8px)
-  // Example: "Hotels" (6 chars) -> 32 + 18 + 8 + 48 = 106px.
-  // Gap between pills is 6px.
   const { visibleTabs, overflowTabs } = useMemo(() => {
     if (isMobile) {
       return { visibleTabs: modules, overflowTabs: [] };
     }
 
-    const MORE_BTN_WIDTH = 84; // "More ▾" button width + gap
-    const GAP = 6;
-    const paddingOffset = 16; // container horizontal padding
-    const maxAvailable = Math.max(200, availableWidth - paddingOffset);
+    const MORE_BTN_WIDTH = 74; // "More ▾" button width
+    const GAP = 8;
 
-    // Calculate individual estimated widths (padding 28px + icon 18px + gap 6px + ~7px per char)
+    // Compact pill widths: padding 24px (px-3) + icon 16px + gap 6px + border 2px = 48px base + ~7.5px per char
     const tabWidths = modules.map((m) => {
       const name = m.serviceName || m.name || "Service";
-      return Math.round(28 + 18 + 6 + name.length * 7);
+      return Math.round(48 + name.length * 7.5);
     });
 
     const totalWidthAll =
       tabWidths.reduce((acc, w) => acc + w, 0) + (modules.length - 1) * GAP;
 
     // If all fit cleanly without "More" button
-    if (totalWidthAll <= maxAvailable) {
+    if (totalWidthAll <= availableWidth) {
       return { visibleTabs: modules, overflowTabs: [] };
     }
 
     // Need "More" popover: find how many fit leaving room for More button
-    const targetWidth = maxAvailable - MORE_BTN_WIDTH - GAP;
+    const targetWidth = availableWidth - MORE_BTN_WIDTH - GAP;
     let currentWidth = 0;
     const visible: ServiceModuleItem[] = [];
     const overflow: ServiceModuleItem[] = [];
@@ -406,16 +404,18 @@ export function ModuleTabs({
     return (
       <div
         ref={containerRef}
-        className="relative flex w-full max-w-[1100px] rounded-full bg-white/85 backdrop-blur-md border border-white/70 p-1 shadow-xs select-none"
+        data-tab-strip="true"
+        data-module-tabs="true"
+        className="relative flex items-center w-full bg-white/95 backdrop-blur-md border-b border-neutral-200/80 px-[var(--shell-pad,16px)] pt-2 pb-[5px] select-none"
       >
         {canScrollLeft && (
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-white/95 to-transparent z-10 rounded-l-full" />
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-white/95 to-transparent z-10" />
         )}
 
         <div
           ref={scrollContainerRef}
           onScroll={checkScroll}
-          className="flex items-center w-full gap-1.5 overflow-x-auto scrollbar-none snap-x snap-mandatory py-0.5 px-0.5"
+          className="flex items-center w-full gap-1.5 overflow-x-auto scrollbar-none snap-x snap-mandatory py-0.5"
           style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         >
           {modules.map((m, index) => {
@@ -428,7 +428,7 @@ export function ModuleTabs({
                 key={`mob-tab-${index}-${code}`}
                 type="button"
                 onClick={() => handleTabClick(code)}
-                className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer snap-start ${
+                className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer snap-start ${
                   isActive
                     ? "border font-semibold shadow-2xs"
                     : "bg-white border border-neutral-200/90 text-slate-800 hover:bg-neutral-50 shadow-2xs"
@@ -454,20 +454,22 @@ export function ModuleTabs({
         </div>
 
         {canScrollRight && (
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white/95 to-transparent z-10 rounded-r-full" />
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white/95 to-transparent z-10" />
         )}
       </div>
     );
   }
 
   // Desktop / Tablet layout (>= 640px): Fit-aware with Radix Popover for overflow
-  // Container uses `w-fit inline-flex` to snugly hug tabs, eliminating dead grey background on right!
+  // Strip wrapper has same border-radius on top corners as card, flush on top, 1px bottom divider
   return (
     <div
       ref={containerRef}
-      className="relative inline-flex items-center w-fit max-w-full sm:max-w-[1100px] h-[48px] rounded-full sm:rounded-[20px] bg-white/85 backdrop-blur-md border border-white/70 px-2 py-1 shadow-xs select-none"
+      data-tab-strip="true"
+      data-module-tabs="true"
+      className="w-full bg-white/95 backdrop-blur-md border-b border-neutral-200/80 px-[var(--shell-pad,16px)] pt-2 pb-[5px] select-none"
     >
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="w-full flex items-center justify-between gap-2">
         {visibleTabs.map((m, index) => {
           const code = (m.serviceCode || m.code || "").toUpperCase();
           const serviceName = m.serviceName || m.name || "Service";
@@ -478,7 +480,7 @@ export function ModuleTabs({
               key={`module-tab-${index}-${code}`}
               type="button"
               onClick={() => handleTabClick(code)}
-              className={`flex shrink-0 h-[38px] sm:h-[40px] items-center gap-2 rounded-full px-3.5 sm:px-4 text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer ${
+              className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer ${
                 isActive
                   ? "border font-semibold shadow-2xs"
                   : "bg-white border border-neutral-200/90 text-slate-800 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs"
@@ -508,7 +510,7 @@ export function ModuleTabs({
             <Popover.Trigger asChild>
               <button
                 type="button"
-                className="flex shrink-0 h-[38px] sm:h-[40px] items-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[13px] sm:text-[13.5px] font-semibold bg-white border border-neutral-200/90 text-slate-700 hover:bg-neutral-50 hover:text-slate-900 shadow-2xs cursor-pointer select-none"
+                className="flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold bg-white border border-neutral-200/90 text-slate-700 hover:bg-neutral-50 hover:text-slate-900 shadow-2xs cursor-pointer select-none"
                 aria-label="More modules"
               >
                 <span>More</span>

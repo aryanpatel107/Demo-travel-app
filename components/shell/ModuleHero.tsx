@@ -217,8 +217,8 @@ export function ModuleHero({ module, compact = false }: ModuleHeroProps) {
           compact
             ? "h-28 sm:h-32 items-center justify-center pt-0 pb-0"
             : isHotel
-            ? "aspect-video sm:aspect-auto sm:min-h-[390px] md:min-h-[490px] items-start justify-end pt-4 pb-8 sm:pb-16 md:pb-20 text-left"
-            : "min-h-[360px] sm:min-h-[430px] md:min-h-[490px] items-start justify-end pt-8 pb-14 sm:pb-16 md:pb-20 text-left"
+            ? "aspect-video sm:aspect-auto sm:min-h-[390px] md:min-h-[490px] items-start justify-end pt-4 pb-16 sm:pb-20 md:pb-24 text-left"
+            : "min-h-[360px] sm:min-h-[430px] md:min-h-[490px] items-start justify-end pt-8 pb-16 sm:pb-20 md:pb-24 text-left"
         }`}
       >
         {!compact && !isHotel && (

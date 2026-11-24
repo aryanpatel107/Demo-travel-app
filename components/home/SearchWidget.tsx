@@ -103,7 +103,7 @@ function HotelSearchWidget({
     <div
       data-search-widget="true"
       data-search-module="HOTEL"
-      className="rounded-[14px] bg-white p-3 shadow-md border border-neutral-200/80 text-slate-900"
+      className="w-full bg-white px-[var(--shell-pad,16px)] pt-[6px] pb-3 text-slate-900"
     >
       <form onSubmit={submit} className="space-y-2">
         {/* Main Search Row: Grid (Destination 1.4fr, Others 1fr, Search CTA auto) */}
@@ -192,7 +192,7 @@ function HotelSearchWidget({
 
         {/* Second Row: Facet Chips (Star Rating & Property Category) */}
         {(starsField || typesField) && (
-          <div className="pt-2 border-t border-neutral-100 flex items-center gap-3 overflow-x-auto scrollbar-none">
+          <div className="mt-3 pt-3 border-t border-neutral-100 flex items-center gap-3 overflow-x-auto scrollbar-none">
             {(() => {
               const facetDest = formState.destination?.name || formState.destination?.id || "";
               const facetParam = facetDest ? `?destination=${encodeURIComponent(facetDest)}` : "";
@@ -379,7 +379,7 @@ function PackageSearchWidget({
     <div
       data-search-widget="true"
       data-search-module="PACKAGE"
-      className="rounded-[14px] bg-white p-3.5 shadow-md border border-neutral-200/80 text-slate-900"
+      className="w-full bg-white px-[var(--shell-pad,16px)] pt-[6px] pb-3 text-slate-900"
     >
       <form onSubmit={handleSubmit} className="space-y-2.5">
         {/* Row 1: Destination (1.5fr), Departure Date (1fr), Nights (1fr) */}
@@ -695,24 +695,29 @@ function GenericSearchWidget({
     router.push(destination);
   };
 
+  const nonChipsFields = fields.filter((f) => f.type !== "chips");
+  const chipsFields = fields.filter((f) => f.type === "chips");
+
   return (
     <div
       ref={dropdownRef}
       data-search-widget="true"
       data-search-module={module || "SEARCH"}
-      className="rounded-[14px] bg-white p-3 shadow-md border border-neutral-200/80 text-slate-900"
+      className="w-full bg-white px-[var(--shell-pad,16px)] pt-[6px] pb-3 text-slate-900"
     >
       <form onSubmit={handleSubmit} className="space-y-2">
         <div
           className={`grid grid-cols-1 ${
-            fields.length === 1
+            nonChipsFields.length === 1
               ? "md:grid-cols-[1fr_auto]"
               : module === "CRUISE"
               ? "md:grid-cols-[1.4fr_1fr_1fr_auto]"
+              : module === "FLIGHT"
+              ? "md:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_auto]"
               : "md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))_auto]"
           } gap-2.5 items-center`}
         >
-          {fields.map((field) => {
+          {nonChipsFields.map((field) => {
             const fieldId = `${formUid}-${field.key}`;
 
             let options: SearchFieldOption[] = field.options || [];
@@ -952,12 +957,49 @@ function GenericSearchWidget({
                   </div>
                 )}
 
-                {/* 9. CHIPS (MULTI-SELECT) */}
-                {field.type === "chips" && (
-                  <div className="flex items-center gap-1.5 flex-wrap min-h-[52px] py-1">
+              </div>
+            );
+          })}
+
+          {/* Submit Button: same height 52px, primary, text only */}
+          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
+            <button
+              type="submit"
+              data-submit-label={resolvedCtaLabel}
+              className="w-full md:w-auto h-[52px] px-7 rounded-[10px] font-bold text-[15px] text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center cursor-pointer select-none"
+              style={{ backgroundColor: resolvedPrimary }}
+            >
+              <span>{resolvedCtaLabel}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Second Row: Chips (e.g. Preferred Airlines) */}
+        {chipsFields.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-neutral-100 flex items-center gap-3 overflow-x-auto scrollbar-none">
+            {chipsFields.map((field) => {
+              let options: SearchFieldOption[] = field.options || [];
+              if (
+                (!options || options.length === 0) &&
+                field.optionsJson &&
+                field.optionsJson.trim()
+              ) {
+                try {
+                  options = JSON.parse(field.optionsJson);
+                } catch {
+                  options = [];
+                }
+              }
+              const currentChips =
+                (formValues[field.key] as string[]) || [];
+
+              return (
+                <div key={field.key} className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                    {field.label}:
+                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {options.map((opt) => {
-                      const currentChips =
-                        (formValues[field.key] as string[]) || [];
                       const isSelected = currentChips.includes(opt.value);
                       return (
                         <button
@@ -980,23 +1022,11 @@ function GenericSearchWidget({
                       );
                     })}
                   </div>
-                )}
-              </div>
-            );
-          })}
-
-          {/* Submit Button: same height 52px, primary, text only */}
-          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
-            <button
-              type="submit"
-              data-submit-label={resolvedCtaLabel}
-              className="w-full md:w-auto h-[52px] px-7 rounded-[10px] font-bold text-[15px] text-white shadow-sm hover:opacity-95 transition-all flex items-center justify-center cursor-pointer select-none"
-              style={{ backgroundColor: resolvedPrimary }}
-            >
-              <span>{resolvedCtaLabel}</span>
-            </button>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        )}
       </form>
     </div>
   );
