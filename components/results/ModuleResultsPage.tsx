@@ -402,7 +402,10 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-7 items-start">
           {/* 2. Left Sticky Filter Column (Desktop) */}
-          <aside className="hidden lg:block sticky top-20 z-20">
+          <aside
+            className="hidden lg:block sticky z-20 transition-[top] duration-200 ease-out"
+            style={{ top: "calc(var(--header-h, 68px) + 12px)" }}
+          >
             {config ? (
               <ModuleFilterColumn
                 filterGroups={config.filterGroups}

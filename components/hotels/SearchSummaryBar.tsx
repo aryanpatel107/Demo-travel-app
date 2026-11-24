@@ -65,7 +65,10 @@ export default function SearchSummaryBar({
   } · ${rooms} ${rooms === 1 ? "Room" : "Rooms"}`;
 
   return (
-    <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-neutral-200/90 dark:border-slate-800 shadow-xs">
+    <div
+      className="sticky z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-neutral-200/90 dark:border-slate-800 shadow-xs transition-[top] duration-200 ease-out"
+      style={{ top: "var(--header-h, 0px)" }}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
         <div className="flex items-center justify-between gap-3">
           {/* Summary Text */}

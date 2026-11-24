@@ -91,6 +91,10 @@ export default function Navbar() {
   const tripGoLangCurrencyRef = useRef<HTMLDivElement>(null);
   const tripGoUserMenuRef = useRef<HTMLDivElement>(null);
 
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const mainHeaderRef = useRef<HTMLElement>(null);
+  const popoverOpenRef = useRef(false);
+
   // TripGoAsia Header State
   const [helplineOpen, setHelplineOpen] = useState(false);
   const [tripGoLangCurrencyOpen, setTripGoLangCurrencyOpen] = useState(false);
@@ -98,6 +102,140 @@ export default function Navbar() {
   const [navSearchQuery, setNavSearchQuery] = useState("");
   const [activeTripGoModule, setActiveTripGoModule] = useState<string>("HOTEL");
   const [isListening, setIsListening] = useState(false);
+
+  popoverOpenRef.current =
+    mobileOpen ||
+    currencyOpen ||
+    langOpen ||
+    helplineOpen ||
+    tripGoLangCurrencyOpen ||
+    tripGoUserMenuOpen;
+
+  // 1. Initial state & Sentinel IntersectionObserver for scrolled state
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // Initial state computation from window.scrollY
+    const initialY = window.scrollY;
+    if (mainHeaderRef.current) {
+      mainHeaderRef.current.dataset.scrolled = initialY > 0 ? "true" : "false";
+      mainHeaderRef.current.dataset.hidden = "false";
+    }
+
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (mainHeaderRef.current) {
+          mainHeaderRef.current.dataset.scrolled = entry.isIntersecting ? "false" : "true";
+        }
+      },
+      { threshold: [0], rootMargin: "0px" }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
+
+  // 2. ResizeObserver to set --header-h on :root
+  useEffect(() => {
+    if (!mainHeaderRef.current || typeof window === "undefined") return;
+    const headerEl = mainHeaderRef.current;
+
+    const updateHeight = () => {
+      const h = Math.round(headerEl.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty("--header-h", `${h}px`);
+      }
+    };
+
+    updateHeight();
+
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const h = Math.round(entry.borderBoxSize?.[0]?.blockSize || entry.contentRect.height);
+        if (h > 0) {
+          document.documentElement.style.setProperty("--header-h", `${h}px`);
+        }
+      }
+    });
+
+    ro.observe(headerEl);
+    return () => ro.disconnect();
+  }, []);
+
+  // 3. Hide on scroll down / show on scroll up (MOBILE ONLY < 768px)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentScrollY = window.scrollY;
+          const delta = currentScrollY - lastScrollY;
+
+          // Always show when scrollY < 120
+          if (currentScrollY < 120) {
+            if (mainHeaderRef.current) {
+              mainHeaderRef.current.dataset.hidden = "false";
+            }
+            lastScrollY = currentScrollY;
+            ticking = false;
+            return;
+          }
+
+          // Ignore deltas under 8px
+          if (Math.abs(delta) < 8) {
+            ticking = false;
+            return;
+          }
+
+          // Mobile only (< 768px)
+          if (window.innerWidth < 768 && mainHeaderRef.current) {
+            // Never hide while a popover/sheet/menu is open
+            const isMenuOrPopoverOpen =
+              popoverOpenRef.current ||
+              Boolean(
+                document.querySelector(
+                  '[data-radix-popper-content-wrapper], [role="dialog"], [aria-modal="true"], [data-state="open"], [data-popup-open="true"]'
+                )
+              );
+
+            // Or an input inside the header has focus
+            const activeEl = document.activeElement;
+            const isHeaderInputFocused = Boolean(
+              activeEl &&
+              mainHeaderRef.current.contains(activeEl) &&
+              (activeEl.tagName === "INPUT" ||
+                activeEl.tagName === "SELECT" ||
+                activeEl.tagName === "TEXTAREA")
+            );
+
+            if (delta > 0 && !isMenuOrPopoverOpen && !isHeaderInputFocused) {
+              // Scrolling down past 120px -> hide
+              mainHeaderRef.current.dataset.hidden = "true";
+            } else if (delta < 0) {
+              // Scrolling up -> show
+              mainHeaderRef.current.dataset.hidden = "false";
+            }
+          } else if (mainHeaderRef.current) {
+            // Desktop: always visible
+            mainHeaderRef.current.dataset.hidden = "false";
+          }
+
+          lastScrollY = currentScrollY;
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const isTripGo =
     brandKey === "travelpro" ||
@@ -347,15 +485,30 @@ export default function Navbar() {
 
   if (isTripGo) {
     return (
-      <header className="sticky top-0 z-50 w-full font-body bg-white shadow-sm border-b border-slate-100">
-        {/* ROW 1: Logo & Utility Bar */}
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 gap-3">
-          {/* Logo on Left */}
-          <Link
-            href="/"
-            className="flex shrink-0 items-center gap-2"
-            aria-label="Tripgoasia Home"
-          >
+      <>
+        {/* Sentinel element (1px, at the very top of the page) */}
+        <div
+          ref={sentinelRef}
+          data-header-sentinel="true"
+          className="w-full h-[1px] pointer-events-none opacity-0 -mb-[1px]"
+          aria-hidden="true"
+        />
+        <header
+          ref={mainHeaderRef}
+          data-main-header="true"
+          data-scrolled="false"
+          data-hidden="false"
+          className="sticky top-0 z-40 w-full font-body bg-white shadow-sm border-b border-slate-100"
+        >
+          {/* ROW 1: Logo & Utility Bar */}
+          <div data-header-inner="true" className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 gap-3">
+            {/* Logo on Left */}
+            <Link
+              href="/"
+              data-header-logo="true"
+              className="flex shrink-0 items-center gap-2"
+              aria-label="Tripgoasia Home"
+            >
             <img
               src={logoUrl && !imageError ? logoUrl : remoteTripGoLogo}
               alt="Tripgoasia Logo"
@@ -716,16 +869,26 @@ export default function Navbar() {
           </div>
         </div>
       </header>
+    </>
     );
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full font-body shadow-sm">
+    <>
+      {/* Sentinel element (1px, at the very top of the page) */}
+      <div
+        ref={sentinelRef}
+        data-header-sentinel="true"
+        className="w-full h-[1px] pointer-events-none opacity-0 -mb-[1px]"
+        aria-hidden="true"
+      />
+
       {/* ========================================================
           1) TOP CONTACT & UTILITY BAR (Phone, Email, Language, Dark Mode)
           ======================================================== */}
       <div
-        className="w-full text-white text-xs font-medium"
+        data-contact-bar="true"
+        className="w-full text-white text-xs font-medium relative z-30"
         style={{ backgroundColor: resolvedPrimary }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-1.5">
@@ -829,11 +992,21 @@ export default function Navbar() {
       {/* ========================================================
           2) MAIN NAVBAR (Logo, Currency, Cart, Wishlist, Login)
           ======================================================== */}
-      <div className="border-b border-slate-100 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 gap-4">
+      <header
+        ref={mainHeaderRef}
+        data-main-header="true"
+        data-scrolled="false"
+        data-hidden="false"
+        className="sticky top-0 z-40 w-full font-body bg-white border-b border-slate-100"
+      >
+        <div
+          data-header-inner="true"
+          className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-2 gap-4"
+        >
           {/* Left: Branded Logo */}
           <Link
             href="/"
+            data-header-logo="true"
             className="flex shrink-0 items-center gap-2 sm:gap-2.5 min-w-0"
             aria-label={`${brandName} Home`}
           >
@@ -841,7 +1014,7 @@ export default function Navbar() {
               <img
                 src={logoUrl}
                 alt={`${brandName} Logo`}
-                className="h-7 sm:h-9 md:h-10 w-auto shrink-0 object-contain max-w-[160px] sm:max-w-[220px]"
+                className="h-7 sm:h-8 md:h-8.5 w-auto shrink-0 object-contain max-w-[160px] sm:max-w-[220px]"
                 onError={() => {
                   if (isTripGo && logoUrl === officialTripGoLogo) {
                     setImageError(false);
@@ -1033,7 +1206,7 @@ export default function Navbar() {
             </div>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }

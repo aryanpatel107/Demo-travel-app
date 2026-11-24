@@ -57,18 +57,23 @@
   --font-mono: var(--font-plex-mono), "Courier New", monospace;
 }
 
+:root {
+  --header-h: 58px;
+}
+
 @layer base {
   * {
     @apply border-cloud;
   }
 
   html {
-    overflow-x: hidden;
+    overflow-x: clip;
+    scroll-padding-top: calc(var(--header-h, 68px) + 12px);
   }
 
   body {
     @apply bg-sand text-ink;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   :focus-visible {
@@ -93,6 +98,85 @@
   ::selection {
     background-color: var(--color-coral);
     color: var(--color-sand);
+  }
+}
+
+/* =========================================================
+   Site Header Scroll & Sticky Behavior
+   ========================================================= */
+[data-main-header] {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  transition: height 200ms ease, background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease, transform 200ms ease;
+  will-change: transform, height;
+}
+
+/* Scrolled state */
+[data-main-header][data-scrolled="true"] {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: transparent !important;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.08) !important;
+}
+
+html.dark [data-main-header][data-scrolled="true"] {
+  background-color: rgba(15, 23, 42, 0.95) !important;
+  box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Inner row height shrink to ~56px */
+[data-main-header] [data-header-inner] {
+  transition: padding 200ms ease, height 200ms ease, min-height 200ms ease;
+  min-height: 58px;
+  height: 58px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+[data-main-header][data-scrolled="true"] [data-header-inner] {
+  padding-top: 0.375rem !important;
+  padding-bottom: 0.375rem !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  height: 56px !important;
+}
+
+/* Logo scale to ~85% */
+[data-main-header] [data-header-logo] {
+  transition: transform 200ms ease;
+  transform-origin: left center;
+}
+
+[data-main-header][data-scrolled="true"] [data-header-logo] {
+  transform: scale(0.85);
+}
+
+/* Hide on scroll down / show on scroll up (Mobile Only < 768px) */
+@media (max-width: 767.98px) {
+  [data-main-header] {
+    transition: transform 200ms ease-out, background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease, height 200ms ease;
+  }
+  [data-main-header][data-hidden="true"] {
+    transform: translateY(-100%) !important;
+  }
+}
+
+/* Desktop: Always visible */
+@media (min-width: 768px) {
+  [data-main-header] {
+    transform: none !important;
+  }
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-main-header],
+  [data-main-header] * {
+    transition: none !important;
+    animation: none !important;
   }
 }
 
