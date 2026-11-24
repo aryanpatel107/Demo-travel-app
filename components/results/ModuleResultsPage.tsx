@@ -26,6 +26,8 @@ import FlightResultRow from "@/components/flights/FlightResultRow";
 import CruiseCard from "@/components/home/cards/CruiseCard";
 import VisaCard from "@/components/home/cards/VisaCard";
 import RestaurantCard from "@/components/home/cards/RestaurantCard";
+import VehicleOptionCard from "@/components/transfers/VehicleOptionCard";
+import Link from "next/link";
 
 interface ModuleResultsPageProps {
   module: string;
@@ -335,23 +337,27 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
   const summaryDetails = useMemo(() => {
     if (normalizedModule === "TRANSFER") {
       const parts: string[] = [];
-      const tripTypeParam = searchParams?.get("tripType");
       const timeParam = searchParams?.get("time");
       const passengersParam = searchParams?.get("passengers");
+      const tripTypeParam = searchParams?.get("tripType");
       const returnDateParam = searchParams?.get("returnDate");
       const returnTimeParam = searchParams?.get("returnTime");
 
-      parts.push(tripTypeParam === "roundtrip" ? "Round Trip" : "One Way");
-      if (checkIn) {
-        parts.push(timeParam ? `${checkIn} at ${timeParam}` : checkIn);
+      const datePart = checkIn ? (timeParam ? `${checkIn}, ${timeParam}` : checkIn) : "";
+      if (datePart) parts.push(datePart);
+
+      const p = parseInt(passengersParam || "2", 10);
+      const pCount = !isNaN(p) && p > 0 ? p : 2;
+      parts.push(`${pCount} ${pCount === 1 ? "passenger" : "passengers"}`);
+
+      if (tripTypeParam === "roundtrip") {
+        if (returnDateParam) {
+          parts.push(`Return: ${returnDateParam}${returnTimeParam ? `, ${returnTimeParam}` : ""}`);
+        } else {
+          parts.push("Round Trip");
+        }
       }
-      if (tripTypeParam === "roundtrip" && returnDateParam) {
-        parts.push(`Return: ${returnDateParam}${returnTimeParam ? ` at ${returnTimeParam}` : ""}`);
-      }
-      if (passengersParam) {
-        const p = parseInt(passengersParam, 10);
-        if (!isNaN(p) && p > 0) parts.push(`${p} ${p === 1 ? "Passenger" : "Passengers"}`);
-      }
+
       return parts.join(" · ");
     }
 
@@ -391,8 +397,14 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
       case "PackageCard":
       case "package":
         return <PackageCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
+      case "VehicleOptionCard":
+      case "vehicle-option":
+        return <VehicleOptionCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
       case "VehicleCard":
       case "transfer":
+        if (normalizedModule === "TRANSFER") {
+          return <VehicleOptionCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
+        }
         return <VehicleCard key={key} item={item} resolvedPrimary={resolvedPrimary} />;
       case "FlightResultRow":
       case "flight":
@@ -680,18 +692,44 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
               /* Empty State */
               <div className="bg-white rounded-2xl border border-neutral-200 p-8 sm:p-12 text-center space-y-4">
                 <div className="w-14 h-14 rounded-2xl bg-neutral-100 text-neutral-400 mx-auto flex items-center justify-center text-2xl">
-                  🔍
+                  {normalizedModule === "TRANSFER" ? "🚐" : "🔍"}
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                    No results found in {destination}
+                    {normalizedModule === "TRANSFER"
+                      ? "No vehicles with sufficient capacity found"
+                      : `No results found in ${destination}`}
                   </h3>
                   <p className="text-xs text-neutral-500 max-w-md mx-auto">
-                    We could not find any available verified options matching your search criteria. Try removing some filters or exploring nearby destinations.
+                    {normalizedModule === "TRANSFER"
+                      ? `No standard vehicles matching your filters or passenger count (${searchParams?.get("passengers") || 2} passengers) were found for this route. For larger groups requiring a van, minibus, or private coach, please request a custom transfer quote.`
+                      : "We could not find any available verified options matching your search criteria. Try removing some filters or exploring nearby destinations."}
                   </p>
                 </div>
 
-                {activeFilters.length > 0 && (
+                {normalizedModule === "TRANSFER" && (
+                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <Link
+                      href={`/contact?subject=${encodeURIComponent(`Transfer Quote: ${destination} (${searchParams?.get("passengers") || 2} passengers)`)}`}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-xs hover:opacity-90 transition-all cursor-pointer"
+                      style={{ backgroundColor: resolvedPrimary }}
+                    >
+                      <span>Request a Quote</span>
+                      <span>→</span>
+                    </Link>
+                    {activeFilters.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={clearAllFilters}
+                        className="px-4 py-2.5 rounded-xl text-xs font-semibold border border-neutral-200 text-slate-700 hover:bg-neutral-50 transition-colors"
+                      >
+                        Clear Active Filters
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {normalizedModule !== "TRANSFER" && activeFilters.length > 0 && (
                   <div>
                     <button
                       type="button"
@@ -746,7 +784,7 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
                 </div>
 
                 {/* Pagination / Load More */}
-                {items.length < totalCount && (
+                {items.length < totalCount && normalizedModule !== "TRANSFER" && (
                   <div className="pt-6 flex flex-col items-center justify-center space-y-3">
                     <p className="text-xs text-neutral-500 font-medium">
                       Showing {items.length} of {totalCount} {config?.singularName || "option"}s
@@ -768,16 +806,17 @@ export function ModuleResultsPageContent({ module }: ModuleResultsPageProps) {
         </div>
       </div>
 
-      {/* 5. Mobile Slide-Over Filter Drawer */}
+      {/* 5. Mobile Bottom Sheet */}
       {mobileFilterOpen && config && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex items-end">
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileFilterOpen(false)}
           />
-          <div className="relative ml-auto w-full max-w-xs h-full bg-white shadow-2xl flex flex-col z-10 animate-slideLeft">
-            <div className="p-4 border-b border-neutral-200 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Filters</h3>
+          <div className="relative w-full max-h-[85vh] bg-white rounded-t-3xl shadow-2xl flex flex-col z-10 animate-slideUp overflow-hidden">
+            <div className="relative p-4 border-b border-neutral-200 flex items-center justify-between shrink-0">
+              <div className="w-10 h-1 bg-neutral-300 rounded-full mx-auto absolute top-2.5 left-1/2 -translate-x-1/2" />
+              <h3 className="text-sm font-bold text-slate-900 mt-1">Filters</h3>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}

@@ -259,6 +259,409 @@ public class TransfersController : ControllerBase
         return (pShort, dShort);
     }
 
+    private List<string> ExtractKeyWords(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return new List<string>();
+        var stopwords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "airport", "international", "city", "hotel", "hotels", "resort", "resorts", "terminal",
+            "to", "from", "and", "the", "in", "at", "for", "station", "expressway"
+        };
+        var separators = new[] { ' ', ',', '-', '/', '(', ')', '&' };
+        return input.Split(separators, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => s.Trim().ToLowerInvariant())
+                    .Where(s => s.Length >= 3 && !stopwords.Contains(s))
+                    .Distinct()
+                    .ToList();
+    }
+
+    private async Task<TransferService?> FindMatchingRouteAsync(string? pickupId, string? dropId, string? pickup, string? dropoff)
+    {
+        var allServices = await _db.TransferServices.AsNoTracking().ToListAsync();
+        if (!allServices.Any()) return null;
+
+        var pId = (pickupId ?? "").Trim().ToLowerInvariant();
+        var dId = (dropId ?? "").Trim().ToLowerInvariant();
+        var pStr = (pickup ?? "").Trim().ToLowerInvariant();
+        var dStr = (dropoff ?? "").Trim().ToLowerInvariant();
+
+        // 1. Direct code/ID match
+        if (!string.IsNullOrEmpty(pId) || !string.IsNullOrEmpty(dId))
+        {
+            var matched = allServices.FirstOrDefault(s =>
+                (!string.IsNullOrEmpty(pId) && (
+                    (s.From?.Code != null && s.From.Code.ToLowerInvariant() == pId) ||
+                    s.Id.ToLowerInvariant().Contains(pId) ||
+                    (s.From?.City != null && s.From.City.ToLowerInvariant() == pId)
+                )) &&
+                (!string.IsNullOrEmpty(dId) && (
+                    (s.To?.Code != null && s.To.Code.ToLowerInvariant() == dId) ||
+                    s.Id.ToLowerInvariant().Contains(dId) ||
+                    (s.To?.City != null && s.To.City.ToLowerInvariant() == dId)
+                ))
+            );
+            if (matched != null) return matched;
+        }
+
+        // 2. Keyword substring matching with pickup & dropoff
+        if (!string.IsNullOrEmpty(pStr) || !string.IsNullOrEmpty(dStr))
+        {
+            var pClean = ExtractKeyWords(pStr);
+            var dClean = ExtractKeyWords(dStr);
+
+            if (pClean.Any() && dClean.Any())
+            {
+                var matched = allServices.FirstOrDefault(s =>
+                {
+                    var fromText = $"{s.From?.Name} {s.From?.City} {s.From?.Code} {s.Title} {s.Route}".ToLowerInvariant();
+                    var toText = $"{s.To?.Name} {s.To?.City} {s.To?.Code} {s.Title} {s.Route}".ToLowerInvariant();
+
+                    bool pMatch = pClean.Any(w => fromText.Contains(w));
+                    bool dMatch = dClean.Any(w => toText.Contains(w));
+
+                    return pMatch && dMatch;
+                });
+                if (matched != null) return matched;
+            }
+
+            // Fallback: match either pickup or dropoff keywords
+            if (pClean.Any() || dClean.Any())
+            {
+                var matched = allServices.FirstOrDefault(s =>
+                {
+                    var allText = $"{s.From?.Name} {s.From?.City} {s.From?.Code} {s.To?.Name} {s.To?.City} {s.To?.Code} {s.Title} {s.Route} {s.City}".ToLowerInvariant();
+                    return (pClean.Any() && pClean.Any(w => allText.Contains(w))) ||
+                           (dClean.Any() && dClean.Any(w => allText.Contains(w)));
+                });
+                if (matched != null) return matched;
+            }
+        }
+
+        // Default to the first available service
+        return allServices.FirstOrDefault();
+    }
+
+    [HttpGet("search")]
+    public async Task<ActionResult<object>> Search(
+        [FromQuery] string? pickupId = null,
+        [FromQuery] string? dropId = null,
+        [FromQuery] string? dropoffId = null,
+        [FromQuery] string? pickup = null,
+        [FromQuery] string? drop = null,
+        [FromQuery] string? dropoff = null,
+        [FromQuery] string? date = null,
+        [FromQuery] string? time = null,
+        [FromQuery] int passengers = 1,
+        [FromQuery] string? tripType = null,
+        [FromQuery] string? returnDate = null,
+        [FromQuery] string? returnTime = null,
+        [FromQuery] string? category = null,
+        [FromQuery] string? seats = null,
+        [FromQuery] decimal? price = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? freeCancellation = null,
+        [FromQuery] string? meetAndGreet = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sort = null,
+        [FromQuery] string? format = null)
+    {
+        var effDropId = !string.IsNullOrWhiteSpace(dropId) ? dropId : dropoffId;
+        var effDrop = !string.IsNullOrWhiteSpace(dropoff) ? dropoff : drop;
+
+        var service = await FindMatchingRouteAsync(pickupId, effDropId, pickup, effDrop);
+        if (service == null)
+        {
+            return Ok(new
+            {
+                items = Array.Empty<object>(),
+                total = 0,
+                options = Array.Empty<object>()
+            });
+        }
+
+        var vehicleTypes = service.VehicleTypes ?? new List<TransferVehicle>();
+        if (!vehicleTypes.Any())
+        {
+            var masterVehicles = await _db.Vehicles.AsNoTracking().ToListAsync();
+            vehicleTypes = masterVehicles.Select(m => new TransferVehicle
+            {
+                Id = m.Id,
+                VehicleModel = m.Name,
+                Category = m.Category,
+                MaxPax = m.Seats,
+                MaxBags = m.Luggage,
+                Price = m.MinimumFare > 0 ? m.MinimumFare : m.Price,
+                Currency = m.Currency ?? "INR",
+                ImageUrl = m.Image,
+                Features = m.Features
+            }).ToList();
+        }
+
+        var options = vehicleTypes.Select(v =>
+        {
+            var featuresList = new List<string>();
+            featuresList.Add("Air Conditioning");
+            if (service.FreeWaitingMinutes > 0)
+            {
+                featuresList.Add($"{service.FreeWaitingMinutes}m Free Waiting");
+            }
+            if (service.FlightTracking)
+            {
+                featuresList.Add("Flight Tracking");
+            }
+            if (service.MeetAndGreet)
+            {
+                featuresList.Add("Meet & Greet");
+            }
+
+            var pShortNames = ComputeShortNames(service);
+            var optionPrice = v.Price;
+            if (string.Equals(v.Currency, "USD", StringComparison.OrdinalIgnoreCase))
+            {
+                optionPrice = Math.Round(v.Price * 83m, 0);
+            }
+            else if (string.Equals(v.Currency, "AED", StringComparison.OrdinalIgnoreCase))
+            {
+                optionPrice = Math.Round(v.Price * 22.5m, 0);
+            }
+
+            var pax = v.MaxPax > 0 ? v.MaxPax : 4;
+            var bags = v.MaxBags > 0 ? v.MaxBags : 3;
+
+            return new
+            {
+                id = v.Id,
+                vehicleClass = v.Category,
+                category = v.Category,
+                model = v.VehicleModel,
+                name = v.VehicleModel,
+                seats = pax,
+                maxPax = pax,
+                luggage = bags,
+                maxBags = bags,
+                features = featuresList.Take(4).ToList(),
+                price = optionPrice,
+                currency = "INR",
+                cancellationPolicy = !string.IsNullOrWhiteSpace(service.CancellationPolicy)
+                    ? service.CancellationPolicy
+                    : "Free cancellation up to 24 hours before pickup.",
+                image = v.ImageUrl,
+                imageUrl = v.ImageUrl,
+                hasAc = true,
+                hasFreeWaiting = service.FreeWaitingMinutes > 0,
+                freeWaitingMinutes = service.FreeWaitingMinutes,
+                hasFlightTracking = service.FlightTracking,
+                hasMeetAndGreet = service.MeetAndGreet,
+                transferServiceId = service.Id,
+                routeTitle = $"{pShortNames.pickupShort} → {pShortNames.dropShort}",
+                pickup = service.From?.Name ?? pickup,
+                dropoff = service.To?.Name ?? effDrop
+            };
+        }).ToList();
+
+        // 1. Passenger filtering: only vehicles with seats >= passengers are offered
+        var requestedPassengers = Math.Max(1, passengers);
+        var filtered = options.Where(o => o.seats >= requestedPassengers).ToList();
+
+        // 2. Vehicle Category filter
+        if (!string.IsNullOrWhiteSpace(category) && !category.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            var cats = category.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            filtered = filtered.Where(o => cats.Any(c => string.Equals(c, o.category, StringComparison.OrdinalIgnoreCase) || string.Equals(c, o.vehicleClass, StringComparison.OrdinalIgnoreCase))).ToList();
+        }
+
+        // 3. Minimum Seats filter
+        if (!string.IsNullOrWhiteSpace(seats) && !seats.Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            var seatParts = seats.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var minSeats = seatParts.Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).ToList();
+            if (minSeats.Any())
+            {
+                var min = minSeats.Min();
+                filtered = filtered.Where(o => o.seats >= min).ToList();
+            }
+        }
+
+        // 4. Price range filter
+        var effectiveMaxPrice = maxPrice ?? price;
+        if (effectiveMaxPrice.HasValue && effectiveMaxPrice.Value > 0)
+        {
+            filtered = filtered.Where(o => o.price <= effectiveMaxPrice.Value).ToList();
+        }
+
+        // 5. Free Cancellation filter
+        if (!string.IsNullOrWhiteSpace(freeCancellation) && freeCancellation.Equals("true", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(o => !string.IsNullOrWhiteSpace(o.cancellationPolicy) && o.cancellationPolicy.Contains("Free", StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        // 6. Meet & Greet filter
+        if (!string.IsNullOrWhiteSpace(meetAndGreet) && meetAndGreet.Equals("true", StringComparison.OrdinalIgnoreCase))
+        {
+            filtered = filtered.Where(o => o.hasMeetAndGreet).ToList();
+        }
+
+        // 7. Sort
+        var sortMode = (sortBy ?? sort ?? "recommended").ToLowerInvariant();
+        filtered = sortMode switch
+        {
+            "price_asc" => filtered.OrderBy(o => o.price).ToList(),
+            "price_desc" => filtered.OrderByDescending(o => o.price).ToList(),
+            "capacity" => filtered.OrderByDescending(o => o.seats).ThenBy(o => o.price).ToList(),
+            _ => filtered.OrderBy(o => o.price).ToList()
+        };
+
+        var pNames = ComputeShortNames(service);
+        var response = new
+        {
+            items = filtered,
+            total = filtered.Count,
+            options = filtered,
+            route = new
+            {
+                id = service.Id,
+                title = $"{pNames.pickupShort} → {pNames.dropShort}",
+                pickup = service.From?.Name,
+                dropoff = service.To?.Name,
+                city = service.City,
+                country = service.Country,
+                distance = service.Distance,
+                duration = service.Duration,
+                distanceKm = service.DistanceKm,
+                durationMinutes = service.DurationMinutes,
+                meetAndGreet = service.MeetAndGreet,
+                flightTracking = service.FlightTracking,
+                cancellationPolicy = service.CancellationPolicy
+            },
+            sortOptions = new[]
+            {
+                new { value = "recommended", label = "Recommended" },
+                new { value = "price_asc", label = "Price: Low to High" },
+                new { value = "capacity", label = "Capacity: High to Low" }
+            }
+        };
+
+        return Ok(response);
+    }
+
+    [HttpGet("facets")]
+    public async Task<ActionResult<object>> GetFacets(
+        [FromQuery] string? pickupId = null,
+        [FromQuery] string? dropId = null,
+        [FromQuery] string? dropoffId = null,
+        [FromQuery] string? pickup = null,
+        [FromQuery] string? drop = null,
+        [FromQuery] string? dropoff = null,
+        [FromQuery] int passengers = 1)
+    {
+        var effDropId = !string.IsNullOrWhiteSpace(dropId) ? dropId : dropoffId;
+        var effDrop = !string.IsNullOrWhiteSpace(dropoff) ? dropoff : drop;
+
+        var service = await FindMatchingRouteAsync(pickupId, effDropId, pickup, effDrop);
+        if (service == null)
+        {
+            return Ok(new
+            {
+                categories = Array.Empty<object>(),
+                seatOptions = Array.Empty<object>(),
+                priceRange = new { min = 0, max = 50000 },
+                freeCancellation = Array.Empty<object>(),
+                meetAndGreet = Array.Empty<object>()
+            });
+        }
+
+        var vehicleTypes = service.VehicleTypes ?? new List<TransferVehicle>();
+        if (!vehicleTypes.Any())
+        {
+            var masterVehicles = await _db.Vehicles.AsNoTracking().ToListAsync();
+            vehicleTypes = masterVehicles.Select(m => new TransferVehicle
+            {
+                Id = m.Id,
+                VehicleModel = m.Name,
+                Category = m.Category,
+                MaxPax = m.Seats,
+                MaxBags = m.Luggage,
+                Price = m.MinimumFare > 0 ? m.MinimumFare : m.Price,
+                Currency = m.Currency ?? "INR",
+                ImageUrl = m.Image
+            }).ToList();
+        }
+
+        var requestedPassengers = Math.Max(1, passengers);
+        var eligible = vehicleTypes
+            .Where(v => (v.MaxPax > 0 ? v.MaxPax : 4) >= requestedPassengers)
+            .Select(v =>
+            {
+                var price = v.Price;
+                if (string.Equals(v.Currency, "USD", StringComparison.OrdinalIgnoreCase))
+                {
+                    price = Math.Round(v.Price * 83m, 0);
+                }
+                else if (string.Equals(v.Currency, "AED", StringComparison.OrdinalIgnoreCase))
+                {
+                    price = Math.Round(v.Price * 22.5m, 0);
+                }
+                return new
+                {
+                    category = v.Category,
+                    seats = v.MaxPax > 0 ? v.MaxPax : 4,
+                    price = price,
+                    hasFreeCancel = !string.IsNullOrWhiteSpace(service.CancellationPolicy) && service.CancellationPolicy.Contains("Free", StringComparison.OrdinalIgnoreCase),
+                    hasMeetAndGreet = service.MeetAndGreet
+                };
+            }).ToList();
+
+        // 1. Categories facet (only count > 0)
+        var categories = eligible
+            .GroupBy(v => v.category, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new
+            {
+                value = g.Key,
+                label = g.Key,
+                count = g.Count()
+            })
+            .Where(c => c.count > 0)
+            .OrderByDescending(c => c.count)
+            .ToList();
+
+        // 2. Minimum seats facet (only count > 0)
+        var seatThresholds = new[] { 4, 6, 7, 10, 14 };
+        var seatOptions = seatThresholds
+            .Select(t => new
+            {
+                value = t.ToString(),
+                label = $"{t}+ Seats",
+                count = eligible.Count(v => v.seats >= t)
+            })
+            .Where(s => s.count > 0)
+            .ToList();
+
+        // 3. Price range
+        var minPrice = eligible.Any() ? eligible.Min(v => v.price) : 1000m;
+        var maxPrice = eligible.Any() ? eligible.Max(v => v.price) : 30000m;
+
+        // 4. Free cancellation (only if count > 0)
+        var freeCancelCount = eligible.Count(v => v.hasFreeCancel);
+        var freeCancellation = freeCancelCount > 0
+            ? new List<object> { new { value = "true", label = "Free Cancellation", count = freeCancelCount } }
+            : new List<object>();
+
+        // 5. Meet & Greet (only if count > 0)
+        var meetCount = eligible.Count(v => v.hasMeetAndGreet);
+        var meetAndGreetList = meetCount > 0
+            ? new List<object> { new { value = "true", label = "Meet & Greet Included", count = meetCount } }
+            : new List<object>();
+
+        return Ok(new
+        {
+            categories,
+            seatOptions,
+            priceRange = new { min = minPrice, max = maxPrice },
+            freeCancellation,
+            meetAndGreet = meetAndGreetList
+        });
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TransferService>>> GetAll(
         [FromQuery] string? module = null,

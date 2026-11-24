@@ -249,7 +249,7 @@ export default function ModuleFilterColumn({
                   {group.label}
                 </span>
                 <span className="text-[11px] text-neutral-500 font-normal">
-                  Show options with free cancellation
+                  {group.placeholder || `Show options with ${group.label.toLowerCase()}`}
                 </span>
               </div>
               <button
@@ -271,9 +271,11 @@ export default function ModuleFilterColumn({
 
         // D. Multi-select (Checkboxes)
         if (group.type === "multiselect") {
-          const optionsList: Array<{ value: string | number; label: string; count?: number }> =
+          const rawOptionsList: Array<{ value: string | number; label: string; count?: number }> =
             (group.facetKey ? facets[group.facetKey] : undefined) || [];
 
+          // Hide counts of 0
+          const optionsList = rawOptionsList.filter((o) => o.count === undefined || o.count > 0);
           if (!optionsList || optionsList.length === 0) return null;
 
           const selectedValues = (searchParams?.get(group.paramName) || "")
@@ -358,9 +360,11 @@ export default function ModuleFilterColumn({
 
         // E. Single-select (Radio / Pills for Ratings)
         if (group.type === "singleselect") {
-          const optionsList: Array<{ value: string | number; label: string; count?: number }> =
+          const rawOptionsList: Array<{ value: string | number; label: string; count?: number }> =
             (group.facetKey ? facets[group.facetKey] : undefined) || [];
 
+          // Hide counts of 0
+          const optionsList = rawOptionsList.filter((o) => o.count === undefined || o.count > 0);
           if (!optionsList || optionsList.length === 0) return null;
 
           const currentVal = searchParams?.get(group.paramName) || "";
