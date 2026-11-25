@@ -192,35 +192,39 @@ export default function WanderlyHome() {
             {
               title: "Wild coastlines",
               meta: "Bali · 7 days",
-              image:
-                "/placeholders/default.svg",
+              image: "",
             },
             {
               title: "Mountain trails",
               meta: "Patagonia · 10 days",
-              image:
-                "/placeholders/default.svg",
+              image: "",
             },
             {
               title: "Temple mornings",
               meta: "Kyoto · 6 days",
-              image:
-                "/placeholders/default.svg",
+              image: "",
             },
           ].map((experience) => (
             <article
               key={experience.title}
               className="overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-sm"
             >
-              <div className="relative h-56 overflow-hidden">
-                <Image
-                  src={experience.image}
-                  alt={experience.title}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover"
-                  unoptimized
-                />
+              <div className="relative h-56 overflow-hidden bg-slate-900">
+                {experience.image && !experience.image.includes("/placeholders/") ? (
+                  <Image
+                    src={experience.image}
+                    alt={experience.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center p-4 text-center">
+                    <span className="text-3xl mb-1">🧭</span>
+                    <span className="text-sm font-semibold text-slate-200">{experience.title}</span>
+                  </div>
+                )}
               </div>
 
               <div className="p-5">

@@ -164,14 +164,12 @@ console.log(`Total primary images registered: ${usedUrls.size}`);
 // Write each module JSON file
 for (const [mod, list] of Object.entries(catalogByModule)) {
   list.forEach(item => {
-    const baseClean = item.image.split('?')[0];
-    // Generate 3 unique gallery URLs per item with unique crop/size/focal parameters
-    // Ensuring zero duplicates across all items
-    item.gallery = [
-      `${baseClean}?auto=format&fit=crop&w=1200&h=800&q=80&rot=0`,
-      `${baseClean}?auto=format&fit=crop&w=800&h=600&q=75&rot=0`,
-      `${baseClean}?auto=format&fit=crop&w=1000&h=667&q=85&rot=0`
-    ];
+    // A gallery is only the set of real, distinct media rows; no fake crops or repeats
+    if (!item.gallery || !Array.isArray(item.gallery)) {
+      item.gallery = [];
+    } else {
+      item.gallery = item.gallery.filter(g => g && !g.includes('rot=0'));
+    }
   });
 
   const filePath = path.join(outDir, `${mod}.json`);

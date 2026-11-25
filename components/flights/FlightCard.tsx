@@ -157,7 +157,7 @@ export default function FlightCard({
                 type: "flight",
                 title: title || `${originCity} to ${destinationCity}`,
                 subtitle: `${flightNumber || ""} • ${cabinClass || "Economy"}`,
-                image: rawImage || "/placeholders/flight.svg",
+                image: rawImage || "",
                 price: formattedPrice || undefined,
                 link: detailHref,
                 badge: badge || undefined,

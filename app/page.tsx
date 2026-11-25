@@ -104,63 +104,63 @@ const GUJJU_MODULE_HERO_SCENES: Record<string, ModuleHeroScene> = {
     videoUrl: "/videos/gujju-hero-clip.mp4",
     backupVideoUrl: "/videos/sea-island.mp4",
     underlayImage: "/banners/hotel-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "", // Clip already features "Explore more. Worry less." - kept empty to avoid duplicate display
     accent: "Travel With Confidence",
     badge: "Verified Hotel Deals",
   },
   TOUR: {
     underlayImage: "/banners/activities-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Sightseeing & Desert Safaris",
   },
   PACKAGE: {
     underlayImage: "/banners/packages-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Top Holiday Escapes",
   },
   ACTIVITY: {
     underlayImage: "/banners/activities-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Theme Parks & Tours",
   },
   FLIGHT: {
     underlayImage: "/banners/flight-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Instant Airfare Assistance",
   },
   TRANSFER: {
     underlayImage: "/banners/transfer-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Private Chauffeur Fleet",
   },
   VISA: {
     underlayImage: "/banners/visa-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Fast Document Assistance",
   },
   RESTAURANT: {
     underlayImage: "/banners/restaurant-search.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Curated Indian Restaurants",
   },
   BUILDPACKAGE: {
     underlayImage: "/banners/mice-packages.webp",
-    fallbackImage: "/placeholders/default.svg",
+    fallbackImage: "/banners/hotel-search.webp",
     title: "Explore more. Worry less.",
     accent: "Travel With Confidence",
     badge: "Custom Holiday Builder",
@@ -266,110 +266,10 @@ const TRIPGO_MODULE_BANNERS: Record<
       alt: "Singapore Attractions & Marina Bay | TripgoAsia",
     },
   ],
-  CARRENTAL: [
-    {
-      id: "car-banner-langkawi",
-      destination: "Langkawi & Malaysia",
-      tagline: "Self-Drive Freedom Across Malaysia",
-      image: "/placeholders/default.svg",
-      link: "/car-rental",
-      alt: "Car Rental in Langkawi, Malaysia | TripgoAsia",
-    },
-    {
-      id: "car-banner-thailand",
-      destination: "Phuket & Thailand",
-      tagline: "Explore Scenic Coastal Roads",
-      image: "/placeholders/default.svg",
-      link: "/car-rental",
-      alt: "Thailand Car Rental Deals | TripgoAsia",
-    },
-    {
-      id: "car-banner-family-mpv",
-      destination: "Kuala Lumpur & Beyond",
-      tagline: "Spacious 7-Seater Family MPVs & SUVs",
-      image: "/placeholders/default.svg",
-      link: "/car-rental",
-      alt: "Family MPV Car Hire | TripgoAsia",
-    },
-  ],
-  TRANSFER: [
-    {
-      id: "transfer-banner-klia",
-      destination: "KLIA & Kuala Lumpur",
-      tagline: "Airport Transfer - Direct Pickups & Drops",
-      image: "/placeholders/default.svg",
-      link: "/transfers",
-      alt: "Airport Transfer Kuala Lumpur | TripgoAsia",
-    },
-    {
-      id: "transfer-banner-langkawi",
-      destination: "Langkawi Airport (LGK)",
-      tagline: "Hassle-Free Island Hotel Transfers",
-      image: "/placeholders/default.svg",
-      link: "/transfers",
-      alt: "Langkawi Airport Transfer | TripgoAsia",
-    },
-    {
-      id: "transfer-banner-bangkok",
-      destination: "Bangkok & Phuket",
-      tagline: "VIP Chauffeur & Private Minivans",
-      image: "/placeholders/default.svg",
-      link: "/transfers",
-      alt: "Bangkok Airport Chauffeur | TripgoAsia",
-    },
-  ],
-  HOTEL: [
-    {
-      id: "hotel-banner-bali-villas",
-      destination: "Bali & Langkawi",
-      tagline: "Luxury Beach Resorts & Pool Villas",
-      image: "/placeholders/default.svg",
-      link: "/hotels",
-      alt: "Luxury Hotels in Bali & Langkawi | TripgoAsia",
-    },
-    {
-      id: "hotel-banner-kl-skyline",
-      destination: "Singapore & Kuala Lumpur",
-      tagline: "Iconic City Stays with Infinity Pools",
-      image: "/placeholders/default.svg",
-      link: "/hotels",
-      alt: "Kuala Lumpur & Singapore Luxury Hotels | TripgoAsia",
-    },
-    {
-      id: "hotel-banner-phuket-resort",
-      destination: "Phuket & Krabi",
-      tagline: "Tropical Island Hideaways & Private Beaches",
-      image: "/placeholders/default.svg",
-      link: "/hotels",
-      alt: "Phuket Beach Resorts | TripgoAsia",
-    },
-  ],
-  PACKAGE: [
-    {
-      id: "package-banner-thailand",
-      destination: "Thailand Twin Cities",
-      tagline: "Handcrafted Multi-Day Holidays",
-      image: "/placeholders/default.svg",
-      link: "/packages",
-      alt: "Holiday Packages in Thailand | TripgoAsia",
-    },
-    {
-      id: "package-banner-bali",
-      destination: "Bali Magical Odyssey",
-      tagline: "All-Inclusive Tropical Escapes",
-      image: "/placeholders/default.svg",
-      link: "/packages",
-      alt: "Bali Holiday Packages | TripgoAsia",
-    },
-    {
-      id: "package-banner-malaysia",
-      destination: "Malaysia Splendors",
-      tagline: "KL, Genting & Langkawi Family Getaways",
-      image: "/placeholders/default.svg",
-      link: "/packages",
-      alt: "Malaysia Tour Packages | TripgoAsia",
-    },
-  ],
+  CARRENTAL: [],
+  TRANSFER: [],
+  HOTEL: [],
+  PACKAGE: [],
 };
 
 const TRIPGO_PROMO_BANNERS = TRIPGO_MODULE_BANNERS.TOUR;
@@ -703,7 +603,8 @@ function HomePageContent() {
 
   const currentModuleBanners = useMemo(() => {
     const code = currentModule.toUpperCase();
-    return TRIPGO_MODULE_BANNERS[code] || TRIPGO_MODULE_BANNERS.TOUR;
+    const list = TRIPGO_MODULE_BANNERS[code] || TRIPGO_MODULE_BANNERS.TOUR || [];
+    return list.filter((b) => b.image && !b.image.includes("/placeholders/"));
   }, [currentModule]);
 
   useEffect(() => {

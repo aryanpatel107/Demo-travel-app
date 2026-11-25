@@ -150,7 +150,7 @@ export default function RouteCard({
               type: "transfer",
               title: `${pickupShort} -> ${dropShort}`,
               subtitle: distanceDuration,
-              image: hasValidPhoto ? rawImage : "/placeholders/transfer.svg",
+              image: hasValidPhoto ? (rawImage || "") : "",
               price: priceDisplay,
               link: resultsHref,
               badge: city,

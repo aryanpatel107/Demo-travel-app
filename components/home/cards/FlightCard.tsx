@@ -89,7 +89,7 @@ export default function FlightCard({
               type: "flight",
               title: `${item.originCity} to ${item.destinationCity} (${item.airline})`,
               subtitle: `${item.flightNumber || ""} • ${cabin}`,
-              image: item.airlineLogo || "/placeholders/flight.svg",
+              image: item.airlineLogo || "",
               price: priceDisplay,
               link: detailUrl,
               badge: stops,

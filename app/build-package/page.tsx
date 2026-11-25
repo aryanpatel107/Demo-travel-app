@@ -210,7 +210,7 @@ function BuildPackageContent() {
         itemId: "bp-custom-combo",
         itemTitle: `Custom Holiday: ${destination} (${nights} Nights)`,
         itemSubtitle: `${selectedHotel?.Name || "4-Star Resort"} + Flights + Airport Transfers + ${selectedTourIds.length} Tours`,
-        itemImage: selectedHotel?.Images?.[0] || "/placeholders/package.svg",
+        itemImage: selectedHotel?.Images?.[0] || "",
         brandId: isTechnoheaven ? "mytravel" : "gujjutours",
         userId: user?.id,
         customerName: leadName.trim(),
@@ -350,11 +350,17 @@ function BuildPackageContent() {
                             : "border-slate-200 bg-white hover:border-slate-300"
                         }`}
                       >
-                        <img
-                          src={(h.Images && h.Images[0]) || "/placeholders/package.svg"}
-                          alt={h.Name}
-                          className="h-16 w-16 rounded-xl object-cover shrink-0"
-                        />
+                        {h.Images && h.Images[0] ? (
+                          <img
+                            src={h.Images[0]}
+                            alt={h.Name}
+                            className="h-16 w-16 rounded-xl object-cover shrink-0"
+                          />
+                        ) : (
+                          <div className="h-16 w-16 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center text-xl shrink-0">
+                            🏨
+                          </div>
+                        )}
                         <div className="min-w-0 flex-1">
                           <h4 className="font-bold text-xs text-slate-900 truncate">{h.Name}</h4>
                           <p className="text-[10px] text-slate-500 truncate">{h.City}, {h.Country}</p>

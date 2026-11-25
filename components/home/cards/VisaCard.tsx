@@ -52,7 +52,7 @@ export default function VisaCard({
               type: "visa",
               title,
               subtitle: `${countryName} • ${item.processingTime || "Standard processing"}`,
-              image: "/placeholders/visa.svg",
+              image: "",
               price: priceDisplay,
               link: `/visas?country=${encodeURIComponent(countryName)}`,
               badge: item.badge || countryName,

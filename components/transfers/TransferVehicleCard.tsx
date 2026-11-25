@@ -116,7 +116,7 @@ export default function TransferVehicleCard({
                 type: "transfer",
                 title: name || "Transfer Vehicle",
                 subtitle: specsText,
-                image: rawImage || "/placeholders/transfer.svg",
+                image: rawImage || "",
                 price: formattedPrice || undefined,
                 link: detailHref,
                 badge: category || undefined,

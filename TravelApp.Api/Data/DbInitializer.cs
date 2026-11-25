@@ -394,23 +394,26 @@ BEGIN
         ALTER TABLE [TransferVehicleMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
 END
 
-IF EXISTS (SELECT * FROM sys.tables WHERE name = 'TourMedias')
+DECLARE @tbls TABLE (name NVARCHAR(100));
+INSERT INTO @tbls VALUES ('TourMedias'), ('PackageMedias'), ('HotelMedias'), ('FlightMedias'), ('VisaMedias'), ('RestaurantMedias'), ('CruiseMedias'), ('TransferVehicleMedias'), ('BuildPackageMedias');
+DECLARE @t NVARCHAR(100);
+DECLARE cur CURSOR FOR SELECT name FROM @tbls;
+OPEN cur;
+FETCH NEXT FROM cur INTO @t;
+WHILE @@FETCH_STATUS = 0
 BEGIN
-    IF COL_LENGTH('TourMedias', 'IsActive') IS NULL
-        ALTER TABLE [TourMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
+    IF EXISTS (SELECT * FROM sys.tables WHERE name = @t)
+    BEGIN
+        IF COL_LENGTH(@t, 'IsActive') IS NULL
+            EXEC('ALTER TABLE [' + @t + '] ADD [IsActive] bit NOT NULL DEFAULT 1;');
+        IF COL_LENGTH(@t, 'IsPlaceholder') IS NULL
+            EXEC('ALTER TABLE [' + @t + '] ADD [IsPlaceholder] bit NOT NULL DEFAULT 0;');
+        EXEC('UPDATE [' + @t + '] SET [IsPlaceholder] = 1, [IsActive] = 0 WHERE [Url] LIKE ''%rot=0%'' OR [Url] LIKE ''%/placeholders/%'';');
+    END
+    FETCH NEXT FROM cur INTO @t;
 END
-
-IF EXISTS (SELECT * FROM sys.tables WHERE name = 'HotelMedias')
-BEGIN
-    IF COL_LENGTH('HotelMedias', 'IsActive') IS NULL
-        ALTER TABLE [HotelMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
-END
-
-IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PackageMedias')
-BEGIN
-    IF COL_LENGTH('PackageMedias', 'IsActive') IS NULL
-        ALTER TABLE [PackageMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
-END
+CLOSE cur;
+DEALLOCATE cur;
 ");
         }
         catch
@@ -6506,7 +6509,7 @@ private static void SeedVehicles(AppDbContext db)
                 {
                     Id = mainId,
                     DestinationId = d.Id,
-                    Url = !string.IsNullOrWhiteSpace(d.ImageUrl) ? d.ImageUrl : "/placeholders/default.svg",
+                    Url = !string.IsNullOrWhiteSpace(d.ImageUrl) ? d.ImageUrl : "",
                     Alt = $"{d.Name}, {d.Country}",
                     Role = "main",
                     SortOrder = 0

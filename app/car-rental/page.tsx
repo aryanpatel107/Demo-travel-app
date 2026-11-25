@@ -401,9 +401,7 @@ export default function CarRentalListingPage() {
               const reviewsCount = Number(car.ReviewsCount ?? car.reviewsCount ?? 0);
               const badge = car.Badge || car.badge || "";
               const images = car.Images || car.images || [];
-              const mainImage =
-                images[0] ||
-                "/placeholders/car-rental.svg";
+              const mainImage = images[0] || "";
 
               const wish = isWishlisted(id);
 
@@ -415,11 +413,18 @@ export default function CarRentalListingPage() {
                   {/* Image Container with Badges */}
                   <div className="relative h-52 w-full overflow-hidden bg-slate-100 block">
                     <Link href={`/car-rental/${id}`}>
-                      <img
-                        src={mainImage}
-                        alt={title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
+                      {mainImage ? (
+                        <img
+                          src={mainImage}
+                          alt={title}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="h-full w-full bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center p-4 text-center">
+                          <span className="text-3xl mb-1">🚗</span>
+                          <span className="text-xs font-semibold text-slate-200">{title}</span>
+                        </div>
+                      )}
                     </Link>
 
                     {/* Category Pill */}

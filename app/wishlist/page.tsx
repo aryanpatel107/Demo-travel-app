@@ -232,16 +232,22 @@ export default function WishlistPage() {
               >
                 <div>
                   {/* Card Image */}
-                  <div className="relative h-48 w-full overflow-hidden bg-slate-100">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      onError={(e) => {
-                        e.currentTarget.src =
-                          "/placeholders/default.svg";
-                      }}
-                    />
+                  <div className="relative h-48 w-full overflow-hidden bg-slate-900">
+                    {item.image && !item.image.includes("/placeholders/") ? (
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <div className="h-full w-full bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center p-4 text-center">
+                        <span className="text-2xl mb-1">❤️</span>
+                        <span className="text-xs font-semibold text-slate-200 line-clamp-1">{item.title}</span>
+                      </div>
+                    )}
                     {item.badge && (
                       <span className="absolute top-3 left-3 rounded-lg bg-black/60 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
                         {item.badge}

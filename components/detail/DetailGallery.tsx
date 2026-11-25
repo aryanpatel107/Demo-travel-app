@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
+import { imageIdentity } from "@/lib/imageIdentity";
+import { NeutralFallbackImage } from "@/components/common/NeutralFallbackImage";
 
 interface DetailGalleryProps {
   images?: string[] | null;
@@ -11,25 +13,6 @@ interface DetailGalleryProps {
   priority?: boolean;
 }
 
-/**
- * Extracts a normalized photo key so that
- * the same base photo with different query-string crops isn't counted as multiple photos.
- */
-function getPhotoKey(url: string): string {
-  if (!url || typeof url !== "string") return "";
-  try {
-    const parsed = new URL(url);
-    if (parsed.pathname.startsWith("/photo-")) {
-      return parsed.pathname.toLowerCase();
-    }
-    // For other URLs, use host + pathname
-    return `${parsed.hostname}${parsed.pathname}`.toLowerCase();
-  } catch {
-    // If not a full URL, strip query params
-    return url.split("?")[0].trim().toLowerCase();
-  }
-}
-
 export function DetailGallery({
   images,
   mainImage,
@@ -37,7 +20,7 @@ export function DetailGallery({
   badge,
   priority = true,
 }: DetailGalleryProps) {
-  // Deduplicate gallery URLs both by exact URL and by photo key
+  // Deduplicate gallery URLs by authentic imageIdentity
   const distinctImages = useMemo(() => {
     const rawList: string[] = [];
     if (mainImage && typeof mainImage === "string" && mainImage.trim()) {
@@ -51,15 +34,14 @@ export function DetailGallery({
       });
     }
 
-    const seenKeys = new Set<string>();
-    const seenUrls = new Set<string>();
+    const seenIdentities = new Set<string>();
     const result: string[] = [];
 
     for (const url of rawList) {
-      const key = getPhotoKey(url);
-      if (!seenKeys.has(key) && !seenUrls.has(url)) {
-        seenKeys.add(key);
-        seenUrls.add(url);
+      if (!url || url.includes("/placeholders/") || url.includes("rot=0")) continue;
+      const identity = imageIdentity(url);
+      if (identity && !seenIdentities.has(identity)) {
+        seenIdentities.add(identity);
         result.push(url);
       }
     }
@@ -78,14 +60,13 @@ export function DetailGallery({
   }, [distinctImages.length, activeIndex]);
 
   const total = distinctImages.length;
-  const currentUrl = distinctImages[activeIndex] || distinctImages[0] || "/placeholders/default.svg";
+  const currentUrl = distinctImages[activeIndex] || distinctImages[0] || "";
+  const displayUrl = currentUrl;
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setImgError(false);
   }, [currentUrl]);
-
-  const displayUrl = imgError ? "/placeholders/default.svg" : currentUrl;
 
   // Lightbox navigation handlers
   const handleNext = useCallback(() => {
@@ -127,12 +108,14 @@ export function DetailGallery({
     };
   }, [isLightboxOpen, handleClose, handleNext, handlePrev]);
 
-  // If zero images available, render fallback placeholder
-  if (total === 0) {
+  // If zero images available or image failed, render neutral component
+  if (total === 0 || imgError || !currentUrl) {
     return (
-      <div className="relative h-[320px] sm:h-[420px] w-full rounded-3xl overflow-hidden bg-slate-100 flex items-center justify-center text-slate-400">
-        <span className="text-sm font-medium">No photos available</span>
-      </div>
+      <NeutralFallbackImage
+        title={title}
+        category={badge}
+        className="h-[320px] sm:h-[420px] md:h-[460px] w-full rounded-3xl"
+      />
     );
   }
 

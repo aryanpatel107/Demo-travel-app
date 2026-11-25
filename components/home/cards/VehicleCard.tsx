@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { VehicleItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
@@ -16,7 +16,7 @@ export default function VehicleCard({
   item,
   resolvedPrimary = "#0284c7",
 }: VehicleCardProps) {
-  const imageUrl = item.image || item.imageUrl || item.images?.[0] || "/placeholders/transfer.svg";
+  const imageUrl = item.image || item.imageUrl || item.images?.[0] || "";
   const title = item.name || item.title || "";
   const category = item.category || item.type || "";
   const seats = item.seats ?? item.passengerCapacity;
@@ -32,10 +32,11 @@ export default function VehicleCard({
       {/* 1. Media with Vehicle Category */}
       <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
         <Link href={detailHref} className="block relative w-full h-full cursor-pointer">
-          <Image
+          <CardImageMedia
             src={imageUrl}
             alt={title}
-            fill
+            category={category || "Vehicle"}
+            module="transfer"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover group-hover:scale-105 transition-transform duration-500"
           />

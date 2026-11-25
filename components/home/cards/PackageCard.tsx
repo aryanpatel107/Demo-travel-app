@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { PackageItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
@@ -16,7 +16,7 @@ export default function PackageCard({
   item,
   resolvedPrimary = "#0284c7",
 }: PackageCardProps) {
-  const imageUrl = item.images?.[0] || "/placeholders/package.svg";
+  const imageUrl = item.images?.[0] || "";
   const title = item.title || "";
   const duration =
     item.durationDays && item.durationNights
@@ -33,10 +33,11 @@ export default function PackageCard({
     <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
       {/* 1. Media with Duration Badge */}
       <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
-        <Image
+        <CardImageMedia
           src={imageUrl}
           alt={title}
-          fill
+          category={duration || "Package"}
+          module="package"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />

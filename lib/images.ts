@@ -1,20 +1,46 @@
 /**
- * Image utilities and fallback handlers
+ * Image utilities and neutral fallback handlers
  */
 
+function getModuleIcon(moduleName?: string): string {
+  const m = (moduleName || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (m.includes("hotel") || m.includes("stay") || m.includes("room")) return "🏨";
+  if (m.includes("tour") || m.includes("activity") || m.includes("experience")) return "🧭";
+  if (m.includes("package") || m.includes("holiday") || m.includes("buildpackage")) return "🏖️";
+  if (m.includes("transfer") || m.includes("cab") || m.includes("vehicle")) return "🚕";
+  if (m.includes("visa")) return "📄";
+  if (m.includes("restaurant") || m.includes("dining")) return "🍽️";
+  if (m.includes("flight")) return "✈️";
+  if (m.includes("cruise") || m.includes("houseboat")) return "🚢";
+  if (m.includes("car")) return "🚗";
+  return "📍";
+}
+
+/**
+ * Returns a neutral inline component (gradient + category icon + label) as a data URL.
+ * NEVER uses an external SVG file and never uses another entity's image.
+ */
+export function getNeutralDataUrl(moduleName?: string, label?: string): string {
+  const icon = getModuleIcon(moduleName);
+  const text = label || (moduleName ? moduleName.toUpperCase() : "TRAVEL");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#1e293b"/>
+        <stop offset="50%" stop-color="#0f172a"/>
+        <stop offset="100%" stop-color="#020617"/>
+      </linearGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#bg)"/>
+    <text x="50%" y="45%" font-size="64" text-anchor="middle" dominant-baseline="middle">${icon}</text>
+    <text x="50%" y="62%" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" fill="#94a3b8" text-anchor="middle" dominant-baseline="middle" letter-spacing="1.5">${text}</text>
+  </svg>`.replace(/\s+/g, " ");
+
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 export function getModulePlaceholder(moduleName?: string): string {
-  if (!moduleName) return "/placeholders/default.svg";
-  const m = moduleName.toLowerCase().replace(/[^a-z]/g, "");
-  if (m.includes("hotel")) return "/placeholders/hotel.svg";
-  if (m.includes("tour") || m.includes("activity") || m.includes("experience")) return "/placeholders/tour.svg";
-  if (m.includes("package") || m.includes("holiday") || m.includes("buildpackage")) return "/placeholders/package.svg";
-  if (m.includes("transfer") || m.includes("cab")) return "/placeholders/transfer.svg";
-  if (m.includes("visa")) return "/placeholders/visa.svg";
-  if (m.includes("restaurant") || m.includes("dining")) return "/placeholders/restaurant.svg";
-  if (m.includes("flight")) return "/placeholders/flight.svg";
-  if (m.includes("cruise") || m.includes("houseboat")) return "/placeholders/cruise.svg";
-  if (m.includes("car")) return "/placeholders/car-rental.svg";
-  return "/placeholders/default.svg";
+  return getNeutralDataUrl(moduleName);
 }
 
 /**
@@ -43,16 +69,16 @@ export function formatDateRange(startDate?: string | Date, endDate?: string | Da
 
 /**
  * Attaches standard onError fallback logic to standard <img> tags
+ * Renders neutral component (gradient + category icon + label)
  */
 export function handleImageError(
   e: React.SyntheticEvent<HTMLImageElement, Event>,
   moduleName?: string
 ) {
   const target = e.currentTarget;
-  const fallback = getModulePlaceholder(moduleName);
-  if (target.src !== fallback && !target.src.endsWith(fallback)) {
+  const fallback = getNeutralDataUrl(moduleName, target.alt || undefined);
+  if (target.src !== fallback) {
     target.onerror = null; // Prevent loop
     target.src = fallback;
   }
 }
-

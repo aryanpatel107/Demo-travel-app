@@ -108,7 +108,7 @@ export default function PackageCard({
                 type: "package",
                 title: title,
                 subtitle: durationText,
-                image: rawImage || "/placeholders/package.svg",
+                image: rawImage || "",
                 price: formattedPrice || undefined,
                 link: detailHref,
                 badge: badge || durationText,

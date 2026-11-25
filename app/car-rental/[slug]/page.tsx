@@ -176,9 +176,7 @@ function CarRentalDetailPageContent() {
   const minAge = Number(car.MinimumAge ?? car.minimumAge ?? 21);
   const cancellation = car.CancellationPolicy || car.cancellationPolicy || "Free cancellation up to 48 hours before pickup.";
 
-  const images = car.Images || car.images || [
-    "/placeholders/car-rental.svg",
-  ];
+  const images = car.Images || car.images || [];
 
   const features = car.Features || car.features || [];
   const inclusions = car.Inclusions || car.inclusions || [];

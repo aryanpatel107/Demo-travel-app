@@ -175,11 +175,17 @@ export default function CartPage() {
                   className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between shadow-sm"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <img
-                      src={item.image || "/placeholders/default.svg"}
-                      alt={item.title}
-                      className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover shrink-0 bg-slate-100"
-                    />
+                    {item.image && !item.image.includes("/placeholders/") ? (
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl object-cover shrink-0 bg-slate-100"
+                      />
+                    ) : (
+                      <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-xl bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center text-2xl shrink-0 text-white">
+                        🛍️
+                      </div>
+                    )}
                     <div className="min-w-0">
                       {item.category && (
                         <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 mb-0.5 block">

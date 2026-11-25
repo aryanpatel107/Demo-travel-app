@@ -143,14 +143,14 @@ const MODULE_META_MAP: Record<string, ModuleConfigMeta> = {
 };
 
 const MODULE_FALLBACK_IMAGES: Record<string, string> = {
-  HOTEL: "/placeholders/hotel.svg",
-  TOUR: "/placeholders/tour.svg",
-  PACKAGE: "/placeholders/package.svg",
-  FLIGHT: "/placeholders/flight.svg",
-  TRANSFER: "/placeholders/transfer.svg",
-  CARRENTAL: "/placeholders/car-rental.svg",
-  CRUISE: "/placeholders/cruise.svg",
-  VISA: "/placeholders/visa.svg",
+  HOTEL: "",
+  TOUR: "",
+  PACKAGE: "",
+  FLIGHT: "",
+  TRANSFER: "",
+  CARRENTAL: "",
+  CRUISE: "",
+  VISA: "",
 };
 
 const INITIAL_CARDS: HeroCardItem[] = [
@@ -729,13 +729,20 @@ export default function TechnoheavenHero() {
                   onClick={() => handleCardClick(card, index)}
                 >
                   <span className="destination-photo">
-                    <img
-                      src={card.image}
-                      alt={card.title}
-                      onError={(e) => {
-                        e.currentTarget.src = card.fallbackImage;
-                      }}
-                    />
+                    {card.image && !card.image.includes("/placeholders/") ? (
+                      <img
+                        src={card.image}
+                        alt={card.title}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : null}
+                    {(!card.image || card.image.includes("/placeholders/")) && (
+                      <div className="w-full h-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 flex items-center justify-center text-white text-xl">
+                        📍
+                      </div>
+                    )}
                   </span>
                   <span className="destination-copy">
                     <span className="destination-name">{card.title}</span>

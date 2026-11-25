@@ -79,9 +79,7 @@ export default function TechnoheavenModuleSections({ resolvedPrimary }: Technohe
                 <div key={idx} className="h-80 rounded-2xl border border-slate-200 bg-slate-100 animate-pulse" />
               ))
             : packages.map((pkg) => {
-                const pkgImage =
-                  pkg.Images?.[0] ||
-                  "/placeholders/default.svg";
+                const pkgImage = pkg.Images?.[0] || "";
                 const daysText = `${pkg.DurationDays} Days / ${pkg.DurationNights} Nights`;
                 const locationText = pkg.Destinations?.join(", ") || pkg.Title;
                 const tags = (pkg.Inclusions?.length ? pkg.Inclusions : pkg.Destinations || []).slice(0, 3);
@@ -92,14 +90,21 @@ export default function TechnoheavenModuleSections({ resolvedPrimary }: Technohe
                     className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl"
                   >
                     <div>
-                      <div className="relative h-48 w-full overflow-hidden bg-slate-100">
-                        <Image
-                          src={pkgImage}
-                          alt={pkg.Title}
-                          fill
-                          className="object-cover transition duration-500 group-hover:scale-105"
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        />
+                      <div className="relative h-48 w-full overflow-hidden bg-slate-900">
+                        {pkgImage && !pkgImage.includes("/placeholders/") ? (
+                          <Image
+                            src={pkgImage}
+                            alt={pkg.Title}
+                            fill
+                            className="object-cover transition duration-500 group-hover:scale-105"
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center p-3 text-center text-white">
+                            <span className="text-2xl mb-1">🏖️</span>
+                            <span className="text-xs font-semibold line-clamp-1">{pkg.Title}</span>
+                          </div>
+                        )}
                         <div className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
                           ★ {pkg.Rating || 4.9} ({pkg.ReviewsCount || 120})
                         </div>
@@ -171,13 +176,20 @@ export default function TechnoheavenModuleSections({ resolvedPrimary }: Technohe
               href={`/packages?destination=${encodeURIComponent(dest.name)}`}
               className="group relative h-48 overflow-hidden rounded-2xl border border-white/20 shadow-md transition hover:scale-105"
             >
-              <Image
-                src={dest.imageUrl || "/placeholders/default.svg"}
-                alt={dest.name}
-                fill
-                className="object-cover brightness-[0.75] transition duration-500 group-hover:scale-110 group-hover:brightness-90"
-                sizes="(max-width: 640px) 50vw, 25vw"
-              />
+              {dest.imageUrl && !dest.imageUrl.includes("/placeholders/") ? (
+                <Image
+                  src={dest.imageUrl}
+                  alt={dest.name}
+                  fill
+                  className="object-cover brightness-[0.75] transition duration-500 group-hover:scale-110 group-hover:brightness-90"
+                  sizes="(max-width: 640px) 50vw, 25vw"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center p-3 text-center">
+                  <span className="text-2xl mb-1">📍</span>
+                  <span className="text-xs font-semibold text-white">{dest.name}</span>
+                </div>
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
               <div className="absolute bottom-3 left-3 right-3">
                 <h4 className="text-base font-extrabold text-white">{dest.name}</h4>

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { HotelItem } from "@/types/module-home.types";
 import { formatPrice, isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
@@ -17,7 +17,7 @@ export default function HotelCard({
   resolvedPrimary = "#0284c7",
 }: HotelCardProps) {
 
-  const imageUrl = item.images?.[0] || "/placeholders/hotel.svg";
+  const imageUrl = item.images?.[0] || "";
   const title = item.name || item.title || "";
   const location = [item.city, item.country].filter(Boolean).join(", ");
   const price = item.pricePerNight ?? item.price;
@@ -36,10 +36,11 @@ export default function HotelCard({
     <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
       {/* 1. Media with Star Icons Badge & Wishlist Heart */}
       <div className="relative aspect-16/10 w-full overflow-hidden bg-slate-100">
-        <Image
+        <CardImageMedia
           src={imageUrl}
           alt={title}
-          fill
+          category={(item as any).propertyCategory || (item as any).category || "Hotel"}
+          module="hotel"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />

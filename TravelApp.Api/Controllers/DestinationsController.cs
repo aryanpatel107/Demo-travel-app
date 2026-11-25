@@ -149,7 +149,7 @@ public class DestinationsController : ControllerBase
                 Country: d.Country,
                 Description: d.Description,
                 LongDescription: d.LongDescription,
-                ImageUrl: !string.IsNullOrWhiteSpace(d.ImageUrl) ? d.ImageUrl : (destImgs.FirstOrDefault() ?? "/placeholders/default.svg"),
+                ImageUrl: !string.IsNullOrWhiteSpace(d.ImageUrl) ? d.ImageUrl : (destImgs.FirstOrDefault() ?? ""),
                 Price: d.Price,
                 Currency: d.Currency ?? "INR",
                 DurationDays: d.DurationDays,

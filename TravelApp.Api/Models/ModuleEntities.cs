@@ -610,6 +610,7 @@ public class EntityMedia
     public string Alt { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    public bool IsPlaceholder { get; set; } = false;
 }
 
 public class TourMedia : EntityMedia { }

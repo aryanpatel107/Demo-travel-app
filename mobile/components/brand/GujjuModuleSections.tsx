@@ -130,7 +130,7 @@ const FALLBACK_BALI_ACTIVITIES = [
     rating: 4.9,
     badge: "Sunrise Safari",
     tag: "Kintamani Volcano",
-    image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&h=800&q=80&rot=0",
+    image: "https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=1200&h=800&q=80",
     city: "Bali",
   },
   {
@@ -160,7 +160,7 @@ const FALLBACK_BALI_ACTIVITIES = [
     rating: 4.9,
     badge: "Highland Lakes",
     tag: "Bedugul",
-    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&h=800&q=80&rot=0",
+    image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&h=800&q=80",
     city: "Bali",
   },
 ];
