@@ -62,16 +62,47 @@ export default function RouteCard({
   const isVehicleImage = (url?: string) => {
     if (!url) return true;
     const lower = url.toLowerCase();
+    if (
+      lower.includes("route") ||
+      lower.includes("pickup") ||
+      lower.includes("locations") ||
+      lower.includes("packages") ||
+      lower.includes("build-packages") ||
+      lower.includes("destinations") ||
+      lower.includes("main.jpg")
+    ) {
+      return false;
+    }
     return (
       lower.includes("vehicle") ||
-      lower.includes("transfers/trf-") ||
       lower.includes("exterior") ||
       lower.includes("interior") ||
       lower.includes("luggage")
     );
   };
 
-  const rawImage = anyItem.routeImage || anyItem.destinationImage || item.images?.[0];
+  const getCityFallback = (c: string, country?: string) => {
+    const cl = (c || "").toLowerCase();
+    const ctry = (country || "").toLowerCase();
+    if (cl.includes("langkawi")) return "/images/build-packages/combo-langkawi-island-getaway/main.jpg";
+    if (cl.includes("kuala") || cl.includes("klia") || ctry.includes("malaysia")) return "/images/packages/pkg-singapore-malaysia-twin/main.jpg";
+    if (cl.includes("dubai") || ctry.includes("uae") || ctry.includes("emirates")) return "/images/locations/dubai/main.jpg";
+    if (cl.includes("singapore") || ctry.includes("singapore")) return "/images/locations/singapore/main.jpg";
+    if (cl.includes("bali") || cl.includes("denpasar") || cl.includes("ubud") || ctry.includes("indonesia")) return "/images/locations/bali/main.jpg";
+    if (cl.includes("bangkok") || cl.includes("pattaya") || ctry.includes("thailand")) return "/images/locations/thailand/main.jpg";
+    if (cl.includes("goa")) return "/images/locations/goa/main.jpg";
+    if (cl.includes("jaipur") || cl.includes("rajasthan")) return "/images/locations/rajasthan/main.jpg";
+    if (cl.includes("munnar") || cl.includes("cochin") || cl.includes("kerala")) return "/images/locations/kerala/main.jpg";
+    if (cl.includes("dwarka") || cl.includes("somnath") || cl.includes("ahmedabad")) return "/images/locations/dwarka-somnath/main.jpg";
+    return null;
+  };
+
+  const rawImage =
+    anyItem.routeImage ||
+    anyItem.destinationImage ||
+    anyItem.image ||
+    (item.images && item.images.find((img: string) => !isVehicleImage(img))) ||
+    getCityFallback(city, item.country);
   const hasValidPhoto = Boolean(rawImage && !isVehicleImage(rawImage));
 
   // Results page link with pickup, drop, and default date/time params

@@ -157,6 +157,47 @@ public class TransfersController : ControllerBase
                 effPrice = 1800m;
             }
 
+            // Resolve real destination / route photo (never a vehicle photo)
+            string? destinationPhoto = null;
+            if (t.Images != null && t.Images.Any())
+            {
+                destinationPhoto = t.Images.FirstOrDefault(img => img.Contains("route", StringComparison.OrdinalIgnoreCase))
+                    ?? t.Images.FirstOrDefault(img => img.Contains("pickup", StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (string.IsNullOrWhiteSpace(destinationPhoto))
+            {
+                var c = (t.City ?? "").ToLowerInvariant();
+                var ctry = (t.Country ?? "").ToLowerInvariant();
+
+                destinationPhoto = c switch
+                {
+                    var x when x.Contains("langkawi") => "/images/build-packages/combo-langkawi-island-getaway/main.jpg",
+                    var x when x.Contains("kuala") || x.Contains("klia") => "/images/packages/pkg-singapore-malaysia-twin/main.jpg",
+                    var x when x.Contains("dubai") => "/images/locations/dubai/main.jpg",
+                    var x when x.Contains("singapore") => "/images/locations/singapore/main.jpg",
+                    var x when x.Contains("bali") || x.Contains("denpasar") || x.Contains("ubud") => "/images/locations/bali/main.jpg",
+                    var x when x.Contains("bangkok") || x.Contains("pattaya") => "/images/locations/thailand/main.jpg",
+                    var x when x.Contains("goa") => "/images/locations/goa/main.jpg",
+                    var x when x.Contains("jaipur") => "/images/locations/rajasthan/main.jpg",
+                    var x when x.Contains("munnar") || x.Contains("cochin") => "/images/locations/kerala/main.jpg",
+                    var x when x.Contains("dwarka") || x.Contains("somnath") => "/images/locations/dwarka-somnath/main.jpg",
+                    var x when x.Contains("delhi") || x.Contains("agra") => "/images/transfers/trf-delhi-agra-expressway/5-route.jpg",
+                    var x when x.Contains("mumbai") || x.Contains("pune") => "/images/transfers/trf-mumbai-pune-expressway/5-route.jpg",
+                    var x when x.Contains("ahmedabad") => "/images/transfers/trf-ahmedabad-statue-unity/5-route.jpg",
+                    _ => ctry switch
+                    {
+                        var y when y.Contains("thailand") => "/images/locations/thailand/main.jpg",
+                        var y when y.Contains("malaysia") => "/images/packages/pkg-singapore-malaysia-twin/main.jpg",
+                        var y when y.Contains("indonesia") => "/images/locations/bali/main.jpg",
+                        var y when y.Contains("singapore") => "/images/locations/singapore/main.jpg",
+                        var y when y.Contains("emirates") || y.Contains("uae") => "/images/locations/dubai/main.jpg",
+                        var y when y.Contains("india") => "/images/locations/rajasthan/main.jpg",
+                        _ => null
+                    }
+                };
+            }
+
             return new
             {
                 id = t.Id,
@@ -175,7 +216,10 @@ public class TransfersController : ControllerBase
                 fromPrice = effPrice,
                 price = effPrice,
                 currency = "INR",
-                routeImage = (string?)null // missing in DB, reported in BLOCKED list
+                routeImage = destinationPhoto,
+                destinationImage = destinationPhoto,
+                image = destinationPhoto,
+                images = destinationPhoto != null ? new List<string> { destinationPhoto } : new List<string>()
             };
         }).ToList();
 
