@@ -408,6 +408,10 @@ BEGIN
             EXEC('ALTER TABLE [' + @t + '] ADD [IsActive] bit NOT NULL DEFAULT 1;');
         IF COL_LENGTH(@t, 'IsPlaceholder') IS NULL
             EXEC('ALTER TABLE [' + @t + '] ADD [IsPlaceholder] bit NOT NULL DEFAULT 0;');
+        IF COL_LENGTH(@t, 'License') IS NULL
+            EXEC('ALTER TABLE [' + @t + '] ADD [License] nvarchar(max) NULL;');
+        IF COL_LENGTH(@t, 'Source') IS NULL
+            EXEC('ALTER TABLE [' + @t + '] ADD [Source] nvarchar(max) NULL;');
         EXEC('UPDATE [' + @t + '] SET [IsPlaceholder] = 1, [IsActive] = 0 WHERE [Url] LIKE ''%rot=0%'' OR [Url] LIKE ''%/placeholders/%'';');
     END
     FETCH NEXT FROM cur INTO @t;

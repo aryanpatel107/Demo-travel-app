@@ -611,6 +611,8 @@ public class EntityMedia
     public string Subject { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public bool IsPlaceholder { get; set; } = false;
+    public string? License { get; set; } = string.Empty;
+    public string? Source { get; set; } = string.Empty;
 }
 
 public class TourMedia : EntityMedia { }
