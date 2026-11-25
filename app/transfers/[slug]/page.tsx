@@ -543,6 +543,7 @@ export default function TransferDetailPage() {
                 mainImage={selectedVehicle?.imageUrl || selectedVehicle?.image || galleryPhotos[0]}
                 title={routeHeading}
                 badge={selectedVehicle?.category}
+                priority={true}
               />
             </div>
 
