@@ -803,14 +803,143 @@ public class TransfersController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<TransferService>> GetById(string id)
+    public async Task<ActionResult<object>> GetById(
+        string id,
+        [FromQuery] string? vehicleId = null,
+        [FromQuery] string? date = null,
+        [FromQuery] string? time = null,
+        [FromQuery] int? passengers = null)
     {
         var trf = await _db.TransferServices.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id);
         if (trf == null)
         {
-            return NotFound(new { message = $"Transfer service with id '{id}' was not found." });
+            var all = await _db.TransferServices.AsNoTracking().ToListAsync();
+            var idClean = id.Trim().ToLowerInvariant();
+            trf = all.FirstOrDefault(t => t.Id.ToLowerInvariant() == idClean ||
+                                          t.Title.ToLowerInvariant().Contains(idClean) ||
+                                          t.Route.ToLowerInvariant().Contains(idClean));
+            if (trf == null)
+            {
+                return NotFound(new { message = $"Transfer service with id '{id}' was not found." });
+            }
         }
-        return Ok(trf);
+
+        var vehicleTypes = trf.VehicleTypes ?? new List<TransferVehicle>();
+        if (!vehicleTypes.Any())
+        {
+            var masterVehicles = await _db.Vehicles.AsNoTracking().ToListAsync();
+            vehicleTypes = masterVehicles.Select(m => new TransferVehicle
+            {
+                Id = m.Id,
+                VehicleModel = m.Name,
+                Category = m.Category,
+                MaxPax = m.Seats,
+                MaxBags = m.Luggage,
+                Price = m.MinimumFare > 0 ? m.MinimumFare : m.Price,
+                Currency = m.Currency ?? "INR",
+                ImageUrl = m.Image,
+                Features = m.Features
+            }).ToList();
+        }
+
+        var options = vehicleTypes.Select(v =>
+        {
+            var featuresList = new List<string> { "Air Conditioning" };
+            if (trf.FreeWaitingMinutes > 0) featuresList.Add($"{trf.FreeWaitingMinutes}m Free Waiting");
+            if (trf.FlightTracking) featuresList.Add("Flight Tracking");
+            if (trf.MeetAndGreet) featuresList.Add("Meet & Greet");
+
+            var optionPrice = v.Price;
+            if (string.Equals(v.Currency, "USD", StringComparison.OrdinalIgnoreCase)) optionPrice = Math.Round(v.Price * 83m, 0);
+            else if (string.Equals(v.Currency, "AED", StringComparison.OrdinalIgnoreCase)) optionPrice = Math.Round(v.Price * 22.5m, 0);
+
+            var pax = v.MaxPax > 0 ? v.MaxPax : 4;
+            var bags = v.MaxBags > 0 ? v.MaxBags : 3;
+
+            var optionGallery = new List<string>();
+            if (!string.IsNullOrWhiteSpace(v.ImageUrl)) optionGallery.Add(v.ImageUrl);
+            if (trf.Images != null) optionGallery.AddRange(trf.Images.Where(img => !string.IsNullOrWhiteSpace(img)));
+            optionGallery = optionGallery.Distinct().ToList();
+
+            return new
+            {
+                id = v.Id,
+                vehicleClass = v.Category,
+                category = v.Category,
+                model = v.VehicleModel,
+                name = v.VehicleModel,
+                seats = pax,
+                maxPax = pax,
+                luggage = bags,
+                maxBags = bags,
+                features = featuresList.Take(4).ToList(),
+                price = optionPrice,
+                currency = "INR",
+                cancellationPolicy = trf.CancellationPolicy,
+                image = v.ImageUrl,
+                imageUrl = v.ImageUrl,
+                gallery = optionGallery,
+                hasAc = true,
+                hasFreeWaiting = trf.FreeWaitingMinutes > 0,
+                freeWaitingMinutes = trf.FreeWaitingMinutes,
+                hasFlightTracking = trf.FlightTracking,
+                hasMeetAndGreet = trf.MeetAndGreet,
+                transferServiceId = trf.Id
+            };
+        }).ToList();
+
+        var selected = !string.IsNullOrWhiteSpace(vehicleId)
+            ? options.FirstOrDefault(o => o.id.Equals(vehicleId, StringComparison.OrdinalIgnoreCase) || o.category.Equals(vehicleId, StringComparison.OrdinalIgnoreCase))
+            : options.FirstOrDefault();
+
+        var pNames = ComputeShortNames(trf);
+
+        var response = new
+        {
+            id = trf.Id,
+            slug = trf.Id,
+            title = trf.Title,
+            route = trf.Route,
+            city = trf.City,
+            country = trf.Country,
+            transferType = trf.TransferType,
+            from = trf.From,
+            to = trf.To,
+            pickupShort = pNames.pickupShort,
+            dropShort = pNames.dropShort,
+            routeTitle = $"{pNames.pickupShort} → {pNames.dropShort}",
+            distance = trf.Distance,
+            duration = trf.Duration,
+            distanceKm = trf.DistanceKm,
+            durationMinutes = trf.DurationMinutes,
+            price = selected?.price ?? trf.Price,
+            currency = "INR",
+            meetAndGreet = trf.MeetAndGreet,
+            flightTracking = trf.FlightTracking,
+            freeWaitingMinutes = trf.FreeWaitingMinutes,
+            tollsIncluded = trf.TollsIncluded,
+            driverLanguages = trf.DriverLanguages,
+            rating = trf.Rating,
+            reviewsCount = trf.ReviewsCount,
+            cancellationPolicy = trf.CancellationPolicy,
+            luggageRules = trf.LuggageRules,
+            images = trf.Images ?? new List<string>(),
+            inclusions = trf.Inclusions ?? new List<string>(),
+            exclusions = trf.Exclusions ?? new List<string>(),
+            faqs = trf.Faqs ?? new List<FaqItem>(),
+            reviews = trf.Reviews ?? new List<ModuleReview>(),
+            options = options,
+            selectedOption = selected,
+            selectedVehicleId = selected?.id,
+            howItWorks = new[]
+            {
+                new { step = 1, title = "Book Online", text = "Choose your vehicle class, enter flight or pickup details and get instant confirmation." },
+                new { step = 2, title = "Meet Your Chauffeur", text = "Your driver tracks your schedule, waits with a nameboard at arrival, and assists with bags." },
+                new { step = 3, title = "Enjoy the Journey", text = "Relax in a sanitized air-conditioned vehicle with all tolls and taxes included." }
+            }
+        };
+
+        return Ok(response);
     }
 
     [HttpGet("{id}/quote")]
