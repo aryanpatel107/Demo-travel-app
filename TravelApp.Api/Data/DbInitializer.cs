@@ -387,6 +387,30 @@ BEGIN
     IF COL_LENGTH('RestaurantItems', 'Currency') IS NULL
         ALTER TABLE [RestaurantItems] ADD [Currency] nvarchar(16) NOT NULL DEFAULT 'INR';
 END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'TransferVehicleMedias')
+BEGIN
+    IF COL_LENGTH('TransferVehicleMedias', 'IsActive') IS NULL
+        ALTER TABLE [TransferVehicleMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'TourMedias')
+BEGIN
+    IF COL_LENGTH('TourMedias', 'IsActive') IS NULL
+        ALTER TABLE [TourMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'HotelMedias')
+BEGIN
+    IF COL_LENGTH('HotelMedias', 'IsActive') IS NULL
+        ALTER TABLE [HotelMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
+END
+
+IF EXISTS (SELECT * FROM sys.tables WHERE name = 'PackageMedias')
+BEGIN
+    IF COL_LENGTH('PackageMedias', 'IsActive') IS NULL
+        ALTER TABLE [PackageMedias] ADD [IsActive] bit NOT NULL DEFAULT 1;
+END
 ");
         }
         catch
@@ -577,16 +601,16 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
                 Badge = "Great Value",
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80"
+                    "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80"
                 },
                 Amenities = new List<string> { "Free High-Speed Wi-Fi", "Pure Veg & Jain Meal Support", "Rooftop Swimming Pool", "Fitness Centre & Sauna", "Airport Shuttle Service", "24/7 Front Desk" },
                 Policies = new List<string> { "Valid passport required at check-in", "Tourism Dirham fee payable directly at the hotel", "Non-smoking rooms available" },
                 RoomTypes = new List<RoomType>
                 {
-                    new RoomType { Id = "al-khoory-deluxe", Name = "Deluxe Room", Occupancy = "2 Adults", Bedding = "1 King or 2 Twin Beds", Size = "32 sq.m", PricePerNight = 6800, Currency = "INR", CancellationRule = "Free cancellation up to 48 hrs before check-in", ImageUrl = "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "City View", "Ensuite Marble Bath", "Minibar", "LED TV" } },
+                    new RoomType { Id = "al-khoory-deluxe", Name = "Deluxe Room", Occupancy = "2 Adults", Bedding = "1 King or 2 Twin Beds", Size = "32 sq.m", PricePerNight = 6800, Currency = "INR", CancellationRule = "Free cancellation up to 48 hrs before check-in", ImageUrl = "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "City View", "Ensuite Marble Bath", "Minibar", "LED TV" } },
                     new RoomType { Id = "al-khoory-executive", Name = "Executive Suite", Occupancy = "2 Adults, 2 Children", Bedding = "1 Super King Bed + Sofa Bed", Size = "52 sq.m", PricePerNight = 10500, Currency = "INR", CancellationRule = "Free cancellation up to 48 hrs before check-in", ImageUrl = "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", Amenities = new List<string> { "Living Room Area", "Espresso Machine", "Club Lounge Access" } }
                 },
                 Reviews = new List<ModuleReview>
@@ -1339,7 +1363,18 @@ private static void AddMissingEntities<T>(AppDbContext db, IEnumerable<T> items,
             }
         };
 
-        AddMissingEntities(db, hotels, h => h.Id, existingIds);
+        foreach (var h in hotels)
+        {
+            var existing = db.Hotels.Find(h.Id);
+            if (existing == null)
+            {
+                db.Hotels.Add(h);
+            }
+            else
+            {
+                existing.Images = h.Images;
+            }
+        }
     }
 
         private static void SeedTours(AppDbContext db)
@@ -2768,11 +2803,7 @@ private static void SeedVehicles(AppDbContext db)
         try
         {
             var existingMedia = db.TransferVehicleMedias.ToList();
-            if (existingMedia.Count > 0)
-            {
-                db.TransferVehicleMedias.RemoveRange(existingMedia);
-                db.SaveChanges();
-            }
+            var existingLookup = existingMedia.ToDictionary(m => $"{m.EntityId}_{m.Role}_{m.SortOrder}");
 
             var mediaList = new List<TransferVehicleMedia>
             {
@@ -2890,7 +2921,29 @@ private static void SeedVehicles(AppDbContext db)
                 new TransferVehicleMedia { EntityId = "trf-singapore-changi-hotel", Module = "TRANSFER", Role = "gallery", SortOrder = 4, Url = "/images/transfers/trf-singapore-changi-hotel/5-route.jpg", Alt = "East Coast Parkway Marina Bay Route", Subject = "Route City" }
             };
 
-            db.TransferVehicleMedias.AddRange(mediaList);
+            foreach (var item in mediaList)
+            {
+                var key = $"{item.EntityId}_{item.Role}_{item.SortOrder}";
+                if (existingLookup.TryGetValue(key, out var existing))
+                {
+                    existing.Url = item.Url;
+                    existing.Alt = item.Alt;
+                    existing.Subject = item.Subject;
+                    existing.IsActive = true;
+                    existingLookup.Remove(key);
+                }
+                else
+                {
+                    item.IsActive = true;
+                    db.TransferVehicleMedias.Add(item);
+                }
+            }
+
+            // In accordance with Rule 2: Replaced or obsolete images are set isActive = false, never deleted
+            foreach (var unused in existingLookup.Values)
+            {
+                unused.IsActive = false;
+            }
             db.SaveChanges();
         }
         catch { }
@@ -3935,7 +3988,7 @@ private static void SeedVehicles(AppDbContext db)
                 Phone = "+971 4 388 5711",
                 Rating = 4.9,
                 ReviewsCount = 420,
-                Images = new List<string> { "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=1200&q=80" },
                 MenuHighlights = new List<string> { "Unlimited Grand Royal Thali served in bronze katoris", "Daily changing menu with Dal Baati Churma, Gujarati Kadi, and Khichdi", "100% No Onion, No Garlic, No Root vegetables Jain counter", "Freshly baked Phulkas and hot Jalebi with Rabdi" },
                 Features = new List<string> { "100% Pure Vegetarian", "Strict Jain Separation", "Free Valet Parking", "Family Seating & Kids Highchairs" },
                 Reviews = new List<ModuleReview>
@@ -3981,7 +4034,7 @@ private static void SeedVehicles(AppDbContext db)
                 Phone = "+971 4 396 0663",
                 Rating = 4.8,
                 ReviewsCount = 350,
-                Images = new List<string> { "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=1200&q=80" },
                 MenuHighlights = new List<string> { "Pani Puri with Mineral Water", "Sindhi Kadi Chawal", "Chole Bhature", "Sev Puri", "Kulfi Falooda" },
                 Features = new List<string> { "Pure Vegetarian", "Custom Jain Preparations", "Outdoor Seating Facing Creek", "Takeaway & Delivery" },
                 Reviews = new List<ModuleReview>
@@ -4027,7 +4080,7 @@ private static void SeedVehicles(AppDbContext db)
                 Phone = "+971 4 396 7080",
                 Rating = 4.8,
                 ReviewsCount = 410,
-                Images = new List<string> { "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80" },
+                Images = new List<string> { "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=1200&q=80", "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=1200&q=80" },
                 MenuHighlights = new List<string> { "Jain Special Pav Bhaji (Made with banana and tomato)", "Crisp Masala Dosa with Sambar", "Veg Triple Schezwan Fried Rice", "Falooda" },
                 Features = new List<string> { "Pure Veg", "Quick Service", "Breakfast Special Idli/Vada", "Jain Friendly" },
                 Reviews = new List<ModuleReview>
@@ -4282,8 +4335,18 @@ private static void SeedVehicles(AppDbContext db)
             }
         };
 
-        var existingRestaurantIds = new HashSet<string>(db.RestaurantItems.AsNoTracking().Select(r => r.Id), StringComparer.OrdinalIgnoreCase);
-        AddMissingEntities(db, restaurants, r => r.Id, existingRestaurantIds);
+        foreach (var r in restaurants)
+        {
+            var existing = db.RestaurantItems.Find(r.Id);
+            if (existing == null)
+            {
+                db.RestaurantItems.Add(r);
+            }
+            else
+            {
+                existing.Images = r.Images;
+            }
+        }
     }
 
     private static void SeedFlightOffers(AppDbContext db)
@@ -5246,7 +5309,7 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 21,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=80",
+                    "/images/vehicles/sedan/exterior-sedan-dzire.jpg",
                     "https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
@@ -5289,7 +5352,7 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 21,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "/images/vehicles/ertiga/exterior-mpv-ertiga.jpg",
                     "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
@@ -5331,7 +5394,7 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 21,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1508974239320-0a029497e820?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=80"
@@ -5369,7 +5432,7 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 21,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
+                    "/images/vehicles/innova-crysta/exterior-suv-innova.jpg",
                     "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=1200&q=80"
@@ -5407,7 +5470,7 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 23,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80",
+                    "/images/vehicles/innova-hycross/exterior-mpv-hycross.jpg",
                     "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1563720223523-491ff04651de?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
@@ -5483,10 +5546,10 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 22,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
                 },
                 Features = new List<string> { "Soul Red Crystal Finish", "Bose 10-Speaker Surround Sound", "G-Vectoring Control Plus", "Power Tailgate with Hands-Free Kick" },
                 Inclusions = new List<string> { "Comprehensive Insurance", "Hotel or Airport Handover", "Unlimited Kilometers" },
@@ -5639,10 +5702,10 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 23,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
                 },
                 Features = new List<string> { "Legender Aerodynamic Styling", "JBL 11-Speaker Audio", "Dual Zone Auto AC", "Downhill Assist & Differential Lock" },
                 Inclusions = new List<string> { "Zero-Dep Insurance", "24x7 Breakdown Coverage", "State Permit Assistance" },
@@ -5677,10 +5740,10 @@ private static void SeedVehicles(AppDbContext db)
                 MinimumAge = 25,
                 Images = new List<string>
                 {
-                    "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
                     "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80"
+                    "https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80",
+                    "https://images.unsplash.com/photo-1550355291-bbee04a92027?auto=format&fit=crop&w=1200&q=80"
                 },
                 Features = new List<string> { "Bose Premium Audio", "Integrated Center Armrest Cool Box", "Pre-installed Salik Toll Tag", "360 Around View Monitor" },
                 Inclusions = new List<string> { "Comprehensive UAE Insurance", "Free Hotel Delivery in Dubai", "24/7 Road Assistance" },

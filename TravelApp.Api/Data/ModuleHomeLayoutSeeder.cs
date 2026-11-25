@@ -1349,7 +1349,7 @@ public static class ModuleHomeLayoutSeeder
                 Module = "HOTEL",
                 Title = "Luxury Bali Pool Villas: Up to 30% Off Exclusive Rates",
                 Href = "/hotels?destination=Bali",
-                ImageUrl = "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1200&q=80",
+                ImageUrl = "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80",
                 Order = 1
             },
             new()
@@ -1450,11 +1450,20 @@ public static class ModuleHomeLayoutSeeder
             },
             new()
             {
+                Id = "ban-pkg-builder",
+                Module = "PACKAGE",
+                Title = "Build Your Perfect Custom Holiday Escape",
+                Href = "/packages",
+                ImageUrl = "/images/packages/pkg-dubai-grand-delight/main.jpg",
+                Order = 4
+            },
+            new()
+            {
                 Id = "ban-trf-fleet",
                 Module = "TRANSFER",
                 Title = "Executive Chauffeur Fleet for Events & Weddings",
                 Href = "/transfers",
-                ImageUrl = "/placeholders/transfer.svg",
+                ImageUrl = "/images/vehicles/luxury/exterior-luxury-mercedes.jpg",
                 Order = 1
             },
 
