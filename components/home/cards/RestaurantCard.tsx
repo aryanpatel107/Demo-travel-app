@@ -4,8 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { RestaurantItem } from "@/types/module-home.types";
-import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface RestaurantCardProps {
   item: RestaurantItem;
@@ -16,11 +17,14 @@ export default function RestaurantCard({
   item,
   resolvedPrimary = "#0284c7",
 }: RestaurantCardProps) {
+  const { formatPrice, t } = useLocalization();
   const imageUrl = item.images?.[0] || "";
   const title = item.name || item.title || "";
   const address = item.address || [item.city, item.country].filter(Boolean).join(", ") || "City Center";
   const onReq = isPriceOnRequest(item.price);
-  const priceDisplay = formatPrice(item.price, item.currency || "INR");
+  const priceDisplay = onReq
+    ? t("label.priceOnRequest", "Price on request")
+    : formatPrice(item.price!, item.currency || "INR");
 
   // Cuisine chips (max 2 short tags)
   const rawCuisine = item.cuisine || "";
@@ -121,15 +125,15 @@ export default function RestaurantCard({
       <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto bg-slate-50/50">
         <div>
           <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-            {onReq ? "Inquire" : "From"}
+            {onReq ? t("label.inquire", "Inquire") : t("label.from", "From")}
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-extrabold text-sm sm:text-base text-slate-900">
-              {onReq ? "Price on request" : priceDisplay}
+              {onReq ? t("label.priceOnRequest", "Price on request") : priceDisplay}
             </span>
             {!onReq && (
               <span className="text-[11px] text-slate-500 font-medium">
-                per person
+                {t("label.perPerson", "per person")}
               </span>
             )}
           </div>
@@ -140,7 +144,7 @@ export default function RestaurantCard({
           className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          {onReq ? "Enquire" : "View Menu"}
+          {onReq ? t("action.enquire", "Enquire") : t("action.viewMenu", "View Menu")}
         </Link>
       </div>
     </div>

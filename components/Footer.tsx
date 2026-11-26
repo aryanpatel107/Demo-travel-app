@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { getResolvedFooterLinks } from "@/types/remoteConfig";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export default function Footer() {
   const {
@@ -18,6 +19,7 @@ export default function Footer() {
   } = useAppConfig();
 
   const pathname = usePathname();
+  const { t } = useLocalization();
   const brandName = branding.name?.trim() || config.name?.trim() || "Tripgoasia";
   const normalizedBrand = brandName.toLowerCase();
   const isTechnoheaven =
@@ -71,18 +73,18 @@ export default function Footer() {
     const trustHighlights = [
       {
         icon: "/gujju-footer/no-booking-fees.svg",
-        title: "No Booking Fees",
-        description: "We charge 0% booking fee or hidden charges when you make a reservation with us.",
+        title: t("footer.noBookingFees", "No Booking Fees"),
+        description: t("footer.noBookingFeesDesc", "We charge 0% booking fee or hidden charges when you make a reservation with us."),
       },
       {
         icon: "/gujju-footer/best-price-guarantee.svg",
-        title: "Best Price Guarantee",
-        description: "Found a better price elsewhere for the same trip? Send us the quote and we'll match it!",
+        title: t("footer.bestPrice", "Best Price Guarantee"),
+        description: t("footer.bestPriceDesc", "Found a better price elsewhere for the same trip? Send us the quote and we'll match it!"),
       },
       {
         icon: "/gujju-footer/happy-customers.svg",
-        title: "1000+ Happy Customers",
-        description: "Thousands of verified reviews and rating from happy customers who used our travel services.",
+        title: t("footer.happyCustomers", "1000+ Happy Customers"),
+        description: t("footer.happyCustomersDesc", "Thousands of verified reviews and rating from happy customers who used our travel services."),
       },
     ];
 
@@ -116,7 +118,7 @@ export default function Footer() {
           <div className="flex flex-wrap justify-between gap-8 lg:gap-4">
             {/* Column 1: Resources */}
             <div className="flex flex-col gap-1 w-full sm:w-[45%] lg:w-[22%] text-[#1a1a1a] dark:text-white z-[1]">
-              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">Resources</h3>
+              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">{t("footer.resources", "Resources")}</h3>
               <ul className="mt-3 flex flex-wrap gap-2 sm:flex-col sm:gap-2.5">
                 {resourcesLinks.map((item) => (
                   <li key={item.label}>
@@ -144,7 +146,7 @@ export default function Footer() {
 
             {/* Column 2: Quick Links */}
             <div className="flex flex-col gap-1 w-full sm:w-[45%] lg:w-[22%] text-[#1a1a1a] dark:text-white z-[1]">
-              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">Quick Links</h3>
+              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">{t("footer.quickLinks", "Quick Links")}</h3>
               <ul className="mt-3 flex flex-wrap gap-2 sm:flex-col sm:gap-2.5">
                 {quickLinks.map((item) => (
                   <li key={item.label}>
@@ -190,7 +192,7 @@ export default function Footer() {
 
             {/* Column 4: Connect with Us */}
             <div className="flex flex-col gap-1 w-full sm:w-[45%] lg:w-[20%] text-[#1a1a1a] dark:text-white z-[1]">
-              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">Connect with Us</h3>
+              <h3 className="text-base font-semibold sm:text-xl text-neutral-900 dark:text-white">{t("footer.connect", "Connect with Us")}</h3>
               <ul className="mt-3 flex flex-wrap sm:flex-col gap-3">
                 {socialLinks.map((s) => (
                   <li key={s.name}>
@@ -216,11 +218,11 @@ export default function Footer() {
         <div className="relative bg-[#f0f0f0] pb-14 dark:bg-neutral-800 md:pb-0">
           <div className="border-t border-gray-200 dark:border-neutral-700 flex flex-wrap items-center justify-between gap-4 px-4 py-4 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 lg:container mx-auto">
             <div className="gap-2">
-              <p>© 2026 gujjutours. All Rights Reserved</p>
+              <p>© 2026 gujjutours. {t("footer.rights", "All Rights Reserved")}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-4"></div>
             <div>
-              Design and Developed by
+              {t("footer.developedBy", "Design and Developed by")}
               <a
                 className="mx-1 text-[#2882c5] hover:underline font-medium"
                 target="_blank"
@@ -249,7 +251,7 @@ export default function Footer() {
                 className="h-full w-full object-contain"
               />
             </div>
-            <span className="text-sm font-semibold whitespace-nowrap">Chat with us</span>
+            <span className="text-sm font-semibold whitespace-nowrap">{t("footer.chatWhatsApp", "Chat with us")}</span>
             <span className="absolute -z-10 h-10 w-10 animate-ping rounded-full bg-green-400 opacity-20 left-1 top-1"></span>
           </a>
         </div>

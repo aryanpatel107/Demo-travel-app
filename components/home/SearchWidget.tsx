@@ -15,6 +15,7 @@ import {
 } from "@/components/search";
 import { today, addDays } from "@/lib/dates";
 import TransferSearchWidget from "./TransferSearchWidget";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface SearchWidgetProps {
   fields: SearchField[];
@@ -77,6 +78,7 @@ function HotelSearchWidget({
   resolvedPrimary?: string;
   initialValues?: Record<string, unknown>;
 }) {
+  const { translateText, t } = useLocalization();
   const { formState, setFieldValue, errors, clearFieldError, submit } =
     useSearchForm({
       fields,
@@ -98,13 +100,13 @@ function HotelSearchWidget({
   const starsField = fields.find((f) => f.key === "stars");
   const typesField = fields.find((f) => f.key === "types");
 
-  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, "HOTEL", "Search");
+  const resolvedCtaLabel = translateText(resolveSubmitLabel(submitLabel, "HOTEL", "Search"));
 
   return (
     <div
       data-search-widget="true"
       data-search-module="HOTEL"
-      className="w-full bg-white px-[var(--shell-pad,16px)] pt-[6px] pb-3 text-slate-900"
+      className="w-full bg-white dark:bg-slate-900 px-[var(--shell-pad,16px)] pt-[6px] pb-3 text-slate-900 dark:text-slate-100"
     >
       <form onSubmit={submit} className="space-y-2">
         {/* Main Search Row: Grid (Destination 1.4fr, Others 1fr, Search CTA auto) */}
@@ -113,9 +115,9 @@ function HotelSearchWidget({
           <div className="min-w-0">
             <AutocompleteField
               id="hotel-search-destination"
-              label={destField?.label || "Destinations"}
-              placeholder="Destinations"
-              caption={destField?.placeholder || "Where are you going?"}
+              label={translateText(destField?.label || "Destinations")}
+              placeholder={t("field.destination", "Destinations")}
+              caption={translateText(destField?.placeholder || "Where are you going?")}
               value={formState.destination?.name || ""}
               selectedId={formState.destination?.id}
               dataSource={
@@ -134,7 +136,7 @@ function HotelSearchWidget({
           <div className="min-w-0">
             <NationalitySelect
               id="hotel-search-nationality"
-              label={natField?.label || "Nationality"}
+              label={translateText(natField?.label || "Nationality")}
               hideInnerLabel={true}
               value={formState.nationality}
               dataSource={natField?.dataSource || "/api/countries"}
@@ -149,7 +151,7 @@ function HotelSearchWidget({
           <div className="min-w-0">
             <DateRangePicker
               id="hotel-search-dates"
-              label={datesField?.label || "Dates"}
+              label={translateText(datesField?.label || "Dates")}
               hideInnerLabel={true}
               startIso={formState.checkIn}
               endIso={formState.checkOut}
@@ -168,7 +170,7 @@ function HotelSearchWidget({
           <div className="min-w-0">
             <OccupancyPopover
               id="hotel-search-occupancy"
-              label={occField?.label || "Guests & Rooms"}
+              label={translateText(occField?.label || "Guests & Rooms")}
               hideInnerLabel={true}
               value={formState.occupancy}
               rules={occField?.rules ?? undefined}
@@ -179,7 +181,7 @@ function HotelSearchWidget({
           </div>
 
           {/* 5. Search Button: Same height 52px, primary, text only */}
-          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
+          <div className="sticky bottom-0 z-10 bg-white dark:bg-slate-900 md:static pt-1 md:pt-0">
             <button
               type="submit"
               data-submit-label={resolvedCtaLabel}
@@ -261,6 +263,7 @@ function PackageSearchWidget({
 }) {
   const router = useRouter();
   const formUid = useId();
+  const { translateText } = useLocalization();
 
   const destField = fields.find((f) => f.key === "destination");
   const dateField = fields.find(
@@ -352,7 +355,7 @@ function PackageSearchWidget({
     }
   }, [nightsField?.dataSource]);
 
-  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, "PACKAGE", "Search");
+  const resolvedCtaLabel = translateText(resolveSubmitLabel(submitLabel, "PACKAGE", "Search"));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -498,6 +501,7 @@ function GenericSearchWidget({
 }: SearchWidgetProps) {
   const router = useRouter();
   const formUid = useId();
+  const { translateText } = useLocalization();
   const autocompleteAbortRef = useRef<AbortController | null>(null);
 
   // Cancel any inflight autocomplete request when module changes or on unmount
@@ -509,7 +513,7 @@ function GenericSearchWidget({
     };
   }, [module]);
 
-  const resolvedCtaLabel = resolveSubmitLabel(submitLabel, module, "Search Experiences");
+  const resolvedCtaLabel = translateText(resolveSubmitLabel(submitLabel, module, "Search Experiences"));
 
   // Initialize form state from defaultRule or initialValues for other modules
   const [formValues, setFormValues] = useState<Record<string, unknown>>(() => {
@@ -532,9 +536,9 @@ function GenericSearchWidget({
           initial[f.key] = Array.isArray(initialValues[f.key])
             ? initialValues[f.key]
             : String(initialValues[f.key])
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean);
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
         } else {
           initial[f.key] = f.defaultRule ? [f.defaultRule] : [];
         }
@@ -708,15 +712,14 @@ function GenericSearchWidget({
     >
       <form onSubmit={handleSubmit} className="space-y-2">
         <div
-          className={`grid grid-cols-1 ${
-            nonChipsFields.length === 1
-              ? "md:grid-cols-[1fr_auto]"
-              : module === "CRUISE"
+          className={`grid grid-cols-1 ${nonChipsFields.length === 1
+            ? "md:grid-cols-[1fr_auto]"
+            : module === "CRUISE"
               ? "md:grid-cols-[1.4fr_1fr_1fr_auto]"
               : module === "FLIGHT"
-              ? "md:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_auto]"
-              : "md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))_auto]"
-          } gap-2.5 items-center`}
+                ? "md:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_auto]"
+                : "md:grid-cols-[repeat(auto-fit,minmax(180px,1fr))_auto]"
+            } gap-2.5 items-center`}
         >
           {nonChipsFields.map((field) => {
             const fieldId = `${formUid}-${field.key}`;
@@ -753,11 +756,11 @@ function GenericSearchWidget({
                           id={fieldId}
                           type="text"
                           required={field.required}
-                          placeholder={field.placeholder || "Start typing..."}
+                          placeholder={translateText(field.placeholder || "Start typing...")}
                           value={String(
                             formValues[field.key] ||
-                              autocompleteQuery[field.key] ||
-                              ""
+                            autocompleteQuery[field.key] ||
+                            ""
                           )}
                           onChange={(e) =>
                             handleAutocompleteInput(field, e.target.value)
@@ -767,10 +770,10 @@ function GenericSearchWidget({
                               setActiveDropdown(field.key);
                             }
                           }}
-                          className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 placeholder:text-neutral-500 placeholder:font-normal focus:outline-none truncate"
+                          className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 dark:text-slate-100 placeholder:text-neutral-500 dark:placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
                         />
-                        <span className="text-[11px] text-neutral-500 leading-tight truncate">
-                          {field.label}
+                        <span className="text-[11px] text-neutral-500 dark:text-slate-400 leading-tight truncate">
+                          {translateText(field.label)}
                         </span>
                       </div>
                       {field.swapWith && (
@@ -963,7 +966,7 @@ function GenericSearchWidget({
           })}
 
           {/* Submit Button: same height 52px, primary, text only */}
-          <div className="sticky bottom-0 z-10 bg-white md:static pt-1 md:pt-0">
+          <div className="sticky bottom-0 z-10 bg-white dark:bg-slate-900 md:static pt-1 md:pt-0">
             <button
               type="submit"
               data-submit-label={resolvedCtaLabel}
@@ -1012,11 +1015,10 @@ function GenericSearchWidget({
                               : [...currentChips, opt.value];
                             handleFieldChange(field.key, next);
                           }}
-                          className={`h-7 text-xs font-semibold px-2.5 rounded-[8px] border transition-all cursor-pointer ${
-                            isSelected
-                              ? "bg-sky-600 text-white border-sky-600 shadow-2xs font-bold"
-                              : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50"
-                          }`}
+                          className={`h-7 text-xs font-semibold px-2.5 rounded-[8px] border transition-all cursor-pointer ${isSelected
+                            ? "bg-sky-600 text-white border-sky-600 shadow-2xs font-bold"
+                            : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50"
+                            }`}
                         >
                           {opt.label}
                         </button>

@@ -104,6 +104,81 @@ const DICTIONARY: Record<LanguageCode, Record<string, string>> = {
     "status.tableReserved": "Table Reserved",
     "status.applicationSubmitted": "Application Submitted",
     "status.pendingPayment": "Pending Payment",
+    // Cards, Pricing & Common CTAs
+    "label.from": "From",
+    "label.inquire": "Inquire",
+    "label.startsFrom": "Starts From",
+    "label.fare": "Fare",
+    "label.priceOnRequest": "Price on request",
+    "label.govtServiceFee": "Govt & Service Fee",
+    "label.processing": "Processing",
+    "label.perNight": "per night",
+    "label.person": "person",
+    "label.perPerson": "per person",
+    "label.day": "day",
+    "label.vehicle": "vehicle",
+    "label.seats": "Seats",
+    "label.luggage": "Luggage",
+    "label.bags": "Bags",
+    "label.night": "night",
+    "label.nights": "nights",
+    "label.dayCruise": "Day Cruise",
+    "label.yearRound": "Year-round",
+    "label.nextSailing": "Next sailing",
+    "label.flightsFrom": "Flights from",
+    "label.relatedSearches": "Related Searches",
+    "label.more": "More",
+    "label.allRoutes": "All Routes",
+    "label.rooms": "Rooms",
+    "label.adults": "Adults",
+    "label.children": "Children",
+    "label.selectDate": "Select date",
+    "label.selectNationality": "Select Nationality",
+    "label.occupancyUnits": "Occupancy & Units",
+    "label.oneWay": "One Way",
+    "label.roundTrip": "Round Trip",
+    "label.done": "Done",
+    "action.viewAll": "View All",
+    "action.viewDetails": "View Details",
+    "action.viewSailing": "View Sailing",
+    "action.viewMenu": "View Menu",
+    "action.viewPackage": "View Package",
+    "action.bookFlight": "Book Flight",
+    "action.bookTransfer": "Book Transfer",
+    "action.applyNow": "Apply Now",
+    "action.enquire": "Enquire",
+    "action.checkVisa": "Check Visa",
+    "action.findRestaurants": "Find Restaurants",
+    "action.searchCruises": "Search Cruises",
+    "action.buildPackage": "Build Custom Package",
+    "action.searchExperiences": "Search Experiences",
+    "field.whereGoing": "Where are you going?",
+    "field.cityAirportLandmark": "City, Airport or Landmark",
+    "field.guestsRooms": "Guests & Rooms",
+    "field.passengers": "Passengers",
+    "field.searchDestPlaceholder": "Search cities, attractions, or day tours...",
+    "field.destExperience": "Destination or Experience",
+    // Auth Modal
+    "auth.signInTitle": "Sign in to continue",
+    "auth.createAccount": "Create Account",
+    "auth.signInSubtitle": "Sign in right here without losing your progress",
+    "auth.createSubtitle": "Create your account without leaving this page",
+    "auth.continueGoogle": "Continue with Google",
+    "auth.continueFacebook": "Continue with Facebook",
+    "auth.or": "OR",
+    // Footer
+    "footer.resources": "Resources",
+    "footer.quickLinks": "Quick Links",
+    "footer.connect": "Connect with Us",
+    "footer.noBookingFees": "No Booking Fees",
+    "footer.noBookingFeesDesc": "We charge 0% booking fee or hidden charges when you make a reservation with us.",
+    "footer.bestPrice": "Best Price Guarantee",
+    "footer.bestPriceDesc": "Found a better price elsewhere for the same trip? Send us the quote and we'll match it!",
+    "footer.happyCustomers": "1000+ Happy Customers",
+    "footer.happyCustomersDesc": "Thousands of verified reviews and rating from happy customers who used our travel services.",
+    "footer.rights": "All Rights Reserved",
+    "footer.developedBy": "Design and Developed by",
+    "footer.chatWhatsApp": "Chat with us",
   },
   HI: {
     "nav.hotels": "होटल",
@@ -123,7 +198,7 @@ const DICTIONARY: Record<LanguageCode, Record<string, string>> = {
     "nav.member": "सदस्य",
     "hero.tagline": "अधिक घूमें। कम चिंता करें।",
     "hero.accent": "विश्वास के साथ यात्रा करें",
-    "hero.subtitle": "सर्वश्रेष्ठ होटल दरें, हॉलिडे पैकेज, त्वरित वीज़ा सहायता और 24/7 समर्पित गुजराती सहायता।",
+    "hero.subtitle": "सर्वश्रेष्ठ होटल दरें, हॉलिडे पैकेज, त्वरित वीज़ा सहायता और 24/7 समर्पित सहायता।",
     "action.search": "खोजें",
     "action.searchHotels": "होटल खोजें",
     "action.searchTours": "टूर्स खोजें",
@@ -157,6 +232,78 @@ const DICTIONARY: Record<LanguageCode, Record<string, string>> = {
     "status.tableReserved": "टेबल आरक्षित",
     "status.applicationSubmitted": "आवेदन जमा हुआ",
     "status.pendingPayment": "भुगतान लंबित",
+    "label.from": "शुरुआती कीमत",
+    "label.inquire": "पूछताछ",
+    "label.startsFrom": "शुरुआती किराया",
+    "label.fare": "किराया",
+    "label.priceOnRequest": "अनुरोध पर मूल्य",
+    "label.govtServiceFee": "सरकारी व सेवा शुल्क",
+    "label.processing": "प्रोसेसिंग",
+    "label.perNight": "प्रति रात",
+    "label.person": "व्यक्ति",
+    "label.perPerson": "प्रति व्यक्ति",
+    "label.day": "दिन",
+    "label.vehicle": "वाहन",
+    "label.seats": "सीटें",
+    "label.luggage": "सामान",
+    "label.bags": "बैग",
+    "label.night": "रात",
+    "label.nights": "रातें",
+    "label.dayCruise": "डे क्रूज़",
+    "label.yearRound": "पूरे वर्ष उपलब्ध",
+    "label.nextSailing": "अगली यात्रा",
+    "label.flightsFrom": "उड़ानें यहाँ से:",
+    "label.relatedSearches": "संबंधित खोजें",
+    "label.more": "अधिक",
+    "label.allRoutes": "सभी रूट्स",
+    "label.rooms": "कमरे",
+    "label.adults": "वयस्क",
+    "label.children": "बच्चे",
+    "label.selectDate": "तारीख चुनें",
+    "label.selectNationality": "राष्ट्रीयता चुनें",
+    "label.occupancyUnits": "अतिथि और कमरे",
+    "label.oneWay": "एकतरफा",
+    "label.roundTrip": "राउंड ट्रिप",
+    "label.done": "हो गया",
+    "action.viewAll": "सभी देखें",
+    "action.viewDetails": "विवरण देखें",
+    "action.viewSailing": "सेल देखें",
+    "action.viewMenu": "मेनू देखें",
+    "action.viewPackage": "पैकेज देखें",
+    "action.bookFlight": "फ्लाइट बुक करें",
+    "action.bookTransfer": "ट्रांसफर बुक करें",
+    "action.applyNow": "अभी आवेदन करें",
+    "action.enquire": "पूछताछ करें",
+    "action.checkVisa": "वीज़ा जांचें",
+    "action.findRestaurants": "रेस्तरां खोजें",
+    "action.searchCruises": "क्रूज़ खोजें",
+    "action.buildPackage": "कस्टम पैकेज बनाएं",
+    "action.searchExperiences": "अनुभव खोजें",
+    "field.whereGoing": "आप कहाँ जा रहे हैं?",
+    "field.cityAirportLandmark": "शहर, हवाई अड्डा या स्थान",
+    "field.guestsRooms": "अतिथि और कमरे",
+    "field.passengers": "यात्री",
+    "field.searchDestPlaceholder": "शहर, आकर्षण या डे टूर खोजें...",
+    "field.destExperience": "गंतव्य या अनुभव",
+    "auth.signInTitle": "जारी रखने के लिए साइन इन करें",
+    "auth.createAccount": "खाता बनाएं",
+    "auth.signInSubtitle": "इस पेज को छोड़े बिना साइन इन करें",
+    "auth.createSubtitle": "इस पेज से बाहर जाए बिना अपना खाता बनाएं",
+    "auth.continueGoogle": "Google के साथ जारी रखें",
+    "auth.continueFacebook": "Facebook के साथ जारी रखें",
+    "auth.or": "या",
+    "footer.resources": "संसाधन",
+    "footer.quickLinks": "त्वरित लिंक",
+    "footer.connect": "हमसे जुड़ें",
+    "footer.noBookingFees": "कोई बुकिंग शुल्क नहीं",
+    "footer.noBookingFeesDesc": "हमारे साथ बुकिंग करने पर हम 0% बुकिंग शुल्क या कोई छिपा हुआ शुल्क नहीं लेते।",
+    "footer.bestPrice": "सर्वोत्तम मूल्य गारंटी",
+    "footer.bestPriceDesc": "कहीं और उसी यात्रा के लिए बेहतर कीमत मिली? हमें कोट भेजें और हम उसकी बराबरी करेंगे!",
+    "footer.happyCustomers": "1000+ संतुष्ट ग्राहक",
+    "footer.happyCustomersDesc": "हमारी यात्रा सेवाओं का उपयोग करने वाले संतुष्ट ग्राहकों की हजारों सत्यापित समीक्षाएं।",
+    "footer.rights": "सर्वाधिकार सुरक्षित",
+    "footer.developedBy": "डिज़ाइन और विकसित:",
+    "footer.chatWhatsApp": "व्हाट्सएप पर चैट करें",
   },
   GU: {
     "nav.hotels": "હોટેલ્સ",
@@ -210,6 +357,78 @@ const DICTIONARY: Record<LanguageCode, Record<string, string>> = {
     "status.tableReserved": "ટેબલ રિઝર્વ થયેલ",
     "status.applicationSubmitted": "અરજી સબમિટ થયેલ",
     "status.pendingPayment": "ચુકવણી બાકી",
+    "label.from": "શરૂઆત",
+    "label.inquire": "પૂછપરછ",
+    "label.startsFrom": "શરૂઆતી ભાડું",
+    "label.fare": "ભાડું",
+    "label.priceOnRequest": "વિનંતી પર કિંમત",
+    "label.govtServiceFee": "સરકારી અને સેવા ફી",
+    "label.processing": "પ્રોસેસિંગ",
+    "label.perNight": "પ્રતિ રાત્રિ",
+    "label.person": "વ્યક્તિ",
+    "label.perPerson": "પ્રતિ વ્યક્તિ",
+    "label.day": "દિવસ",
+    "label.vehicle": "વાહન",
+    "label.seats": "સીટ",
+    "label.luggage": "સામાન",
+    "label.bags": "બેગ",
+    "label.night": "રાત્રિ",
+    "label.nights": "રાત્રિ",
+    "label.dayCruise": "ડે ક્રૂઝ",
+    "label.yearRound": "આખું વર્ષ ઉપલબ્ધ",
+    "label.nextSailing": "આગામી સફર",
+    "label.flightsFrom": "ફ્લાઇટ્સ અહીંથી:",
+    "label.relatedSearches": "સંબંધિત શોધો",
+    "label.more": "વધુ",
+    "label.allRoutes": "બધા રૂટ્સ",
+    "label.rooms": "રૂમ",
+    "label.adults": "પુખ્ત",
+    "label.children": "બાળકો",
+    "label.selectDate": "તારીખ પસંદ કરો",
+    "label.selectNationality": "રાષ્ટ્રીયતા પસંદ કરો",
+    "label.occupancyUnits": "મહેમાનો અને રૂમ",
+    "label.oneWay": "વન-વે",
+    "label.roundTrip": "રાઉન્ડ ટ્રિપ",
+    "label.done": "પૂર્ણ",
+    "action.viewAll": "બધું જુઓ",
+    "action.viewDetails": "વિગતો જુઓ",
+    "action.viewSailing": "સેઇલિંગ જુઓ",
+    "action.viewMenu": "મેનૂ જુઓ",
+    "action.viewPackage": "પેકેજ જુઓ",
+    "action.bookFlight": "ફ્લાઇટ બુક કરો",
+    "action.bookTransfer": "ટ્રાન્સફર બુક કરો",
+    "action.applyNow": "હમણાં અરજી કરો",
+    "action.enquire": "પૂછપરછ કરો",
+    "action.checkVisa": "વિઝા તપાસો",
+    "action.findRestaurants": "રેસ્ટોરન્ટ શોધો",
+    "action.searchCruises": "ક્રૂઝ શોધો",
+    "action.buildPackage": "કસ્ટમ પેકેજ બનાવો",
+    "action.searchExperiences": "અનુભવો શોધો",
+    "field.whereGoing": "તમે ક્યાં જઈ રહ્યા છો?",
+    "field.cityAirportLandmark": "શહેર, એરપોર્ટ અથવા સ્થળ",
+    "field.guestsRooms": "મહેમાનો અને રૂમ",
+    "field.passengers": "મુસાફરો",
+    "field.searchDestPlaceholder": "શહેરો, સ્થળો અથવા ડે ટૂર શોધો...",
+    "field.destExperience": "સ્થળ અથવા અનુભવ",
+    "auth.signInTitle": "ચાલુ રાખવા માટે સાઇન ઇન કરો",
+    "auth.createAccount": "એકાઉન્ટ બનાવો",
+    "auth.signInSubtitle": "આ પેજ છોડ્યા વિના અહીં જ સાઇન ઇન કરો",
+    "auth.createSubtitle": "આ પેજ છોડ્યા વિના તમારું એકાઉન્ટ બનાવો",
+    "auth.continueGoogle": "Google સાથે ચાલુ રાખો",
+    "auth.continueFacebook": "Facebook સાથે ચાલુ રાખો",
+    "auth.or": "અથવા",
+    "footer.resources": "સંસાધનો",
+    "footer.quickLinks": "ઝડપી લિંક્સ",
+    "footer.connect": "અમારી સાથે જોડાઓ",
+    "footer.noBookingFees": "કોઈ બુકિંગ ફી નથી",
+    "footer.noBookingFeesDesc": "અમારી સાથે બુકિંગ કરતી વખતે અમે 0% બુકિંગ ફી કે કોઈ છુપાયેલો ચાર્જ લેતા નથી.",
+    "footer.bestPrice": "શ્રેષ્ઠ કિંમતની ખાતરી",
+    "footer.bestPriceDesc": "શું તમને આ જ ટ્રિપ માટે બીજે ક્યાંય સસ્તી કિંમત મળી? અમને ક્વોટ મોકલો અને અમે મેચ કરીશું!",
+    "footer.happyCustomers": "૧૦૦૦+ ખુશ ગ્રાહકો",
+    "footer.happyCustomersDesc": "અમારી ટ્રાવેલ સેવાઓનો ઉપયોગ કરનાર ખુશ ગ્રાહકોની હજારો ચકાસાયેલ સમીક્ષાઓ.",
+    "footer.rights": "સર્વાધિકાર સુરક્ષિત",
+    "footer.developedBy": "ડિઝાઇન અને વિકાસ:",
+    "footer.chatWhatsApp": "WhatsApp પર ચેટ કરો",
   },
   AR: {
     "nav.hotels": "الفنادق",
@@ -263,19 +482,156 @@ const DICTIONARY: Record<LanguageCode, Record<string, string>> = {
     "status.tableReserved": "طاولة محجوزة",
     "status.applicationSubmitted": "تم تقديم الطلب",
     "status.pendingPayment": "في انتظار الدفع",
+    "label.from": "من",
+    "label.inquire": "استفسار",
+    "label.startsFrom": "يبدأ من",
+    "label.fare": "السعر",
+    "label.priceOnRequest": "السعر عند الطلب",
+    "label.govtServiceFee": "الرسوم الحكومية والخدمة",
+    "label.processing": "المعالجة",
+    "label.perNight": "لليلة",
+    "label.person": "شخص",
+    "label.perPerson": "للشخص",
+    "label.day": "يوم",
+    "label.vehicle": "مركبة",
+    "label.seats": "مقاعد",
+    "label.luggage": "أمتعة",
+    "label.bags": "حقائب",
+    "label.night": "ليلة",
+    "label.nights": "ليالٍ",
+    "label.dayCruise": "رحلة نهارية",
+    "label.yearRound": "طوال العام",
+    "label.nextSailing": "الإبحار القادم",
+    "label.flightsFrom": "رحلات من",
+    "label.relatedSearches": "عمليات بحث ذات صلة",
+    "label.more": "المزيد",
+    "label.allRoutes": "جميع المسارات",
+    "label.rooms": "الغرف",
+    "label.adults": "البالغون",
+    "label.children": "الأطفال",
+    "label.selectDate": "اختر التاريخ",
+    "label.selectNationality": "اختر الجنسية",
+    "label.occupancyUnits": "الضيوف والغرف",
+    "label.oneWay": "ذهاب فقط",
+    "label.roundTrip": "ذهاب وعودة",
+    "label.done": "تم",
+    "action.viewAll": "عرض الكل",
+    "action.viewDetails": "عرض التفاصيل",
+    "action.viewSailing": "عرض الرحلة",
+    "action.viewMenu": "عرض القائمة",
+    "action.viewPackage": "عرض الباقة",
+    "action.bookFlight": "احجز الرحلة",
+    "action.bookTransfer": "احجز التوصيل",
+    "action.applyNow": "قدّم الآن",
+    "action.enquire": "استفسر",
+    "action.checkVisa": "فحص التأشيرة",
+    "action.findRestaurants": "ابحث عن مطاعم",
+    "action.searchCruises": "بحث الرحلات البحرية",
+    "action.buildPackage": "صمّم باقتك",
+    "action.searchExperiences": "بحث التجارب",
+    "field.whereGoing": "إلى أين تذهب؟",
+    "field.cityAirportLandmark": "المدينة أو المطار أو المعلم",
+    "field.guestsRooms": "الضيوف والغرف",
+    "field.passengers": "الركاب",
+    "field.searchDestPlaceholder": "ابحث عن المدن أو المعالم أو الجولات...",
+    "field.destExperience": "الوجهة أو التجربة",
+    "auth.signInTitle": "سجّل الدخول للمتابعة",
+    "auth.createAccount": "إنشاء حساب",
+    "auth.signInSubtitle": "سجّل الدخول هنا دون مغادرة الصفحة",
+    "auth.createSubtitle": "أنشئ حسابك دون مغادرة هذه الصفحة",
+    "auth.continueGoogle": "المتابعة عبر Google",
+    "auth.continueFacebook": "المتابعة عبر Facebook",
+    "auth.or": "أو",
+    "footer.resources": "الموارد",
+    "footer.quickLinks": "روابط سريعة",
+    "footer.connect": "تواصل معنا",
+    "footer.noBookingFees": "بدون رسوم حجز",
+    "footer.noBookingFeesDesc": "نحن لا نفرض أي رسوم حجز (0%) أو تكاليف خفية عند إتمام حجزك معنا.",
+    "footer.bestPrice": "ضمان أفضل سعر",
+    "footer.bestPriceDesc": "هل وجدت سعراً أفضل لنفس الرحلة في مكان آخر؟ أرسل لنا العرض وسنطابقه فوراً!",
+    "footer.happyCustomers": "+1000 عميل سعيد",
+    "footer.happyCustomersDesc": "آلاف التقييمات الموثقة من العملاء السعداء بخدمات السفر لدينا.",
+    "footer.rights": "جميع الحقوق محفوظة",
+    "footer.developedBy": "تصميم وتطوير:",
+    "footer.chatWhatsApp": "تحدث معنا",
   },
 };
+
+export function translateDynamicText(lang: LanguageCode, text?: string | null): string {
+  if (!text) return "";
+  if (lang === "EN") return text;
+  const normalized = text.trim();
+  const dict = DICTIONARY[lang] || DICTIONARY.EN;
+  const exactMap: Record<string, string> = {
+    Hotels: dict["nav.hotels"],
+    Hotel: dict["nav.hotels"],
+    Tour: dict["nav.tours"],
+    Tours: dict["nav.tours"],
+    "Tours & Attractions": dict["nav.tours"],
+    "Attractions & Tours": dict["nav.tours"],
+    Package: dict["nav.packages"],
+    Packages: dict["nav.packages"],
+    "Holiday Packages": dict["nav.packages"],
+    Holidays: dict["nav.packages"],
+    Flight: dict["nav.flights"],
+    Flights: dict["nav.flights"],
+    Transfer: dict["nav.transfers"],
+    Transfers: dict["nav.transfers"],
+    "Airport Transfers": dict["nav.transfers"],
+    Visa: dict["nav.visas"],
+    Visas: dict["nav.visas"],
+    Restaurant: dict["nav.restaurants"],
+    Restaurants: dict["nav.restaurants"],
+    BuildPackage: dict["nav.buildPackage"],
+    "Build Custom Package": dict["action.buildPackage"],
+    Cruises: dict["nav.cruises"],
+    Cruise: dict["nav.cruises"],
+    "Car Rental": dict["nav.carRental"],
+    Destinations: dict["field.destination"],
+    Destination: dict["field.destination"],
+    "Destination or Experience": dict["field.destExperience"],
+    "Where are you going?": dict["field.whereGoing"],
+    "Search cities, attractions, or day tours...": dict["field.searchDestPlaceholder"],
+    Nationality: dict["field.nationality"],
+    Dates: dict["field.dates"],
+    "Check-in / Out": dict["field.dates"],
+    "Guests & Rooms": dict["field.guestsRooms"],
+    Guests: dict["field.guests"],
+    Passengers: dict["field.passengers"],
+    Travelers: dict["field.travelers"],
+    "Pick-up Location": dict["field.pickup"],
+    "Drop-off Location": dict["field.dropoff"],
+    From: dict["field.flightFrom"],
+    To: dict["field.flightTo"],
+    Search: dict["action.search"],
+    "Search Hotels": dict["action.searchHotels"],
+    "Search Attractions": dict["action.searchTours"],
+    "Search Holidays": dict["action.searchPackages"],
+    "Search Flights": dict["action.searchFlights"],
+    "Search Transfers": dict["action.searchTransfers"],
+    "Check Visa": dict["action.checkVisa"],
+    "Find Restaurants": dict["action.findRestaurants"],
+    "Search Cruises": dict["action.searchCruises"],
+    "Explore more. Worry less.": dict["hero.tagline"],
+    "Travel With Confidence": dict["hero.accent"],
+    "View All": dict["action.viewAll"],
+    "Related Searches": dict["label.relatedSearches"],
+    "All Routes": dict["label.allRoutes"],
+  };
+  return exactMap[normalized] || text;
+}
 
 interface LocalizationContextValue {
   currency: CurrencyCode;
   currencyConfig: CurrencyConfig;
   setCurrency: (code: CurrencyCode) => void;
-  formatPrice: (amountOrString: number | string, customCurrency?: CurrencyCode) => string;
-  convertPrice: (amountInINR: number, customCurrency?: CurrencyCode) => number;
+  formatPrice: (amountOrString: number | string, sourceCurrencyOrTarget?: string, customTarget?: CurrencyCode) => string;
+  convertPrice: (amount: number, sourceCurrencyOrTarget?: string, customTarget?: CurrencyCode) => number;
   language: LanguageCode;
   languageConfig: LanguageConfig;
   setLanguage: (code: LanguageCode) => void;
   t: (key: string, fallback?: string) => string;
+  translateText: (text?: string | null) => string;
 }
 
 const LocalizationContext = createContext<LocalizationContextValue | null>(null);
@@ -310,6 +666,15 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [isTechnoheaven]);
+
+  // Keep <html lang="..." dir="..."> synchronized dynamically with selected language
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      const cfg = LANGUAGES[language] || LANGUAGES.EN;
+      document.documentElement.lang = cfg.code.toLowerCase();
+      document.documentElement.dir = cfg.direction;
+    }
+  }, [language]);
 
   // Listen to external broadcast events
   useEffect(() => {
@@ -372,8 +737,27 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
     fetch("/api/currency/rates")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        const merged: Record<string, number> = {};
         if (data?.rates && typeof data.rates === "object") {
-          setRatesFromInr((prev) => ({ ...prev, ...data.rates }));
+          for (const [cur, val] of Object.entries(data.rates)) {
+            if (typeof val === "number" && val > 0) {
+              merged[cur.toUpperCase()] = val;
+            }
+          }
+        }
+        // Prefer inverse rate from high-precision X->INR entries when INR->X was DB-rounded to 2 decimals
+        if (Array.isArray(data?.items)) {
+          for (const item of data.items as Array<{ fromCurrency?: string; toCurrency?: string; rate?: number }>) {
+            const from = (item.fromCurrency || "").toUpperCase();
+            const to = (item.toCurrency || "").toUpperCase();
+            const rate = Number(item.rate);
+            if (to === "INR" && from && from !== "INR" && rate > 1) {
+              merged[from] = 1 / rate;
+            }
+          }
+        }
+        if (Object.keys(merged).length > 0) {
+          setRatesFromInr((prev) => ({ ...prev, ...merged }));
         }
       })
       .catch(() => {
@@ -430,7 +814,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
 
       if (typeof amountOrString === "number") {
         const converted = convertPrice(amountOrString, sourceCurrencyOrTarget, targetCur);
-        return `${config.symbol}${converted.toLocaleString()}`;
+        return `${config.symbol}${converted.toLocaleString(targetCur === "INR" ? "en-IN" : "en-US")}`;
       }
 
       if (!amountOrString) return `${config.symbol}0`;
@@ -450,7 +834,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
       if (isNaN(num)) return str;
 
       const converted = convertPrice(num, sourceCurrencyOrTarget, targetCur);
-      return `${config.symbol}${converted.toLocaleString()}${suffix}`;
+      return `${config.symbol}${converted.toLocaleString(targetCur === "INR" ? "en-IN" : "en-US")}${suffix}`;
     },
     [currency, convertPrice]
   );
@@ -460,6 +844,11 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
       const dict = DICTIONARY[language] || DICTIONARY.EN;
       return dict[key] || DICTIONARY.EN[key] || fallback || key;
     },
+    [language]
+  );
+
+  const translateText = useCallback(
+    (text?: string | null): string => translateDynamicText(language, text),
     [language]
   );
 
@@ -474,8 +863,9 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
       languageConfig: LANGUAGES[language] || LANGUAGES.EN,
       setLanguage,
       t,
+      translateText,
     }),
-    [currency, setCurrency, formatPrice, convertPrice, language, setLanguage, t]
+    [currency, setCurrency, formatPrice, convertPrice, language, setLanguage, t, translateText]
   );
 
   return <LocalizationContext.Provider value={value}>{children}</LocalizationContext.Provider>;
@@ -491,13 +881,14 @@ export function useLocalization() {
       setCurrency: () => {},
       formatPrice: (val: number | string) => {
         const num = typeof val === "number" ? val : parseFloat(String(val).replace(/[^\d.]/g, "") || "0");
-        return `₹${(num || 0).toLocaleString()}`;
+        return `₹${(num || 0).toLocaleString("en-IN")}`;
       },
       convertPrice: (val: number) => val,
       language: "EN" as LanguageCode,
       languageConfig: LANGUAGES.EN,
       setLanguage: () => {},
       t: (key: string, fallback?: string) => fallback || key,
+      translateText: (text?: string | null) => text || "",
     };
   }
   return ctx;

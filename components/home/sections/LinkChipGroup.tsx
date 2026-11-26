@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import type { ModuleLinkGroup } from "@/types/module-home.types";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface LinkChipGroupProps {
   items: ModuleLinkGroup[];
@@ -12,6 +13,7 @@ export interface LinkChipGroupProps {
 export default function LinkChipGroup({
   items,
 }: LinkChipGroupProps) {
+  const { translateText, t } = useLocalization();
   if (!items || items.length === 0) return null;
 
   // Deduplicate: a link-chip group id renders once per page
@@ -28,11 +30,11 @@ export default function LinkChipGroup({
   return (
     <div className="space-y-6 pt-4 border-t border-slate-200/80">
       {uniqueItems.map((group, idx) => {
-        const title = group.groupTitle || group.title || "Related Searches";
+        const title = group.groupTitle || group.title || t("label.relatedSearches", "Related Searches");
         return (
           <div key={group.id || idx} className="space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {title}
+              {translateText(title)}
             </h4>
             <div className="flex flex-wrap gap-2">
               {group.links?.map((link, lIdx) => (

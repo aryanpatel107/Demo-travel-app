@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import FieldPopover from "./FieldPopover";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface CountryItem {
   iso: string;
@@ -40,6 +41,7 @@ export default function NationalitySelect({
   const [isLoading, setIsLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useLocalization();
 
   const defaultIso = rules?.defaultNationality || "IN";
   const currentIso = value || defaultIso;
@@ -126,8 +128,8 @@ export default function NationalitySelect({
         >
           {countryName}
         </span>
-        <span className="text-[11px] text-neutral-500 leading-tight truncate">
-          Select Nationality
+        <span className="text-[11px] text-neutral-500 dark:text-slate-400 leading-tight truncate">
+          {t("label.selectNationality", "Select Nationality")}
         </span>
       </div>
     </button>

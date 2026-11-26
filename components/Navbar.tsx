@@ -950,7 +950,7 @@ export default function Navbar() {
               </button>
 
               {langOpen && (
-                <div className="absolute right-0 mt-1 w-36 rounded-xl border border-slate-100 bg-white py-1 text-slate-800 shadow-xl ring-1 ring-black/5 z-50">
+                <div className="absolute right-0 mt-1 w-36 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-slate-800 dark:text-slate-100 shadow-xl ring-1 ring-black/5 z-50">
                   {LANGUAGES.map((l) => (
                     <button
                       key={l.code}
@@ -960,7 +960,7 @@ export default function Navbar() {
                         setLangOpen(false);
                         triggerToast(`Language changed to ${l.label}`, "info");
                       }}
-                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-slate-50 ${language === l.code ? "font-bold bg-slate-50" : ""
+                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 ${language === l.code ? "font-bold bg-slate-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400" : ""
                         }`}
                     >
                       <span>{l.flag}</span>
@@ -1055,16 +1055,16 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setCurrencyOpen(!currencyOpen)}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2 py-1.5 sm:px-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 hover:border-slate-300"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800 px-2 py-1.5 sm:px-2.5 text-xs font-bold text-slate-700 dark:text-slate-100 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer"
                 aria-expanded={currencyOpen}
               >
-                <span className="text-[11px] opacity-70">💵</span>
+                <span className="text-[11px] opacity-80">💵</span>
                 <span>{currency}</span>
-                <span className="text-[9px] text-slate-400">▼</span>
+                <span className="text-[9px] text-slate-400 dark:text-slate-300">▼</span>
               </button>
 
               {currencyOpen && (
-                <div className="absolute right-0 mt-1.5 w-28 rounded-xl border border-slate-100 bg-white py-1 shadow-xl ring-1 ring-black/5 z-50">
+                <div className="absolute right-0 mt-1.5 w-28 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 shadow-xl ring-1 ring-black/5 z-50">
                   {currencyOptions.map((cur) => (
                     <button
                       key={`cur-${cur}`}
@@ -1074,7 +1074,7 @@ export default function Navbar() {
                         setCurrencyOpen(false);
                         triggerToast(`Currency changed to ${cur}`, "info");
                       }}
-                      className={`block w-full px-3 py-1.5 text-left text-xs font-semibold ${currency === cur ? "font-bold bg-slate-50 text-slate-900" : "text-slate-700 hover:bg-slate-50"
+                      className={`block w-full px-3 py-1.5 text-left text-xs font-semibold cursor-pointer ${currency === cur ? "font-bold bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white" : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                         }`}
                     >
                       {cur}
@@ -1186,7 +1186,7 @@ export default function Navbar() {
               ) : (
                 <Link
                   href="/login"
-                  className="flex h-9 items-center justify-center rounded-full border-2 bg-white px-4 sm:px-5 text-xs sm:text-sm font-bold shadow-sm transition-all hover:text-white"
+                  className="flex h-9 items-center justify-center rounded-full border-2 bg-white dark:bg-slate-900 px-4 sm:px-5 text-xs sm:text-sm font-bold shadow-sm transition-all hover:text-white"
                   style={{
                     borderColor: resolvedPrimary,
                     color: resolvedPrimary,
@@ -1196,7 +1196,7 @@ export default function Navbar() {
                     e.currentTarget.style.color = '#ffffff';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#ffffff';
+                    e.currentTarget.style.backgroundColor = '';
                     e.currentTarget.style.color = resolvedPrimary;
                   }}
                 >

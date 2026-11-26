@@ -4,8 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { VehicleItem } from "@/types/module-home.types";
-import { formatPrice } from "./cardUtils";
+import { isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface VehicleClassCardProps {
   item: VehicleItem;
@@ -16,13 +17,16 @@ export default function VehicleClassCard({
   item,
   resolvedPrimary = "#0284c7",
 }: VehicleClassCardProps) {
+  const { formatPrice, t } = useLocalization();
   const imageUrl = item.image || item.imageUrl || "";
   const name = item.name || item.title || "Vehicle";
   const category = item.category || item.type || "Vehicle";
   const seats = item.seats ?? item.passengerCapacity;
   const luggage = item.luggage ?? item.luggageCapacity;
   const price = item.price ?? item.minimumFare ?? item.startingPrice ?? 0;
-  const priceDisplay = formatPrice(price, item.currency || "INR");
+  const priceDisplay = isPriceOnRequest(price)
+    ? t("label.priceOnRequest", "Price on request")
+    : formatPrice(price, item.currency || "INR");
   const resultsHref = `/transfers?category=${encodeURIComponent(category)}`;
 
   return (
@@ -98,9 +102,9 @@ export default function VehicleClassCard({
         {/* 3. "From ₹X / vehicle" */}
         <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
           <div className="text-xs font-semibold text-slate-700">
-            <span className="text-slate-400 font-normal">From </span>
+            <span className="text-slate-400 font-normal">{t("label.from", "From")} </span>
             <span className="text-sm font-black text-slate-900">{priceDisplay}</span>
-            <span className="text-[11px] text-slate-500 font-normal"> / vehicle</span>
+            <span className="text-[11px] text-slate-500 font-normal"> / {t("label.vehicle", "vehicle")}</span>
           </div>
         </div>
       </div>

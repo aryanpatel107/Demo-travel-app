@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import type { ModuleHomeSection } from "@/types/module-home.types";
-import { formatPrice } from "../cards/cardUtils";
+import { isPriceOnRequest } from "../cards/cardUtils";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface RouteGroupDestination {
   destination: string;
@@ -85,6 +86,7 @@ export default function RouteGroupCards({
   items,
   resolvedPrimary = "#0284c7",
 }: RouteGroupCardsProps) {
+  const { formatPrice, t } = useLocalization();
   if (!items || items.length === 0) return null;
 
   return (
@@ -100,7 +102,7 @@ export default function RouteGroupCards({
             <div className="flex items-center gap-2 border-b border-slate-200/80 pb-2">
               <span className="text-lg">🛫</span>
               <h3 className="font-extrabold text-sm sm:text-base text-slate-800">
-                Flights from <span style={{ color: resolvedPrimary }}>{originCity}</span>
+                {t("label.flightsFrom", "Flights from")} <span style={{ color: resolvedPrimary }}>{originCity}</span>
               </h3>
             </div>
 
@@ -108,7 +110,9 @@ export default function RouteGroupCards({
               {destList.map((dest, dIdx) => {
                 const destCity = cleanCityName(dest.destinationCity, dest.destinationAirport || dest.destination);
                 const destIata = extractIata(dest.destinationAirport || dest.destination, destCity);
-                const priceDisplay = formatPrice(dest.startingPrice, dest.currency || "INR");
+                const priceDisplay = isPriceOnRequest(dest.startingPrice)
+                  ? t("label.priceOnRequest", "Price on request")
+                  : formatPrice(dest.startingPrice!, dest.currency || "INR");
                 const airlineStr = dest.airline || (Array.isArray(dest.airlines) && dest.airlines.length > 0 ? dest.airlines.join(" · ") : "");
 
                 const originLabel = originIata ? `${originCity} (${originIata})` : originCity;
@@ -140,7 +144,7 @@ export default function RouteGroupCards({
 
                     <div className="text-right shrink-0">
                       <span className="block text-[9px] uppercase tracking-wider text-slate-400 font-semibold">
-                        From
+                        {t("label.from", "From")}
                       </span>
                       <span
                         className="text-xs sm:text-sm font-extrabold whitespace-nowrap"

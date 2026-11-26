@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import type { FlightItem } from "@/types/module-home.types";
-import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface FlightCardProps {
   item: FlightItem;
@@ -23,11 +24,14 @@ export default function FlightCard({
   resolvedPrimary = "#0284c7",
 }: FlightCardProps) {
   const [logoError, setLogoError] = useState(false);
+  const { formatPrice, t } = useLocalization();
 
   const price = item.price;
   const currency = item.currency || "INR";
   const onReq = isPriceOnRequest(price);
-  const priceDisplay = formatPrice(price, currency);
+  const priceDisplay = onReq
+    ? t("label.priceOnRequest", "Price on request")
+    : formatPrice(price!, currency);
 
   const originCode = extractAirportCode(item.originAirport, item.originCity);
   const destCode = extractAirportCode(item.destinationAirport, item.destinationCity);
@@ -173,7 +177,7 @@ export default function FlightCard({
       <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50">
         <div>
           <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-            {onReq ? "Fare" : "Starts From"}
+            {onReq ? t("label.fare", "Fare") : t("label.startsFrom", "Starts From")}
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-extrabold text-base sm:text-lg text-slate-900">
@@ -181,7 +185,7 @@ export default function FlightCard({
             </span>
             {!onReq && (
               <span className="text-[11px] text-slate-500 font-medium">
-                /person
+                /{t("label.person", "person")}
               </span>
             )}
           </div>
@@ -192,7 +196,7 @@ export default function FlightCard({
           className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity flex items-center gap-1.5 whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          <span>Book Flight</span>
+          <span>{t("action.bookFlight", "Book Flight")}</span>
           <span>→</span>
         </Link>
       </div>

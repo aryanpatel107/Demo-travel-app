@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import FieldPopover from "./FieldPopover";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface OccupancyValue {
   rooms: number;
@@ -37,6 +38,7 @@ export default function OccupancyPopover({
   error,
 }: OccupancyPopoverProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useLocalization();
 
   const maxRooms = rules?.maxRooms ?? 5;
   const maxAdultsPerRoom = rules?.maxAdultsPerRoom ?? 4;
@@ -84,8 +86,8 @@ export default function OccupancyPopover({
 
   // Format summary label: "2 Adults · 1 Child · 1 Room" -> or "2 Guests, 1 Room"
   const totalGuests = value.adults + value.children;
-  const guestLabel = `${totalGuests} ${totalGuests === 1 ? "Guest" : "Guests"}`;
-  const roomLabel = `${value.rooms} ${value.rooms === 1 ? "Room" : "Rooms"}`;
+  const guestLabel = `${totalGuests} ${t("field.guests", totalGuests === 1 ? "Guest" : "Guests")}`;
+  const roomLabel = `${value.rooms} ${t("label.rooms", value.rooms === 1 ? "Room" : "Rooms")}`;
   const summary = `${guestLabel}, ${roomLabel}`;
 
   const trigger = (
@@ -109,8 +111,8 @@ export default function OccupancyPopover({
         <span title={summary} className="truncate text-[14px] font-semibold text-neutral-900">
           {summary}
         </span>
-        <span className="text-[11px] text-neutral-500 leading-tight truncate">
-          Occupancy & Units
+        <span className="text-[11px] text-neutral-500 dark:text-slate-400 leading-tight truncate">
+          {t("label.occupancyUnits", "Occupancy & Units")}
         </span>
       </div>
     </button>

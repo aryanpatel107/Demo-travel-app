@@ -5,6 +5,7 @@ import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import FieldPopover from "./FieldPopover";
 import { toLocalISO, parseLocalISO, today, formatSingleDate } from "@/lib/dates";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface SingleDatePickerProps {
   id?: string;
@@ -28,6 +29,7 @@ export default function SingleDatePicker({
   minDate,
 }: SingleDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { t, translateText } = useLocalization();
   const selectedDate = value ? parseLocalISO(value) : undefined;
   const todayDate = parseLocalISO(today());
   const earliestDate = minDate ? parseLocalISO(minDate) : todayDate;
@@ -42,8 +44,8 @@ export default function SingleDatePicker({
   };
 
   const intlDate = value ? formatSingleDate(value, false) : "";
-  const fullTooltip = value ? formatSingleDate(value, true) : "Select date";
-  const caption = label || "Travel Date";
+  const fullTooltip = value ? formatSingleDate(value, true) : t("label.selectDate", "Select date");
+  const caption = translateText(label || "Travel Date");
 
   const trigger = (
     <button
@@ -66,12 +68,12 @@ export default function SingleDatePicker({
         <span
           title={fullTooltip}
           className={`truncate text-[14px] font-semibold ${
-            value ? "text-neutral-900" : "text-neutral-500 font-normal"
+            value ? "text-neutral-900 dark:text-slate-100" : "text-neutral-500 dark:text-slate-400 font-normal"
           }`}
         >
-          {value ? intlDate : "Select date"}
+          {value ? intlDate : t("label.selectDate", "Select date")}
         </span>
-        <span className="text-[11px] text-neutral-500 leading-tight truncate">
+        <span className="text-[11px] text-neutral-500 dark:text-slate-400 leading-tight truncate">
           {caption}
         </span>
       </div>

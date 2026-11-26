@@ -4,8 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { VehicleItem } from "@/types/module-home.types";
-import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface VehicleCardProps {
   item: VehicleItem;
@@ -16,6 +17,7 @@ export default function VehicleCard({
   item,
   resolvedPrimary = "#0284c7",
 }: VehicleCardProps) {
+  const { formatPrice, t } = useLocalization();
   const imageUrl = item.image || item.imageUrl || item.images?.[0] || "";
   const title = item.name || item.title || "";
   const category = item.category || item.type || "";
@@ -23,8 +25,10 @@ export default function VehicleCard({
   const luggage = item.luggage ?? item.luggageCapacity;
   const price = item.price ?? item.minimumFare ?? item.startingPrice;
   const onReq = isPriceOnRequest(price);
-  const priceDisplay = formatPrice(price, item.currency || "INR");
-  const unit = item.priceUnit || "vehicle";
+  const priceDisplay = onReq
+    ? t("label.priceOnRequest", "Price on request")
+    : formatPrice(price!, item.currency || "INR");
+  const unit = t("label.vehicle", item.priceUnit || "vehicle");
   const detailHref = `/transfers/${encodeURIComponent(item.id || item.name || "transfer")}`;
 
   return (
@@ -111,7 +115,7 @@ export default function VehicleCard({
       <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto bg-slate-50/50">
         <div>
           <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-            {onReq ? "Inquire" : "From"}
+            {onReq ? t("label.inquire", "Inquire") : t("label.from", "From")}
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-extrabold text-sm sm:text-base text-slate-900">
@@ -130,7 +134,7 @@ export default function VehicleCard({
           className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          {onReq ? "Enquire" : "Book Transfer"}
+          {onReq ? t("action.enquire", "Enquire") : t("action.bookTransfer", "Book Transfer")}
         </Link>
       </div>
     </div>

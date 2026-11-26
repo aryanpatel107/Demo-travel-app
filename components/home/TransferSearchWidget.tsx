@@ -11,6 +11,7 @@ import {
   FieldPopover,
 } from "@/components/search";
 import { today, addDays, parseLocalISO } from "@/lib/dates";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface TransferSearchWidgetProps {
   fields: SearchField[];
@@ -35,6 +36,7 @@ export default function TransferSearchWidget({
 }: TransferSearchWidgetProps) {
   const router = useRouter();
   const formUid = useId();
+  const { t, translateText } = useLocalization();
 
   // Find passenger field rules if available
   const passField = fields.find((f) => f.key === "passengers");
@@ -45,7 +47,7 @@ export default function TransferSearchWidget({
     try {
       const parsed = JSON.parse(passField.rulesJson);
       if (typeof parsed.maxPassengers === "number") maxPassengers = parsed.maxPassengers;
-    } catch {}
+    } catch { }
   }
 
   // 1. Trip Type: one-way or round-trip
@@ -221,11 +223,10 @@ export default function TransferSearchWidget({
                   return next;
                 });
               }}
-              className={`px-3.5 py-1.5 rounded-lg transition-all text-xs font-extrabold ${
-                tripType === "oneway"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`px-3.5 py-1.5 rounded-lg transition-all text-xs font-extrabold ${tripType === "oneway"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               One-way Transfer
             </button>
@@ -238,11 +239,10 @@ export default function TransferSearchWidget({
                   setReturnDate(addDays(pickupDate, 2));
                 }
               }}
-              className={`px-3.5 py-1.5 rounded-lg transition-all text-xs font-extrabold ${
-                tripType === "roundtrip"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`px-3.5 py-1.5 rounded-lg transition-all text-xs font-extrabold ${tripType === "roundtrip"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               Round Trip ⇄
             </button>
@@ -399,13 +399,12 @@ export default function TransferSearchWidget({
                   id={`${formUid}-passengers`}
                   onClick={() => setPassengerPopoverOpen(true)}
                   aria-invalid={Boolean(errors.passengers)}
-                  className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${
-                    errors.passengers
-                      ? "border-rose-400 ring-2 ring-rose-200 bg-white"
-                      : passengerPopoverOpen
+                  className={`group flex h-[52px] w-full items-center rounded-[10px] bg-neutral-50 border px-3 py-1.5 text-left transition-all cursor-pointer ${errors.passengers
+                    ? "border-rose-400 ring-2 ring-rose-200 bg-white"
+                    : passengerPopoverOpen
                       ? "border-blue-500 ring-2 ring-blue-100 bg-white"
                       : "border-neutral-200 hover:border-neutral-300"
-                  }`}
+                    }`}
                 >
                   <span className="w-[18px] h-[18px] shrink-0 text-slate-400 mr-2 flex items-center justify-center text-sm">
                     👤
@@ -475,10 +474,10 @@ export default function TransferSearchWidget({
           <div className="md:col-span-1 min-w-0">
             <button
               type="submit"
-              className="w-full h-[52px] rounded-[10px] text-white font-extrabold text-sm shadow-md hover:opacity-95 transition-all flex items-center justify-center px-4"
+              className="w-full h-[52px] rounded-[10px] text-white font-extrabold text-sm shadow-md hover:opacity-95 transition-all flex items-center justify-center px-4 cursor-pointer"
               style={{ backgroundColor: resolvedPrimary }}
             >
-              <span>{submitLabel || "Search"}</span>
+              <span>{translateText(submitLabel || "Search")}</span>
             </button>
           </div>
         </div>

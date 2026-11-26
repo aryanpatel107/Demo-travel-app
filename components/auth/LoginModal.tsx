@@ -10,6 +10,7 @@ import {
   resolveBrandFromConfig,
 } from "@/lib/apiClient";
 import type { AuthUser } from "./AuthProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 function GoogleIcon() {
   return (
@@ -69,6 +70,7 @@ export function LoginModal({
   const [socialModal, setSocialModal] = useState<"google" | "facebook" | null>(null);
   const [error, setError] = useState("");
   const [userNotFound, setUserNotFound] = useState(false);
+  const { t } = useLocalization();
 
   // Reset transient state whenever modal opens
   useEffect(() => {
@@ -104,7 +106,7 @@ export function LoginModal({
       const cachedConfig = getCachedRemoteConfig();
       const resolved = resolveBrandFromConfig(cachedConfig);
       if (resolved) return resolved;
-    } catch {}
+    } catch { }
     return getCachedBrandId() || "wanderly";
   };
 
@@ -264,7 +266,7 @@ export function LoginModal({
         {/* Modal Header */}
         <div className="mb-5 pr-8">
           <h2 id="login-modal-title" className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            {step === "register" ? "Create Account" : "Sign in to continue"}
+            {step === "register" ? t("auth.createAccount", "Create Account") : t("auth.signInTitle", "Sign in to continue")}
           </h2>
           {reason ? (
             <p className="mt-2 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 text-xs font-semibold text-amber-900 flex items-start gap-2">
@@ -274,8 +276,8 @@ export function LoginModal({
           ) : (
             <p className="mt-1.5 text-sm text-slate-500">
               {step === "register"
-                ? "Create your account without leaving this page"
-                : "Sign in right here without losing your progress"}
+                ? t("auth.createSubtitle", "Create your account without leaving this page")
+                : t("auth.signInSubtitle", "Sign in right here without losing your progress")}
             </p>
           )}
         </div>
@@ -298,7 +300,7 @@ export function LoginModal({
                 className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 shadow-xs disabled:opacity-60 cursor-pointer"
               >
                 <GoogleIcon />
-                <span>Continue with Google</span>
+                <span>{t("auth.continueGoogle", "Continue with Google")}</span>
               </button>
 
               <button
@@ -308,14 +310,14 @@ export function LoginModal({
                 className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-all hover:bg-slate-50 hover:border-slate-300 shadow-xs disabled:opacity-60 cursor-pointer"
               >
                 <FacebookIcon />
-                <span>Continue with Facebook</span>
+                <span>{t("auth.continueFacebook", "Continue with Facebook")}</span>
               </button>
             </div>
 
             <div className="relative my-5 text-center">
               <div className="absolute left-0 top-1/2 w-full -translate-y-1/2 border-t border-slate-200" />
               <span className="relative z-10 bg-white px-3 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                OR
+                {t("auth.or", "OR")}
               </span>
             </div>
           </>

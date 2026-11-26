@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import type { ModuleHomeSection } from "@/types/module-home.types";
 import { getSectionComponent } from "./sections";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface SectionProps {
   section: ModuleHomeSection;
@@ -14,6 +15,7 @@ export default function Section({
   section,
   resolvedPrimary = "#0284c7",
 }: SectionProps) {
+  const { t, translateText } = useLocalization();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [items, setItems] = useState<any[] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -193,11 +195,11 @@ export default function Section({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200/60 pb-3">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {section.title}
+              {translateText(section.title)}
             </h2>
             {section.subtitle && (
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                {section.subtitle}
+                {translateText(section.subtitle)}
               </p>
             )}
           </div>
@@ -209,7 +211,7 @@ export default function Section({
               className="text-xs sm:text-sm font-bold inline-flex items-center gap-1 hover:underline shrink-0"
               style={{ color: resolvedPrimary }}
             >
-              <span>View All</span>
+              <span>{t("action.viewAll", "View All")}</span>
               <span>→</span>
             </Link>
           )}

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useTransition } from "react";
 import Link from "next/link";
 import type { ModuleHomeSection } from "@/types/module-home.types";
 import RouteCard from "../cards/RouteCard";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface TransferRouteTab {
   id: string;
@@ -25,6 +26,7 @@ export default function TransferPopularRoutes({
   items: initialData,
   resolvedPrimary = "#0284c7",
 }: TransferPopularRoutesProps) {
+  const { t, translateText } = useLocalization();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rawItems = Array.isArray(initialData)
     ? initialData
@@ -136,11 +138,11 @@ export default function TransferPopularRoutes({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            {section.title || "Popular Routes"}
+            {translateText(section.title || "Popular Routes")}
           </h2>
           {section.subtitle && (
             <p className="mt-1 text-xs sm:text-sm text-slate-500 font-medium">
-              {section.subtitle}
+              {translateText(section.subtitle)}
             </p>
           )}
         </div>
@@ -151,7 +153,7 @@ export default function TransferPopularRoutes({
           className="text-xs sm:text-sm font-extrabold hover:underline flex items-center gap-1 shrink-0"
           style={{ color: resolvedPrimary }}
         >
-          <span>View all {totalCount} routes</span>
+          <span>{t("action.viewAll", "View All")} ({totalCount})</span>
           <span aria-hidden="true">→</span>
         </Link>
       </div>

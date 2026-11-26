@@ -86,7 +86,7 @@ export default function CruiseCard({
 }: CruiseCardProps) {
   const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary = customPrimary || primaryColor || branding?.primaryColor || "#0284c7";
-  const { currency, formatPrice, convertPrice } = useLocalization();
+  const { currency, formatPrice, convertPrice, t } = useLocalization();
 
   if (!item) return null;
 
@@ -98,21 +98,21 @@ export default function CruiseCard({
 
   // 1. ONE duration badge: "Day Cruise" only when nights = 0 or duration type is day; otherwise "N nights"
   const rawNights = item.durationNights ?? item.DurationNights ?? (item as any).duration_nights;
-  let durationBadge = "Day Cruise";
+  let durationBadge = t("label.dayCruise", "Day Cruise");
 
   if (typeof rawNights === "number") {
     if (rawNights === 0) {
-      durationBadge = "Day Cruise";
+      durationBadge = t("label.dayCruise", "Day Cruise");
     } else {
-      durationBadge = `${rawNights} ${rawNights === 1 ? "night" : "nights"}`;
+      durationBadge = `${rawNights} ${rawNights === 1 ? t("label.night", "night") : t("label.nights", "nights")}`;
     }
   } else if (typeof item.duration === "string") {
     const match = item.duration.match(/(\d+)\s*night/i);
     if (match) {
       const n = parseInt(match[1], 10);
-      durationBadge = `${n} ${n === 1 ? "night" : "nights"}`;
+      durationBadge = `${n} ${n === 1 ? t("label.night", "night") : t("label.nights", "nights")}`;
     } else if (item.duration.toLowerCase().includes("day") && !item.duration.toLowerCase().includes("night")) {
-      durationBadge = "Day Cruise";
+      durationBadge = t("label.dayCruise", "Day Cruise");
     } else {
       durationBadge = item.duration;
     }
@@ -123,8 +123,8 @@ export default function CruiseCard({
   const ports: string[] = Array.isArray(rawPorts)
     ? rawPorts.map((p) => String(p).trim()).filter(Boolean)
     : typeof rawPorts === "string"
-    ? rawPorts.split(",").map((p) => p.trim()).filter(Boolean)
-    : [];
+      ? rawPorts.split(",").map((p) => p.trim()).filter(Boolean)
+      : [];
   const visiblePorts = ports.slice(0, 3);
   const remainingPorts = ports.slice(3);
   const remainingTooltip = `Additional ports: ${remainingPorts.join(", ")}`;
@@ -250,20 +250,20 @@ export default function CruiseCard({
           {formattedPrice ? (
             <div className="flex flex-col">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                From
+                {t("label.from", "From")}
               </span>
               <div className="flex items-baseline gap-1">
                 <span className="text-sm sm:text-base font-extrabold text-slate-900">
                   {formattedPrice}
                 </span>
                 <span className="text-[11px] text-slate-500 font-medium">
-                  / person
+                  / {t("label.person", "person")}
                 </span>
               </div>
             </div>
           ) : (
             <span className="text-sm font-extrabold text-slate-900">
-              Price on request
+              {t("label.priceOnRequest", "Price on request")}
             </span>
           )}
         </div>
@@ -273,7 +273,7 @@ export default function CruiseCard({
           className="shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          View Sailing
+          {t("action.viewSailing", "View Sailing")}
         </Link>
       </div>
     </div>

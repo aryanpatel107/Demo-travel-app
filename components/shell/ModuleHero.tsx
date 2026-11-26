@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { normalizeModuleKey } from "@/lib/navigation";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface ModuleHeroScene {
   videoUrl?: string;
@@ -92,6 +93,7 @@ interface HeroLayer {
 }
 
 export function ModuleHero({ module, compact = false }: ModuleHeroProps) {
+  const { t } = useLocalization();
   const norm = normalizeModuleKey(module) || "HOTEL";
   const [activeLayer, setActiveLayer] = useState<HeroLayer>(() => ({
     module: norm,
@@ -224,10 +226,10 @@ export function ModuleHero({ module, compact = false }: ModuleHeroProps) {
         {!compact && !isHotel && (
           <div className="mb-2">
             <h1 className="font-black tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-2xl sm:text-3xl md:text-4xl text-left">
-              {activeLayer.scene.title || "Explore more. Worry less."}
+              {t("hero.tagline", activeLayer.scene.title || "Explore more. Worry less.")}
             </h1>
             <p className="mt-1 sm:mt-1.5 font-black text-[#f59e0b] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] text-xl sm:text-2xl md:text-3xl text-left">
-              {activeLayer.scene.accent || "Travel With Confidence"}
+              {t("hero.accent", activeLayer.scene.accent || "Travel With Confidence")}
             </p>
           </div>
         )}

@@ -4,9 +4,10 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { RouteItem } from "@/types/module-home.types";
-import { formatPrice } from "./cardUtils";
+import { isPriceOnRequest } from "./cardUtils";
 import FlightCard from "./FlightCard";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface RouteCardProps {
   item: RouteItem;
@@ -17,6 +18,7 @@ export default function RouteCard({
   item,
   resolvedPrimary = "#0284c7",
 }: RouteCardProps) {
+  const { formatPrice, t } = useLocalization();
   // Defensive guard: if a flight item is passed, delegate to FlightCard
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyItem = item as any;
@@ -47,7 +49,9 @@ export default function RouteCard({
   const effectivePrice =
     anyItem.fromPrice ?? (item.price && item.price > 0 ? item.price : vehiclePrice?.price ?? 0);
   const effectiveCurrency = item.currency || vehiclePrice?.currency || "INR";
-  const priceDisplay = formatPrice(effectivePrice, effectiveCurrency);
+  const priceDisplay = isPriceOnRequest(effectivePrice)
+    ? t("label.priceOnRequest", "Price on request")
+    : formatPrice(effectivePrice, effectiveCurrency);
 
   // Distance & Duration: "distance · duration"
   const distStr = item.distance || (item.distanceKm ? `${item.distanceKm} km` : "");
@@ -185,7 +189,7 @@ export default function RouteCard({
         {/* 3. "From ₹X" (No CTA button) */}
         <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between">
           <div className="text-xs font-semibold text-slate-700">
-            <span className="text-slate-400 font-normal">From </span>
+            <span className="text-slate-400 font-normal">{t("label.from", "From")} </span>
             <span className="text-sm font-black text-slate-900">{priceDisplay}</span>
           </div>
         </div>

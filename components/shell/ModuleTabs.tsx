@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 import {
   normalizeModuleKey,
   saveModuleScroll,
@@ -247,6 +248,7 @@ export function ModuleTabs({
 }: ModuleTabsProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t, translateText } = useLocalization();
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -420,7 +422,7 @@ export function ModuleTabs({
         >
           {modules.map((m, index) => {
             const code = (m.serviceCode || m.code || "").toUpperCase();
-            const serviceName = m.serviceName || m.name || "Service";
+            const serviceName = translateText(m.serviceName || m.name || "Service");
             const isActive = normalizedActive === code;
 
             return (
@@ -431,7 +433,7 @@ export function ModuleTabs({
                 className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer snap-start ${
                   isActive
                     ? "border font-semibold shadow-2xs"
-                    : "bg-white border border-neutral-200/90 text-slate-800 hover:bg-neutral-50 shadow-2xs"
+                    : "bg-white dark:bg-slate-800 border border-neutral-200/90 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-700 shadow-2xs"
                 }`}
                 style={
                   isActive
@@ -472,7 +474,7 @@ export function ModuleTabs({
       <div className="w-full flex items-center justify-between gap-2">
         {visibleTabs.map((m, index) => {
           const code = (m.serviceCode || m.code || "").toUpperCase();
-          const serviceName = m.serviceName || m.name || "Service";
+          const serviceName = translateText(m.serviceName || m.name || "Service");
           const isActive = normalizedActive === code;
 
           return (
@@ -483,7 +485,7 @@ export function ModuleTabs({
               className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer ${
                 isActive
                   ? "border font-semibold shadow-2xs"
-                  : "bg-white border border-neutral-200/90 text-slate-800 hover:bg-neutral-50 hover:border-neutral-300 shadow-2xs"
+                  : "bg-white dark:bg-slate-800 border border-neutral-200/90 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-700 hover:border-neutral-300 shadow-2xs"
               }`}
               style={
                 isActive
@@ -510,10 +512,10 @@ export function ModuleTabs({
             <Popover.Trigger asChild>
               <button
                 type="button"
-                className="flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold bg-white border border-neutral-200/90 text-slate-700 hover:bg-neutral-50 hover:text-slate-900 shadow-2xs cursor-pointer select-none"
+                className="flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold bg-white dark:bg-slate-800 border border-neutral-200/90 dark:border-slate-700 text-slate-700 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-700 hover:text-slate-900 shadow-2xs cursor-pointer select-none"
                 aria-label="More modules"
               >
-                <span>More</span>
+                <span>{t("label.more", "More")}</span>
                 <span className="text-[11px] text-slate-400">▾</span>
               </button>
             </Popover.Trigger>
@@ -522,12 +524,12 @@ export function ModuleTabs({
               <Popover.Content
                 align="end"
                 sideOffset={6}
-                className="z-50 min-w-[170px] rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl outline-none"
+                className="z-50 min-w-[170px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-xl outline-none"
               >
                 <div className="flex flex-col gap-0.5">
                   {overflowTabs.map((m) => {
                     const code = (m.serviceCode || m.code || "").toUpperCase();
-                    const serviceName = m.serviceName || m.name || "Service";
+                    const serviceName = translateText(m.serviceName || m.name || "Service");
                     const isActive = normalizedActive === code;
 
                     return (
@@ -541,7 +543,7 @@ export function ModuleTabs({
                         className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                           isActive
                             ? "bg-sky-50 font-semibold text-[#2882c5]"
-                            : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                            : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900"
                         }`}
                       >
                         <ModuleTabSvgIcon

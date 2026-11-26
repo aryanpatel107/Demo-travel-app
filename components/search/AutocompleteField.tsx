@@ -290,7 +290,7 @@ export default function AutocompleteField({
                 onBlur={handleBlur}
                 placeholder={placeholder || "Where are you going?"}
                 title={query || placeholder || "Where are you going?"}
-                className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 placeholder:text-neutral-500 placeholder:font-normal focus:outline-none truncate"
+                className="w-full bg-transparent p-0 text-[14px] font-semibold text-neutral-900 dark:text-slate-100 placeholder:text-neutral-500 dark:placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate"
               />
               <span
                 title={caption || (query ? "Selected Destination" : "City, Airport or Landmark")}

@@ -10,6 +10,7 @@ import { getFlightOfferById, getFlightOffers, createRealBooking } from "@/lib/mo
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export default function FlightDetailPage() {
   const params = useParams();
@@ -18,6 +19,7 @@ export default function FlightDetailPage() {
 
   const { user, openLoginModal } = useAuth();
   const { showToast } = useToast();
+  const { formatPrice, t } = useLocalization();
 
   const [flight, setFlight] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -399,9 +401,9 @@ export default function FlightDetailPage() {
               <div className="space-y-2 text-xs pt-3 border-t border-slate-100">
                 <div className="flex justify-between">
                   <span className="text-slate-500">
-                    Fare (₹{pricePerPax.toLocaleString()} × {travelers} pax)
+                    {t("label.fare", "Fare")} ({formatPrice(pricePerPax, currency)} × {travelers} pax)
                   </span>
-                  <span className="font-bold text-slate-800">₹{totalPrice.toLocaleString()}</span>
+                  <span className="font-bold text-slate-800">{formatPrice(totalPrice, currency)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Taxes, Surcharges & Fees</span>
@@ -409,7 +411,7 @@ export default function FlightDetailPage() {
                 </div>
                 <div className="pt-2 border-t border-slate-100 flex justify-between text-sm">
                   <span className="font-bold text-slate-900">Total Price</span>
-                  <span className="font-black text-blue-600">₹{totalPrice.toLocaleString()}</span>
+                  <span className="font-black text-blue-600">{formatPrice(totalPrice, currency)}</span>
                 </div>
               </div>
 

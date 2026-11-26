@@ -4,8 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { CardImageMedia } from "@/components/common/CardImageMedia";
 import type { TourItem } from "@/types/module-home.types";
-import { formatPrice, isPriceOnRequest } from "./cardUtils";
+import { isPriceOnRequest } from "./cardUtils";
 import { WishlistHeartButton } from "@/components/wishlist/WishlistHeartButton";
+import { useLocalization } from "@/components/localization/LocalizationContext";
 
 export interface TourCardProps {
   item: TourItem;
@@ -16,12 +17,16 @@ export default function TourCard({
   item,
   resolvedPrimary = "#0284c7",
 }: TourCardProps) {
+  const { formatPrice, t } = useLocalization();
   const imageUrl = item.images?.[0] || "";
   const title = item.title || "";
   const location = [item.city, item.country].filter(Boolean).join(", ");
   const onReq = isPriceOnRequest(item.price);
-  const priceDisplay = formatPrice(item.price, item.currency || "INR");
-  const unit = item.priceUnit || "person";
+  const priceDisplay = onReq
+    ? t("label.priceOnRequest", "Price on request")
+    : formatPrice(item.price!, item.currency || "INR");
+  const unitKey = item.priceUnit === "day" ? "label.day" : "label.person";
+  const unit = t(unitKey, item.priceUnit || "person");
 
   return (
     <div className="group flex flex-col justify-between h-full rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300">
@@ -98,7 +103,7 @@ export default function TourCard({
       <div className="p-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto bg-slate-50/50">
         <div>
           <span className="block text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-            {onReq ? "Inquire" : "From"}
+            {onReq ? t("label.inquire", "Inquire") : t("label.from", "From")}
           </span>
           <div className="flex items-baseline gap-1">
             <span className="font-extrabold text-sm sm:text-base text-slate-900">
@@ -117,7 +122,7 @@ export default function TourCard({
           className="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl text-white shadow-xs hover:opacity-90 transition-opacity whitespace-nowrap"
           style={{ backgroundColor: resolvedPrimary }}
         >
-          {onReq ? "Enquire" : "View Details"}
+          {onReq ? t("action.enquire", "Enquire") : t("action.viewDetails", "View Details")}
         </Link>
       </div>
     </div>
