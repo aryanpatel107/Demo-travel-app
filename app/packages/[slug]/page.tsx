@@ -22,7 +22,7 @@ function PackageDetailPageContent() {
 
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   const [pkg, setPkg] = useState<PackageDetail | null>(null);
@@ -351,8 +351,7 @@ function PackageDetailPageContent() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!user) {
-                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-                    router.push(`/login?returnUrl=${returnUrl}`);
+                    openLoginModal({ reason: "Please log in to confirm your holiday package booking." });
                     return;
                   }
 

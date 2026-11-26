@@ -41,7 +41,7 @@ function CarRentalDetailPageContent() {
   const slug = String(params?.slug || "");
 
   const { branding, primaryColor, defaultCurrency, brandKey } = useAppConfig();
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
 
@@ -188,8 +188,7 @@ function CarRentalDetailPageContent() {
   const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-      router.push(`/login?returnUrl=${returnUrl}`);
+      openLoginModal({ reason: "Please log in to reserve this car rental." });
       return;
     }
     if (!driverName.trim() || !driverPhone.trim()) {

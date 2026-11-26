@@ -18,7 +18,7 @@ export default function TransferCard({ transfer }: TransferCardProps) {
   const router = useRouter();
   const { formatPrice } = useLocalization();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
 
   const id = transfer.Id || transfer.id || "";
   const title = transfer.Title || transfer.title || "Private Transfer";
@@ -59,7 +59,7 @@ export default function TransferCard({ transfer }: TransferCardProps) {
     e.stopPropagation();
     e.preventDefault();
     if (!user) {
-      router.push("/login");
+      openLoginModal({ reason: `Please log in to save "${title}" to your wishlist.` });
       return;
     }
     toggleItemWishlist({

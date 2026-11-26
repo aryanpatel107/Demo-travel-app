@@ -21,7 +21,7 @@ function CruiseDetailPageContent() {
 
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
 
@@ -125,8 +125,7 @@ function CruiseDetailPageContent() {
   const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-      router.push(`/login?returnUrl=${returnUrl}`);
+      openLoginModal({ reason: "Please log in to confirm your cruise booking." });
       return;
     }
     if (!passengerName.trim() || !passengerPhone.trim()) {
@@ -596,8 +595,7 @@ function CruiseDetailPageContent() {
           type="button"
           onClick={() => {
             if (!user) {
-              const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-              router.push(`/login?returnUrl=${returnUrl}`);
+              openLoginModal({ reason: "Please log in to confirm your cruise booking." });
               return;
             }
             const el = document.getElementById("booking-card-cruises");

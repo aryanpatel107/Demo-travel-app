@@ -7,9 +7,9 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -57,9 +57,10 @@ function getUserStorageKey(user: any): string | null {
 }
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { showToast } = useToast();
-  const router = useRouter();
+  const pendingUniversalItemRef = useRef<UniversalWishlistItem | null>(null);
+  const pendingDestinationRef = useRef<string | null>(null);
 
   // Legacy / backend destinations wishlist
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
@@ -95,19 +96,51 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      let loadedUniversal: UniversalWishlistItem[] = [];
       if (stored) {
         const parsed: UniversalWishlistItem[] = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          setUniversalItems(parsed);
-          setWishlistIds((prev) => {
-            const next = new Set(prev);
-            parsed.forEach((item) => next.add(String(item.id)));
-            return next;
-          });
+          loadedUniversal = parsed;
         }
+      }
+
+      // If the user logged in via the in-page modal right after clicking a heart icon, auto-save it
+      const pending = pendingUniversalItemRef.current;
+      pendingUniversalItemRef.current = null;
+      if (pending) {
+        const alreadySaved = loadedUniversal.some((i) => i.id === pending.id);
+        if (!alreadySaved) {
+          loadedUniversal = [
+            { ...pending, createdAt: new Date().toISOString() },
+            ...loadedUniversal,
+          ];
+          window.localStorage.setItem(userKey, JSON.stringify(loadedUniversal));
+          showToast(`Saved "${pending.title}" to wishlist! ❤️`, "success");
+        }
+      }
+
+      if (loadedUniversal.length > 0) {
+        setUniversalItems(loadedUniversal);
+        setWishlistIds((prev) => {
+          const next = new Set(prev);
+          loadedUniversal.forEach((item) => next.add(String(item.id)));
+          return next;
+        });
       }
     } catch (e) {
       console.warn("Failed to read user universal wishlist:", e);
+    }
+
+    const pendingDest = pendingDestinationRef.current;
+    pendingDestinationRef.current = null;
+    if (pendingDest) {
+      addToWishlist(pendingDest)
+        .then((newItem) => {
+          setWishlist((prev) => [newItem, ...prev.filter((i) => i.destinationId !== pendingDest)]);
+          setWishlistIds((prev) => new Set(prev).add(pendingDest));
+          showToast("Added to wishlist", "success");
+        })
+        .catch(() => {});
     }
   }, [user]);
 
@@ -176,9 +209,10 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const toggleItemWishlist = useCallback(
     (item: UniversalWishlistItem): boolean => {
       if (!user) {
-        showToast("Please log in to add items to your wishlist", "info");
-        const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-        router.push(`/login?returnUrl=${returnUrl}`);
+        pendingUniversalItemRef.current = item;
+        openLoginModal({
+          reason: `Please log in to save "${item.title}" to your wishlist.`,
+        });
         return false;
       }
 
@@ -212,7 +246,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         return true;
       }
     },
-    [user, wishlistIds, universalItems, saveUniversalItems, showToast, router]
+    [user, wishlistIds, universalItems, saveUniversalItems, showToast, openLoginModal]
   );
 
   const removeItem = useCallback(
@@ -233,12 +267,10 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const toggleWishlist = useCallback(
     async (destinationId: string): Promise<boolean> => {
       if (!user) {
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("pending_wishlist_destination", destinationId);
-        }
-        showToast("Please log in to add items to your wishlist", "info");
-        const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-        router.push(`/login?returnUrl=${returnUrl}&saveWishlist=${encodeURIComponent(destinationId)}`);
+        pendingDestinationRef.current = destinationId;
+        openLoginModal({
+          reason: "Please log in to save this destination to your wishlist.",
+        });
         return false;
       }
 
@@ -286,7 +318,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         return wasWishlisted;
       }
     },
-    [user, wishlistIds, showToast, router, refreshWishlist]
+    [user, wishlistIds, showToast, openLoginModal, refreshWishlist]
   );
 
   const emptySet = useMemo(() => new Set<string>(), []);

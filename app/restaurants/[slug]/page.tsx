@@ -22,7 +22,7 @@ function RestaurantDetailPageContent() {
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
     const [loading, setLoading] = useState(true);
@@ -297,8 +297,7 @@ function RestaurantDetailPageContent() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!user) {
-                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-                    router.push(`/login?returnUrl=${returnUrl}`);
+                    openLoginModal({ reason: "Please log in to reserve your table." });
                     return;
                   }
 
@@ -506,8 +505,7 @@ function RestaurantDetailPageContent() {
             type="button"
             onClick={() => {
               if (!user) {
-                const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-                router.push(`/login?returnUrl=${returnUrl}`);
+                openLoginModal({ reason: "Please log in to reserve your table." });
                 return;
               }
               const el = document.getElementById("booking-card-restaurants");

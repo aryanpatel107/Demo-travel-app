@@ -25,7 +25,7 @@ function BuildPackageContent() {
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
   const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   // Builder state
@@ -185,8 +185,7 @@ function BuildPackageContent() {
   const handleBookCustomPackage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-      router.push(`/login?returnUrl=${returnUrl}`);
+      openLoginModal({ reason: "Please log in to book your custom holiday package." });
       return;
     }
     if (!leadName.trim() || !leadPhone.trim()) {

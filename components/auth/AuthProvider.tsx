@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -19,6 +20,7 @@ import {
 } from "@/lib/apiClient";
 import { useAppConfig } from "@/components/RemoteConfigProvider";
 import { triggerToast } from "@/components/ui/Toast";
+import { LoginModal } from "./LoginModal";
 
 export type AuthUser = {
   id: string;
@@ -30,6 +32,11 @@ export type AuthUser = {
   token?: string | null;
 };
 
+export type OpenLoginModalOptions = {
+  reason?: string;
+  onSuccess?: (user: AuthUser) => void;
+};
+
 type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
@@ -37,6 +44,8 @@ type AuthContextValue = {
   login: (nextUser: AuthUser) => void;
   refreshUser: () => Promise<AuthUser | null>;
   logout: () => Promise<void>;
+  openLoginModal: (options?: OpenLoginModalOptions) => void;
+  closeLoginModal: () => void;
 };
 
 const AuthContext =
@@ -156,6 +165,22 @@ export function AuthProvider({
   const [user, setUser] = useState<AuthUser | null>(null);
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginModalReason, setLoginModalReason] = useState<string | undefined>(undefined);
+  const loginSuccessCallbackRef = useRef<((user: AuthUser) => void) | undefined>(undefined);
+
+  const openLoginModal = useCallback((options?: OpenLoginModalOptions) => {
+    setLoginModalReason(options?.reason);
+    loginSuccessCallbackRef.current = options?.onSuccess;
+    setLoginModalOpen(true);
+  }, []);
+
+  const closeLoginModal = useCallback(() => {
+    setLoginModalOpen(false);
+    setLoginModalReason(undefined);
+    loginSuccessCallbackRef.current = undefined;
+  }, []);
 
   const login = useCallback(
     (nextUser: AuthUser) => {
@@ -313,6 +338,22 @@ export function AuthProvider({
     };
   }, [activeBrand]);
 
+  const handleModalAuthenticated = useCallback(
+    (nextUser: AuthUser) => {
+      login(nextUser);
+      const cb = loginSuccessCallbackRef.current;
+      closeLoginModal();
+      if (cb) {
+        try {
+          cb(nextUser);
+        } catch {
+          // Ignore callback errors
+        }
+      }
+    },
+    [login, closeLoginModal]
+  );
+
   const value = useMemo(
     () => ({
       user,
@@ -321,13 +362,21 @@ export function AuthProvider({
       login,
       refreshUser,
       logout,
+      openLoginModal,
+      closeLoginModal,
     }),
-    [user, loading, mounted, login, refreshUser, logout]
+    [user, loading, mounted, login, refreshUser, logout, openLoginModal, closeLoginModal]
   );
 
   return (
     <AuthContext.Provider value={value}>
       {children}
+      <LoginModal
+        open={loginModalOpen}
+        reason={loginModalReason}
+        onClose={closeLoginModal}
+        onAuthenticated={handleModalAuthenticated}
+      />
     </AuthContext.Provider>
   );
 }

@@ -78,7 +78,7 @@ export default function TransferDetailPage() {
 
   const { branding, primaryColor } = useAppConfig();
   const resolvedPrimary = primaryColor || branding?.primaryColor || "#0284c7";
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency } = useLocalization();
 
@@ -271,6 +271,7 @@ export default function TransferDetailPage() {
     // 5. Require login before proceeding
     if (!user) {
       setShowLoginNotice(true);
+      openLoginModal({ reason: "Please sign in to complete your transfer booking." });
       return;
     }
 
@@ -1153,12 +1154,13 @@ export default function TransferDetailPage() {
                 {showLoginNotice && !user && (
                   <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-2 animate-fadeIn">
                     <p className="font-semibold">Please sign in to complete your booking.</p>
-                    <Link
-                      href={`/login?redirect=${encodeURIComponent(`/transfers/${slug}`)}`}
-                      className="inline-flex items-center justify-center w-full py-1.5 rounded-lg bg-amber-600 text-white font-bold text-xs hover:bg-amber-700 transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => openLoginModal({ reason: "Please sign in to complete your transfer booking." })}
+                      className="inline-flex items-center justify-center w-full py-1.5 rounded-lg bg-amber-600 text-white font-bold text-xs hover:bg-amber-700 transition-colors cursor-pointer"
                     >
                       Sign In to Continue
-                    </Link>
+                    </button>
                   </div>
                 )}
 

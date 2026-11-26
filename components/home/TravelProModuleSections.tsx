@@ -127,7 +127,7 @@ export default function TravelProModuleSections({
 }: TravelProModuleSectionsProps) {
   const router = useRouter();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { formatPrice } = useLocalization();
 
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
@@ -297,7 +297,7 @@ export default function TravelProModuleSections({
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+      openLoginModal({ reason: `Please log in to save "${tour.title}" to your wishlist.` });
       return;
     }
     toggleItemWishlist({

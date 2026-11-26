@@ -16,7 +16,7 @@ export default function FlightDetailPage() {
   const router = useRouter();
   const rawSlug = String(params?.slug || "");
 
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { showToast } = useToast();
 
   const [flight, setFlight] = useState<any | null>(null);
@@ -107,9 +107,7 @@ export default function FlightDetailPage() {
   const handleProceedBooking = async () => {
     // 1. Check Login Condition
     if (!user) {
-      showToast("Please log in to complete your flight booking", "info");
-      const returnUrl = encodeURIComponent(`/flights/${rawSlug}`);
-      router.push(`/login?returnUrl=${returnUrl}`);
+      openLoginModal({ reason: "Please log in to complete your flight booking." });
       return;
     }
 

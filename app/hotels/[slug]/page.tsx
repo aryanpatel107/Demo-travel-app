@@ -24,7 +24,7 @@ function HotelDetailPageContent() {
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
   const portalBrandName = isTechnoheaven ? "Technoheaven" : "Gujju Tours";
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   const [hotel, setHotel] = useState<HotelDetail | null>(null);
@@ -437,8 +437,7 @@ function HotelDetailPageContent() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!user) {
-                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-                    router.push(`/login?returnUrl=${returnUrl}`);
+                    openLoginModal({ reason: "Please log in to confirm your hotel booking." });
                     return;
                   }
 

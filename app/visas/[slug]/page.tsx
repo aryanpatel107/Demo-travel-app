@@ -23,7 +23,7 @@ function VisaDetailPageContent() {
   const slug = String(params?.slug || "");
   const { branding, primaryColor, brandKey } = useAppConfig();
   const isTechnoheaven = brandKey === "mytravel";
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { formatPrice, currency } = useLocalization();
 
   const [visa, setVisa] = useState<VisaDetail | null>(null);
@@ -296,8 +296,7 @@ function VisaDetailPageContent() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (!user) {
-                    const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-                    router.push(`/login?returnUrl=${returnUrl}`);
+                    openLoginModal({ reason: "Please log in to submit your visa application." });
                     return;
                   }
 
@@ -470,8 +469,7 @@ function VisaDetailPageContent() {
           type="button"
           onClick={() => {
             if (!user) {
-              const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-              router.push(`/login?returnUrl=${returnUrl}`);
+              openLoginModal({ reason: "Please log in to submit your visa application." });
               return;
             }
             const el = document.getElementById("booking-card-visas");

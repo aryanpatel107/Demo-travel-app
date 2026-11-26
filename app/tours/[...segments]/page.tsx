@@ -30,7 +30,7 @@ function TourDetailPageContent() {
   const lastSegment = segments[segments.length - 1] || "";
   const slug = useMemo(() => extractTourId(lastSegment), [lastSegment]);
   const { branding, primaryColor, secondaryColor, brandKey } = useAppConfig();
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { isWishlisted, toggleItemWishlist } = useWishlist();
   const { formatPrice, currency, t } = useLocalization();
 
@@ -114,8 +114,7 @@ function TourDetailPageContent() {
 
   const handleBookNow = async () => {
     if (!user) {
-      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname + window.location.search) : "";
-      router.push(`/login?returnUrl=${returnUrl}`);
+      openLoginModal({ reason: "Please log in to confirm your tour booking." });
       return;
     }
     if (!tour) return;
