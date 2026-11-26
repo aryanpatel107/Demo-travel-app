@@ -429,11 +429,13 @@ export function ModuleTabs({
               <button
                 key={`mob-tab-${index}-${code}`}
                 type="button"
+                data-module-tab="true"
+                data-active-tab={isActive ? "true" : "false"}
                 onClick={() => handleTabClick(code)}
                 className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer snap-start ${
                   isActive
                     ? "border font-semibold shadow-2xs"
-                    : "bg-white dark:bg-slate-800 border border-neutral-200/90 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-700 shadow-2xs"
+                    : "bg-white dark:bg-transparent border border-neutral-200/90 dark:border-transparent text-slate-800 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-white/10 shadow-2xs"
                 }`}
                 style={
                   isActive
@@ -481,11 +483,13 @@ export function ModuleTabs({
             <button
               key={`module-tab-${index}-${code}`}
               type="button"
+              data-module-tab="true"
+              data-active-tab={isActive ? "true" : "false"}
               onClick={() => handleTabClick(code)}
               className={`flex shrink-0 h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer ${
                 isActive
                   ? "border font-semibold shadow-2xs"
-                  : "bg-white dark:bg-slate-800 border border-neutral-200/90 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-neutral-50 dark:hover:bg-slate-700 hover:border-neutral-300 shadow-2xs"
+                  : "bg-white dark:bg-transparent border border-neutral-200/90 dark:border-transparent text-slate-800 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-white/10 hover:border-neutral-300 shadow-2xs"
               }`}
               style={
                 isActive

@@ -156,8 +156,8 @@ export default function ChipsMulti({
                   onClick={() => toggleOption(opt.value)}
                   className={`h-7 shrink-0 text-xs font-semibold px-2.5 rounded-[8px] border transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                     isSelected
-                      ? "border-sky-600 text-sky-700 bg-sky-50 shadow-2xs font-bold"
-                      : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50 hover:border-neutral-300"
+                      ? "border-sky-600 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/20 shadow-2xs font-bold"
+                      : "bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 hover:border-neutral-300"
                   }`}
                 >
                   <span>{displayLabel}</span>

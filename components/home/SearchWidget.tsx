@@ -195,7 +195,7 @@ function HotelSearchWidget({
 
         {/* Second Row: Facet Chips (Star Rating & Property Category) */}
         {(starsField || typesField) && (
-          <div className="mt-3 pt-3 border-t border-neutral-100 flex items-center gap-3 overflow-x-auto scrollbar-none">
+          <div className="mt-3 pt-3 border-t border-neutral-100 dark:border-neutral-800 dark:mt-2.5 dark:pt-2.5 dark:rounded-xl dark:border dark:bg-neutral-950/70 dark:px-3 dark:py-2 flex items-center gap-3 overflow-x-auto scrollbar-none">
             {(() => {
               const facetDest = formState.destination?.name || formState.destination?.id || "";
               const facetParam = facetDest ? `?destination=${encodeURIComponent(facetDest)}` : "";
@@ -219,7 +219,7 @@ function HotelSearchWidget({
                   )}
 
                   {starsField && typesField && (
-                    <div className="h-5 w-px bg-neutral-200 shrink-0 mx-1" />
+                    <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 shrink-0 mx-1" />
                   )}
 
                   {typesField && (

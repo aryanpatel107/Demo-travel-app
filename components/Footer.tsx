@@ -112,7 +112,7 @@ export default function Footer() {
     ];
 
     return (
-      <footer className="relative border-t border-gray-900/10 bg-[#f9f9f9] text-sm dark:border-neutral-700 dark:bg-neutral-900 font-sans">
+      <footer className="relative border-t border-gray-900/10 bg-[#f9f9f9] text-sm dark:border-neutral-800 dark:bg-neutral-950 font-sans">
         {/* Main Footer Columns */}
         <div className="mx-auto px-4 py-8 lg:container lg:py-12">
           <div className="flex flex-wrap justify-between gap-8 lg:gap-4">

@@ -1457,6 +1457,28 @@ export function RemoteConfigProvider({
       );
     }
 
+    const themeObj = (remoteConfig?.theme as Record<string, unknown> | undefined) || {};
+    const websiteObj = (remoteConfig?.website as Record<string, unknown> | undefined) || {};
+    const darkBg =
+      (typeof themeObj.darkBackground === "string" && themeObj.darkBackground) ||
+      (typeof websiteObj.darkThemeBackground === "string" && websiteObj.darkThemeBackground) ||
+      "#000000";
+    const darkSurface =
+      (typeof themeObj.darkSurface === "string" && themeObj.darkSurface) ||
+      "#111113";
+    const darkInput =
+      (typeof themeObj.darkInput === "string" && themeObj.darkInput) ||
+      "#1e1e22";
+    const darkBorder =
+      (typeof themeObj.darkBorder === "string" && themeObj.darkBorder) ||
+      "#2e2e32";
+
+    root.style.setProperty("--theme-dark-bg", darkBg);
+    root.style.setProperty("--theme-dark-header", darkBg);
+    root.style.setProperty("--theme-dark-surface", darkSurface);
+    root.style.setProperty("--theme-dark-input", darkInput);
+    root.style.setProperty("--theme-dark-border", darkBorder);
+
     if (config.font?.family) {
       const family = config.font.family;
       root.style.setProperty(
