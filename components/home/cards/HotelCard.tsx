@@ -101,8 +101,8 @@ export default function HotelCard({
           {title}
         </h3>
 
-        {/* Element 4: Feature chips on 1 line with tooltip */}
-        <div className="mt-2.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
+        {/* Element 4: Feature chips structured cleanly on 1 line without hard clipping */}
+        <div className="mt-2.5 flex items-center gap-1.5 min-w-0">
           {item.reviewRating != null && item.reviewRating > 0 && (
             <span
               title={`Guest Rating: ${item.reviewRating.toFixed(1)} / 5 (${item.reviewsCount || 0} reviews)`}
@@ -113,21 +113,21 @@ export default function HotelCard({
           )}
           {item.amenities && item.amenities.length > 0 && (
             <>
-              {item.amenities.slice(0, 3).map((amenity, idx) => (
+              {item.amenities.slice(0, 2).map((amenity, idx) => (
                 <span
                   key={idx}
                   title={amenity}
-                  className="inline-flex shrink-0 items-center text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[120px] cursor-help"
+                  className="inline-block min-w-0 truncate text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 cursor-help"
                 >
                   {amenity}
                 </span>
               ))}
-              {item.amenities.length > 3 && (
+              {item.amenities.length > 2 && (
                 <span
-                  title={item.amenities.slice(3).join(", ")}
-                  className="inline-flex shrink-0 items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-200/70 text-slate-600 cursor-help"
+                  title={item.amenities.slice(2).join(", ")}
+                  className="inline-flex shrink-0 items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-200/70 text-slate-600 cursor-help whitespace-nowrap"
                 >
-                  +{item.amenities.length - 3} more
+                  +{item.amenities.length - 2} more
                 </span>
               )}
             </>
