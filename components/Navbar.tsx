@@ -21,7 +21,6 @@ const LANGUAGES = [
   { code: "EN", label: "English", flag: "🇬🇧" },
   { code: "GU", label: "ગુજરાતી", flag: "🇮🇳" },
   { code: "HI", label: "हिन्दी", flag: "🇮🇳" },
-  { code: "AR", label: "العربية", flag: "🇦🇪" },
 ];
 
 const TRIPGO_NAV_ITEMS = [
@@ -258,9 +257,12 @@ export default function Navbar() {
     setMounted(true);
     if (typeof window !== "undefined") {
       const savedTheme = window.localStorage.getItem("theme");
-      if (savedTheme === "dark") {
-        setIsDarkMode(true);
+      const darkActive = savedTheme === "dark" || document.documentElement.classList.contains("dark");
+      setIsDarkMode(darkActive);
+      if (darkActive) {
         document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
       }
     }
   }, []);
@@ -288,7 +290,8 @@ export default function Navbar() {
   }, []);
 
   const toggleDarkMode = () => {
-    const next = !isDarkMode;
+    const currentlyDark = document.documentElement.classList.contains("dark");
+    const next = !currentlyDark;
     setIsDarkMode(next);
     if (next) {
       document.documentElement.classList.add("dark");
@@ -297,6 +300,7 @@ export default function Navbar() {
       document.documentElement.classList.remove("dark");
       window.localStorage.setItem("theme", "light");
     }
+    window.dispatchEvent(new CustomEvent("app_theme_change", { detail: { dark: next } }));
   };
 
   const resolvedPrimary =
@@ -888,7 +892,7 @@ export default function Navbar() {
           ======================================================== */}
       <div
         data-contact-bar="true"
-        className="w-full text-white text-xs font-medium relative z-30"
+        className="w-full text-white text-xs font-medium relative z-50"
         style={{ backgroundColor: resolvedPrimary }}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 py-1.5">
@@ -950,7 +954,7 @@ export default function Navbar() {
               </button>
 
               {langOpen && (
-                <div className="absolute right-0 mt-1 w-36 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 text-slate-800 dark:text-slate-100 shadow-xl ring-1 ring-black/5 z-50">
+                <div className="absolute right-0 mt-1.5 w-40 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 text-slate-800 dark:text-slate-100 shadow-xl ring-1 ring-black/5 z-[60]">
                   {LANGUAGES.map((l) => (
                     <button
                       key={l.code}
@@ -960,11 +964,14 @@ export default function Navbar() {
                         setLangOpen(false);
                         triggerToast(`Language changed to ${l.label}`, "info");
                       }}
-                      className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 ${language === l.code ? "font-bold bg-slate-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400" : ""
+                      className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer ${language === l.code ? "font-bold bg-slate-50 dark:bg-slate-800 text-sky-600 dark:text-sky-400" : ""
                         }`}
                     >
-                      <span>{l.flag}</span>
-                      <span>{l.label}</span>
+                      <span className="flex items-center gap-2">
+                        <span>{l.flag}</span>
+                        <span>{l.label}</span>
+                      </span>
+                      {language === l.code && <span className="text-sky-600 dark:text-sky-400 font-bold">✓</span>}
                     </button>
                   ))}
                 </div>
@@ -975,14 +982,14 @@ export default function Navbar() {
             <button
               type="button"
               onClick={toggleDarkMode}
-              className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors"
+              className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors cursor-pointer"
               title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label="Toggle dark mode"
+              aria-label={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {isDarkMode ? (
-                <span className="text-sm">🌙</span>
+                <span className="text-sm" aria-hidden="true">☀️</span>
               ) : (
-                <span className="text-sm">☼</span>
+                <span className="text-sm" aria-hidden="true">🌙</span>
               )}
             </button>
           </div>

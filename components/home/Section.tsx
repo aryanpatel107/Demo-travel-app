@@ -184,11 +184,10 @@ export default function Section({
 
   return (
     <section
-      className={`space-y-5 ${
-        isTinted
-          ? "bg-slate-50/80 dark:bg-slate-900/40 rounded-3xl p-6 sm:p-8 border border-slate-200/50"
-          : ""
-      }`}
+      className={`space-y-5 ${isTinted
+        ? "bg-slate-50/80 dark:bg-slate-900/40 rounded-3xl p-6 sm:p-8 border border-slate-200/50"
+        : ""
+        }`}
     >
       {/* Section Header */}
       {!isTransferPopularRoutes && (
